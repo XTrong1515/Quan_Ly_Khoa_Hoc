@@ -16,17 +16,22 @@ const PROTECTED_VIDEO = {
   className: 'w-full h-full bg-black',
   controls: true,
   playsInline: true,
-  controlsList: 'nodownload noremoteplayback',
   disablePictureInPicture: true,
   onContextMenu: (e) => e.preventDefault(),
 };
+/**
+ * nativeFullscreen=false: ẩn nút toàn màn hình của chính <video> (Chromium hỗ trợ `nofullscreen`) — trang cha tự
+ * phóng to cả khung chứa video + watermark. <video> tự fullscreen thì lớp watermark phủ bên trên bị bỏ lại.
+ */
+const controlsListFor = (nativeFullscreen) =>
+  `nodownload noremoteplayback${nativeFullscreen ? '' : ' nofullscreen'}`;
 
 /**
  * Phát file MP4 qua link presigned ngắn hạn — dùng khi video chưa mã hóa HLS xong và cho bài xem thử.
  * Link hết hạn giữa chừng → onError để trang cha xin link mới.
  */
 export const Mp4Player = forwardRef(function Mp4Player(
-  { src, autoPlay = false, onReady, onProgress, onEnded, onError }, ref,
+  { src, autoPlay = false, nativeFullscreen = true, onReady, onProgress, onEnded, onError }, ref,
 ) {
   const videoRef = useRef(null);
   useImperativeHandle(ref, () => ({
@@ -39,6 +44,7 @@ export const Mp4Player = forwardRef(function Mp4Player(
       src={src}
       autoPlay={autoPlay}
       {...PROTECTED_VIDEO}
+      controlsList={controlsListFor(nativeFullscreen)}
       onLoadedMetadata={onReady}
       onTimeUpdate={(e) => onProgress?.({ playedSeconds: e.currentTarget.currentTime })}
       onEnded={onEnded}
@@ -55,7 +61,7 @@ function currentToken() {
 }
 
 export const HlsPlayer = forwardRef(function HlsPlayer(
-  { src, onReady, onProgress, onEnded, onError, onUnsupported }, ref,
+  { src, nativeFullscreen = true, onReady, onProgress, onEnded, onError, onUnsupported }, ref,
 ) {
   const videoRef = useRef(null);
   const callbacks = useRef({});
@@ -111,6 +117,7 @@ export const HlsPlayer = forwardRef(function HlsPlayer(
     <video
       ref={videoRef}
       {...PROTECTED_VIDEO}
+      controlsList={controlsListFor(nativeFullscreen)}
       onLoadedMetadata={onReady}
       onTimeUpdate={(e) => onProgress?.({ playedSeconds: e.currentTarget.currentTime })}
       onEnded={onEnded}

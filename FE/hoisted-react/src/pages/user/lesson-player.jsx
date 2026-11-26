@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useId, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect, useId, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,7 +6,7 @@ import {
   CheckCircle, Check, Paperclip, ListChecks,
   Send, Edit2, Trash2, CornerDownRight,
   PanelRightClose, PanelRightOpen, Heart,
-  AlertTriangle, X, Code2, MonitorPlay,
+  AlertTriangle, X, Code2, MonitorPlay, Maximize2, Minimize2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -31,26 +31,86 @@ const ExerciseWorkspace = lazy(() =>
   import('@/components/exercise/exercise-workspace.jsx').then((m) => ({ default: m.ExerciseWorkspace })));
 
 /* ── Watermark động trên video ────────────────────────────────── */
-// Răn đe quay màn hình & truy vết người làm lộ: email người xem, mờ, đổi vị trí mỗi 20s.
-const WATERMARK_SPOTS = [
-  { top: '8%',  left: '6%'  }, { top: '12%', right: '8%' }, { top: '45%', left: '30%' },
-  { bottom: '22%', right: '10%' }, { bottom: '18%', left: '8%' },
-];
-function VideoWatermark({ text }) {
-  const [spot, setSpot] = useState(0);
+/*
+ * Trình duyệt không chặn được chụp / quay màn hình → watermark để răn đe & truy vết: ảnh / video bị phát tán
+ * mang ID người xem + thời điểm, admin đối chiếu với nhật ký xem video (video_access_logs).
+ * - 2 nhãn "#ID · email đã che · giờ", nhảy tới vị trí ngẫu nhiên mỗi 6–9 s → khó cắt / che hết.
+ * - Lớp lặp "#ID" rất mờ phủ cả khung → cắt góc nào cũng còn ID.
+ * - Email chỉ hiện 2 ký tự đầu: lộ ảnh thì không lộ email đầy đủ của học viên, admin tra theo ID.
+ */
+function maskEmail(email) {
+  const [name, domain] = String(email ?? '').split('@');
+  return domain ? `${name.slice(0, 2)}•••@${domain}` : '';
+}
+const randomSpot = () => ({ top: `${6 + Math.random() * 74}%`, left: `${3 + Math.random() * 62}%` });
+const pad2 = (n) => String(n).padStart(2, '0');
+const clockLabel = () => {
+  const d = new Date();
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+};
+
+function VideoWatermark({ userId, email }) {
+  const [spots, setSpots] = useState(() => [randomSpot(), randomSpot()]);
+  const [clock, setClock] = useState(clockLabel);
   useEffect(() => {
-    const id = setInterval(() => setSpot(i => (i + 1 + Math.floor(Math.random() * 3)) % WATERMARK_SPOTS.length), 20_000);
-    return () => clearInterval(id);
+    let timer;
+    const hop = () => {
+      setSpots([randomSpot(), randomSpot()]);
+      setClock(clockLabel());
+      timer = setTimeout(hop, 6_000 + Math.random() * 3_000);
+    };
+    timer = setTimeout(hop, 6_000 + Math.random() * 3_000);
+    return () => clearTimeout(timer);
   }, []);
-  if (!text) return null;
+  const tile = useMemo(() => {
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='150'>`
+      + `<text x='40' y='85' transform='rotate(-22 120 75)' font-family='monospace' font-size='15' font-weight='700' `
+      + `fill='rgba(255,255,255,0.07)' stroke='rgba(0,0,0,0.05)' stroke-width='0.6'>#${userId} · Hoisted</text></svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }, [userId]);
+
+  if (!userId) return null;
+  const label = `#${userId} · ${maskEmail(email)} · ${clock}`;
   return (
-    <div className="absolute inset-0 pointer-events-none select-none z-[5] overflow-hidden" aria-hidden="true">
-      <span className="absolute font-mono text-[12px] text-white/25 whitespace-nowrap transition-all duration-1000"
-        style={WATERMARK_SPOTS[spot]}>
-        {text}
-      </span>
+    <div className="absolute inset-0 pointer-events-none select-none z-[5] overflow-hidden" aria-hidden="true"
+      style={{ backgroundImage: tile }}>
+      {spots.map((spot, i) => (
+        <span key={i}
+          className="absolute font-mono text-[12px] sm:text-[13px] font-bold text-white/35 whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]"
+          style={spot}>
+          {label}
+        </span>
+      ))}
     </div>
   );
+}
+
+/**
+ * Toàn màn hình cho KHUNG video (gồm cả watermark), không phải riêng thẻ <video>.
+ * Nút fullscreen gốc đã ẩn (Chromium); trình duyệt không hỗ trợ ẩn (Firefox) hoặc nhấp đúp vẫn phóng riêng
+ * <video> → bắt sự kiện, thoát ra rồi phóng to lại cả khung.
+ */
+function useFrameFullscreen(frameRef) {
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  useEffect(() => {
+    const onChange = () => {
+      const el = document.fullscreenElement;
+      const frame = frameRef.current;
+      setIsFullscreen(!!frame && el === frame);
+      if (frame && el && el !== frame && frame.contains(el)) {
+        document.exitFullscreen()
+          .then(() => frame.requestFullscreen())
+          .catch(() => {});
+      }
+    };
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [frameRef]);
+  const toggle = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else frameRef.current?.requestFullscreen().catch(() => toast.error('Trình duyệt không cho phép xem toàn màn hình.'));
+  }, [frameRef]);
+  return { isFullscreen, toggle };
 }
 
 /* ── Reusable warning modal ───────────────────────────────────── */
@@ -85,6 +145,8 @@ export default function LessonPlayerPage() {
   const queryClient   = useQueryClient();
   const { user }      = useAuth();
   const playerRef     = useRef(null);
+  const videoFrameRef = useRef(null); // khung video + watermark — đơn vị được phóng toàn màn hình
+  const frameFullscreen = useFrameFullscreen(videoFrameRef);
   const mainRef       = useRef(null);  // cột nội dung cuộn được
   const curriculumRef = useRef(null);
   const secondsRef    = useRef(0);   // current playback position for auto-save
@@ -418,7 +480,8 @@ export default function LessonPlayerPage() {
         <div ref={mainRef} data-lesson-scroll className="flex-1 min-w-0 overflow-y-auto">
           {mainView === 'video' && (
             <div className="bg-black">
-              <div className="relative mx-auto w-full aspect-video"
+              <div ref={videoFrameRef}
+                className="relative mx-auto w-full aspect-video bg-black [&:fullscreen]:!max-w-none [&:fullscreen]:aspect-auto"
                 style={{ maxWidth: `max(320px, calc((100vh - ${BELOW_VIDEO_PX}px) * 16 / 9))` }}
                 onContextMenu={(e) => e.preventDefault()}>
                 {lesson.hlsUrl && hlsUnsupported ? (
@@ -432,6 +495,7 @@ export default function LessonPlayerPage() {
                 ) : lesson.hlsUrl ? (
                   <HlsPlayer
                     ref={playerRef}
+                    nativeFullscreen={false}
                     src={`${BASE_URL}${lesson.hlsUrl}`}
                     onReady={handleReady}
                     onError={() => toast.error('Video bị gián đoạn. Tải lại trang để phát tiếp gần chỗ bạn đang xem.')}
@@ -443,6 +507,7 @@ export default function LessonPlayerPage() {
                   // Video vừa tải lên, đang mã hóa HLS → tạm phát MP4 qua link có hạn
                   <Mp4Player
                     ref={playerRef}
+                    nativeFullscreen={false}
                     src={lesson.videoUrl}
                     onReady={handleReady}
                     onError={handleVideoError}
@@ -450,7 +515,13 @@ export default function LessonPlayerPage() {
                     onEnded={handleEnded}
                   />
                 )}
-                <VideoWatermark text={user?.email ? `${user.email} · #${user.id}` : null} />
+                <VideoWatermark userId={user?.id} email={user?.email} />
+                <button type="button" onClick={frameFullscreen.toggle}
+                  className="absolute top-2 right-2 z-10 grid place-items-center w-8 h-8 rounded-sm bg-black/55 text-white/80 hover:text-white hover:bg-black/75 transition-colors"
+                  title={frameFullscreen.isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
+                  aria-label={frameFullscreen.isFullscreen ? 'Thoát toàn màn hình' : 'Xem toàn màn hình'}>
+                  {frameFullscreen.isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </button>
               </div>
             </div>
           )}
