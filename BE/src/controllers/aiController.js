@@ -24,7 +24,7 @@ const ASSISTANTS = {
       const [catalog, learner] = await Promise.all([assistant.loadCatalog(), assistant.loadLearnerContext(userId)]);
       return {
         system: assistant.buildSystemPrompt({ catalog, learner, lesson }),
-        courses: (text) => assistant.resolveCourses(assistant.extractCourseSlugs(text), catalog),
+        courses: (text) => assistant.findCourses(text, catalog),
       };
     },
   },
@@ -356,7 +356,7 @@ async function guestChat(req, res) {
       onDelta: (piece) => { text += piece; send('delta', { text: piece }); },
     });
     text = result.text || text;
-    send('done', { courses: assistant.resolveCourses(assistant.extractCourseSlugs(text), catalog) });
+    send('done', { courses: assistant.findCourses(text, catalog) });
   } catch (err) {
     if (err.code !== 'ABORTED') console.error('[ai/guest-chat]', err.code ?? '', err.message);
     send('error', { message: err instanceof llm.LlmError ? err.message : 'Trợ lý AI đang gặp sự cố' });

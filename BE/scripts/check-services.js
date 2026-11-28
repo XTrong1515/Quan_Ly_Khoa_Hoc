@@ -1,6 +1,6 @@
 /**
  * Spike — kiểm tra hạ tầng: object storage (MinIO/R2), sandbox chấm bài (isolated-vm),
- * ffmpeg (mã hóa HLS), Judge0 (tùy chọn), Gemini.
+ * ffmpeg (mã hóa HLS), Judge0 (tùy chọn), Gemini, AI local (Ollama — tùy chọn).
  * Run: npm run check:services
  *
  * Dịch vụ nào chưa có biến môi trường sẽ được bỏ qua kèm hướng dẫn cấu hình.
@@ -189,6 +189,37 @@ async function checkGemini() {
   }
 }
 
+/* ── AI local (Ollama) — LLM_PROVIDER=auto | ollama ─────────────── */
+async function checkOllama() {
+  const llm = require('../src/services/llm');
+  const mode = llm.providerMode();
+  if (mode === 'gemini') return report('Ollama', 'SKIP', 'LLM_PROVIDER=gemini — đặt auto/ollama để dùng AI local (npm run ai:local)');
+  const { Type } = require('@google/genai');
+  try {
+    const t0 = Date.now();
+    // Đi qua đúng lớp llm của BE nhưng chỉ dùng model local
+    const saved = process.env.LLM_PROVIDER;
+    process.env.LLM_PROVIDER = 'ollama';
+    const data = await llm.generateJson({
+      system: 'Bạn soạn câu hỏi trắc nghiệm JavaScript bằng tiếng Việt.',
+      prompt: 'Tạo 1 câu hỏi trắc nghiệm ngắn về từ khóa `let` trong JavaScript.',
+      schema: {
+        type: Type.OBJECT,
+        properties: {
+          question: { type: Type.STRING },
+          options:  { type: Type.ARRAY, items: { type: Type.STRING } },
+          correctIndex: { type: Type.INTEGER },
+        },
+        required: ['question', 'options', 'correctIndex'],
+      },
+      validate: (d) => (typeof d?.question === 'string' && Array.isArray(d.options) ? { ok: true, value: d } : { ok: false, error: 'sai schema' }),
+    }).finally(() => { process.env.LLM_PROVIDER = saved; });
+    report('Ollama', 'OK', `${llm.ollamaModels()[0]} @ ${llm.ollamaUrl()} trả JSON hợp lệ sau ${Date.now() - t0} ms: "${data.question}"`);
+  } catch (err) {
+    report('Ollama', 'FAIL', `${err.code ?? ''} ${err.message} — Ollama đã chạy và có model chưa? (npm run ai:local)`);
+  }
+}
+
 (async () => {
   console.log('=== Hoisted — kiểm tra dịch vụ ngoài ===\n');
   await checkStorage();
@@ -196,6 +227,7 @@ async function checkGemini() {
   await checkFfmpeg();
   await checkJudge0();
   await checkGemini();
+  await checkOllama();
   const failed = results.filter((r) => r.status === 'FAIL').length;
   const ok     = results.filter((r) => r.status === 'OK').length;
   console.log(`\n${ok} OK · ${failed} lỗi · ${results.length - ok - failed} chưa cấu hình`);

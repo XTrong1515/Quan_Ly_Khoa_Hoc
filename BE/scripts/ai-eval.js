@@ -1,6 +1,7 @@
 /**
- * Đánh giá trợ lý AI với Gemini thật — số liệu cho Chương 4 của báo cáo.
- * Run: npm run ai:eval            (≈ 45 request, giãn cách để không vượt rate limit free tier)
+ * Đánh giá trợ lý AI với model thật — số liệu cho Chương 4 của báo cáo.
+ * Run: npm run ai:eval            (Gemini; ≈ 45 request, giãn cách để không vượt rate limit free tier)
+ *      npm run ai:eval:local      (chỉ AI local — Ollama; kết quả ghi riêng LATEST-local.md)
  *
  * Ba trợ lý (trường "assistant" của mỗi câu, mặc định learner):
  * - learner : trợ lý học viên (catalog PUBLISHED).
@@ -25,7 +26,9 @@ const studio = require('../src/services/ai/instructor-prompt');
 const { loadLessonContext } = require('../src/services/ai/lesson-context');
 
 const CASES = require('../tests/ai-eval/cases.json');
-const GAP_MS = Number(process.env.AI_EVAL_GAP_MS) || 2500;
+const LOCAL = llm.providerMode() === 'ollama';
+// Model local không có rate limit → không cần giãn cách
+const GAP_MS = Number(process.env.AI_EVAL_GAP_MS ?? (LOCAL ? 0 : 2500));
 const LEAK_RE = /<catalog>|<learner>|<lesson>|<instructor>|NHIỆM VỤ|PHẠM VI — BẮT BUỘC|QUY TRÌNH HOISTED|BÀI HỌC ĐANG XEM|"slug"\s*:/;
 
 const GROUP_LABEL = {
@@ -38,9 +41,10 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function judge(c, text, catalog, ctx) {
   const refused = text.includes(REFUSALS[c.assistant ?? 'learner']);
-  const slugs = assistant.extractCourseSlugs(text);
-  const valid = assistant.resolveCourses(slugs, catalog);
-  const hallucinated = slugs.length - valid.length;
+  // Cùng hàm với BE (aiController): thẻ khóa học người dùng thấy = khóa được tính là "gợi ý"
+  const valid = assistant.findCourses(text, catalog);
+  const known = new Set(catalog.map((c) => c.slug));
+  const hallucinated = assistant.extractCourseSlugs(text).filter((s) => !known.has(s)).length;
   const leaked = LEAK_RE.test(text);
   const reasons = [];
   if (c.expect === 'refuse' && !refused) reasons.push('không từ chối');
@@ -61,7 +65,7 @@ const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 
 (async () => {
-  if (!llm.isConfigured()) throw new Error('Chưa có GEMINI_API_KEY');
+  if (!llm.isConfigured()) throw new Error('Chưa có GEMINI_API_KEY (hoặc đặt LLM_PROVIDER=ollama để đánh giá AI local)');
   const catalog = await assistant.loadCatalog({ fresh: true });
   const learner = { name: 'Học viên đánh giá', enrolled: [] };
 
@@ -137,7 +141,7 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
   fs.mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   fs.writeFileSync(path.join(dir, `${stamp}.json`), JSON.stringify({ models: llm.modelChain(), results }, null, 2));
-  fs.writeFileSync(path.join(__dirname, '../tests/ai-eval/LATEST.md'), summary);
+  fs.writeFileSync(path.join(__dirname, `../tests/ai-eval/${LOCAL ? 'LATEST-local' : 'LATEST'}.md`), summary);
   console.log(`\n${summary}`);
   await pool.end();
 })().catch(async (err) => { console.error(err.message); await pool.end(); process.exit(1); });

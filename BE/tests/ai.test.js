@@ -105,6 +105,135 @@ describe('Lớp LLM — chịu lỗi nhà cung cấp', () => {
   });
 });
 
+describe('AI local (Ollama) — LLM_PROVIDER=ollama | auto', () => {
+  /** Response NDJSON giống /api/chat của Ollama. */
+  const ndjson = (pieces, { errorAfter } = {}) => new Response([
+    ...pieces.map((content, i) => (errorAfter === i
+      ? JSON.stringify({ error: 'CUDA out of memory' })
+      : JSON.stringify({ message: { role: 'assistant', content }, done: false }))),
+    ...(errorAfter === undefined ? [JSON.stringify({ message: { role: 'assistant', content: '' }, done: true, prompt_eval_count: 42, eval_count: 7 })] : []),
+  ].join('\n'), { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } });
+  const sentBody = (call) => JSON.parse(call[1].body);
+
+  let fetchSpy;
+  beforeEach(() => {
+    process.env.OLLAMA_URL = 'http://ollama.test:11434';
+    process.env.OLLAMA_MODEL = 'local-a';
+    process.env.OLLAMA_FALLBACK_MODELS = 'local-b';
+    fetchSpy = jest.spyOn(global, 'fetch');
+  });
+  afterEach(() => {
+    fetchSpy.mockRestore();
+    process.env.LLM_PROVIDER = 'gemini';
+    delete process.env.OLLAMA_URL; delete process.env.OLLAMA_MODEL; delete process.env.OLLAMA_FALLBACK_MODELS;
+  });
+
+  it('ollama: chỉ gọi model local, stream từng đoạn, gửi system + lịch sử đúng thứ tự', async () => {
+    process.env.LLM_PROVIDER = 'ollama';
+    fetchSpy.mockResolvedValueOnce(ndjson(['Xin ', 'chào']));
+    const deltas = [];
+    const r = await llm.streamChat({
+      system: 'SYS', history: [{ role: 'user', content: 'q1' }, { role: 'assistant', content: 'a1' }], message: 'q2',
+      onDelta: (t) => deltas.push(t), maxOutputTokens: 256,
+    });
+    expect(llm.modelChain()).toEqual(['ollama/local-a', 'ollama/local-b']);
+    expect(mockStream).not.toHaveBeenCalled();
+    expect(deltas).toEqual(['Xin ', 'chào']);
+    expect(r).toMatchObject({ text: 'Xin chào', model: 'ollama/local-a', provider: 'ollama', usage: { input: 42, output: 7 } });
+    expect(fetchSpy.mock.calls[0][0]).toBe('http://ollama.test:11434/api/chat');
+    const body = sentBody(fetchSpy.mock.calls[0]);
+    expect(body).toMatchObject({ model: 'local-a', stream: true, options: { num_predict: 256 } });
+    expect(body.messages.map((m) => `${m.role}:${m.content}`)).toEqual(['system:SYS', 'user:q1', 'assistant:a1', 'user:q2']);
+  });
+
+  it('auto: Gemini quá tải hết chuỗi → tự chuyển sang AI local; request sau bỏ qua Gemini (circuit breaker)', async () => {
+    process.env.LLM_PROVIDER = 'auto';
+    expect(llm.modelChain()).toEqual(['model-a', 'model-b', 'ollama/local-a', 'ollama/local-b']);
+    mockStream.mockRejectedValue(overloaded());
+    fetchSpy.mockResolvedValueOnce(ndjson(['từ local']));
+    const r = await llm.streamChat({ system: 's', message: 'hi' });
+    expect(r).toMatchObject({ text: 'từ local', model: 'ollama/local-a' });
+    expect(mockStream).toHaveBeenCalledTimes(2);
+
+    mockStream.mockClear();
+    fetchSpy.mockResolvedValueOnce(ndjson(['lần 2']));
+    await llm.streamChat({ system: 's', message: 'hi' });
+    expect(mockStream).not.toHaveBeenCalled();
+  });
+
+  it('auto: key Gemini sai (400 API_KEY_INVALID) → vẫn chuyển sang AI local', async () => {
+    process.env.LLM_PROVIDER = 'auto';
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockStream.mockRejectedValue(Object.assign(new Error('{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT","details":[{"reason":"API_KEY_INVALID"}]}}'), { status: 400 }));
+    fetchSpy.mockResolvedValueOnce(ndjson(['ok']));
+    await expect(llm.streamChat({ system: 's', message: 'hi' })).resolves.toMatchObject({ model: 'ollama/local-a' });
+    console.error.mockRestore();
+  });
+
+  it('auto không có GEMINI_API_KEY → vẫn chạy bằng AI local (isConfigured = true)', async () => {
+    process.env.LLM_PROVIDER = 'auto';
+    const key = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    try {
+      expect(llm.isConfigured()).toBe(true);
+      fetchSpy.mockResolvedValueOnce(ndjson(['ok']));
+      await expect(llm.streamChat({ system: 's', message: 'hi' })).resolves.toMatchObject({ model: 'ollama/local-a' });
+    } finally {
+      process.env.GEMINI_API_KEY = key;
+    }
+    process.env.LLM_PROVIDER = 'gemini';
+    delete process.env.GEMINI_API_KEY;
+    try { expect(llm.isConfigured()).toBe(false); } finally { process.env.GEMINI_API_KEY = key; }
+  });
+
+  it('model local chưa pull (404) → thử model local kế tiếp', async () => {
+    process.env.LLM_PROVIDER = 'ollama';
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+    fetchSpy
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'model "local-a" not found, try pulling it first' }), { status: 404 }))
+      .mockResolvedValueOnce(ndjson(['ok']));
+    const r = await llm.streamChat({ system: 's', message: 'hi' });
+    expect(r.model).toBe('ollama/local-b');
+    expect(fetchSpy.mock.calls.map((c) => sentBody(c).model)).toEqual(['local-a', 'local-b']);
+  });
+
+  it('Ollama chưa chạy (ECONNREFUSED) → NETWORK, HTTP 503', async () => {
+    process.env.LLM_PROVIDER = 'ollama';
+    fetchSpy.mockRejectedValue(Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNREFUSED' } }));
+    const err = await llm.streamChat({ system: 's', message: 'hi' }).catch((e) => e);
+    expect(err.code).toBe('NETWORK');
+    expect(llm.httpStatusOf(err)).toBe(503);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('lỗi giữa stream sau khi đã gửi chữ → KHÔNG chuyển model', async () => {
+    process.env.LLM_PROVIDER = 'ollama';
+    fetchSpy.mockResolvedValueOnce(ndjson(['nửa ', 'x'], { errorAfter: 1 }));
+    await expect(llm.streamChat({ system: 's', message: 'hi' })).rejects.toMatchObject({ code: 'OVERLOADED' });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('generateJson qua Ollama: schema kiểu Gemini → JSON Schema trong `format`', async () => {
+    process.env.LLM_PROVIDER = 'ollama';
+    const { Type } = jest.requireActual('@google/genai');
+    const schema = {
+      type: Type.OBJECT,
+      properties: { items: { type: Type.ARRAY, items: { type: Type.STRING } }, n: { type: Type.INTEGER, nullable: true } },
+      required: ['items'],
+    };
+    fetchSpy.mockResolvedValueOnce(ndjson(['{"items":', '["a"]}']));
+    const value = await llm.generateJson({ system: 's', prompt: 'p', schema, validate: (d) => ({ ok: true, value: d }) });
+    expect(value).toEqual({ items: ['a'] });
+    const body = sentBody(fetchSpy.mock.calls[0]);
+    expect(body.format).toEqual({
+      type: 'object',
+      properties: { items: { type: 'array', items: { type: 'string' } }, n: { type: ['integer', 'null'] } },
+      required: ['items'],
+    });
+    expect(body.messages[0].content).toContain('"required":["items"]');
+  });
+});
+
 describe('Prompt trợ lý — grounding & guardrails', () => {
   let published; let draft; let student;
   beforeAll(async () => {
@@ -141,6 +270,19 @@ describe('Prompt trợ lý — grounding & guardrails', () => {
     const text = `Học [[course:${published.slug}]] rồi [[course:khoa-hoc-bia]] và [[course:${draft.slug}]]`;
     const courses = assistant.resolveCourses(assistant.extractCourseSlugs(text), catalog);
     expect(courses.map((c) => c.slug)).toEqual([published.slug]);
+  });
+
+  it('findCourses: nhận cả [[slug]] thiếu tiền tố và tên khóa viết nguyên văn — vẫn chỉ khóa có thật, theo thứ tự xuất hiện', () => {
+    const catalog = [
+      { id: 1, slug: 'js-nen-tang', title: 'JavaScript nền tảng: biến, hàm và scope', price: 0 },
+      { id: 2, slug: 'react-can-ban', title: 'React căn bản', price: 1 },
+      { id: 3, slug: 'node-api', title: 'Node', price: 1 }, // tên quá ngắn → không so khớp theo tên
+    ];
+    const text = 'Bắt đầu với **javascript nền tảng: biến, hàm và scope**, sau đó [[react-can-ban]]. '
+      + 'Tránh [[khoa-bia]], [[course:khoa-bia-2]]; code `const m = [[a]]`; Node thì tự học.';
+    expect(assistant.findCourses(text, catalog).map((c) => c.slug)).toEqual(['js-nen-tang', 'react-can-ban']);
+    // Chuỗi tổ hợp (NFD) vẫn khớp tên dựng sẵn (NFC)
+    expect(assistant.findCourses('Học React căn bản'.normalize('NFD'), catalog).map((c) => c.slug)).toEqual(['react-can-ban']);
   });
 });
 

@@ -12,6 +12,8 @@
     "check:services": "node --no-node-snapshot scripts/check-services.js",
     "storage": "node scripts/storage.js",
     "ai:eval": "node scripts/ai-eval.js",
+    "ai:eval:local": "node -e \"process.env.LLM_PROVIDER='ollama';require('./scripts/ai-eval.js')\"",
+    "ai:local": "node scripts/local-ai.js",
     "load-test": "node scripts/load-test.js",
     "test:report": "node scripts/test-report.js",
     "db:export-schema": "node scripts/db-tools.js export-schema",

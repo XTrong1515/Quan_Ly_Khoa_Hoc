@@ -15,21 +15,24 @@ import { highlightJs } from './highlight.jsx';
 
 const MAX_LEN = 1000;
 const TOKEN_RE = /\[\[course:([a-z0-9-]+)\]\]/g;
+// Mã đúng [[course:slug]] hoặc mã thiếu tiền tố [[slug]] — model nhỏ (AI local) hay quên "course:"
+const ANY_TOKEN_RE = /\[\[(?:course:([a-z0-9-]+)|([a-z0-9]+(?:-[a-z0-9]+)+))\]\]/g;
 
 /**
  * Mã [[course:slug]]: khóa có thật → link; đang stream / slug bịa → bỏ.
+ * Mã thiếu tiền tố [[slug]]: chỉ đổi khi BE xác nhận là khóa có thật, còn lại giữ nguyên (có thể là code).
  * Model thường viết "Tên khóa [[course:slug]]" → chỉ thêm ↗; nếu quên tên ("khóa [[course:x]]") thì chèn tên khóa.
  */
 function renderTokens(text, courses, streaming) {
   const bySlug = new Map((courses ?? []).map((c) => [c.slug, c]));
   return text
-    .replace(TOKEN_RE, (_m, slug, offset) => {
-      const course = bySlug.get(slug);
-      if (streaming || !course) return '';
+    .replace(ANY_TOKEN_RE, (match, prefixed, bare, offset) => {
+      const course = bySlug.get(prefixed ?? bare);
+      if (streaming || !course) return prefixed ? '' : match;
       const before = text.slice(Math.max(0, offset - course.title.length - 8), offset).toLowerCase();
       return before.includes(course.title.toLowerCase())
-        ? ` [↗](/courses/${slug})`
-        : ` [${course.title.replace(/[[\]]/g, '')} ↗](/courses/${slug})`;
+        ? ` [↗](/courses/${course.slug})`
+        : ` [${course.title.replace(/[[\]]/g, '')} ↗](/courses/${course.slug})`;
     })
     .replace(/\[\[course:[a-z0-9-]*$/, ''); // mã đang stream dở
 }

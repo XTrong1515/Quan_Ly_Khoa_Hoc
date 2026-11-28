@@ -8,6 +8,9 @@ const pool = require('../../config/db');
 const REFUSAL = 'Xin lỗi, mình chỉ hỗ trợ các câu hỏi về lập trình JavaScript / web và các khóa học trên Hoisted.';
 
 const COURSE_TOKEN_RE = /\[\[course:([a-z0-9-]+)\]\]/g;
+// Model nhỏ (AI local) hay quên tiền tố: [[slug]] — chỉ nhận khi slug có trong catalog (có thể là code như [[a]])
+const BARE_TOKEN_RE = /\[\[([a-z0-9]+(?:-[a-z0-9]+)+)\]\]/g;
+const MIN_TITLE_MATCH = 8;
 
 const CATALOG_TTL_MS = 60_000;
 let catalogCache = { at: 0, items: [] };
@@ -130,6 +133,29 @@ function resolveCourses(slugs, catalog) {
   });
 }
 
+/**
+ * Khóa học được nhắc trong câu trả lời, theo thứ tự xuất hiện — chỉ khóa có thật & PUBLISHED:
+ * mã [[course:slug]], mã thiếu tiền tố [[slug]], hoặc tên khóa viết nguyên văn (model nhỏ hay chỉ in đậm tên).
+ * Mọi nguồn đều đối chiếu với catalog nên không bao giờ tin slug / tên do model tự đặt.
+ */
+function findCourses(text, catalog) {
+  const s = String(text).normalize('NFC');
+  const lower = s.toLowerCase();
+  const known = new Set(catalog.map((c) => c.slug));
+  const at = new Map();
+  const mark = (slug, index) => { if (known.has(slug) && !at.has(slug)) at.set(slug, index); };
+  for (const m of s.matchAll(COURSE_TOKEN_RE)) mark(m[1], m.index);
+  for (const m of s.matchAll(BARE_TOKEN_RE)) mark(m[1], m.index);
+  for (const c of catalog) {
+    const title = String(c.title ?? '').normalize('NFC').trim().toLowerCase();
+    if (title.length < MIN_TITLE_MATCH || at.has(c.slug)) continue;
+    const index = lower.indexOf(title);
+    if (index >= 0) at.set(c.slug, index);
+  }
+  return resolveCourses([...at.entries()].sort((a, b) => a[1] - b[1]).map(([slug]) => slug), catalog);
+}
+
 module.exports = {
+  findCourses,
   REFUSAL, loadCatalog, resetCatalogCache, loadLearnerContext, buildSystemPrompt, extractCourseSlugs, resolveCourses,
 };
