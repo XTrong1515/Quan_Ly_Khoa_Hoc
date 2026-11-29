@@ -70,3 +70,10 @@ export const ASSISTANTS = {
     ],
   },
 };
+
+/**
+ * Chờ tối đa cho AI sinh quiz / soạn bài (request thường, không stream). BE tự giới hạn (Gemini 60s;
+ * AI local tới OLLAMA_TIMEOUT_MS = 180s vì máy yếu sinh chậm + lần đầu phải nạp model) — FE chờ lâu hơn BE
+ * để luôn nhận được thông báo lỗi của server thay vì tự bỏ cuộc giữa chừng.
+ */
+export const AI_GENERATE_TIMEOUT_MS = 200_000;

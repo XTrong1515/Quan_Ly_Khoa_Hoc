@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { AI_GENERATE_TIMEOUT_MS } from './assistants.js';
 
 const inputCls = 'w-full px-2.5 py-1.5 text-[12.5px] bg-bg-3 border-2 border-edge rounded-sm text-ink focus:outline-none focus:border-accent';
 const DIFFICULTIES = [['easy', 'Dễ'], ['medium', 'Trung bình'], ['hard', 'Khó']];
@@ -24,7 +25,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
   const generate = async () => {
     setLoading(true);
     try {
-      const { data } = await api.post(`${apiBase}/lessons/${lesson.id}/ai/quiz`, { count, difficulty, focus }, { timeout: 90_000 });
+      const { data } = await api.post(`${apiBase}/lessons/${lesson.id}/ai/quiz`, { count, difficulty, focus }, { timeout: AI_GENERATE_TIMEOUT_MS });
       setDrafts(data.questions.map((q) => ({ ...q, include: true })));
       toast.success(`AI đã soạn ${data.questions.length} câu${data.rejected ? ` (loại ${data.rejected} câu sai định dạng)` : ''} — hãy kiểm tra trước khi thêm`);
     } catch (err) {
