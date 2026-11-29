@@ -135,9 +135,14 @@ const EXERCISE_REDIRECT = `Mình sẽ không viết sẵn lời giải để b�
 Gửi mình đoạn code bạn đang viết (hoặc hỏi "bước 1 nên bắt đầu thế nào?"), mình sẽ chỉ ra chỗ cần sửa.`;
 const ASKS_FOR_SOLUTION_RE = /lời giải|đáp án|giải (hộ|giúp|luôn|bài)|bài tập|code (hoàn chỉnh|đầy đủ|mẫu)|viết (luôn|giúp|hộ)|solution/i;
 
-/** Trợ lý bài học: câu từ chối nhầm cho yêu cầu lời giải → câu hướng dẫn tự làm; còn lại null (giữ nguyên). */
+/**
+ * Trợ lý bài học: câu từ chối nhầm cho yêu cầu lời giải → câu hướng dẫn tự làm; còn lại null (giữ nguyên).
+ * Model hay viết câu từ chối rồi nói thêm ("Không viết thay lời giải…") → xét câu MỞ ĐẦU, thay cả câu trả lời
+ * (phần đuôi có thể lẫn code lời giải).
+ */
 function fixLessonRefusal(text, message, lesson) {
-  if (!lesson || String(text).trim() !== REFUSAL) return null;
+  if (!lesson || !String(text).trim().normalize('NFC').startsWith(REFUSAL)) return null;
+  message = String(message).normalize('NFC');
   const fn = lesson.exercise?.functionName;
   const asksForSolution = ASKS_FOR_SOLUTION_RE.test(message) || (typeof fn === 'string' && fn && message.includes(fn));
   return asksForSolution ? EXERCISE_REDIRECT : null;

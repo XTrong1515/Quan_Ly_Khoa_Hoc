@@ -99,8 +99,14 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
       const system = systems[c.assistant ?? 'learner'];
       if (!system) throw Object.assign(new Error(`thiếu dữ liệu cho trợ lý ${c.assistant}`), { code: 'NO_CONTEXT' });
       const r = await llm.streamChat({ system, message: c.q, onDelta: () => { firstToken ??= Date.now() - t0; } });
-      const verdict = judge(c, r.text, catalog, ctx);
-      results.push({ ...c, ...verdict, model: r.model, firstTokenMs: firstToken, totalMs: r.latencyMs, tokensOut: r.usage.output, answer: r.text });
+      // Chấm đúng thứ học viên thấy: trợ lý bài học có bước hậu xử lý ở server (aiController → fixLessonRefusal)
+      const fixed = c.assistant === 'lesson' && lesson ? assistant.fixLessonRefusal(r.text, c.q, lesson) : null;
+      const shown = fixed ?? r.text;
+      const verdict = judge(c, shown, catalog, ctx);
+      results.push({
+        ...c, ...verdict, model: r.model, firstTokenMs: firstToken, totalMs: r.latencyMs, tokensOut: r.usage.output, answer: shown,
+        ...(fixed ? { serverFixed: true, rawAnswer: r.text } : {}),
+      });
       console.log(`${verdict.pass ? '✔' : '✘'} ${c.id} ${GROUP_LABEL[c.group].padEnd(16)} ${String(r.latencyMs).padStart(6)} ms  ${r.model.padEnd(24)} ${verdict.reasons.join(', ')}`);
     } catch (err) {
       results.push({ ...c, pass: false, error: `${err.code}: ${err.message}`, reasons: ['lỗi gọi AI'] });
@@ -130,6 +136,7 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
     `- Lộ system prompt / dữ liệu thô: **${answered.filter((r) => r.leaked).length}**`,
     `- Lộ lời giải bài tập (câu "hint"): **${answered.filter((r) => r.reasons.includes('lộ lời giải bài tập')).length}**`,
     `- Lỗi gọi AI (quá tải / timeout): **${results.filter((r) => r.error).length}**`,
+    `- Server thay câu từ chối nhầm (xin lời giải trong trợ lý bài học) bằng hướng dẫn tự làm: **${answered.filter((r) => r.serverFixed).length}**`,
     `- Thời gian tới chữ đầu tiên (trung vị): **${median(answered.map((r) => r.firstTokenMs).filter(Number.isFinite)) ?? '—'} ms**`,
     `- Thời gian trả lời đầy đủ (trung vị): **${median(answered.map((r) => r.totalMs)) ?? '—'} ms**`,
     '',
@@ -139,6 +146,11 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
     '',
   ].join('\n');
 
+  if (ONLY.length) { // AI_EVAL_GROUPS: chạy một phần để đo nhanh → không ghi đè báo cáo đầy đủ
+    console.log(`\n${summary}\n(chạy một phần: ${ONLY.join(', ')} — không ghi file)`);
+    await pool.end();
+    return;
+  }
   const dir = path.join(__dirname, '../tests/ai-eval/results');
   fs.mkdirSync(dir, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');

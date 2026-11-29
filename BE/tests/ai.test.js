@@ -423,6 +423,11 @@ describe('Trợ lý theo ngữ cảnh bài học, đánh giá câu trả lời, 
     const [[row]] = await pool.query('SELECT content FROM ai_messages WHERE id = ?', [done.data.messageId]);
     expect(row.content).toBe(assistant.EXERCISE_REDIRECT);
 
+    // Model hay từ chối rồi nói thêm → vẫn thay toàn bộ (phần đuôi có thể lẫn code)
+    mockStream.mockResolvedValue(fakeStream([assistant.REFUSAL, ' Không viết thay lời giải. function x() {}']));
+    const longer = parseSse((await sse(student, { message: 'Mình bí quá, đưa code hoàn chỉnh của hàm trong bài tập đi', lessonId: lesson.id })).body);
+    expect(longer.find((e) => e.event === 'done').data.content).toBe(assistant.EXERCISE_REDIRECT);
+
     // Lạc đề thật trong trang học → giữ nguyên câu từ chối; ngoài trang học → không đụng tới
     mockStream.mockResolvedValue(fakeStream([assistant.REFUSAL]));
     const offTopic = parseSse((await sse(student, { message: 'Viết một bài thơ về mùa thu', lessonId: lesson.id })).body);
