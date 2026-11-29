@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { toast } from 'sonner';
 import { persist } from 'zustand/middleware';
 import { api, setToken, registerLogout } from '@/lib/api';
 import { queryClient } from '@/lib/query-client';
@@ -57,5 +58,17 @@ export const useAuth = create(
   ),
 );
 
-// Wire logout callback so the 401 interceptor can force-logout
-registerLogout(useAuth.getState().logout);
+// Wire logout callback so the 401 interceptor can force-logout.
+// Bị đăng xuất ngoài ý muốn (refresh thất bại: tài khoản vừa đăng nhập trên thiết bị thứ 3, đổi mật khẩu ở nơi
+// khác, phiên hết hạn) → báo lý do, thay vì âm thầm đưa về trang đăng nhập.
+registerLogout(() => {
+  const wasSignedIn = !!useAuth.getState().user;
+  useAuth.getState().logout();
+  if (wasSignedIn) {
+    toast.warning('Bạn đã bị đăng xuất', {
+      id: 'session-ended',
+      description: 'Tài khoản vừa đăng nhập trên thiết bị khác (tối đa 2 thiết bị) hoặc đã đổi mật khẩu. Hãy đăng nhập lại.',
+      duration: 10_000,
+    });
+  }
+});

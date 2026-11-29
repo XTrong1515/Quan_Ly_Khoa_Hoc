@@ -75,8 +75,9 @@ async function changePassword(req, res) {
 
     const password_hash = await bcrypt.hash(newPassword, SALT_ROUNDS);
     await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash, userId]);
-    // Thu hồi toàn bộ refresh token (buộc login lại trên các thiết bị khác)
-    await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE user_id = ?', [userId]);
+    // Đăng xuất mọi thiết bị KHÁC ngay lập tức (authMiddleware kiểm tra phiên); giữ phiên đang đổi mật khẩu
+    const sid = Number.isInteger(req.user.sid) ? req.user.sid : 0;
+    await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE user_id = ? AND id <> ?', [userId, sid]);
 
     return res.json({ message: 'Đổi mật khẩu thành công' });
   } catch (err) {

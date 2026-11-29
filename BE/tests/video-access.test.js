@@ -52,11 +52,16 @@ describe('Ghi nhật ký', () => {
     expect(logs[0].ip).toBeTruthy();
   });
 
-  it('video chưa mã hóa HLS → mở bài (cấp link MP4) được ghi nguồn MP4', async () => {
+  it('video chưa mã hóa HLS: học viên không nhận MP4 → không ghi; giảng viên nhận MP4 → ghi nguồn MP4', async () => {
     const lesson = await createLesson(course.id);
     await pool.query("UPDATE lessons SET video_key = ?, hls_status = 'PROCESSING' WHERE id = ?", [`videos/${lesson.id}.mp4`, lesson.id]);
-    expect((await request(app).get(`/api/lessons/${lesson.id}`).set(H(student))).status).toBe(200);
-    expect(await logsOf(lesson.id)).toEqual([expect.objectContaining({ user_id: student.id, source: 'MP4' })]);
+    const res = await request(app).get(`/api/lessons/${lesson.id}`).set(H(student));
+    expect(res.status).toBe(200);
+    expect(res.body.lesson.videoUrl).toBeNull();
+    expect(await logsOf(lesson.id)).toHaveLength(0);
+
+    expect((await request(app).get(`/api/lessons/${lesson.id}`).set(H(teacher))).status).toBe(200);
+    expect(await logsOf(lesson.id)).toEqual([expect.objectContaining({ user_id: teacher.id, source: 'MP4' })]);
   });
 
   it('bài không có video → không ghi; người chưa mua → bị chặn, không ghi', async () => {

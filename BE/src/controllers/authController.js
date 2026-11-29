@@ -1,23 +1,16 @@
 const bcrypt = require('../utils/hash');
 const crypto = require('crypto');
 const pool = require('../config/db');
-const { signAccess, signRefresh, verifyRefresh } = require('../utils/jwt');
+const { signAccess, verifyRefresh } = require('../utils/jwt');
+const sessions = require('../services/sessions');
 const { sendResetPasswordEmail } = require('../utils/mailer');
 const { passwordError } = require('../utils/password');
 
 const SALT_ROUNDS = 12;
-const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 ngày
 
 /* ── Helpers ──────────────────────────────────────────────────── */
 const isText = (value) => typeof value === 'string' && value.trim().length > 0;
 
-function saveRefreshToken(userId, token) {
-  const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
-  return pool.query(
-    'INSERT INTO refresh_tokens (user_id, token, expires_at) VALUES (?, ?, ?)',
-    [userId, token, expiresAt],
-  );
-}
 
 /* ── POST /api/auth/register ──────────────────────────────────── */
 async function register(req, res) {
@@ -48,11 +41,9 @@ async function register(req, res) {
     );
 
     const userId = result.insertId;
-    const payload = { id: userId, email: normalizedEmail, role: 'USER' };
-    const accessToken = signAccess(payload);
-    const refreshToken = signRefresh({ id: userId });
-
-    await saveRefreshToken(userId, refreshToken);
+    // Mỗi lần đăng nhập = một phiên (thiết bị); access token mang sid để thu hồi được ngay (services/sessions.js)
+    const { refreshToken, sid } = await sessions.createSession(userId);
+    const accessToken = signAccess({ id: userId, email: normalizedEmail, role: 'USER', sid });
 
     return res.status(201).json({
       user: { id: userId, name: name.trim(), email: normalizedEmail, role: 'USER' },
@@ -95,11 +86,9 @@ async function login(req, res) {
       return res.status(401).json({ message: 'Email hoặc mật khẩu không đúng' });
     }
 
-    const payload = { id: user.id, email: user.email, role: user.role };
-    const accessToken = signAccess(payload);
-    const refreshToken = signRefresh({ id: user.id });
-
-    await saveRefreshToken(user.id, refreshToken);
+    // Vượt giới hạn thiết bị (MAX_DEVICES) → phiên cũ nhất bị đăng xuất, lần đăng nhập này luôn thành công
+    const { refreshToken, sid } = await sessions.createSession(user.id);
+    const accessToken = signAccess({ id: user.id, email: user.email, role: user.role, sid });
 
     return res.json({
       user: {
@@ -131,7 +120,7 @@ async function refresh(req, res) {
       [refreshToken],
     );
     if (rows.length === 0) {
-      return res.status(401).json({ message: 'Refresh token không hợp lệ hoặc đã thu hồi' });
+      return res.status(401).json({ message: sessions.SESSION_ENDED, code: 'SESSION_REVOKED' });
     }
 
     const [users] = await pool.query(
@@ -141,7 +130,7 @@ async function refresh(req, res) {
     if (users.length === 0) return res.status(401).json({ message: 'Người dùng không tồn tại' });
 
     const user = users[0];
-    const accessToken = signAccess({ id: user.id, email: user.email, role: user.role });
+    const accessToken = signAccess({ id: user.id, email: user.email, role: user.role, sid: rows[0].id });
 
     return res.json({ accessToken });
   } catch {

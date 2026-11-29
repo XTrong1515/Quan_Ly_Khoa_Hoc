@@ -15,6 +15,7 @@ import { Progress } from '@/components/ui/progress.jsx';
 import { RichContent } from '@/components/rich-content.jsx';
 import { HlsPlayer, Mp4Player } from '@/components/video/hls-player.jsx';
 import { LessonAssistant } from '@/components/ai/lesson-assistant.jsx';
+import { VideoProcessing } from '@/components/video/video-processing.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { api, apiMessage, BASE_URL } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -503,8 +504,11 @@ export default function LessonPlayerPage() {
                     onProgress={({ playedSeconds }) => { secondsRef.current = playedSeconds; }}
                     onEnded={handleEnded}
                   />
+                ) : !lesson.videoUrl ? (
+                  // Học viên chỉ xem bản HLS mã hóa: video vừa tải lên còn đang mã hóa (hoặc lỗi) → chờ, tự hỏi lại
+                  <VideoProcessing status={lesson.hlsStatus} onCheck={refetchLesson} />
                 ) : (
-                  // Video vừa tải lên, đang mã hóa HLS → tạm phát MP4 qua link có hạn
+                  // Bài xem thử / người soạn khóa: video chưa mã hóa xong → phát MP4 qua link có hạn
                   <Mp4Player
                     ref={playerRef}
                     nativeFullscreen={false}

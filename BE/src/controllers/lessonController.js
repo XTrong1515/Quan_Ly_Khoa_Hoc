@@ -7,8 +7,9 @@ const videoAccess = require('../services/video-access');
  * Video chỉ đến từ object storage riêng tư. Link ngoài (YouTube…) không còn được phát: không kiểm soát được
  * ai xem, không có watermark, không chặn được tải về. Cột lessons.video_url được giữ trong DB nhưng bị bỏ qua.
  *
- * withMp4: có cấp link MP4 ngắn hạn hay không. Link MP4 tải được nguyên file, nên chỉ cấp khi HLS mã hóa
- * chưa xong (PROCESSING / FAILED / NONE) hoặc cho bài xem thử miễn phí.
+ * withMp4: có cấp link MP4 ngắn hạn hay không. Link MP4 = nguyên file, ai cầm link cũng xem / tải được tới khi
+ * hết hạn, nên CHỈ cấp cho bài xem thử miễn phí và cho người soạn (giảng viên sở hữu / admin) khi HLS chưa xong.
+ * Học viên trả phí chỉ xem bản HLS mã hóa; trong lúc chờ mã hóa thì thấy "video đang xử lý".
  */
 async function resolveVideo(lesson, { withMp4 = true } = {}) {
   if (!lesson.video_key) return { videoUrl: null, videoSource: null, videoExpiresAt: null };
@@ -123,8 +124,11 @@ async function detail(req, res) {
       });
     }
 
-    // Chưa mã hóa HLS xong → cấp link MP4 có hạn: ghi nhật ký xem (HLS thì ghi lúc lấy khóa giải mã)
-    if (lesson.video_key && lesson.hls_status !== 'READY') {
+    // Chưa mã hóa HLS xong: chỉ bài xem thử miễn phí và người soạn (giảng viên / admin) mới nhận link MP4
+    const hlsReady = lesson.hls_status === 'READY';
+    const withMp4 = !hlsReady && (!!lesson.is_preview || !!req.staffView);
+    // Cấp link MP4 → ghi nhật ký xem (HLS thì ghi lúc lấy khóa giải mã)
+    if (lesson.video_key && withMp4) {
       await videoAccess.logFromRequest(req, { lessonId: lesson.id, source: 'MP4' });
     }
 
@@ -133,10 +137,10 @@ async function detail(req, res) {
         id: lesson.id,
         title: lesson.title,
         hasVideo: !!lesson.video_key,
-        // HLS đã mã hóa xong → chỉ phát qua hls.js, KHÔNG kèm link MP4 (trước đây vẫn trả MP4 "dự phòng",
-        // mở tab Network là tải được nguyên file). Chưa xong → phát MP4 có hạn trong lúc chờ.
-        ...(await resolveVideo(lesson, { withMp4: lesson.hls_status !== 'READY' })),
-        hlsUrl: lesson.hls_status === 'READY' ? `/api/lessons/${lesson.id}/hls/index.m3u8` : null,
+        // HLS đã mã hóa xong → chỉ phát qua hls.js, KHÔNG kèm link MP4 (mở tab Network là tải được nguyên file).
+        // Chưa xong → học viên nhận videoUrl = null + hlsStatus để FE hiện "video đang xử lý".
+        ...(await resolveVideo(lesson, { withMp4 })),
+        hlsUrl: hlsReady ? `/api/lessons/${lesson.id}/hls/index.m3u8` : null,
         hlsStatus: lesson.hls_status,
         content: lesson.content,
         durationMinutes: lesson.duration_minutes,

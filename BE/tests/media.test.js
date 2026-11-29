@@ -139,15 +139,19 @@ describe('Bước 3 — gắn file đã upload vào bài học', () => {
 });
 
 describe('Xem video / tài liệu — chỉ người có quyền nhận link ngắn hạn', () => {
-  it('học viên đã mua: link presigned trỏ tới file trên storage, kèm thời điểm hết hạn', async () => {
+  it('video chưa mã hóa HLS: học viên KHÔNG nhận link MP4 (chờ "đang xử lý"); giảng viên sở hữu nhận link ngắn hạn', async () => {
     const res = await request(app).get(`/api/lessons/${lesson.id}`).set(authHeader(student));
     expect(res.status).toBe(200);
-    const { videoUrl, videoSource, videoExpiresAt } = res.body.lesson;
-    expect(videoSource).toBe('storage');
+    expect(res.body.lesson).toMatchObject({ hasVideo: true, videoUrl: null, hlsUrl: null, videoSource: 'storage' });
+    expect(JSON.stringify(res.body)).not.toContain('X-Amz-Signature');
+    expect(res.body.lesson.hasAttachment).toBe(true);
+
+    // Người soạn cần xem lại video ngay sau khi tải lên, trước khi mã hóa xong
+    const own = await request(app).get(`/api/lessons/${lesson.id}`).set(authHeader(teacher));
+    const { videoUrl, videoExpiresAt } = own.body.lesson;
     expect(videoUrl).toContain('second.mp4');
     expect(new URL(videoUrl).searchParams.get('X-Amz-Expires')).toBe('1800');
     expect(new Date(videoExpiresAt).getTime()).toBeGreaterThan(Date.now());
-    expect(res.body.lesson.hasAttachment).toBe(true);
   });
 
   it('video đã mã hóa HLS xong → chỉ có playlist HLS, không cấp link MP4 tải được nguyên file', async () => {
