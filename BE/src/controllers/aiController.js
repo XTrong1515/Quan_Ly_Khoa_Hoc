@@ -112,6 +112,9 @@ const chatHandler = (kind) => async function chat(req, res) {
       onDelta: (piece) => { text += piece; send('delta', { text: piece }); },
     });
     text = result.text || text;
+    // Trợ lý bài học từ chối nhầm khi xin lời giải → thay bằng câu hướng dẫn tự làm (FE thay nội dung khi nhận done)
+    const fixed = cfg.lessons ? assistant.fixLessonRefusal(text, message, lesson) : null;
+    if (fixed) text = fixed;
 
     const courses = ctx.courses(text);
     const [saved] = await pool.query(
@@ -120,7 +123,7 @@ const chatHandler = (kind) => async function chat(req, res) {
       [conversationId, text || '(trống)', JSON.stringify(courses), result.usage.input, result.usage.output, result.latencyMs],
     );
     await pool.query('UPDATE ai_conversations SET updated_at = NOW() WHERE id = ?', [conversationId]);
-    send('done', { messageId: saved.insertId, courses });
+    send('done', { messageId: saved.insertId, courses, ...(fixed ? { content: fixed } : {}) });
   } catch (err) {
     if (err.code !== 'ABORTED') console.error(`[${cfg.tag}]`, err.code ?? '', err.message);
     // Lưu phần đã nhận được để lịch sử không bị hụt câu trả lời

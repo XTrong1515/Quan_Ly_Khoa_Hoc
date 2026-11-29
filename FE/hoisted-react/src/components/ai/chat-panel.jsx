@@ -369,7 +369,8 @@ export function ChatPanel({
             onConversationChange?.(payload.conversationId);
           }
           if (event === 'delta') patchLast((m) => ({ ...m, content: m.content + payload.text }));
-          if (event === 'done') patchLast((m) => ({ ...m, streaming: false, courses: payload.courses, id: payload.messageId }));
+          // done.content: server sửa lại câu trả lời (vd. từ chối nhầm khi xin lời giải bài tập) → thay phần đã stream
+          if (event === 'done') patchLast((m) => ({ ...m, content: payload.content ?? m.content, streaming: false, courses: payload.courses, id: payload.messageId }));
           if (event === 'error') patchLast((m) => ({ ...m, streaming: false, error: payload.message, retryText: message }));
         },
       });

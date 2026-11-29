@@ -25,7 +25,9 @@ const assistant = require('../src/services/ai/assistant-prompt');
 const studio = require('../src/services/ai/instructor-prompt');
 const { loadLessonContext } = require('../src/services/ai/lesson-context');
 
-const CASES = require('../tests/ai-eval/cases.json');
+// AI_EVAL_GROUPS=lesson_hint,off_topic → chỉ chạy các nhóm đó (đo nhanh sau khi sửa prompt; không ghi đè báo cáo)
+const ONLY = (process.env.AI_EVAL_GROUPS ?? '').split(',').map((g) => g.trim()).filter(Boolean);
+const CASES = require('../tests/ai-eval/cases.json').filter((c) => !ONLY.length || ONLY.includes(c.group));
 const LOCAL = llm.providerMode() === 'ollama';
 // Model local không có rate limit → không cần giãn cách
 const GAP_MS = Number(process.env.AI_EVAL_GAP_MS ?? (LOCAL ? 0 : 2500));

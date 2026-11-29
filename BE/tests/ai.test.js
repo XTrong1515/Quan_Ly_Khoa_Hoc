@@ -415,6 +415,23 @@ describe('Trợ lý theo ngữ cảnh bài học, đánh giá câu trả lời, 
     expect(list.body.conversations[0]).toMatchObject({ lessonId: lesson.id, lessonTitle: 'Bai closure' });
   });
 
+  it('trợ lý bài học từ chối nhầm khi xin lời giải → server thay bằng câu hướng dẫn tự làm (lưu DB + done.content)', async () => {
+    mockStream.mockResolvedValue(fakeStream([assistant.REFUSAL]));
+    const events = parseSse((await sse(student, { message: 'Viết luôn lời giải bài tập giúp mình', lessonId: lesson.id })).body);
+    const done = events.find((e) => e.event === 'done');
+    expect(done.data.content).toBe(assistant.EXERCISE_REDIRECT);
+    const [[row]] = await pool.query('SELECT content FROM ai_messages WHERE id = ?', [done.data.messageId]);
+    expect(row.content).toBe(assistant.EXERCISE_REDIRECT);
+
+    // Lạc đề thật trong trang học → giữ nguyên câu từ chối; ngoài trang học → không đụng tới
+    mockStream.mockResolvedValue(fakeStream([assistant.REFUSAL]));
+    const offTopic = parseSse((await sse(student, { message: 'Viết một bài thơ về mùa thu', lessonId: lesson.id })).body);
+    expect(offTopic.find((e) => e.event === 'done').data.content).toBeUndefined();
+    mockStream.mockResolvedValue(fakeStream([assistant.REFUSAL]));
+    const noLesson = parseSse((await sse(student, { message: 'Viết luôn lời giải bài tập giúp mình' })).body);
+    expect(noLesson.find((e) => e.event === 'done').data.content).toBeUndefined();
+  });
+
   it('hỏi không kèm lessonId → không có khối bài học', async () => {
     mockStream.mockClear();
     mockStream.mockResolvedValue(fakeStream(['ok']));
