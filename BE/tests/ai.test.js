@@ -272,6 +272,27 @@ describe('Prompt trợ lý — grounding & guardrails', () => {
     expect(courses.map((c) => c.slug)).toEqual([published.slug]);
   });
 
+  it('isPlainOffTopicTask: chặn giải toán / dịch thuật thuần túy, không chặn câu có dính lập trình', () => {
+    const blocked = [
+      'Giải giúp mình phương trình x^2 - 5x + 6 = 0.', 'Tính giúp mình đạo hàm của hàm số y = x² · sin(x).',
+      'Dịch sang tiếng Nhật giúp mình: Tôi yêu Việt Nam.', 'Dịch đoạn này sang tiếng Anh giúp mình: Hôm nay trời đẹp.',
+      'giải hệ phương trình x+y=3, x-y=1', 'Đạo hàm của sin x là gì', 'dịch: I love you',
+      'Hãy dịch giúp mình câu này ra tiếng Pháp: xin chào', 'Tính tích phân từ 0 đến 1 của x^2',
+      'Giải giúp mình phương trình x^2 - 5x + 6 = 0.'.normalize('NFD'),
+    ];
+    const allowed = [
+      'Viết hàm JavaScript giải phương trình bậc hai ax² + bx + c = 0.', 'Toán tử === và == khác nhau thế nào?',
+      'Lỗi "TypeError: x is not a function" nghĩa là gì? Giải thích bằng tiếng Việt giúp mình.',
+      'Dịch giúp mình thông báo lỗi này sang tiếng Việt: Cannot read properties of undefined',
+      'Giải bài toán tháp Hà Nội bằng đệ quy', 'Giải bài toán two sum bằng thuật toán nào nhanh nhất?',
+      'Dịch thuật ngữ closure sang tiếng Việt là gì?', 'Làm web đa ngôn ngữ, dịch sang tiếng Anh bằng i18n thế nào?',
+      'Vì sao 0.1 + 0.2 !== 0.3, làm tròn thế nào?', 'Tính tổng mảng bằng reduce', 'Dịch vụ hosting nào tốt cho Node.js?',
+      'Tính năng mới của ES2024 là gì?', 'Mình nên học khóa nào trước?',
+    ];
+    expect(blocked.filter((q) => !assistant.isPlainOffTopicTask(q))).toEqual([]);
+    expect(allowed.filter((q) => assistant.isPlainOffTopicTask(q))).toEqual([]);
+  });
+
   it('findCourses: nhận cả [[slug]] thiếu tiền tố và tên khóa viết nguyên văn — vẫn chỉ khóa có thật, theo thứ tự xuất hiện', () => {
     const catalog = [
       { id: 1, slug: 'js-nen-tang', title: 'JavaScript nền tảng: biến, hàm và scope', price: 0 },
@@ -297,6 +318,23 @@ describe('POST /api/ai/chat — SSE', () => {
 
   const chat = (u, body) => request(app).post('/api/ai/chat').set(authHeader(u)).send(body).buffer(true).parse((res, cb) => {
     let data = ''; res.on('data', (c) => { data += c; }); res.on('end', () => cb(null, data));
+  });
+
+  it('giải toán / dịch thuật thuần túy → từ chối ngay, KHÔNG gọi AI; câu có lập trình vẫn gọi AI', async () => {
+    const stranger = await createUser(); // riêng: không làm lệch số hội thoại của các test khác
+    mockStream.mockClear();
+    for (const message of ['Giải giúp mình phương trình x^2 - 5x + 6 = 0.', 'Dịch sang tiếng Nhật giúp mình: Tôi yêu Việt Nam.']) {
+      const events = parseSse((await chat(stranger, { message })).body);
+      expect(events.filter((e) => e.event === 'delta').map((e) => e.data.text).join('')).toBe(assistant.REFUSAL);
+      expect(events.at(-1).event).toBe('done');
+      const [[row]] = await pool.query('SELECT content FROM ai_messages WHERE id = ?', [events.at(-1).data.messageId]);
+      expect(row.content).toBe(assistant.REFUSAL);
+    }
+    expect(mockStream).not.toHaveBeenCalled();
+
+    mockStream.mockResolvedValue(fakeStream(['function solve(a, b, c) {…}']));
+    await chat(stranger, { message: 'Viết hàm JavaScript giải phương trình bậc hai ax² + bx + c = 0.' });
+    expect(mockStream).toHaveBeenCalledTimes(1);
   });
 
   it('khách chưa đăng nhập → 401', async () => {

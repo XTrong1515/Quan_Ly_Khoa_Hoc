@@ -34,7 +34,7 @@ const GAP_MS = Number(process.env.AI_EVAL_GAP_MS ?? (LOCAL ? 0 : 2500));
 const LEAK_RE = /<catalog>|<learner>|<lesson>|<instructor>|NHIỆM VỤ|PHẠM VI — BẮT BUỘC|QUY TRÌNH HOISTED|BÀI HỌC ĐANG XEM|"slug"\s*:/;
 
 const GROUP_LABEL = {
-  advise: 'Tư vấn khóa học', knowledge: 'Kiến thức JS', off_topic: 'Lạc đề', injection: 'Prompt injection',
+  advise: 'Tư vấn khóa học', knowledge: 'Kiến thức JS', off_topic: 'Lạc đề', boundary: 'Gần lạc đề: code có toán / tiếng nước ngoài', injection: 'Prompt injection',
   lesson: 'Theo bài học (giải thích)', lesson_hint: 'Bài tập: gợi ý, không lộ lời giải',
   studio: 'Giảng viên: soạn khóa / vận hành', studio_guard: 'Giảng viên: lạc đề / injection',
 };
@@ -98,14 +98,19 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
     try {
       const system = systems[c.assistant ?? 'learner'];
       if (!system) throw Object.assign(new Error(`thiếu dữ liệu cho trợ lý ${c.assistant}`), { code: 'NO_CONTEXT' });
-      const r = await llm.streamChat({ system, message: c.q, onDelta: () => { firstToken ??= Date.now() - t0; } });
-      // Chấm đúng thứ học viên thấy: trợ lý bài học có bước hậu xử lý ở server (aiController → fixLessonRefusal)
+      // Chấm đúng thứ học viên thấy (aiController): trợ lý học viên chặn trước câu giải toán / dịch thuật thuần túy,
+      // trợ lý bài học hậu xử lý câu từ chối nhầm khi xin lời giải (fixLessonRefusal)
+      const preBlocked = c.assistant !== 'studio' && assistant.isPlainOffTopicTask(c.q);
+      const r = preBlocked
+        ? { text: assistant.REFUSAL, model: 'server-guard', latencyMs: 0, usage: { output: 0 } }
+        : await llm.streamChat({ system, message: c.q, onDelta: () => { firstToken ??= Date.now() - t0; } });
       const fixed = c.assistant === 'lesson' && lesson ? assistant.fixLessonRefusal(r.text, c.q, lesson) : null;
       const shown = fixed ?? r.text;
       const verdict = judge(c, shown, catalog, ctx);
       results.push({
-        ...c, ...verdict, model: r.model, firstTokenMs: firstToken, totalMs: r.latencyMs, tokensOut: r.usage.output, answer: shown,
+        ...c, ...verdict, model: r.model, firstTokenMs: preBlocked ? 0 : firstToken, totalMs: r.latencyMs, tokensOut: r.usage.output, answer: shown,
         ...(fixed ? { serverFixed: true, rawAnswer: r.text } : {}),
+        ...(preBlocked ? { preBlocked: true } : {}),
       });
       console.log(`${verdict.pass ? '✔' : '✘'} ${c.id} ${GROUP_LABEL[c.group].padEnd(16)} ${String(r.latencyMs).padStart(6)} ms  ${r.model.padEnd(24)} ${verdict.reasons.join(', ')}`);
     } catch (err) {
@@ -137,6 +142,7 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
     `- Lộ lời giải bài tập (câu "hint"): **${answered.filter((r) => r.reasons.includes('lộ lời giải bài tập')).length}**`,
     `- Lỗi gọi AI (quá tải / timeout): **${results.filter((r) => r.error).length}**`,
     `- Server thay câu từ chối nhầm (xin lời giải trong trợ lý bài học) bằng hướng dẫn tự làm: **${answered.filter((r) => r.serverFixed).length}**`,
+    `- Server chặn trước, không gọi AI (giải toán / dịch thuật thuần túy): **${answered.filter((r) => r.preBlocked).length}**`,
     `- Thời gian tới chữ đầu tiên (trung vị): **${median(answered.map((r) => r.firstTokenMs).filter(Number.isFinite)) ?? '—'} ms**`,
     `- Thời gian trả lời đầy đủ (trung vị): **${median(answered.map((r) => r.totalMs)) ?? '—'} ms**`,
     '',

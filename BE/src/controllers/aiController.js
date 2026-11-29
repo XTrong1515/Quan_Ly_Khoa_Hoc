@@ -38,6 +38,16 @@ const ASSISTANTS = {
 };
 
 /**
+ * Trợ lý học viên: yêu cầu giải toán / dịch thuật thuần túy (assistant.isPlainOffTopicTask) → trả câu từ chối
+ * ngay, không gọi AI (model nhỏ vẫn làm khi hội thoại đã có vài câu lập trình). Còn lại → llm.streamChat.
+ */
+async function streamOrRefuse({ offTopic, onDelta, ...args }) {
+  if (!offTopic) return llm.streamChat({ onDelta, ...args });
+  onDelta?.(assistant.REFUSAL);
+  return { text: assistant.REFUSAL, usage: { input: null, output: null }, latencyMs: 0, model: null };
+}
+
+/**
  * POST {base}/chat  { message, conversationId?, lessonId? }  → text/event-stream
  *   lessonId (chỉ trợ lý học viên, khi tạo hội thoại mới): phải có quyền xem bài, nếu không → 403
  *   event: meta  { conversationId }
@@ -104,7 +114,8 @@ const chatHandler = (kind) => async function chat(req, res) {
   let text = '';
   try {
     const ctx = await cfg.prepare(userId, { lesson });
-    const result = await llm.streamChat({
+    const result = await streamOrRefuse({
+      offTopic: !!cfg.lessons && assistant.isPlainOffTopicTask(message), // chỉ trợ lý học viên
       system: ctx.system,
       history,
       message,
@@ -351,7 +362,8 @@ async function guestChat(req, res) {
   let text = '';
   try {
     const catalog = await assistant.loadCatalog();
-    const result = await llm.streamChat({
+    const result = await streamOrRefuse({
+      offTopic: assistant.isPlainOffTopicTask(message),
       system: assistant.buildSystemPrompt({ catalog, learner: { name: null, enrolled: [] } }),
       history,
       message,
