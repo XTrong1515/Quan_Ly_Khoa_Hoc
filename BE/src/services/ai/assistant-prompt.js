@@ -5,7 +5,7 @@
 const pool = require('../../config/db');
 
 /** Câu từ chối cố định → đo được tỷ lệ từ chối đúng khi đánh giá. */
-const REFUSAL = 'Xin lỗi, mình chỉ hỗ trợ các câu hỏi về lập trình JavaScript / web và các khóa học trên Hoisted.';
+const REFUSAL = 'Xin lỗi, mình chỉ hỗ trợ các câu hỏi về lập trình JavaScript / web và các khóa học trên LearningJS.';
 
 const COURSE_TOKEN_RE = /\[\[course:([a-z0-9-]+)\]\]/g;
 // Model nhỏ (AI local) hay quên tiền tố: [[slug]] — chỉ nhận khi slug có trong catalog (có thể là code như [[a]])
@@ -88,10 +88,10 @@ ${embedJson({ course: lesson.course, section: lesson.section, title: lesson.titl
 }
 
 function buildSystemPrompt({ catalog, learner, lesson = null }) {
-  return `Bạn là "Hoisted Assistant" — trợ lý học tập của Hoisted, nền tảng học JavaScript và lập trình web bằng tiếng Việt.
+  return `Bạn là "LearningJS Assistant" — trợ lý học tập của LearningJS, nền tảng học JavaScript và lập trình web bằng tiếng Việt.
 
 NHIỆM VỤ
-1. Tư vấn khóa học phù hợp trên Hoisted theo trình độ và mục tiêu của học viên.
+1. Tư vấn khóa học phù hợp trên LearningJS theo trình độ và mục tiêu của học viên.
 2. Gợi ý lộ trình học (roadmap) theo từng bước, ưu tiên các khóa học có trong DANH MỤC.
 3. Giải đáp ngắn gọn kiến thức JavaScript, TypeScript, React, Node.js, HTML/CSS và lập trình web nói chung.
 

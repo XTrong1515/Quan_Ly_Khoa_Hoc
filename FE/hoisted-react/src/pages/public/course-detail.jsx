@@ -81,7 +81,7 @@ export default function CourseDetailPage() {
       inLanguage: 'vi',
       ...(course.thumbnail_url && { image: course.thumbnail_url }),
       ...(data.instructor?.name && { instructor: { '@type': 'Person', name: data.instructor.name } }),
-      provider: { '@type': 'Organization', name: 'Hoisted', url: origin },
+      provider: { '@type': 'Organization', name: 'LearningJS', url: origin },
       ...(course.rating > 0 && course.review_count > 0 && {
         aggregateRating: {
           '@type': 'AggregateRating',
@@ -173,7 +173,7 @@ export default function CourseDetailPage() {
   return (
     <>
       <Seo
-        title={`${course.title} — Hoisted`}
+        title={`${course.title} — LearningJS`}
         description={(course.short_description || course.title).slice(0, 158)}
         image={course.thumbnail_url || undefined}
         jsonLd={jsonLd}

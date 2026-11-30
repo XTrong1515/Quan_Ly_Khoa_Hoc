@@ -255,7 +255,7 @@ async function renderLessonVideo(dir, fonts, { courseTitle, no, lesson }) {
       : 'Đọc phần "Tổng quan" bên dưới video để xem lại ý chính.';
   const codeLines = (lesson.code ?? '').split('\n').slice(0, 10).map((l) => (l.length > 72 ? `${l.slice(0, 71)}…` : l));
 
-  write('brand.txt', 'Hoisted()');
+  write('brand.txt', 'LearningJS');
   write('course.txt', courseTitle);
   write('foot.txt', `Video slide thử nghiệm · Bài ${no}`);
   write('label.txt', `BÀI ${String(no).padStart(2, '0')}`);

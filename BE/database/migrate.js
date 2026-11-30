@@ -24,7 +24,7 @@ async function addColumnIfMissing(table, column, definition) {
 }
 
 async function run() {
-  console.log('=== Hoisted DB Migration ===');
+  console.log('=== LearningJS DB Migration ===');
 
   // categories: add icon and color
   console.log('\n[categories]');

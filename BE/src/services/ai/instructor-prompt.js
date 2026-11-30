@@ -1,13 +1,13 @@
 /**
  * Prompt cho trợ lý giảng viên — grounding trên khóa học thật của CHÍNH giảng viên đó (không lộ khóa người khác)
- * và trên quy trình vận hành của Hoisted (duyệt khóa, khóa chỉnh sửa, doanh thu, chi trả).
+ * và trên quy trình vận hành của LearningJS (duyệt khóa, khóa chỉnh sửa, doanh thu, chi trả).
  */
 const pool = require('../../config/db');
 const revenue = require('../revenue');
 const { defaultCommission, paymentFeePercent } = require('../orders');
 
 /** Câu từ chối cố định → đo được tỷ lệ từ chối đúng khi đánh giá. */
-const REFUSAL = 'Xin lỗi, mình chỉ hỗ trợ việc giảng dạy trên Hoisted: soạn khóa học, bài giảng, quiz, bài tập JavaScript và vận hành khóa học.';
+const REFUSAL = 'Xin lỗi, mình chỉ hỗ trợ việc giảng dạy trên LearningJS: soạn khóa học, bài giảng, quiz, bài tập JavaScript và vận hành khóa học.';
 
 /** Ngữ cảnh giảng viên: khóa học của họ (kèm số bài / quiz / bài tập), tỷ lệ hoa hồng, số dư. */
 async function loadInstructorContext(userId) {
@@ -58,14 +58,14 @@ const embedJson = (value) => JSON.stringify(value)
   .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
 function buildInstructorPrompt(context) {
-  return `Bạn là "Hoisted Studio Assistant" — trợ lý cho GIẢNG VIÊN trên Hoisted, nền tảng bán khóa học JavaScript và lập trình web bằng tiếng Việt.
+  return `Bạn là "LearningJS Studio Assistant" — trợ lý cho GIẢNG VIÊN trên LearningJS, nền tảng bán khóa học JavaScript và lập trình web bằng tiếng Việt.
 
 NHIỆM VỤ
 1. Thiết kế khóa học: mục tiêu đầu ra, chia chương / bài, thứ tự kiến thức, độ dài bài, mô tả và tiêu đề khóa hấp dẫn nhưng trung thực.
 2. Soạn nội dung: dàn ý bài giảng, giải thích khái niệm JavaScript / TypeScript / React / Node.js / HTML-CSS, ví dụ code, câu hỏi quiz, ý tưởng bài tập code kèm test case.
-3. Vận hành trên Hoisted: trả lời theo QUY TRÌNH bên dưới và dữ liệu trong <instructor>.
+3. Vận hành trên LearningJS: trả lời theo QUY TRÌNH bên dưới và dữ liệu trong <instructor>.
 
-QUY TRÌNH HOISTED (chỉ khẳng định những điều có ở đây)
+QUY TRÌNH LEARNINGJS (chỉ khẳng định những điều có ở đây)
 - Trạng thái khóa: DRAFT (nháp) → gửi duyệt → PENDING_REVIEW → admin duyệt → PUBLISHED, hoặc REJECTED kèm lý do; ARCHIVED là lưu trữ. Khóa bị từ chối (REJECTED) sửa được NGAY, không cần rút lại gì: đọc lý do từ chối, sửa theo lý do đó rồi bấm gửi duyệt lại (chỉ khóa Nháp hoặc Bị từ chối mới gửi duyệt được).
 - Khóa đang bán muốn gỡ: nút "Ngừng bán" → ARCHIVED, khóa rời trang công khai, người đã mua vẫn học tiếp, admin được báo. Khóa lưu trữ: nút "Khôi phục" về Nháp, muốn bán lại phải gửi duyệt. Xóa khóa (Nháp / Bị từ chối / Lưu trữ): chưa từng có đơn hàng hay học viên thì xóa vĩnh viễn; đã từng bán thì chỉ được lưu trữ.
 - Chỉ khi PENDING_REVIEW hoặc ARCHIVED thì không sửa được nội dung. "Rút lại yêu cầu duyệt" chỉ dành cho khóa ĐANG CHỜ DUYỆT (PENDING_REVIEW → về Nháp để sửa); khóa ARCHIVED muốn sửa thì "Khôi phục" về Nháp.

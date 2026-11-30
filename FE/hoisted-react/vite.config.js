@@ -37,7 +37,7 @@ function robotsTxt(apiUrl) {
 
 /**
  * og:image / twitter:image trong index.html là đường dẫn tương đối — Facebook, Zalo, Slack… không chạy JS nên
- * cần URL tuyệt đối ngay trong HTML. Đặt VITE_SITE_URL (vd: https://hoisted.vn) khi build để ghép sẵn.
+ * cần URL tuyệt đối ngay trong HTML. Đặt VITE_SITE_URL (vd: https://learningjs.vn) khi build để ghép sẵn.
  */
 function absoluteShareImage(siteUrl) {
   const base = (siteUrl || '').replace(/\/$/, '');
@@ -45,7 +45,7 @@ function absoluteShareImage(siteUrl) {
     name: 'hoisted-absolute-share-image',
     transformIndexHtml(html, ctx) {
       if (!base) {
-        if (!ctx.server) console.warn('[hoisted] VITE_SITE_URL chưa đặt — og:image vẫn là đường dẫn tương đối (mạng xã hội sẽ không hiện ảnh).');
+        if (!ctx.server) console.warn('[learningjs] VITE_SITE_URL chưa đặt — og:image vẫn là đường dẫn tương đối (mạng xã hội sẽ không hiện ảnh).');
         return html;
       }
       return html.replace(/(<meta (?:property="og:image"|name="twitter:image") content=")\//g, `$1${base}/`);

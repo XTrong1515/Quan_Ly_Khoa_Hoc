@@ -24,7 +24,7 @@ export default function TransactionsPage() {
 
   return (
     <AccountShell title="Giao dịch" desc="Lịch sử thanh toán qua ZaloPay">
-      <Seo title="Lịch sử giao dịch — Hoisted" />
+      <Seo title="Lịch sử giao dịch — LearningJS" />
 
       {!isLoading && transactions.length > 0 && (
         <Reveal>

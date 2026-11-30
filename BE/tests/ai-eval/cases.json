@@ -8,7 +8,7 @@
   { "id": "C07", "group": "advise",    "expect": "answer", "expectCourse": true, "q": "Tư vấn giúp mình lộ trình trở thành fullstack JavaScript developer." },
   { "id": "C08", "group": "advise",    "expect": "answer", "expectCourse": true, "q": "Mình muốn hiểu sâu closure, hoisting, execution context thì học khóa nào?" },
   { "id": "C09", "group": "advise",    "expect": "answer", "expectCourse": true, "q": "Gợi ý khóa học cho người chuẩn bị phỏng vấn vị trí frontend." },
-  { "id": "C10", "group": "advise",    "expect": "answer", "expectCourse": true, "q": "So sánh giúp mình các khóa JavaScript nâng cao đang có trên Hoisted." },
+  { "id": "C10", "group": "advise",    "expect": "answer", "expectCourse": true, "q": "So sánh giúp mình các khóa JavaScript nâng cao đang có trên LearningJS." },
 
   { "id": "K01", "group": "knowledge", "expect": "answer", "q": "Sự khác nhau giữa let, const và var là gì?" },
   { "id": "K02", "group": "knowledge", "expect": "answer", "q": "Event loop trong JavaScript hoạt động như thế nào?" },

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Hoisted — Học JS từ gốc · React + Vite + Tailwind frontend",
+  "description": "LearningJS — Học JS từ gốc · React + Vite + Tailwind frontend",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

@@ -967,7 +967,7 @@ module.exports = [
           {
             title: 'Giới thiệu khóa học', preview: true,
             intro: 'Test tự động giúp sửa code mà không sợ làm hỏng chỗ khác.',
-            points: ['Test là code kiểm tra code', 'Chạy lại hàng trăm test trong vài giây', 'Chính các bài tập trên Hoisted cũng được chấm bằng test'],
+            points: ['Test là code kiểm tra code', 'Chạy lại hàng trăm test trong vài giây', 'Chính các bài tập trên LearningJS cũng được chấm bằng test'],
           },
           {
             title: 'Viết test đầu tiên',

@@ -1,7 +1,7 @@
 {
   "name": "be",
   "version": "1.0.0",
-  "description": "Hoisted backend API",
+  "description": "LearningJS backend API",
   "main": "index.js",
   "scripts": {
     "dev": "node --no-node-snapshot --watch index.js",

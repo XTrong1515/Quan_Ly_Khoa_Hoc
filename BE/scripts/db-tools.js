@@ -63,7 +63,7 @@ const commands = {
   'export-schema': async () => {
     const dump = runMysqlTool('mysqldump', ['--no-data', '--skip-comments', '--routines=false', '--triggers=false', DB]).toString()
       .replace(/ AUTO_INCREMENT=\d+/g, '');
-    const header = `-- Hoisted — cấu trúc CSDL đầy đủ, sinh từ DB "${DB}" lúc ${new Date().toISOString()}\n-- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup\n\n`;
+    const header = `-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "${DB}" lúc ${new Date().toISOString()}\n-- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup\n\n`;
     fs.writeFileSync(SCHEMA_FILE, header + dump);
     console.log(`✔ database/full_schema.sql — ${(dump.match(/CREATE TABLE/g) || []).length} bảng`);
   },

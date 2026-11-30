@@ -1,4 +1,4 @@
-# Hoisted — Học JS từ gốc
+# LearningJS — Học JS từ gốc
 
 E-commerce website cho khóa học JavaScript trực tuyến. Frontend React + Vite + Tailwind.
 
@@ -38,7 +38,7 @@ npm run preview
 ```
 
 Biến môi trường (`.env`): `VITE_API_URL` (API, mặc định `http://localhost:3001`) và `VITE_SITE_URL`
-(tên miền FE, vd `https://hoisted.vn`). Thiếu `VITE_SITE_URL` thì `og:image` / `twitter:image` trong
+(tên miền FE, vd `https://learningjs.vn`). Thiếu `VITE_SITE_URL` thì `og:image` / `twitter:image` trong
 `index.html` vẫn là đường dẫn tương đối và Facebook / Zalo / Slack sẽ không hiện ảnh chia sẻ — build sẽ cảnh báo.
 
 ---
@@ -112,7 +112,7 @@ html:not(.dark) { --bg: 248 250 252; --ink: 11 15 25; --accent: 79 70 229; }
 
 ```jsx
 <div className="bg-bg-1 text-ink-2 border border-line">
-  <h2 className="text-accent">Hoisted()</h2>
+  <h2 className="text-accent">LearningJS</h2>
 </div>
 ```
 
@@ -169,7 +169,7 @@ Mỗi stub đã có route hoạt động, gradient placeholder và link "← v�
 
 ## Vibe / brand check
 
-- **Logo**: `Hoisted()` — chữ thường, dấu ngoặc đơn như function call, mũi tên hoist lên ở icon.
+- **Logo**: `Learning` + `JS` tô màu nhấn (accent), mũi tên đi lên ở icon.
 - **Style**: Pixel Neo-Brutalism — viền đậm 2px, bóng cứng lệch không blur (`shadow-*` trong Tailwind đã được ghi đè), góc gần vuông, màu phẳng, nền lưới chấm. Nút bấm dùng `.press` (lún về phía bóng khi hover/nhấn).
 - **Font system**: Handjet (pixel, chỉ cho tiêu đề lớn qua `.display` / `font-pixel`, số liệu lớn) + Space Grotesk (body, `font-sans` / `font-display`) + JetBrains Mono (code, eyebrows, labels).
 - **Palette**: navy `#0E1B3D` (chữ, viền, bóng, sidebar console) · nền `#F1F3FA` · xanh `#2547D0` (`accent`, light) · vàng `#FFCF33` (`pop` — CTA chính; cũng là `accent` ở dark) · đỏ cam `#F2542D` · xanh lá `#05804E`. Token: `edge` = viền khối, `line` = đường chia mảnh, `pop`/`pop-ink`.

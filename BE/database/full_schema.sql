@@ -1,4 +1,4 @@
--- Hoisted — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-11-26T17:46:24.749Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-11-26T17:46:24.749Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 

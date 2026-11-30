@@ -537,7 +537,7 @@ describe('POST /api/ai/guest/chat — khách hỏi thử', () => {
     expect(parseSse(res.body).map((e) => e.event)).toEqual(['delta', 'done']);
     const call = mockStream.mock.calls[0][0];
     expect(call.contents.map((c) => c.role)).toEqual(['user', 'model', 'user']);
-    expect(call.config.systemInstruction).toContain('Hoisted Assistant');
+    expect(call.config.systemInstruction).toContain('LearningJS Assistant');
     const [[{ n: after }]] = await pool.query('SELECT COUNT(*) AS n FROM ai_messages');
     expect(after).toBe(before);
 
@@ -613,7 +613,7 @@ describe('POST /api/instructor/ai/chat — trợ lý giảng viên', () => {
     expect(events.at(-1).data.courses).toEqual([]);
 
     const { systemInstruction } = mockStream.mock.calls[0][0].config;
-    expect(systemInstruction).toContain('Hoisted Studio Assistant');
+    expect(systemInstruction).toContain('LearningJS Studio Assistant');
     expect(systemInstruction).toContain('Khoa cua toi');
     expect(systemInstruction).toContain('Thiếu video bài 1');
     expect(systemInstruction).not.toContain('Khoa nguoi khac');

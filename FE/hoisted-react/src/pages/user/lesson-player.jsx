@@ -66,7 +66,7 @@ function VideoWatermark({ userId, email }) {
   const tile = useMemo(() => {
     const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='150'>`
       + `<text x='40' y='85' transform='rotate(-22 120 75)' font-family='monospace' font-size='15' font-weight='700' `
-      + `fill='rgba(255,255,255,0.07)' stroke='rgba(0,0,0,0.05)' stroke-width='0.6'>#${userId} · Hoisted</text></svg>`;
+      + `fill='rgba(255,255,255,0.07)' stroke='rgba(0,0,0,0.05)' stroke-width='0.6'>#${userId} · LearningJS</text></svg>`;
     return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   }, [userId]);
 
@@ -395,7 +395,7 @@ export default function LessonPlayerPage() {
 
   return (
     <div className="h-screen flex flex-col bg-bg overflow-hidden">
-      <Seo title={`${lesson.title} — ${lesson.courseTitle} · Hoisted`} />
+      <Seo title={`${lesson.title} — ${lesson.courseTitle} · LearningJS`} />
       {/* ── Top bar ── */}
       <header className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-[50px] border-b-2 border-edge bg-bg-1 shrink-0">
         <Link to={`/courses/${lesson.courseSlug}`}

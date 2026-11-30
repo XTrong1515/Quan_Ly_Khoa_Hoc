@@ -37,7 +37,7 @@ export default function WishlistPage() {
 
   return (
     <AccountShell title="Khóa học yêu thích" desc="Những khóa học bạn đã lưu lại để học sau">
-      <Seo title="Khóa học yêu thích — Hoisted" />
+      <Seo title="Khóa học yêu thích — LearningJS" />
 
       {isLoading && (
         <div className="space-y-3" aria-hidden="true">

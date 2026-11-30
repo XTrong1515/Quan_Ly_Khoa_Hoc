@@ -10,7 +10,7 @@ export const ASSISTANTS = {
     api: '/api/ai',
     page: '/assistant',
     name: 'Trợ lý học tập',
-    emptyTitle: 'Trợ lý học tập Hoisted',
+    emptyTitle: 'Trợ lý học tập LearningJS',
     intro: 'Hỏi về lộ trình, khóa học hợp trình độ của bạn, hoặc nhờ giải thích một khái niệm JavaScript.',
     placeholder: 'Hỏi về khóa học, lộ trình hay JavaScript…',
     suggestions: [
@@ -27,7 +27,7 @@ export const ASSISTANTS = {
     api: '/api/ai/guest',
     page: '/assistant',
     name: 'Trợ lý học tập',
-    emptyTitle: 'Hỏi thử trợ lý học tập Hoisted',
+    emptyTitle: 'Hỏi thử trợ lý học tập LearningJS',
     intro: 'Hỏi về lộ trình, khóa học hợp trình độ hay một khái niệm JavaScript. Bản dùng thử không lưu lịch sử — đăng nhập để lưu lại và được gợi ý theo các khóa bạn đã học.',
     placeholder: 'Hỏi về khóa học, lộ trình hay JavaScript…',
     suggestions: [
@@ -59,8 +59,8 @@ export const ASSISTANTS = {
     api: '/api/instructor/ai',
     page: '/instructor/assistant',
     name: 'Trợ lý giảng dạy',
-    emptyTitle: 'Trợ lý giảng dạy Hoisted',
-    intro: 'Lên dàn ý khóa học, soạn bài, nghĩ câu hỏi quiz, bài tập code — hoặc hỏi về quy trình duyệt và doanh thu trên Hoisted.',
+    emptyTitle: 'Trợ lý giảng dạy LearningJS',
+    intro: 'Lên dàn ý khóa học, soạn bài, nghĩ câu hỏi quiz, bài tập code — hoặc hỏi về quy trình duyệt và doanh thu trên LearningJS.',
     placeholder: 'Hỏi về soạn bài, quiz, quy trình duyệt…',
     suggestions: [
       { icon: LayoutList, text: 'Gợi ý dàn ý cho khóa “Async JavaScript” 6 chương' },

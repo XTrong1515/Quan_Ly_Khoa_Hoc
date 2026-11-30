@@ -6,7 +6,7 @@ const { plainText } = require('./quiz-generator');
 
 const LENGTHS = { short: '300–450 từ', medium: '600–900 từ', long: '1.000–1.400 từ' };
 
-const SYSTEM = `Bạn là giảng viên lập trình JavaScript giàu kinh nghiệm, viết nội dung bài học tiếng Việt cho nền tảng Hoisted.
+const SYSTEM = `Bạn là giảng viên lập trình JavaScript giàu kinh nghiệm, viết nội dung bài học tiếng Việt cho nền tảng LearningJS.
 Yêu cầu bắt buộc:
 - Chỉ trả về nội dung Markdown của bài học — không lời dẫn, không "Dưới đây là…", không bọc toàn bộ trong khối code.
 - Cấu trúc: "## Mục tiêu bài học" (3–5 gạch đầu dòng) → các phần nội dung chính (## / ###) → "## Lỗi thường gặp" → "## Tóm tắt" → "## Bài tập tự luyện" (2–3 bài ngắn).

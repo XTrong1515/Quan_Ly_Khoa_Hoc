@@ -113,7 +113,7 @@ export default function PaymentResultPage() {
   if (state === 'verifying') {
     return (
       <>
-        <Seo title="Đang xác thực thanh toán — Hoisted" />
+        <Seo title="Đang xác thực thanh toán — LearningJS" />
         <div className="relative overflow-hidden">
           <div className="relative flex flex-col items-center justify-center py-36 gap-5">
             <div className="w-16 h-16 rounded-sm border-2 border-edge bg-pop shadow-md grid place-items-center">
@@ -129,7 +129,7 @@ export default function PaymentResultPage() {
   if (state === 'success') {
     return (
       <>
-        <Seo title="Thanh toán thành công — Hoisted" />
+        <Seo title="Thanh toán thành công — LearningJS" />
         <ResultScreen
           tone="success"
           icon={PartyPopper}
@@ -174,7 +174,7 @@ export default function PaymentResultPage() {
   if (state === 'failed') {
     return (
       <>
-        <Seo title="Thanh toán thất bại — Hoisted" />
+        <Seo title="Thanh toán thất bại — LearningJS" />
         <ResultScreen
           tone="danger"
           icon={XCircle}
@@ -198,7 +198,7 @@ export default function PaymentResultPage() {
   if (state === 'processing') {
     return (
       <>
-        <Seo title="Giao dịch đang xử lý — Hoisted" />
+        <Seo title="Giao dịch đang xử lý — LearningJS" />
         <ResultScreen
           tone="neutral"
           icon={Loader2}
@@ -222,7 +222,7 @@ export default function PaymentResultPage() {
 
   return (
     <>
-      <Seo title="Lỗi xác thực thanh toán — Hoisted" />
+      <Seo title="Lỗi xác thực thanh toán — LearningJS" />
       <ResultScreen
         tone="neutral"
         icon={XCircle}

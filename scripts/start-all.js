@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Khởi động toàn bộ Hoisted bằng một lệnh:  npm run dev   (tại D:\DATT)
+ * Khởi động toàn bộ LearningJS bằng một lệnh:  npm run dev   (tại D:\DATT)
  *
  *   1. Kiểm tra MySQL đang chạy (đọc DB_HOST / DB_PORT trong BE/.env)
  *   2. Tự "npm install" nếu BE hoặc FE chưa có node_modules
@@ -43,7 +43,7 @@ const SERVICES = [
   { name: 'WEB', paint: c.yellow, cwd: FE, args: ['run', 'dev'], port: 5173, url: 'http://localhost:5173', label: 'Trang web', timeout: 45000 },
 ];
 
-const log = (msg) => console.log(`${c.bold(c.blue('[hoisted]'))} ${msg}`);
+const log = (msg) => console.log(`${c.bold(c.blue('[learningjs]'))} ${msg}`);
 
 function canConnect(port, host) {
   return new Promise((resolve) => {
@@ -142,7 +142,7 @@ function openBrowser(url) {
 }
 
 async function main() {
-  console.log(c.bold('\n  HOISTED — khởi động toàn bộ (Ctrl + C để tắt)\n'));
+  console.log(c.bold('\n  LEARNINGJS — khởi động toàn bộ (Ctrl + C để tắt)\n'));
 
   if (!fs.existsSync(path.join(BE, '.env'))) {
     log(c.red('Thiếu BE/.env — chép BE/.env.example thành BE/.env rồi điền thông tin.'));

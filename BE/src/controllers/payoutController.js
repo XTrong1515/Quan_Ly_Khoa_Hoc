@@ -194,7 +194,7 @@ async function markPayoutPaid(req, res) {
     await createNotification(p.instructor_id, {
       type: 'payout_paid',
       title: 'Đã chi trả doanh thu',
-      body: `Hoisted đã chuyển ${revenue.money(p.amount).toLocaleString('vi-VN')}đ vào tài khoản của bạn (mã GD ${bankRef}).`,
+      body: `LearningJS đã chuyển ${revenue.money(p.amount).toLocaleString('vi-VN')}đ vào tài khoản của bạn (mã GD ${bankRef}).`,
       link: '/instructor/revenue',
     });
     return res.json({ ok: true });

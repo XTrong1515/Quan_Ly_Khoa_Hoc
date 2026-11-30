@@ -94,7 +94,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
 
       {tab === 'edit' ? (
         <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={8}
-          placeholder={'## Mục tiêu bài học\n\n- …\n\n```js\nconsole.log("Hello Hoisted");\n```'}
+          placeholder={'## Mục tiêu bài học\n\n- …\n\n```js\nconsole.log("Hello LearningJS");\n```'}
           className={cn(inputCls, 'font-mono resize-y')} />
       ) : (
         <div className="min-h-[120px] max-h-96 overflow-y-auto p-4 rounded-lg border-2 border-edge bg-bg">

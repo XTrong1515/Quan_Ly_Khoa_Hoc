@@ -56,7 +56,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
-      <Seo title="Đăng nhập — Hoisted" />
+      <Seo title="Đăng nhập — LearningJS" />
 
       {/* ── Left: brand panel (always dark, like an editor) ──────── */}
       <div className="hidden lg:flex flex-col p-12 relative overflow-hidden bg-navy text-white border-r-2 border-black">
@@ -110,7 +110,7 @@ export default function LoginPage() {
               Number(platformStats.freeCourses) > 0
                 ? `${Number(platformStats.freeCourses).toLocaleString('vi-VN')} khóa học miễn phí · đăng ký không cần thẻ`
                 : 'Đăng ký miễn phí, không cần thẻ thanh toán',
-              `${Number(platformStats.totalUsers).toLocaleString('vi-VN')} tài khoản đã đăng ký trên Hoisted`,
+              `${Number(platformStats.totalUsers).toLocaleString('vi-VN')} tài khoản đã đăng ký trên LearningJS`,
             ] : []).map((t) => (
               <div key={t} className="flex items-center gap-3 text-sm text-[#B6BCD0]">
                 <span className="w-[22px] h-[22px] rounded-sm border-2 border-black shrink-0 grid place-items-center bg-[#FFCF33] text-navy">

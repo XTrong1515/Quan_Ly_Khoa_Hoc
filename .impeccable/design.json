@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-11-26T13:40:31.828Z",
-  "title": "Design System: Hoisted",
+  "title": "Design System: LearningJS",
   "extensions": {
     "colorMeta": {
       "pixel-yellow": {
@@ -364,7 +364,7 @@
   ],
   "narrative": {
     "northStar": "The Pixel Console",
-    "overview": "Hoisted looks like a developer's control panel drawn in pixels: solid blocks of flat colour, ink-navy outlines, and hard shadows that sit a few pixels off every surface as if the interface were printed rather than rendered. The page itself is a pale dot-grid sheet; content lives on white blocks fenced by a 2px navy edge. Nothing glows, nothing blurs, nothing fades into a gradient — depth comes from offset, and emphasis comes from a block of colour.\n\nThe system is neo-brutalist on purpose, but it is a working console, not a poster. Learners, instructors and admins are in tasks (pick a course, finish a lesson, reconcile payouts), so density, scanability and familiar affordances win over expression. The personality lives in a few loud, repeatable decisions: the pixel headline face, the yellow \"pop\" button that sinks into its shadow when pressed, the navy console sidebar, and course thumbnails as flat swatches with a monospace glyph. Everything else stays disciplined.\n\nLight is the default theme; dark keeps the same structure on a deep navy sheet with periwinkle edges and black shadows.",
+    "overview": "LearningJS looks like a developer's control panel drawn in pixels: solid blocks of flat colour, ink-navy outlines, and hard shadows that sit a few pixels off every surface as if the interface were printed rather than rendered. The page itself is a pale dot-grid sheet; content lives on white blocks fenced by a 2px navy edge. Nothing glows, nothing blurs, nothing fades into a gradient — depth comes from offset, and emphasis comes from a block of colour.\n\nThe system is neo-brutalist on purpose, but it is a working console, not a poster. Learners, instructors and admins are in tasks (pick a course, finish a lesson, reconcile payouts), so density, scanability and familiar affordances win over expression. The personality lives in a few loud, repeatable decisions: the pixel headline face, the yellow \"pop\" button that sinks into its shadow when pressed, the navy console sidebar, and course thumbnails as flat swatches with a monospace glyph. Everything else stays disciplined.\n\nLight is the default theme; dark keeps the same structure on a deep navy sheet with periwinkle edges and black shadows.",
     "keyCharacteristics": [
       "2px ink edges around every content block; hairlines only inside blocks.",
       "Hard offset shadows with zero blur (2–8px), coloured by the theme's shadow token.",

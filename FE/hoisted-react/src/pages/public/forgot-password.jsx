@@ -60,7 +60,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthScreen>
-      <Seo title="Quên mật khẩu — Hoisted" />
+      <Seo title="Quên mật khẩu — LearningJS" />
 
       <div className="mb-8">
         <Logo size={18} onDark />

@@ -68,7 +68,7 @@ export default function InstructorProfilePage() {
               <label className={labelCls}>Chủ tài khoản (không dấu)</label>
               <input {...field('bankAccountName')} maxLength={100} placeholder="NGUYEN VAN A" className={`${inputCls} uppercase`} />
             </div>
-            <p className="font-mono text-[11px] text-ink-3">// Hoisted chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.</p>
+            <p className="font-mono text-[11px] text-ink-3">// LearningJS chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.</p>
           </section>
 
           <div className="flex justify-end">

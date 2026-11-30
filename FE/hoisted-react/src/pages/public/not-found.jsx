@@ -7,7 +7,7 @@ export default function NotFoundPage() {
   const { pathname } = useLocation();
   return (
     <div className="relative overflow-hidden">
-      <Seo title="Không tìm thấy trang — Hoisted" description="Đường dẫn này không tồn tại trên Hoisted." />
+      <Seo title="Không tìm thấy trang — LearningJS" description="Đường dẫn này không tồn tại trên LearningJS." />
       <div className="relative max-w-xl mx-auto px-6 py-24 sm:py-32 text-center">
         <p className="font-mono text-[13px] text-ink-3 mb-6 break-all">
           <span className="text-danger">ReferenceError:</span> {pathname} is not defined

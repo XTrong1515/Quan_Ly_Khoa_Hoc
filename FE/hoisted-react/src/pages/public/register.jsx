@@ -82,7 +82,7 @@ export default function RegisterPage() {
   const onSubmit = async (data) => {
     try {
       await register_action({ name: data.name, email: data.email, password: data.password });
-      toast.success('Đã tạo tài khoản. Chào mừng bạn đến với Hoisted!');
+      toast.success('Đã tạo tài khoản. Chào mừng bạn đến với LearningJS!');
       navigate('/me');
     } catch (err) {
       toast.error(apiMessage(err, 'Không tạo được tài khoản. Thử lại sau giây lát.'));
@@ -91,7 +91,7 @@ export default function RegisterPage() {
 
   return (
     <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-[1.05fr_1fr]">
-      <Seo title="Tạo tài khoản miễn phí — Hoisted" />
+      <Seo title="Tạo tài khoản miễn phí — LearningJS" />
 
       {/* ── Left: brand panel (always dark, like an editor) ──────── */}
       <div className="hidden lg:flex flex-col p-12 relative overflow-hidden bg-navy text-white border-r-2 border-black">

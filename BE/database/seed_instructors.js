@@ -40,7 +40,7 @@ async function run() {
       const [result] = await pool.query(
         `INSERT INTO users (email, password_hash, full_name, role, status, headline)
          VALUES (?, ?, ?, 'INSTRUCTOR', 'ACTIVE', ?)`,
-        [email, hash, name, 'Giảng viên JavaScript tại Hoisted'],
+        [email, hash, name, 'Giảng viên JavaScript tại LearningJS'],
       );
       userId = result.insertId;
     }

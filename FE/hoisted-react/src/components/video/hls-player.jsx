@@ -79,7 +79,7 @@ export const HlsPlayer = forwardRef(function HlsPlayer(
     let recoveries = 0;
     const MAX_RECOVERIES = 2;
 
-    // Bản light (≈ 370 kB thay vì ≈ 600 kB): đủ HLS + giải mã AES-128; bỏ phụ đề, audio phụ, DRM/EME — Hoisted không dùng
+    // Bản light (≈ 370 kB thay vì ≈ 600 kB): đủ HLS + giải mã AES-128; bỏ phụ đề, audio phụ, DRM/EME — LearningJS không dùng
     import('hls.js/light').then(({ default: Hls }) => {
       if (cancelled) return;
       if (!Hls.isSupported()) { callbacks.current.onUnsupported?.(); return; }

@@ -10,13 +10,13 @@ const transporter = nodemailer.createTransport({
 
 async function sendResetPasswordEmail(toEmail, resetUrl) {
   await transporter.sendMail({
-    from: `"Hoisted" <${process.env.MAIL_FROM}>`,
+    from: `"LearningJS" <${process.env.MAIL_FROM}>`,
     to: toEmail,
-    subject: 'Đặt lại mật khẩu — Hoisted',
+    subject: 'Đặt lại mật khẩu — LearningJS',
     html: `
       <div style="font-family:monospace;max-width:480px;margin:0 auto;background:#0B0F19;color:#E2E8F0;padding:32px;border-radius:12px;border:1px solid #1E293B">
-        <h2 style="color:#6366F1;margin:0 0 20px;font-size:18px">Hoisted</h2>
-        <p style="margin:0 0 12px;line-height:1.6">Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản Hoisted.</p>
+        <h2 style="color:#6366F1;margin:0 0 20px;font-size:18px">LearningJS</h2>
+        <p style="margin:0 0 12px;line-height:1.6">Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản LearningJS.</p>
         <p style="margin:0 0 24px;color:#94A3B8;line-height:1.6">
           Link dưới đây có hiệu lực trong <strong style="color:#E2E8F0">1 giờ</strong>.
           Nếu bạn không yêu cầu điều này, hãy bỏ qua email này.
@@ -30,7 +30,7 @@ async function sendResetPasswordEmail(toEmail, resetUrl) {
         </p>
       </div>
     `,
-    text: `Đặt lại mật khẩu Hoisted\n\nBấm vào link sau để đặt lại mật khẩu (hiệu lực 1 giờ):\n${resetUrl}\n\nNếu bạn không yêu cầu điều này, hãy bỏ qua email này.`,
+    text: `Đặt lại mật khẩu LearningJS\n\nBấm vào link sau để đặt lại mật khẩu (hiệu lực 1 giờ):\n${resetUrl}\n\nNếu bạn không yêu cầu điều này, hãy bỏ qua email này.`,
   });
 }
 

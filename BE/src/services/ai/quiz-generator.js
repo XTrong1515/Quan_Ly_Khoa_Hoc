@@ -100,7 +100,7 @@ ${material || '(Bài học chưa có nội dung văn bản — dựa vào tiêu 
 </noi_dung_bai_hoc>`;
 
   return llm.generateJson({
-    system: `Bạn là chuyên gia soạn đề trắc nghiệm JavaScript / lập trình web bằng tiếng Việt cho nền tảng Hoisted.
+    system: `Bạn là chuyên gia soạn đề trắc nghiệm JavaScript / lập trình web bằng tiếng Việt cho nền tảng LearningJS.
 Yêu cầu:
 - Đúng ${count} câu, bám sát nội dung bài học; kiến thức chính xác theo chuẩn ECMAScript hiện hành.
 - Mỗi câu 4 đáp án ngắn gọn, không trùng nhau. type "single" = đúng 1 đáp án; "multiple" = từ 2 đáp án đúng (dùng ít).

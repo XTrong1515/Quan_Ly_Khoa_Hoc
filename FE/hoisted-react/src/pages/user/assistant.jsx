@@ -6,7 +6,7 @@ import { ASSISTANTS } from '@/components/ai/assistants.js';
 export default function AssistantPage() {
   return (
     <>
-      <Seo title="Trợ lý AI — Hoisted" description="Hỏi trợ lý AI về lộ trình học và khóa học JavaScript phù hợp." />
+      <Seo title="Trợ lý AI — LearningJS" description="Hỏi trợ lý AI về lộ trình học và khóa học JavaScript phù hợp." />
       <AssistantWorkspace assistant={ASSISTANTS.learner}
         className="h-[calc(100dvh-64px)] min-h-[480px] max-w-[1280px] mx-auto md:border-x border-line" />
     </>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 
-const SITE_NAME = 'Hoisted';
+const SITE_NAME = 'LearningJS';
 
 function setMeta(selector, attrs, content) {
   let el = document.head.querySelector(selector);

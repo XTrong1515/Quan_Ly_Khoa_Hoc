@@ -47,7 +47,7 @@ function appTransIdFor(orderId) {
   return `${vnYymmdd()}_${orderId}_${Date.now().toString(36)}${crypto.randomBytes(2).toString('hex')}`;
 }
 
-/** Trả orderId (số) nếu app_trans_id đúng định dạng của Hoisted, ngược lại null. */
+/** Trả orderId (số) nếu app_trans_id đúng định dạng của LearningJS, ngược lại null. */
 function orderIdFrom(appTransId) {
   const m = /^\d{6}_(\d+)_[a-z0-9]+$/.exec(String(appTransId ?? ''));
   return m ? Number(m[1]) : null;
@@ -66,7 +66,7 @@ async function post(path, body) {
 
 /**
  * Tạo đơn trên ZaloPay, trả URL cổng thanh toán (order_url).
- * Link sống tối đa 15 phút và không quá hạn của đơn Hoisted.
+ * Link sống tối đa 15 phút và không quá hạn của đơn LearningJS.
  */
 async function createPaymentUrl({ orderId, orderCode, userId, amountVND, orderExpiresAt }) {
   const { appId, key1, redirectUrl, callbackUrl } = cfg();
@@ -83,7 +83,7 @@ async function createPaymentUrl({ orderId, orderCode, userId, amountVND, orderEx
     item:         '[]',
     // preferred_payment_method rỗng → cổng hiện mọi phương thức (ví ZaloPay/QR, ATM, thẻ quốc tế)
     embed_data:   JSON.stringify({ redirecturl: redirectUrl, preferred_payment_method: [] }),
-    description:  `Hoisted - Thanh toan don hang ${orderCode}`,
+    description:  `LearningJS - Thanh toan don hang ${orderCode}`,
     bank_code:    '',
     expire_duration_seconds: String(ttl),
   };

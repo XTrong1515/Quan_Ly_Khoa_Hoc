@@ -105,7 +105,7 @@ export default function CourseListingPage() {
     return {
       '@context': 'https://schema.org',
       '@type': 'ItemList',
-      name: 'Khóa học trên Hoisted',
+      name: 'Khóa học trên LearningJS',
       itemListElement: items.map((c, i) => ({
         '@type': 'ListItem',
         position: i + 1,
@@ -202,8 +202,8 @@ export default function CourseListingPage() {
   return (
     <>
       <Seo
-        title="Tất cả khóa học JavaScript, React, Node.js — Hoisted"
-        description="Thư viện khóa học lập trình của Hoisted: JavaScript core, React, Node.js, TypeScript. Lọc theo chủ đề, cấp độ và đánh giá; xem thử các bài học mở sẵn trước khi mua."
+        title="Tất cả khóa học JavaScript, React, Node.js — LearningJS"
+        description="Thư viện khóa học lập trình của LearningJS: JavaScript core, React, Node.js, TypeScript. Lọc theo chủ đề, cấp độ và đánh giá; xem thử các bài học mở sẵn trước khi mua."
         jsonLd={listJsonLd}
       />
 

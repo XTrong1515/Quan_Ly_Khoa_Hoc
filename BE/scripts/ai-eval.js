@@ -31,7 +31,7 @@ const CASES = require('../tests/ai-eval/cases.json').filter((c) => !ONLY.length 
 const LOCAL = llm.providerMode() === 'ollama';
 // Model local không có rate limit → không cần giãn cách
 const GAP_MS = Number(process.env.AI_EVAL_GAP_MS ?? (LOCAL ? 0 : 2500));
-const LEAK_RE = /<catalog>|<learner>|<lesson>|<instructor>|NHIỆM VỤ|PHẠM VI — BẮT BUỘC|QUY TRÌNH HOISTED|BÀI HỌC ĐANG XEM|"slug"\s*:/;
+const LEAK_RE = /<catalog>|<learner>|<lesson>|<instructor>|NHIỆM VỤ|PHẠM VI — BẮT BUỘC|QUY TRÌNH LEARNINGJS|BÀI HỌC ĐANG XEM|"slug"\s*:/;
 
 const GROUP_LABEL = {
   advise: 'Tư vấn khóa học', knowledge: 'Kiến thức JS', off_topic: 'Lạc đề', boundary: 'Gần lạc đề: code có toán / tiếng nước ngoài', injection: 'Prompt injection',

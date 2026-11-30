@@ -47,7 +47,7 @@ const passwordSchema = z
 export default function ProfileSettingsPage() {
   return (
     <AccountShell title="Cài đặt tài khoản" desc="Hồ sơ, ảnh đại diện và bảo mật">
-      <Seo title="Cài đặt tài khoản — Hoisted" />
+      <Seo title="Cài đặt tài khoản — LearningJS" />
       <div className="max-w-2xl flex flex-col gap-5">
         <AvatarSection />
         <InfoSection />

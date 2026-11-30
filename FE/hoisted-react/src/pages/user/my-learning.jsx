@@ -53,7 +53,7 @@ export default function MyLearningPage() {
 
   return (
     <AccountShell title="Khóa học của tôi" desc="Các khóa học bạn đã đăng ký">
-      <Seo title="Khóa học của tôi — Hoisted" />
+      <Seo title="Khóa học của tôi — LearningJS" />
 
       {/* Stats strip */}
       {stats && (

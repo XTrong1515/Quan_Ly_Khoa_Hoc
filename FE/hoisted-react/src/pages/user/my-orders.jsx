@@ -44,7 +44,7 @@ export default function MyOrdersPage() {
 
   return (
     <AccountShell title="Đơn hàng của tôi" desc="Lịch sử mua khóa học và trạng thái thanh toán">
-      <Seo title="Đơn hàng của tôi — Hoisted" />
+      <Seo title="Đơn hàng của tôi — LearningJS" />
 
       {/* Status filter */}
       <div className="flex gap-2 mb-6 flex-wrap" role="group" aria-label="Lọc theo trạng thái">

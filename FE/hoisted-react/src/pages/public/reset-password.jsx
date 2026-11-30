@@ -63,7 +63,7 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthScreen>
-        <Seo title="Link không hợp lệ — Hoisted" />
+        <Seo title="Link không hợp lệ — LearningJS" />
         <div className="mb-8"><Logo size={18} onDark /></div>
         <div className="bg-bg rounded-lg border-2 border-black p-8 text-center shadow-[8px_8px_0_0_#000]">
           <div className="w-14 h-14 rounded-sm border-2 border-edge bg-danger grid place-items-center mx-auto mb-5 shadow-md">
@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthScreen>
-      <Seo title="Đặt lại mật khẩu — Hoisted" />
+      <Seo title="Đặt lại mật khẩu — LearningJS" />
       <div className="mb-8"><Logo size={18} onDark /></div>
 
       {done ? (

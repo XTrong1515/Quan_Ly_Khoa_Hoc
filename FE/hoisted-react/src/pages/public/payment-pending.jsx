@@ -165,7 +165,7 @@ export default function PaymentPendingPage() {
   if (isPaid) {
     return (
       <>
-        <Seo title="Thanh toán thành công — Hoisted" />
+        <Seo title="Thanh toán thành công — LearningJS" />
         <StatusScreen
           tone="success"
           icon={CheckCircle2}
@@ -192,7 +192,7 @@ export default function PaymentPendingPage() {
     const cancelledEarly = data.status === 'CANCELLED' && data.expires_at && new Date(data.expires_at).getTime() > Date.now();
     return (
       <>
-        <Seo title={failed ? 'Thanh toán không thành công — Hoisted' : 'Đơn hàng đã hủy — Hoisted'} />
+        <Seo title={failed ? 'Thanh toán không thành công — LearningJS' : 'Đơn hàng đã hủy — LearningJS'} />
         <StatusScreen
           tone="danger"
           icon={AlertTriangle}
@@ -237,7 +237,7 @@ export default function PaymentPendingPage() {
 
   return (
     <div className="relative overflow-hidden">
-      <Seo title={`Thanh toán đơn ${data.order_code} — Hoisted`} />
+      <Seo title={`Thanh toán đơn ${data.order_code} — LearningJS`} />
       <div className="absolute inset-x-0 top-0 h-[320px] pointer-events-none" aria-hidden="true">
         <div className="absolute inset-0 bg-grid mask-fade-y" />
       </div>

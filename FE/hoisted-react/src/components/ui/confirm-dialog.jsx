@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { cn } from '@/lib/utils';
 
 /**
- * Hộp xác nhận thay cho window.confirm — cùng giao diện Hoisted, giữ focus trong hộp (Dialog dùng <dialog> gốc).
+ * Hộp xác nhận thay cho window.confirm — cùng giao diện LearningJS, giữ focus trong hộp (Dialog dùng <dialog> gốc).
  * Focus mặc định ở nút Hủy (autoFocus) để Enter vô tình không xóa mất dữ liệu.
  * destructive: nút xác nhận màu Fail Rose (trạng thái "mất dữ liệu", không phải trang trí).
  */

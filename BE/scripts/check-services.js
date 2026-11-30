@@ -221,7 +221,7 @@ async function checkOllama() {
 }
 
 (async () => {
-  console.log('=== Hoisted — kiểm tra dịch vụ ngoài ===\n');
+  console.log('=== LearningJS — kiểm tra dịch vụ ngoài ===\n');
   await checkStorage();
   await checkSandbox();
   await checkFfmpeg();

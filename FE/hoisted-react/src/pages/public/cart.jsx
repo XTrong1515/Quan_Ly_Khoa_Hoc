@@ -86,7 +86,7 @@ export default function CartPage() {
   if (courseIds.length === 0) {
     return (
       <>
-        <Seo title="Giỏ hàng — Hoisted" />
+        <Seo title="Giỏ hàng — LearningJS" />
         <div className="relative overflow-hidden">
           <div className="relative max-w-2xl mx-auto px-6 py-24 text-center">
             <div className="w-16 h-16 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center mx-auto mb-6">
@@ -106,7 +106,7 @@ export default function CartPage() {
 
   return (
     <>
-      <Seo title={`Giỏ hàng (${courseIds.length}) — Hoisted`} />
+      <Seo title={`Giỏ hàng (${courseIds.length}) — LearningJS`} />
 
       {/* Header band */}
       <header className="relative overflow-hidden border-b border-line">
@@ -274,7 +274,7 @@ export default function CartPage() {
               <ul className="mt-5 pt-4 border-t border-line space-y-2 text-[12px] text-ink-3">
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-accent flex-shrink-0" aria-hidden="true" />
-                  Thanh toán trên cổng ZaloPay — Hoisted không lưu thông tin thẻ
+                  Thanh toán trên cổng ZaloPay — LearningJS không lưu thông tin thẻ
                 </li>
                 <li className="flex items-center gap-2">
                   <InfinityIcon className="w-3.5 h-3.5 text-accent flex-shrink-0" aria-hidden="true" />

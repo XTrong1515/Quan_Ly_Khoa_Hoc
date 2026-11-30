@@ -50,7 +50,7 @@ const BENTO_SMALL = [
   { icon: InfinityIcon, title: 'Truy cập trọn đời', desc: 'Mua một lần, khóa học ở lại trong tài khoản của bạn — không gia hạn, không hết hạn.' },
   { icon: MessageSquareText, title: 'Hỏi đáp trong bài học', desc: 'Đặt câu hỏi ngay dưới bài học; giảng viên và học viên khác cùng trả lời.' },
   { icon: ShieldCheck, title: 'Thanh toán ZaloPay', desc: 'Ví ZaloPay, QR, thẻ ATM hoặc thẻ quốc tế. Thanh toán xong là khóa học mở ngay.' },
-  { icon: Sparkles, title: 'Trợ lý AI chọn khóa', desc: 'Hỏi bằng tiếng Việt về JavaScript hay nên học gì tiếp — trợ lý chỉ gợi ý khóa học có thật trên Hoisted.' },
+  { icon: Sparkles, title: 'Trợ lý AI chọn khóa', desc: 'Hỏi bằng tiếng Việt về JavaScript hay nên học gì tiếp — trợ lý chỉ gợi ý khóa học có thật trên LearningJS.' },
 ];
 
 const LEARNING_PATHS = [
@@ -81,7 +81,7 @@ const LEARNING_PATHS = [
 const FAQS = [
   {
     q: 'Tôi chưa biết gì về lập trình, có học được không?',
-    a: 'Được, nhưng hãy bắt đầu với các khóa cấp độ Cơ bản (lọc theo cấp độ ở trang Khóa học). Phần lớn nội dung trên Hoisted dành cho người đã biết code cơ bản và muốn hiểu sâu JavaScript.',
+    a: 'Được, nhưng hãy bắt đầu với các khóa cấp độ Cơ bản (lọc theo cấp độ ở trang Khóa học). Phần lớn nội dung trên LearningJS dành cho người đã biết code cơ bản và muốn hiểu sâu JavaScript.',
   },
   {
     q: 'Khóa học có thời hạn truy cập không?',
@@ -135,7 +135,7 @@ function CodeWindow() {
         <span className="w-3 h-3 bg-[#0E1B3D]" aria-hidden="true" />
         <span className="w-3 h-3 bg-[#FFCF33] border-2 border-[#0E1B3D]" aria-hidden="true" />
         <span className="w-3 h-3 bg-white border-2 border-[#0E1B3D]" aria-hidden="true" />
-        <span className="ml-3 text-[11px] font-bold text-navy">hoisted.js</span>
+        <span className="ml-3 text-[11px] font-bold text-navy">hoist.js</span>
       </div>
       {/* Code */}
       <pre className="p-5 pb-14 text-slate-300 overflow-x-auto" aria-hidden="true">
@@ -161,7 +161,7 @@ function CodeWindow() {
           <span className="text-slate-300">you</span>{' '}
           <span className="text-slate-400">=</span>{' '}
           <span className="text-rose-400">await</span>{' '}
-          <span className="text-sky-300">hoisted</span>
+          <span className="text-sky-300">learningJS</span>
           <span className="text-slate-400">.</span>
           <span className="text-sky-300">train</span>
           <span className="text-slate-400">(</span>
@@ -259,14 +259,14 @@ export default function HomePage() {
     '@graph': [
       {
         '@type': 'Organization',
-        name: 'Hoisted',
+        name: 'LearningJS',
         url: origin,
         logo: `${origin}/apple-touch-icon.png`,
         description: 'Nền tảng học JavaScript từ bản chất bằng tiếng Việt, có bài tập code chấm tự động.',
       },
       {
         '@type': 'WebSite',
-        name: 'Hoisted',
+        name: 'LearningJS',
         inLanguage: 'vi',
         url: origin,
         potentialAction: {
@@ -299,7 +299,7 @@ export default function HomePage() {
   return (
     <>
       <Seo
-        title="Hoisted — Học JavaScript từ bản chất, có bài tập chấm tự động"
+        title="LearningJS — Học JavaScript từ bản chất, có bài tập chấm tự động"
         description="Học JavaScript từ bản chất bằng tiếng Việt: execution context, closure, event loop, async. Video bài giảng, bài tập code chấm tự động ngay trên trình duyệt và trợ lý AI gợi ý khóa học."
         jsonLd={jsonLd}
       />
@@ -470,7 +470,7 @@ export default function HomePage() {
         </section>
       )}
 
-      {/* ════ BENTO — vì sao Hoisted ═════════════════════════════ */}
+      {/* ════ BENTO — vì sao LearningJS ═════════════════════════════ */}
       <section aria-labelledby="why-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge">
         <SectionHeader
           title="Học sâu. Không học vẹt."

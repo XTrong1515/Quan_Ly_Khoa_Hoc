@@ -1,4 +1,4 @@
-# Hoisted — Website khóa học & tài liệu JavaScript trực tuyến tích hợp AI
+# LearningJS — Website khóa học & tài liệu JavaScript trực tuyến tích hợp AI
 
 Đồ án tốt nghiệp · Khoa CNTT, Trường ĐH Tài nguyên và Môi trường TP.HCM · GVHD: ThS. Cao Hữu Thanh Vũ · SV: Trầm Xuân Trọng (1050080081)
 
