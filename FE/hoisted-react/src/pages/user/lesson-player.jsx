@@ -119,44 +119,44 @@ function WarningModal({ icon: Icon = AlertTriangle, title, children, onClose, ac
   const titleId = useId();
   return (
     <Dialog onClose={onClose} aria-labelledby={titleId} className="max-w-[400px] rounded-2xl p-6">
-        <div className="flex items-start gap-4 mb-4">
-          <div className="w-10 h-10 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center shrink-0">
-            <Icon className="w-5 h-5" />
-          </div>
-          <div className="flex-1 pt-0.5">
-            <h2 id={titleId} className="font-display font-semibold text-[15px] text-ink">{title}</h2>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="text-ink-3 hover:text-ink transition-colors mt-0.5">
-            <X className="w-4 h-4" />
-          </button>
+      <div className="flex items-start gap-4 mb-4">
+        <div className="w-10 h-10 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center shrink-0">
+          <Icon className="w-5 h-5" />
         </div>
-
-        <div className="mb-5">{children}</div>
-
-        <div className="flex gap-2 justify-end">
-          {actions}
+        <div className="flex-1 pt-0.5">
+          <h2 id={titleId} className="font-display font-semibold text-[15px] text-ink">{title}</h2>
         </div>
+        <button type="button" onClick={onClose} aria-label="Đóng" className="text-ink-3 hover:text-ink transition-colors mt-0.5">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <div className="mb-5">{children}</div>
+
+      <div className="flex gap-2 justify-end">
+        {actions}
+      </div>
     </Dialog>
   );
 }
 
 export default function LessonPlayerPage() {
   const { courseId, lessonId } = useParams();
-  const navigate      = useNavigate();
-  const queryClient   = useQueryClient();
-  const { user }      = useAuth();
-  const playerRef     = useRef(null);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const playerRef = useRef(null);
   const videoFrameRef = useRef(null); // khung video + watermark — đơn vị được phóng toàn màn hình
   const frameFullscreen = useFrameFullscreen(videoFrameRef);
-  const mainRef       = useRef(null);  // cột nội dung cuộn được
+  const mainRef = useRef(null);  // cột nội dung cuộn được
   const curriculumRef = useRef(null);
-  const secondsRef    = useRef(0);   // current playback position for auto-save
-  const resumeAtRef   = useRef(null); // vị trí phát tiếp sau khi xin lại link video hết hạn
+  const secondsRef = useRef(0);   // current playback position for auto-save
+  const resumeAtRef = useRef(null); // vị trí phát tiếp sau khi xin lại link video hết hạn
   const lastRefreshRef = useRef(0);
-  const didSeekRef    = useRef(false);
+  const didSeekRef = useRef(false);
   const [hlsUnsupported, setHlsUnsupported] = useState(false); // không có MSE → phát MP4 dự phòng
   // Trên điện thoại danh sách bài học là lớp phủ → mặc định đóng để không che nội dung
-  const [sidebarOpen, setSidebarOpen]   = useState(() => window.innerWidth >= DESKTOP_MIN_WIDTH);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= DESKTOP_MIN_WIDTH);
   const sidebarToggleRef = useRef(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [quizBlockedModal, setQuizBlockedModal] = useState(false);
@@ -176,7 +176,7 @@ export default function LessonPlayerPage() {
   const numericCourseId = parseInt(courseId, 10);
   const { data: wishlistIds = [] } = useWishlistIds();
   const wishlistToggle = useWishlistToggle();
-  const isWishlisted   = wishlistIds.includes(numericCourseId);
+  const isWishlisted = wishlistIds.includes(numericCourseId);
 
   const { data, isLoading, isError, error, refetch: refetchLesson } = useQuery({
     queryKey: ['lesson', lessonId],
@@ -258,7 +258,7 @@ export default function LessonPlayerPage() {
       if (secondsRef.current > 0 && enrollmentRef.current) {
         api.put(`/api/lesson-progress/${lessonId}`, {
           lastWatchedSeconds: Math.floor(secondsRef.current),
-        }).catch(() => {});
+        }).catch(() => { });
       }
     }, 10_000);
     return () => clearInterval(id);
@@ -380,7 +380,7 @@ export default function LessonPlayerPage() {
           </p>
           <div className="flex flex-wrap gap-2 justify-center">
             {error?.response?.status !== 404 && <Button onClick={() => refetchLesson()}>Thử lại</Button>}
-            <Link to="/me"><Button variant="ghost">← Về Học tập của tôi</Button></Link>
+            <Link to="/me"><Button variant="ghost">← Về Khóa học của tôi</Button></Link>
           </div>
         </div>
       </div>
@@ -470,7 +470,7 @@ export default function LessonPlayerPage() {
           >
             {sidebarOpen
               ? <PanelRightClose className="w-4 h-4" />
-              : <PanelRightOpen  className="w-4 h-4" />}
+              : <PanelRightOpen className="w-4 h-4" />}
           </button>
         </div>
       </header>
@@ -828,19 +828,19 @@ function SidebarSection({ section, currentLessonId, onSelect }) {
 
 /* ── Quiz Panel ───────────────────────────────────────────────── */
 const QUIZ_MODE = {
-  staff:  { text: 'Xem trước — kết quả không được lưu', cls: 'bg-accent text-accent-ink ring-2 ring-inset ring-edge' },
-  locked: { text: 'Bắt buộc để hoàn thành bài học',     cls: 'bg-pop text-pop-ink border-2 border-edge' },
-  passed: { text: 'Đã đạt',                              cls: 'bg-success text-success-ink border-2 border-edge' },
+  staff: { text: 'Xem trước — kết quả không được lưu', cls: 'bg-accent text-accent-ink ring-2 ring-inset ring-edge' },
+  locked: { text: 'Bắt buộc để hoàn thành bài học', cls: 'bg-pop text-pop-ink border-2 border-edge' },
+  passed: { text: 'Đã đạt', cls: 'bg-success text-success-ink border-2 border-edge' },
 };
 
 function QuizPanel({ quiz, mode = 'locked', onPassed }) {
-  const [answers,          setAnswers]         = useState({});
-  const [result,           setResult]          = useState(null);
-  const [submitting,       setSubmitting]       = useState(false);
-  const [retrying,         setRetrying]         = useState(false);
-  const [unansweredModal,  setUnansweredModal]  = useState(false);
-  const [retryAt,          setRetryAt]          = useState(null); // mốc được làm lại sau lần chưa đạt
-  const [now,              setNow]              = useState(() => Date.now());
+  const [answers, setAnswers] = useState({});
+  const [result, setResult] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [unansweredModal, setUnansweredModal] = useState(false);
+  const [retryAt, setRetryAt] = useState(null); // mốc được làm lại sau lần chưa đạt
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     setRetryAt(quiz?.retryAfterSeconds > 0 ? Date.now() + quiz.retryAfterSeconds * 1000 : null);
@@ -1051,7 +1051,7 @@ function DiscussionPanel({ lessonId, canModerate }) {
   });
 
   const discussions = data?.discussions ?? [];
-  const total       = data?.total ?? 0;
+  const total = data?.total ?? 0;
 
   const postMutation = useMutation({
     mutationFn: ({ content, parentId }) =>

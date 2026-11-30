@@ -13,14 +13,14 @@ import { toast } from 'sonner';
 
 // Chỉ trỏ tới route có thật (/paths, /blog, /business chưa tồn tại → từng bị đẩy về trang chủ)
 const LINKS = [
-  { to: '/courses',           label: 'Khóa học'   },
-  { to: '/assistant',         label: 'Trợ lý AI'  },
-  { to: '/become-instructor', label: 'Giảng dạy'  },
+  { to: '/courses', label: 'Khóa học' },
+  { to: '/assistant', label: 'Trợ lý AI' },
+  { to: '/become-instructor', label: 'Giảng dạy' },
 ];
 
 const THUMB_COLORS = {
   yellow: '#FFCF33', indigo: '#2547D0', rose: '#F2542D',
-  green:  '#1DB06B', violet: '#7B5CFA', sky:  '#29B6F6',
+  green: '#1DB06B', violet: '#7B5CFA', sky: '#29B6F6',
 };
 
 export function Nav() {
@@ -142,7 +142,7 @@ export function Nav() {
 
                 <div className="py-1">
                   <MenuItem to="/me" icon={BookOpen} onClick={() => setMenuOpen(false)}>
-                    Học tập của tôi
+                    Khóa học của tôi
                   </MenuItem>
                   <MenuItem to="/me/wishlist" icon={Heart} onClick={() => setMenuOpen(false)}>
                     Khóa học yêu thích
@@ -233,7 +233,7 @@ export function Nav() {
 /* ── Notifications Bell ─────────────────────────────────────────── */
 function NotificationsBell() {
   const { role } = useAuth();
-  const navigate  = useNavigate();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -253,7 +253,7 @@ function NotificationsBell() {
   });
 
   const notifications = data?.notifications ?? [];
-  const unreadCount   = data?.unreadCount ?? 0;
+  const unreadCount = data?.unreadCount ?? 0;
 
   const markRead = async (id, link) => {
     try {
@@ -353,14 +353,14 @@ function NotificationsBell() {
 
 /* ── Search box with live dropdown ─────────────────────────────── */
 function SearchBox({ className }) {
-  const navigate    = useNavigate();
-  const inputRef    = useRef(null);
+  const navigate = useNavigate();
+  const inputRef = useRef(null);
   const containerRef = useRef(null);
 
-  const [value,      setValue]     = useState('');
-  const [debounced,  setDebounced] = useState('');
-  const [open,       setOpen]      = useState(false);
-  const [activeIdx,  setActiveIdx] = useState(-1);
+  const [value, setValue] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [open, setOpen] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(-1);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(value.trim()), 300);
@@ -399,8 +399,8 @@ function SearchBox({ className }) {
     placeholderData: keepPreviousData,
   });
 
-  const courses     = data?.courses ?? [];
-  const total       = data?.total   ?? 0;
+  const courses = data?.courses ?? [];
+  const total = data?.total ?? 0;
   const showDropdown = open && debounced.length >= 2;
 
   const commit = (slug) => {

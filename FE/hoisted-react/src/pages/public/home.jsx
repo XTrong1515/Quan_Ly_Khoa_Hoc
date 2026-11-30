@@ -85,11 +85,11 @@ const FAQS = [
   },
   {
     q: 'Khóa học có thời hạn truy cập không?',
-    a: 'Không. Khóa học đã mua ở lại trong mục "Học tập của tôi" và bạn học lúc nào cũng được, không cần gia hạn.',
+    a: 'Không. Khóa học đã mua ở lại trong mục "Khóa học của tôi" và bạn học lúc nào cũng được, không cần gia hạn.',
   },
   {
     q: 'Thanh toán như thế nào?',
-    a: 'Qua ZaloPay: ví ZaloPay, quét QR, thẻ ATM nội địa hoặc thẻ quốc tế. Thanh toán thành công thì khóa học mở ngay trong mục "Học tập của tôi".',
+    a: 'Qua ZaloPay: ví ZaloPay, quét QR, thẻ ATM nội địa hoặc thẻ quốc tế. Thanh toán thành công thì khóa học mở ngay trong mục "Khóa học của tôi".',
   },
   {
     q: 'Bài tập code được chấm thế nào?',
@@ -210,8 +210,8 @@ export default function HomePage() {
   // Danh mục chưa có khóa nào thì không mời bấm vào trang rỗng
   const categories = (data?.categories ?? EMPTY).filter((c) => Number(c.count) > 0);
   // Chỉ trích những nhận xét có nội dung ("hay", "ok" không giúp người đọc quyết định)
-  const quotes     = (data?.reviews ?? EMPTY).filter((r) => (r.comment ?? '').trim().length >= MIN_QUOTE_LENGTH);
-  const reviewers  = (data?.reviews ?? EMPTY).slice(0, 4);
+  const quotes = (data?.reviews ?? EMPTY).filter((r) => (r.comment ?? '').trim().length >= MIN_QUOTE_LENGTH);
+  const reviewers = (data?.reviews ?? EMPTY).slice(0, 4);
   const allCourses = data?.featured ?? EMPTY;
   const newestCourses = data?.newest ?? allCourses.toSorted((a, b) => b.id - a.id).slice(0, 4);
 
@@ -554,37 +554,37 @@ export default function HomePage() {
       {/* ════ CATEGORIES ═════════════════════════════════════════ */}
       {/* API lỗi / chưa có danh mục → ẩn cả mục, không để lại tiêu đề trên lưới rỗng */}
       {categories.length > 0 && (
-      <section aria-labelledby="categories-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge bg-bg-2">
-        <SectionHeader
-          title="Khám phá theo chủ đề"
-          id="categories-heading"
-          action={
-            <Link to="/courses" className="flex items-center gap-1 text-[13px] font-medium text-ink-2 hover:text-accent transition-colors">
-              Tất cả chủ đề <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-            </Link>
-          }
-        />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {categories.map((c, i) => (
-            <Reveal key={c.slug} delay={i * 40}>
-              <Link
-                to={`/courses?category=${c.slug}`}
-                className="card p-5 flex flex-col h-full group relative overflow-hidden hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 transition-all duration-200"
-              >
-                <div
-                  className="absolute inset-x-0 top-0 h-1.5 bg-pop border-b-2 border-edge opacity-0 group-hover:opacity-100 transition-opacity"
-                  aria-hidden="true"
-                />
-                <div className="w-11 h-11 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center font-mono font-bold text-[16px] mb-4 group-hover:scale-110 motion-reduce:group-hover:scale-100 group-hover:bg-accent/20 transition-all duration-200">
-                  {c.icon}
-                </div>
-                <h3 className="font-display font-semibold text-[13.5px] leading-snug mb-1">{c.name}</h3>
-                <p className="text-[11px] text-ink-3 mt-auto">{c.count} khóa học</p>
+        <section aria-labelledby="categories-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge bg-bg-2">
+          <SectionHeader
+            title="Khám phá theo chủ đề"
+            id="categories-heading"
+            action={
+              <Link to="/courses" className="flex items-center gap-1 text-[13px] font-medium text-ink-2 hover:text-accent transition-colors">
+                Tất cả chủ đề <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </Link>
-            </Reveal>
-          ))}
-        </div>
-      </section>
+            }
+          />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {categories.map((c, i) => (
+              <Reveal key={c.slug} delay={i * 40}>
+                <Link
+                  to={`/courses?category=${c.slug}`}
+                  className="card p-5 flex flex-col h-full group relative overflow-hidden hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 transition-all duration-200"
+                >
+                  <div
+                    className="absolute inset-x-0 top-0 h-1.5 bg-pop border-b-2 border-edge opacity-0 group-hover:opacity-100 transition-opacity"
+                    aria-hidden="true"
+                  />
+                  <div className="w-11 h-11 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center font-mono font-bold text-[16px] mb-4 group-hover:scale-110 motion-reduce:group-hover:scale-100 group-hover:bg-accent/20 transition-all duration-200">
+                    {c.icon}
+                  </div>
+                  <h3 className="font-display font-semibold text-[13.5px] leading-snug mb-1">{c.name}</h3>
+                  <p className="text-[11px] text-ink-3 mt-auto">{c.count} khóa học</p>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* ════ COURSES ════════════════════════════════════════════ */}

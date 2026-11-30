@@ -30,7 +30,7 @@ function useCountdown(expiresAt) {
 function splitTime(ms) {
   if (ms == null || ms <= 0) return { h: '00', m: '00', s: '00', expired: true };
   const total = Math.floor(ms / 1000);
-  const pad   = (n) => String(n).padStart(2, '0');
+  const pad = (n) => String(n).padStart(2, '0');
   return {
     h: pad(Math.floor(total / 3600)),
     m: pad(Math.floor((total % 3600) / 60)),
@@ -77,7 +77,7 @@ function StatusScreen({ tone, icon: Icon, title, children, actions }) {
         <div className={cn(
           'w-20 h-20 rounded-sm border-2 border-edge grid place-items-center mx-auto mb-6 shadow-lg',
           tone === 'success' ? 'bg-success text-success-ink'
-                             : 'bg-danger text-danger-ink',
+            : 'bg-danger text-danger-ink',
         )}>
           <Icon className="w-9 h-9" aria-hidden="true" />
         </div>
@@ -92,8 +92,8 @@ function StatusScreen({ tone, icon: Icon, title, children, actions }) {
 /* ── Page ────────────────────────────────────────────────────────── */
 export default function PaymentPendingPage() {
   const { orderId } = useParams();
-  const navigate    = useNavigate();
-  const qc          = useQueryClient();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ['order', orderId],
@@ -126,7 +126,7 @@ export default function PaymentPendingPage() {
   });
 
   const remainingMs = useCountdown(data?.expires_at ?? null);
-  const time        = splitTime(remainingMs);
+  const time = splitTime(remainingMs);
 
   /* ── Loading ── */
   if (isLoading) {
@@ -157,9 +157,9 @@ export default function PaymentPendingPage() {
     );
   }
 
-  const isPaid      = data.status === 'PAID';
+  const isPaid = data.status === 'PAID';
   const isCancelled = data.status === 'CANCELLED' || data.status === 'FAILED';
-  const isExpired   = data.status === 'PENDING' && time.expired;
+  const isExpired = data.status === 'PENDING' && time.expired;
 
   /* ── Paid state ── */
   if (isPaid) {
@@ -178,7 +178,7 @@ export default function PaymentPendingPage() {
           }
         >
           Đơn hàng <span className="font-mono font-semibold text-ink">{data.order_code}</span> đã được xác nhận.
-          Khóa học đã mở trong mục "Học tập của tôi".
+          Khóa học đã mở trong mục "Khóa học của tôi".
         </StatusScreen>
       </>
     );
@@ -228,9 +228,9 @@ export default function PaymentPendingPage() {
   /* ── Pending state (main) ── */
   const expiryLabel = data.expires_at
     ? new Date(data.expires_at).toLocaleString('vi-VN', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-      })
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    })
     : null;
 
   const urgency = remainingMs != null && remainingMs < 3_600_000; // < 1h
@@ -278,7 +278,7 @@ export default function PaymentPendingPage() {
             {/* HH : MM : SS flight-board cells */}
             <div className="flex items-center justify-center gap-2 sm:gap-3 mb-4" role="timer" aria-label={`Còn ${time.h} giờ ${time.m} phút ${time.s} giây`}>
               {[
-                { val: time.h, label: 'giờ'  },
+                { val: time.h, label: 'giờ' },
                 { val: time.m, label: 'phút' },
                 { val: time.s, label: 'giây' },
               ].map(({ val, label }, i) => (

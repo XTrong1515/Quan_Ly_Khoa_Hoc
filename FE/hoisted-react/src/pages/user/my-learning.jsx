@@ -22,9 +22,9 @@ function useEnrollments(status) {
 }
 
 const TABS = [
-  { key: 'all',         label: 'Tất cả' },
+  { key: 'all', label: 'Tất cả' },
   { key: 'in_progress', label: 'Đang học' },
-  { key: 'completed',   label: 'Hoàn thành' },
+  { key: 'completed', label: 'Hoàn thành' },
 ];
 
 export default function MyLearningPage() {
@@ -45,15 +45,15 @@ export default function MyLearningPage() {
     : 0;
 
   const stats = tab === 'all' && enrollments.length > 0 ? [
-    { icon: BookOpen,     n: enrollments.length,  l: 'Khóa học' },
-    { icon: Play,         n: inProgress.length,   l: 'Đang học' },
-    { icon: GraduationCap, n: completed.length,   l: 'Hoàn thành' },
-    { icon: TrendingUp,   n: `${avgProgress}%`,   l: 'Tiến độ trung bình' },
+    { icon: BookOpen, n: enrollments.length, l: 'Khóa học' },
+    { icon: Play, n: inProgress.length, l: 'Đang học' },
+    { icon: GraduationCap, n: completed.length, l: 'Hoàn thành' },
+    { icon: TrendingUp, n: `${avgProgress}%`, l: 'Tiến độ trung bình' },
   ] : null;
 
   return (
-    <AccountShell title="Học tập của tôi" desc="Các khóa học bạn đã đăng ký">
-      <Seo title="Học tập của tôi — Hoisted" />
+    <AccountShell title="Khóa học của tôi" desc="Các khóa học bạn đã đăng ký">
+      <Seo title="Khóa học của tôi — Hoisted" />
 
       {/* Stats strip */}
       {stats && (
@@ -153,7 +153,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
   const course = {
     glyph: e.glyph,
     thumb: e.thumb,
-    tag:   null,
+    tag: null,
     lessons: e.total_lessons,
     hours: +(e.total_duration_minutes / 60).toFixed(1),
   };
@@ -218,7 +218,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
 // Lọc theo trạng thái mà rỗng ≠ chưa đăng ký khóa nào
 const FILTERED_EMPTY = {
   in_progress: { title: 'Không có khóa nào đang học dở', desc: 'Các khóa bạn đã bắt đầu mà chưa xong sẽ hiện ở đây.' },
-  completed:   { title: 'Chưa hoàn thành khóa học nào', desc: 'Học hết mọi bài trong một khóa để khóa đó chuyển sang mục này.' },
+  completed: { title: 'Chưa hoàn thành khóa học nào', desc: 'Học hết mọi bài trong một khóa để khóa đó chuyển sang mục này.' },
 };
 
 function EmptyState({ tab, onShowAll }) {

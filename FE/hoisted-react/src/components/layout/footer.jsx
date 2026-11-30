@@ -72,7 +72,7 @@ export function Footer() {
             </>
           ) : (
             <>
-              <FooterLink to="/me">Học tập của tôi</FooterLink>
+              <FooterLink to="/me">Khóa học của tôi</FooterLink>
               <FooterLink to="/me/orders">Đơn hàng</FooterLink>
             </>
           )}
