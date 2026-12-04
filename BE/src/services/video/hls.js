@@ -7,6 +7,9 @@
  * Khi phát: server viết lại playlist — mỗi đoạn là presigned URL ngắn hạn, khóa giải mã chỉ cấp qua API
  * có kiểm tra quyền (requireEnrollment). Link .ts lộ ra ngoài cũng không xem được nếu không có khóa.
  *
+ * Việc mã hóa chạy qua hàng đợi job trong DB (jobs.js) — trong API (HLS_WORKER=inline) hoặc tiến trình riêng
+ * `npm run worker:video` (HLS_WORKER=external).
+ *
  * Giới hạn (ghi vào báo cáo): khóa vẫn phải giao cho trình duyệt của người có quyền xem → chống tải /
  * chia sẻ link thông thường, KHÔNG chống được người cố tình hay quay màn hình (cần DRM).
  */
@@ -17,6 +20,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const pool = require('../../config/db');
 const storage = require('../../utils/storage');
+const jobs = require('./jobs');
 
 const SEGMENT_SECONDS = 6;
 const TIMEOUT_MS = Number(process.env.HLS_TIMEOUT_MS) || 30 * 60_000;
@@ -167,29 +171,40 @@ async function processLesson(lessonId) {
   }
 }
 
-/* ── Hàng đợi: xử lý tuần tự (ffmpeg tốn CPU) ────────────────────── */
-const queue = [];
+/* ── Hàng đợi: job trong DB (services/video/jobs.js) ──────────────
+ * API chỉ ghi job. HLS_WORKER=inline: API tự xử lý tuần tự trong tiến trình của nó (dev);
+ * HLS_WORKER=external: tiến trình riêng `npm run worker:video` xử lý — ffmpeg không chiếm CPU của API. */
 let running = null;
 
+function kickInline() {
+  if (jobs.workerMode() !== 'inline' || running) return;
+  running = jobs.drain(jobs.workerId('/api'), processLesson)
+    .catch((err) => console.error('[hls/queue]', err.message))
+    .finally(() => { running = null; });
+}
+
+/** Ghi job mã hóa cho bài (không chờ, không throw). */
 function enqueue(lessonId) {
-  if (process.env.HLS_AUTO === 'false') return; // tắt trong test
-  if (!queue.includes(lessonId)) queue.push(lessonId);
-  if (!running) running = drain().finally(() => { running = null; });
+  if (process.env.HLS_AUTO === 'false') return Promise.resolve(); // tắt trong test
+  return jobs.enqueueJob(lessonId)
+    .then(() => kickInline())
+    .catch((err) => console.error('[hls/enqueue]', lessonId, err.message));
 }
 
-async function drain() {
-  while (queue.length) {
-    const id = queue.shift();
-    try { await processLesson(id); } catch (err) { console.error('[hls/queue]', err.message); }
-  }
-}
-
-/** Khi server khởi động: video đang mã hóa dở (server tắt giữa chừng) → làm lại. */
+/**
+ * Khi API khởi động: bài đang PROCESSING mà không có job (dữ liệu cũ) → tạo job; chế độ inline thì xử lý luôn
+ * (job RUNNING của lần chạy trước bị tắt giữa chừng được nhận lại khi mất heartbeat).
+ */
 async function resumePending() {
   if (process.env.HLS_AUTO === 'false') return;
-  const [rows] = await pool.query("SELECT id FROM lessons WHERE hls_status = 'PROCESSING'");
-  rows.forEach((r) => enqueue(r.id));
-  if (rows.length) console.log(`[hls] tiếp tục mã hóa ${rows.length} video`);
+  const [rows] = await pool.query(
+    `SELECT l.id FROM lessons l WHERE l.hls_status = 'PROCESSING'
+       AND NOT EXISTS (SELECT 1 FROM video_jobs j WHERE j.lesson_id = l.id AND j.status IN ('QUEUED','RUNNING'))`,
+  );
+  for (const r of rows) await jobs.enqueueJob(r.id);
+  if (rows.length) console.log(`[hls] tạo lại ${rows.length} job mã hóa`);
+  if (jobs.workerMode() === 'external') console.log('[hls] HLS_WORKER=external — video được mã hóa bởi `npm run worker:video`');
+  kickInline();
 }
 
 const idle = () => running ?? Promise.resolve();

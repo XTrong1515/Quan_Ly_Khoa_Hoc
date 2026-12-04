@@ -23,7 +23,8 @@
     "db:recompute-stats": "node database/recompute_course_stats.js",
     "seed:catalog": "node --no-node-snapshot database/seed_catalog.js",
     "tunnel": "node scripts/tunnel.js",
-    "ai:index": "node scripts/ai-index.js"
+    "ai:index": "node scripts/ai-index.js",
+    "worker:video": "node scripts/video-worker.js"
   },
   "keywords": [],
   "author": "",
