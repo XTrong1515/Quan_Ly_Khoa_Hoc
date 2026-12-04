@@ -114,7 +114,8 @@ function classify(err, { attemptTimedOut, totalSignal, userSignal }) {
     console.error('[llm] auth error:', err?.status ?? '', String(err?.message ?? err).slice(0, 200));
     return new LlmError('PROVIDER', 'Dịch vụ AI gặp lỗi, vui lòng thử lại', { retryable: true });
   }
-  if (/fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|network/i.test(`${text} ${err?.cause?.code ?? ''}`)) {
+  // Luồng trả lời bị đứt giữa chừng (SDK báo "Incomplete JSON segment at the end") cũng là lỗi mạng: chưa gửi chữ nào thì đổi model
+  if (/fetch failed|ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|network|Incomplete JSON segment|Unexpected end of JSON|premature close|terminated/i.test(`${text} ${err?.cause?.code ?? ''}`)) {
     return new LlmError('NETWORK', 'Không kết nối được dịch vụ AI', { retryable: true });
   }
   console.error('[llm] provider error:', err?.status ?? '', String(err?.message ?? err).slice(0, 300));

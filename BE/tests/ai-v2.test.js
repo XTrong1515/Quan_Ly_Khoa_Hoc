@@ -224,6 +224,11 @@ describe('Chuỗi model: model bị ngừng (404) → chuyển model kế tiếp
     const r = await llm.streamChat({ system: 's', message: 'hi' });
     expect(r.model).toBe('model-b');
   });
+  it('luồng trả lời bị đứt ("Incomplete JSON segment") trước khi có chữ → đổi model', async () => {
+    mockStream.mockRejectedValueOnce(new Error('Incomplete JSON segment at the end')).mockResolvedValueOnce(fakeStream(['ok']));
+    const r = await llm.streamChat({ system: 's', message: 'hi' });
+    expect(r.model).toBe('model-b');
+  });
 });
 
 describe('Gemini 3.x: giới hạn phần "suy nghĩ" ngầm', () => {
