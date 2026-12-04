@@ -12,6 +12,7 @@ router.get('/dashboard', ctrl.dashboard);
 router.get('/courses',          ctrl.adminListCourses);
 router.get('/courses/export',   ctrl.adminExportCourses);
 router.get('/courses/:id',      ctrl.adminGetCourse);
+router.get('/courses/:id/analytics', require('../controllers/analyticsController').courseAnalytics);
 router.post('/courses',     ctrl.adminCreateCourse);
 // Course reorder (must be before /:id to avoid param conflict)
 router.put('/courses/reorder',  ctrl.adminReorderCourses);

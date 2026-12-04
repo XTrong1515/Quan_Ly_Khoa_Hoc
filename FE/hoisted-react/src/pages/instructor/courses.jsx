@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, Send, ExternalLink, AlertTriangle, Clock, Archive, RotateCcw,
+  Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, Send, ExternalLink, AlertTriangle, Clock, Archive, RotateCcw, BarChart3,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
@@ -186,6 +186,13 @@ export default function InstructorCoursesPage() {
                   <Link to={`/courses/${c.slug}`} target="_blank"
                     className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors" title="Xem trang khóa học">
                     <ExternalLink className="w-4 h-4" />
+                  </Link>
+                )}
+                {['PUBLISHED', 'ARCHIVED'].includes(c.status) && (
+                  <Link to={`/instructor/courses/${c.id}/analytics`}
+                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors"
+                    title="Phân tích học tập" aria-label={`Phân tích học tập của "${c.title}"`}>
+                    <BarChart3 className="w-4 h-4" />
                   </Link>
                 )}
                 <button onClick={() => setExpandedId(expandedId === c.id ? null : c.id)}

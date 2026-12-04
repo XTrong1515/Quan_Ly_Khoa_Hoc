@@ -36,6 +36,8 @@ router.post('/courses/:id/submit', ownCourse, ctrl.submitMyCourse);
 router.post('/courses/:id/withdraw', ownCourse, ctrl.withdrawMyCourse);
 router.post('/courses/:id/archive',  ownCourse, ctrl.archiveMyCourse);   // ngừng bán (người đã mua vẫn học)
 router.post('/courses/:id/restore',  ownCourse, ctrl.restoreMyCourse);   // lưu trữ → nháp
+// Phân tích học tập: tỷ lệ hoàn thành, bài bị bỏ dở, câu quiz hay sai
+router.get('/courses/:id/analytics', ownCourse, require('../controllers/analyticsController').courseAnalytics);
 
 // Bài học (reorder trước /:id). `editable`: khóa khi đang chờ duyệt / đã lưu trữ
 router.get('/courses/:courseId/lessons',  requireOwnership('course', 'courseId'), admin.adminListLessons);

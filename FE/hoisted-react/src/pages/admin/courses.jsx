@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, Fragment } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Search, Edit2, X, ChevronDown, ChevronUp,
-  GripVertical, Download, Star, Check, Ban, Archive,
+  GripVertical, Download, Star, Check, Ban, Archive, BarChart3,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -291,6 +291,11 @@ export default function AdminCoursesPage() {
                           ? <ChevronUp className="w-4 h-4" />
                           : <ChevronDown className="w-4 h-4" />}
                       </button>
+                      <Link to={`/admin/courses/${c.id}/analytics`}
+                        className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors"
+                        title="Phân tích học tập" aria-label={`Phân tích học tập của "${c.title}"`}>
+                        <BarChart3 className="w-4 h-4" />
+                      </Link>
                       <button
                         onClick={() => setModal({ mode: 'edit', data: c })}
                         className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors"

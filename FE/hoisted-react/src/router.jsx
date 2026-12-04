@@ -48,6 +48,7 @@ const InstructorCoursesPage = lazy(() => import('./pages/instructor/courses.jsx'
 const InstructorRevenuePage = lazy(() => import('./pages/instructor/revenue.jsx'));
 const InstructorProfilePage = lazy(() => import('./pages/instructor/profile.jsx'));
 const InstructorAssistantPage = lazy(() => import('./pages/instructor/assistant.jsx'));
+const CourseAnalyticsPage = lazy(() => import('./pages/instructor/course-analytics.jsx'));
 
 /* ── SEO theo đường dẫn ───────────────────────────────────────── */
 // Trang riêng tư / theo tài khoản không nên xuất hiện trên công cụ tìm kiếm (khớp PRIVATE_PATHS trong vite.config.js)
@@ -192,6 +193,7 @@ export function Router() {
       <Route element={<RequireAdmin><AdminLayout /></RequireAdmin>}>
         <Route path="/admin"              element={<AdminDashboardPage />} />
         <Route path="/admin/courses"      element={<AdminCoursesPage />} />
+        <Route path="/admin/courses/:id/analytics" element={<CourseAnalyticsPage apiBase="/api/admin" backTo="/admin/courses" />} />
         <Route path="/admin/users"        element={<AdminUsersPage />} />
         <Route path="/admin/orders"       element={<AdminOrdersPage />} />
         <Route path="/admin/reviews"      element={<AdminReviewsPage />} />
@@ -204,6 +206,7 @@ export function Router() {
       <Route element={<RequireInstructor><InstructorLayout /></RequireInstructor>}>
         <Route path="/instructor"         element={<InstructorDashboardPage />} />
         <Route path="/instructor/courses" element={<InstructorCoursesPage />} />
+        <Route path="/instructor/courses/:id/analytics" element={<CourseAnalyticsPage />} />
         <Route path="/instructor/revenue" element={<InstructorRevenuePage />} />
         <Route path="/instructor/profile" element={<InstructorProfilePage />} />
         <Route path="/instructor/assistant" element={<InstructorAssistantPage />} />
