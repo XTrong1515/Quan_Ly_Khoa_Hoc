@@ -3,7 +3,8 @@
  *
  * Mỗi bài học: title, intro, points (3 ý chính), code (tùy chọn, mảng dòng) → sinh cả nội dung đọc lẫn video slide.
  * quiz: { passScore, questions: [{ q, type?, options: [[text, đúng?]] }] }
- * exercise: { title, functionName, descriptionMd, starter, solution, tests: [[input[], expected, hidden?]] }
+ * exercise: { title, functionName, descriptionMd, starter, solution, tests: [[input[], expected, hidden?]], language? }
+ *   language: 'typescript' → code được kiểm tra kiểu (strict) + biên dịch trước khi chạy test (mặc định javascript)
  * Lời giải của mọi bài tập được chấm thử trước khi ghi vào DB.
  */
 const lines = (...rows) => rows.join('\n');
@@ -837,6 +838,18 @@ module.exports = [
                 { q: 'function first<T>(arr: T[]): T — gọi first([1, 2]) thì T là gì?', options: [['number', true], ['any', false], ['unknown', false], ['T', false]] },
                 { q: 'unknown khác any ở chỗ nào?', options: [['Phải thu hẹp kiểu trước khi dùng', true], ['unknown nhanh hơn khi chạy', false], ['Không khác nhau', false]] },
                 { q: 'Cách nào thu hẹp được kiểu của một union?', type: 'multiple', options: [['typeof', true], ['toán tử in', true], ['instanceof', true], ['Ép kiểu bằng as mà không kiểm tra', false]] },
+              ],
+            },
+            exercise: {
+              title: 'groupBy generic (TypeScript)', functionName: 'groupBy', language: 'typescript',
+              descriptionMd: 'Bài này chấm bằng **TypeScript strict**: code sai kiểu sẽ bị báo lỗi biên dịch (kèm số dòng) trước khi chạy test.\n\nViết hàm generic `groupBy(items, key)` gom các phần tử của `items` theo giá trị của thuộc tính `key`:\n\n- Trả về object: khóa là `String(item[key])`, giá trị là mảng các phần tử có cùng khóa (giữ thứ tự ban đầu)\n- `items` rỗng → `{}`\n\n```ts\ngroupBy([{ type: "a", v: 1 }, { type: "b", v: 2 }, { type: "a", v: 3 }], "type")\n// { a: [{ type: "a", v: 1 }, { type: "a", v: 3 }], b: [{ type: "b", v: 2 }] }\n```',
+              starter: 'function groupBy<T, K extends keyof T>(items: T[], key: K): Record<string, T[]> {\n  const groups: Record<string, T[]> = {};\n  \n  return groups;\n}\n',
+              solution: 'function groupBy<T, K extends keyof T>(items: T[], key: K): Record<string, T[]> {\n  const groups: Record<string, T[]> = {};\n  for (const item of items) {\n    const k = String(item[key]);\n    (groups[k] ??= []).push(item);\n  }\n  return groups;\n}\n',
+              tests: [
+                [[[{ type: 'a', v: 1 }, { type: 'b', v: 2 }, { type: 'a', v: 3 }], 'type'], { a: [{ type: 'a', v: 1 }, { type: 'a', v: 3 }], b: [{ type: 'b', v: 2 }] }],
+                [[[], 'type'], {}],
+                [[[{ n: 1, age: 20 }, { n: 2, age: 30 }, { n: 3, age: 20 }], 'age'], { 20: [{ n: 1, age: 20 }, { n: 3, age: 20 }], 30: [{ n: 2, age: 30 }] }, true],
+                [[[{ ok: true }, { ok: false }, { ok: true }], 'ok'], { true: [{ ok: true }, { ok: true }], false: [{ ok: false }] }, true],
               ],
             },
           },

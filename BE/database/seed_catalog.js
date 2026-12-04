@@ -24,7 +24,7 @@ const { spawn } = require('child_process');
 const pool = require('../src/config/db');
 const storage = require('../src/utils/storage');
 const hls = require('../src/services/video/hls');
-const runner = require('../src/services/code-runner/isolated-vm-runner');
+const runner = require('../src/services/code-runner').getRunner(); // chấm được cả bài TypeScript
 const { markOrderPaid } = require('../src/services/orders');
 const CATALOG = require('./seed-data/catalog');
 
@@ -59,7 +59,7 @@ async function validate() {
         const ex = lesson.exercise;
         const tests = ex.tests.map(([input, expected, hidden]) => ({ input, expected, hidden: !!hidden }));
         if (!tests.some((t) => !t.hidden)) problems.push(`${ex.title}: cần ít nhất 1 test công khai`);
-        const run = await runner.runTests({ code: ex.solution, functionName: ex.functionName, tests, timeLimitMs: 1000 });
+        const run = await runner.runTests({ code: ex.solution, functionName: ex.functionName, tests, timeLimitMs: 1000, language: ex.language });
         if (run.status !== 'ACCEPTED') problems.push(`${ex.title}: lời giải mẫu không qua test (${run.status} ${run.error ?? ''})`);
         exercises += 1;
       }
@@ -156,9 +156,9 @@ async function rebuild({ byEmail, bySlug }) {
           if (lesson.exercise) {
             const ex = lesson.exercise;
             const [e] = await conn.query(
-              `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, time_limit_ms)
-               VALUES (?, ?, ?, ?, ?, ?, 1000)`,
-              [l.insertId, ex.title, ex.descriptionMd, ex.starter, ex.solution, ex.functionName],
+              `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, language, time_limit_ms)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 1000)`,
+              [l.insertId, ex.title, ex.descriptionMd, ex.starter, ex.solution, ex.functionName, ex.language ?? 'javascript'],
             );
             await conn.query('INSERT INTO exercise_test_cases (exercise_id, input_json, expected_json, is_hidden, order_index) VALUES ?',
               [ex.tests.map(([input, expected, hidden], ti) => [e.insertId, JSON.stringify(input), JSON.stringify(expected), hidden ? 1 : 0, ti])]);

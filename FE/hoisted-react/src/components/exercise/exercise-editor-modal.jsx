@@ -14,7 +14,7 @@ const inputCls = 'w-full px-3 py-2 text-[13px] bg-bg-3 border-2 border-edge roun
 const labelCls = 'block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest';
 
 const EMPTY = {
-  title: '', functionName: 'solve', timeLimitMs: 1000,
+  title: '', functionName: 'solve', timeLimitMs: 1000, language: 'javascript',
   descriptionMd: '## Đề bài\n\nViết hàm `solve(...)` …\n\n## Ví dụ\n\n',
   starterCode: 'function solve() {\n  // Viết code của bạn ở đây\n}\n',
   solutionCode: '',
@@ -44,7 +44,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
   const setTest = (i, key, value) => { setDirty(true); setForm((f) => ({ ...f, tests: f.tests.map((t, idx) => (idx === i ? { ...t, [key]: value } : t)) })); };
 
   const payload = () => ({
-    title: form.title, functionName: form.functionName, timeLimitMs: Number(form.timeLimitMs),
+    title: form.title, functionName: form.functionName, timeLimitMs: Number(form.timeLimitMs), language: form.language ?? 'javascript',
     descriptionMd: form.descriptionMd, starterCode: form.starterCode, solutionCode: form.solutionCode,
     testCases: form.tests.map((t) => ({ input: t.input, expected: t.expected, hidden: !!t.hidden })),
   });
@@ -96,11 +96,17 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
           <p className="p-6 font-mono text-[12px] text-ink-3">Đang tải…</p>
         ) : (
           <div className="overflow-y-auto flex-1 px-5 py-4 space-y-4">
-            <div className="grid sm:grid-cols-[1fr_180px_120px] gap-3">
+            <div className="grid sm:grid-cols-[1fr_180px_140px_120px] gap-3">
               <div><label className={labelCls}>Tiêu đề *</label>
                 <input value={form.title} onChange={(e) => set('title')(e.target.value)} className={inputCls} /></div>
               <div><label className={labelCls}>Tên hàm học viên viết *</label>
                 <input value={form.functionName} onChange={(e) => set('functionName')(e.target.value)} className={cn(inputCls, 'font-mono')} placeholder="sum" /></div>
+              <div><label className={labelCls} htmlFor="ex-language">Ngôn ngữ</label>
+                <select id="ex-language" value={form.language ?? 'javascript'} onChange={(e) => set('language')(e.target.value)} className={inputCls}
+                  title="TypeScript: code được kiểm tra kiểu (strict) trước khi chạy test">
+                  <option value="javascript">JavaScript</option>
+                  <option value="typescript">TypeScript</option>
+                </select></div>
               <div><label className={labelCls}>Giới hạn (ms)</label>
                 <input type="number" min="100" max="5000" value={form.timeLimitMs} onChange={(e) => set('timeLimitMs')(e.target.value)} className={inputCls} /></div>
             </div>
@@ -113,11 +119,11 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
               <div className="grid lg:grid-cols-2 gap-3">
                 <div>
                   <label className={labelCls}>Code mẫu cho học viên</label>
-                  <div className="border-2 border-edge rounded-lg overflow-hidden"><CodeEditor value={form.starterCode} onChange={set('starterCode')} height="160px" /></div>
+                  <div className="border-2 border-edge rounded-lg overflow-hidden"><CodeEditor value={form.starterCode} onChange={set('starterCode')} height="160px" language={form.language} /></div>
                 </div>
                 <div>
                   <label className={labelCls}>Lời giải (ẩn — dùng để kiểm tra đề)</label>
-                  <div className="border-2 border-edge rounded-lg overflow-hidden"><CodeEditor value={form.solutionCode} onChange={set('solutionCode')} height="160px" /></div>
+                  <div className="border-2 border-edge rounded-lg overflow-hidden"><CodeEditor value={form.solutionCode} onChange={set('solutionCode')} height="160px" language={form.language} /></div>
                 </div>
               </div>
             </Suspense>

@@ -128,7 +128,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
       {/* Editor + kết quả */}
       <section className="lg:min-h-0 flex flex-col">
         <div className="flex items-center gap-2 px-3 py-2 border-b border-line bg-bg-1">
-          <span className="font-mono text-[11px] text-ink-3">solution.js</span>
+          <span className="font-mono text-[11px] text-ink-3">{exercise.language === 'typescript' ? 'solution.ts' : 'solution.js'}</span>
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
@@ -153,7 +153,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
         {/* Editor lấp đầy phần còn lại; nền editor kéo hết chiều cao thay vì dừng ở dòng code cuối */}
         <div className={cn('h-[360px] lg:h-auto lg:min-h-[200px] overflow-hidden', result ? 'lg:flex-[3]' : 'lg:flex-1')}>
           <Suspense fallback={<p className="p-4 font-mono text-[12px] text-ink-3">Đang tải editor…</p>}>
-            <CodeEditor value={code} onChange={handleChange} className="h-full" />
+            <CodeEditor value={code} onChange={handleChange} className="h-full" language={exercise.language} />
           </Suspense>
         </div>
 

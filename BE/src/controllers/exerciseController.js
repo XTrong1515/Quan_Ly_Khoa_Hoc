@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { getRunner } = require('../services/code-runner');
+const { getRunner, LANGUAGES } = require('../services/code-runner');
 const { FUNCTION_NAME_RE, display } = require('../services/code-runner/compare');
 const { completeLesson, unmetRequirement } = require('./lessonProgressController');
 const llm = require('../services/llm');
@@ -17,7 +17,7 @@ const MAX_TESTS = 50;
 async function loadExercise(lessonId) {
   const [[exercise]] = await pool.query(
     `SELECT id, lesson_id AS lessonId, title, description_md AS descriptionMd, starter_code AS starterCode,
-            solution_code AS solutionCode, function_name AS functionName, time_limit_ms AS timeLimitMs
+            solution_code AS solutionCode, function_name AS functionName, language, time_limit_ms AS timeLimitMs
      FROM coding_exercises WHERE lesson_id = ?`,
     [lessonId],
   );
@@ -75,7 +75,7 @@ function runnerFailure(res, err, tag, fallback) {
 }
 
 const runJob = (exercise, code, tests) => getRunner().runTests({
-  code, functionName: exercise.functionName, tests, timeLimitMs: exercise.timeLimitMs,
+  code, functionName: exercise.functionName, tests, timeLimitMs: exercise.timeLimitMs, language: exercise.language,
 });
 
 /* ══════════════════════ Phía học viên ══════════════════════ */
@@ -99,6 +99,7 @@ async function getForLearner(req, res) {
       exercise: {
         id: exercise.id, title: exercise.title, descriptionMd: exercise.descriptionMd,
         starterCode: exercise.starterCode, functionName: exercise.functionName, timeLimitMs: exercise.timeLimitMs,
+        language: exercise.language,
         publicTests: exercise.tests.filter((t) => !t.hidden).map((t, i) => ({
           index: i + 1, input: t.input.map(display).join(', '), expected: display(t.expected),
         })),
@@ -238,10 +239,12 @@ function parseExercisePayload(body = {}) {
   const timeLimitMs = Number(body.timeLimitMs ?? 1000);
   const starterCode = body.starterCode ?? '';
   const solutionCode = body.solutionCode ?? '';
+  const language = body.language ?? 'javascript';
 
   if (!title || title.length > 255) return { error: 'Tiêu đề bắt buộc (tối đa 255 ký tự)' };
   if (!descriptionMd) return { error: 'Đề bài bắt buộc' };
   if (!FUNCTION_NAME_RE.test(functionName)) return { error: 'Tên hàm không hợp lệ (vd: sum, findMax)' };
+  if (!LANGUAGES.includes(language)) return { error: 'Ngôn ngữ không hợp lệ (javascript hoặc typescript)' };
   if (!Number.isInteger(timeLimitMs) || timeLimitMs < 100 || timeLimitMs > 5000) return { error: 'Giới hạn thời gian 100–5000 ms' };
   if (String(starterCode).length > MAX_CODE || String(solutionCode).length > MAX_CODE) return { error: 'Code mẫu / lời giải quá dài' };
 
@@ -263,7 +266,7 @@ function parseExercisePayload(body = {}) {
   }
   if (!tests.some((t) => !t.hidden)) return { error: 'Cần ít nhất 1 test công khai để học viên chạy thử' };
 
-  return { data: { title, descriptionMd, functionName, timeLimitMs, starterCode: String(starterCode), solutionCode: String(solutionCode), tests } };
+  return { data: { title, descriptionMd, functionName, language, timeLimitMs, starterCode: String(starterCode), solutionCode: String(solutionCode), tests } };
 }
 
 /* GET {apiBase}/lessons/:id/exercise */
@@ -292,12 +295,12 @@ async function saveForAuthor(req, res) {
   try {
     await conn.beginTransaction();
     await conn.query(
-      `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, time_limit_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, language, time_limit_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE title = VALUES(title), description_md = VALUES(description_md),
          starter_code = VALUES(starter_code), solution_code = VALUES(solution_code),
-         function_name = VALUES(function_name), time_limit_ms = VALUES(time_limit_ms)`,
-      [lessonId, data.title, data.descriptionMd, data.starterCode, data.solutionCode, data.functionName, data.timeLimitMs],
+         function_name = VALUES(function_name), language = VALUES(language), time_limit_ms = VALUES(time_limit_ms)`,
+      [lessonId, data.title, data.descriptionMd, data.starterCode, data.solutionCode, data.functionName, data.language, data.timeLimitMs],
     );
     const [[{ id }]] = await conn.query('SELECT id FROM coding_exercises WHERE lesson_id = ?', [lessonId]);
     await conn.query('DELETE FROM exercise_test_cases WHERE exercise_id = ?', [id]);

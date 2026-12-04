@@ -7,7 +7,7 @@ export const STATUS_LABELS = {
   RUNTIME_ERROR: { text: 'Lỗi khi chạy',               tone: 'danger' },
   TIME_LIMIT:    { text: 'Quá thời gian cho phép',      tone: 'danger' },
   MEMORY_LIMIT:  { text: 'Vượt giới hạn bộ nhớ',        tone: 'danger' },
-  COMPILE_ERROR: { text: 'Lỗi cú pháp',                 tone: 'danger' },
+  COMPILE_ERROR: { text: 'Lỗi cú pháp / kiểu',          tone: 'danger' },
   PASSED:        { text: 'Đạt',                         tone: 'success' },
   SKIPPED:       { text: 'Bỏ qua',                      tone: 'muted' },
 };
