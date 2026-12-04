@@ -1,0 +1,1520 @@
+{
+  "info": {
+    "name": "LearningJS API",
+    "description": "Bộ test API LearningJS (đồ án tốt nghiệp). Chạy theo thứ tự từ trên xuống: nhóm 1 đăng nhập và lưu token, nhóm 2 lấy id khóa / bài học. Chạy cả bộ: Postman → Run collection, hoặc `npm run test:postman` (Newman, xuất báo cáo HTML).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('Phản hồi dưới 30 giây', () => pm.expect(pm.response.responseTime).to.be.below(30000));",
+          "pm.test('Không lộ stack trace / lỗi SQL', () => pm.expect(pm.response.text()).to.not.match(/at [\\w.]+ \\(.*\\.js:\\d+|ER_[A-Z_]+|sqlMessage/));"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Xác thực",
+      "description": "Đăng ký / đăng nhập, lưu token vào biến để các request sau dùng.",
+      "item": [
+        {
+          "name": "Đăng ký học viên Postman (lần đầu 201, các lần sau 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Học viên Postman\",\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"{{learnerPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Tạo mới (201) hoặc email đã tồn tại (409)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));",
+                  "if (pm.response.code === 201) pm.test('Trả về accessToken', () => pm.expect(pm.response.json().accessToken).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập sai mật khẩu → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"sai-mat-khau-123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Không có token', () => pm.expect(pm.response.json().accessToken).to.be.undefined);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập học viên Postman",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{learnerEmail}}\",\n  \"password\": \"{{learnerPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có accessToken + refreshToken', () => { pm.expect(j.accessToken).to.be.a('string'); pm.expect(j.refreshToken).to.be.a('string'); });",
+                  "pm.test('Không trả mật khẩu / hash', () => pm.expect(pm.response.text()).to.not.match(/password_hash|\\$2[aby]\\$/));",
+                  "pm.environment.set('learnerToken', j.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thông tin tài khoản (/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Đúng email, vai trò USER', () => { const j = pm.response.json(); pm.expect(j.email).to.eql(pm.environment.get('learnerEmail')); pm.expect(j.role).to.eql('USER'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "/me không có token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "/me với token giả → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{fakeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('fakeToken', 'eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MX0.sai-chu-ky');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập học viên demo (đã mua khóa TypeScript)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.environment.set('demoToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập giảng viên demo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{instructorEmail}}\",\n  \"password\": \"{{instructorPassword}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Vai trò INSTRUCTOR', () => pm.expect(pm.response.json().user.role).to.eql('INSTRUCTOR'));",
+                  "pm.environment.set('instructorToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Danh mục khóa học (công khai)",
+      "description": "Không cần đăng nhập. Lấy id khóa / bài học cho các nhóm sau.",
+      "item": [
+        {
+          "name": "Danh sách khóa học",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses?limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "courses"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có danh sách + phân trang', () => { pm.expect(j.courses).to.be.an('array').that.is.not.empty; pm.expect(j.total).to.be.a('number'); });",
+                  "pm.test('Có khóa miễn phí javascript-nen-tang', () => pm.expect(j.courses.map((c) => c.slug)).to.include('javascript-nen-tang'));",
+                  "pm.test('Không có khóa nháp / đã lưu trữ (khóa test AAAAAA đã ẩn)', () => pm.expect(j.courses.map((c) => c.slug)).to.not.include('aaaaaa'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết khóa miễn phí (lấy id bài học)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/javascript-nen-tang",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "javascript-nen-tang"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const ex = j.lessons.find((l) => l.title === 'Kiểu dữ liệu và typeof');",
+                  "const qz = j.lessons.find((l) => l.title === 'let, const và var');",
+                  "pm.test('Có bài tập và quiz mẫu', () => { pm.expect(ex, 'bài tập').to.exist; pm.expect(qz, 'quiz').to.exist; });",
+                  "pm.test('Không lộ link / key video', () => pm.expect(pm.response.text()).to.not.match(/video_key|videoUrl|hls_key|hls_prefix|X-Amz-Signature/));",
+                  "pm.environment.set('freeCourseId', j.course.id); pm.environment.set('exerciseLessonId', ex.id); pm.environment.set('quizLessonId', qz.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chi tiết khóa TypeScript (lấy id bài Generics)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/typescript-cho-dev-javascript",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "typescript-cho-dev-javascript"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "const l = j.lessons.find((x) => x.title === 'Generics');",
+                  "pm.test('Có bài Generics', () => pm.expect(l).to.exist);",
+                  "pm.environment.set('tsCourseId', j.course.id); pm.environment.set('tsLessonId', l.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khóa không tồn tại → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/khoa-hoc-khong-ton-tai",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "khoa-hoc-khong-ton-tai"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slug chứa ký tự SQL injection → 404 (không lỗi 500)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/courses/x'%20OR%201=1--",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "courses",
+                "x'%20OR%201=1--"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Học tập: ghi danh, quiz, bài tập JavaScript",
+      "description": "Học viên Postman ghi danh khóa miễn phí rồi làm quiz / bài tập.",
+      "item": [
+        {
+          "name": "Ghi danh khóa miễn phí (201 lần đầu, 200 nếu đã có)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"courseId\": {{freeCourseId}} }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/enrollments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "enrollments"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Ghi danh thành công', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test('Có enrollmentId', () => pm.expect(pm.response.json().enrollmentId).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Khóa học của tôi có khóa vừa ghi danh",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/enrollments/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "enrollments",
+                "me"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Có khóa miễn phí', () => pm.expect(pm.response.json().enrollments.map((e) => e.courseId)).to.include(Number(pm.environment.get('freeCourseId'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quiz: không lộ đáp án đúng",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{quizLessonId}}/quiz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{quizLessonId}}",
+                "quiz"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const q = pm.response.json().quiz;",
+                  "pm.test('Có câu hỏi và phương án', () => pm.expect(q.questions[0].options).to.be.an('array').that.is.not.empty);",
+                  "pm.test('Không có cờ đáp án đúng', () => pm.expect(pm.response.text()).to.not.match(/is_correct|isCorrect/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài tập: đề + test công khai, KHÔNG có lời giải / test ẩn",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{exerciseLessonId}}/exercise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{exerciseLessonId}}",
+                "exercise"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const e = pm.response.json().exercise;",
+                  "pm.test('Có tên hàm, test công khai, số test ẩn', () => { pm.expect(e.functionName).to.be.a('string'); pm.expect(e.publicTests).to.be.an('array').that.is.not.empty; pm.expect(e.hiddenCount).to.be.a('number'); });",
+                  "pm.test('Không lộ lời giải', () => pm.expect(pm.response.text()).to.not.match(/solutionCode|solution_code/));",
+                  "pm.test('Ngôn ngữ javascript', () => pm.expect(e.language).to.eql('javascript'));",
+                  "pm.environment.set('exerciseFn', e.functionName);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chạy thử code sai logic → WRONG_ANSWER",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"code\": \"{{wrongCode}}\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{exerciseLessonId}}/exercise/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{exerciseLessonId}}",
+                "exercise",
+                "run"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('wrongCode', `function ${pm.environment.get('exerciseFn')}(...args) { return null; }`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Sai kết quả', () => pm.expect(r.status).to.eql('WRONG_ANSWER'));",
+                  "pm.test('Chạy thử chỉ chạy test công khai', () => r.results.forEach((t) => pm.expect(t.hidden).to.eql(false)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chạy thử code lỗi cú pháp → COMPILE_ERROR",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"function oops( {\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{exerciseLessonId}}/exercise/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{exerciseLessonId}}",
+                "exercise",
+                "run"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lỗi cú pháp', () => pm.expect(pm.response.json().status).to.eql('COMPILE_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Code vòng lặp vô hạn → TIME_LIMIT (sandbox tự dừng)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"code\": \"{{loopCode}}\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{exerciseLessonId}}/exercise/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{exerciseLessonId}}",
+                "exercise",
+                "run"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('loopCode', `function ${pm.environment.get('exerciseFn')}() { while (true) {} }`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Quá thời gian', () => pm.expect(pm.response.json().status).to.eql('TIME_LIMIT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Code cố đọc process / require → lỗi, không chạm được server",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"code\": \"{{evilCode}}\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{exerciseLessonId}}/exercise/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{exerciseLessonId}}",
+                "exercise",
+                "run"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('evilCode', `function ${pm.environment.get('exerciseFn')}() { return require('fs').readdirSync('/'); }`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Không chạy được require', () => pm.expect(pm.response.json().status).to.eql('RUNTIME_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bài của khóa CHƯA mua → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{tsLessonId}}/exercise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{tsLessonId}}",
+                "exercise"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Bài tập TypeScript (kiểm tra kiểu)",
+      "description": "Học viên demo đã mua khóa TypeScript.",
+      "item": [
+        {
+          "name": "Bài tập TypeScript",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{demoToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{tsLessonId}}/exercise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{tsLessonId}}",
+                "exercise"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Ngôn ngữ typescript', () => pm.expect(pm.response.json().exercise.language).to.eql('typescript'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Code sai kiểu → COMPILE_ERROR kèm số dòng (TS2322)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{demoToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"function groupBy<T>(items: T[], key: keyof T): Record<string, T[]> {\\n  return items.length;\\n}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{tsLessonId}}/exercise/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{tsLessonId}}",
+                "exercise",
+                "run"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Lỗi biên dịch', () => pm.expect(r.status).to.eql('COMPILE_ERROR'));",
+                  "pm.test('Báo dòng 2, mã TS2322', () => pm.expect(r.error).to.match(/^Dòng 2: .*TS2322/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Code đúng kiểu + đúng logic → ACCEPTED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{demoToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"function groupBy<T, K extends keyof T>(items: T[], key: K): Record<string, T[]> {\\n  const groups: Record<string, T[]> = {};\\n  for (const item of items) {\\n    const k = String(item[key]);\\n    (groups[k] ??= []).push(item);\\n  }\\n  return groups;\\n}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{tsLessonId}}/exercise/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{tsLessonId}}",
+                "exercise",
+                "run"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Đạt các test công khai', () => pm.expect(pm.response.json().status).to.eql('ACCEPTED'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. AI: tìm kiếm theo nghĩa, lộ trình, nhận xét code",
+      "description": "Các request có gọi AI thật (Gemini / Ollama) — AI quá tải thì API phải trả lỗi rõ ràng, không treo.",
+      "item": [
+        {
+          "name": "Tìm theo nghĩa trong bài học",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/search?q=v%C3%AC%20sao%20truy%20c%E1%BA%ADp%20bi%E1%BA%BFn%20let%20tr%C6%B0%E1%BB%9Bc%20khi%20khai%20b%C3%A1o%20l%E1%BA%A1i%20l%E1%BB%97i",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "v%C3%AC%20sao%20truy%20c%E1%BA%ADp%20bi%E1%BA%BFn%20let%20tr%C6%B0%E1%BB%9Bc%20khi%20khai%20b%C3%A1o%20l%E1%BA%A1i%20l%E1%BB%97i"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Tìm theo nghĩa (embedding)', () => pm.expect(j.mode).to.eql('semantic'));",
+                  "pm.test('Có kết quả, bài đã ghi danh có đoạn trích', () => { pm.expect(j.results).to.not.be.empty; const open = j.results.filter((r) => r.accessible); open.forEach((r) => pm.expect(r.snippet).to.be.a('string')); });",
+                  "pm.test('Bài của khóa chưa mua không lộ nội dung', () => j.results.filter((r) => !r.accessible).forEach((r) => pm.expect(r.snippet).to.eql(null)));",
+                  "pm.test('Không trả nguyên văn đoạn bài học', () => j.results.forEach((r) => pm.expect(r).to.not.have.property('text')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Câu lạc đề → không có kết quả",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/search?q=c%C3%A1ch%20n%E1%BA%A5u%20ph%E1%BB%9F%20b%C3%B2%20ngon",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "c%C3%A1ch%20n%E1%BA%A5u%20ph%E1%BB%9F%20b%C3%B2%20ngon"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Không có bài nào', () => pm.expect(pm.response.json().results).to.be.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Câu tìm quá ngắn → 400",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/search?q=a",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "a"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm kiếm khi chưa đăng nhập → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/search?q=closure",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "closure"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lộ trình học (theo luật hoặc bản AI đã lưu)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/learning-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "learning-path"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có các bước, link nội bộ', () => { pm.expect(j.steps).to.be.an('array').that.is.not.empty; j.steps.forEach((s) => pm.expect(s.link).to.match(/^\\/(learn|courses)\\//)); });",
+                  "pm.test('Có số liệu tổng quan', () => pm.expect(j.overview.courses).to.be.a('number'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AI phân tích lộ trình (AI thật)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/learning-path",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "learning-path"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Thành công, hoặc AI quá tải / hết lượt báo lỗi rõ ràng', () => pm.expect(pm.response.code).to.be.oneOf([200, 429, 502, 503, 504]));",
+                  "if (pm.response.code === 200) pm.test('Do AI tạo, chỉ gồm bước hợp lệ', () => { const j = pm.response.json(); pm.expect(j.generatedBy).to.eql('AI'); j.steps.forEach((s) => pm.expect(s.id).to.match(/^(quiz|exercise|continue|start|course):/)); });",
+                  "else pm.test('Có thông báo lỗi tiếng Việt', () => pm.expect(pm.response.json().message).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AI nhận xét code sai (AI thật) — không đưa lời giải",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"code\": \"{{wrongCode}}\" }"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/lessons/{{exerciseLessonId}}/exercise/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "lessons",
+                "{{exerciseLessonId}}",
+                "exercise",
+                "review"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Thành công, hoặc AI quá tải báo lỗi rõ ràng', () => pm.expect(pm.response.code).to.be.oneOf([200, 429, 502, 503, 504]));",
+                  "if (pm.response.code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('Kết luận lấy từ test thật: chưa đúng', () => pm.expect(j.verdict).to.eql('incorrect'));",
+                  "  pm.test('Có nhận xét lỗi', () => pm.expect(j.review.issues).to.be.an('array').that.is.not.empty);",
+                  "  pm.test('Không có khối code nhiều dòng (không viết lời giải)', () => pm.expect(JSON.stringify(j.review)).to.not.match(/```[^`]*\\\\n[^`]*\\\\n[^`]*\\\\n/));",
+                  "  pm.test('Test ẩn chỉ báo đạt / không', () => j.result.results.filter((t) => t.hidden).forEach((t) => pm.expect(t).to.not.have.property('expected')));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Giảng viên: phân tích học tập & phân quyền",
+      "description": "Giảng viên chỉ xem được số liệu khóa của chính mình.",
+      "item": [
+        {
+          "name": "Danh sách khóa của giảng viên",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "instructor",
+                "courses"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json().courses ?? pm.response.json();",
+                  "const own = list.find((c) => c.slug === 'javascript-nen-tang');",
+                  "pm.test('Có khóa của mình', () => pm.expect(own).to.exist);",
+                  "pm.environment.set('ownCourseId', own.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phân tích học tập khóa của mình",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/courses/{{ownCourseId}}/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "instructor",
+                "courses",
+                "{{ownCourseId}}",
+                "analytics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Có tổng quan, theo bài, câu hay sai', () => { pm.expect(j.overview.students).to.be.a('number'); pm.expect(j.lessons).to.be.an('array').that.is.not.empty; pm.expect(j.hardQuestions).to.be.an('array'); });",
+                  "pm.test('Học viên Postman đã ghi danh được tính', () => pm.expect(j.overview.students).to.be.at.least(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Phân tích khóa của giảng viên khác → 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{instructorToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/courses/{{tsCourseId}}/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "instructor",
+                "courses",
+                "{{tsCourseId}}",
+                "analytics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Học viên gọi API giảng viên → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/instructor/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "instructor",
+                "courses"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Học viên gọi API admin → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{learnerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "courses"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mã trạng thái 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

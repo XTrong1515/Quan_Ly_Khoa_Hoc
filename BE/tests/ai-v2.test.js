@@ -276,9 +276,14 @@ describe('Lộ trình học theo kết quả quiz / bài tập', () => {
     expect(JSON.stringify(res.body)).not.toContain('ĐÁP-ÁN-ĐÚNG');
   });
 
-  it('validator chỉ nhận id có trong danh sách ứng viên', () => {
-    const v = planValidator([{ id: 'quiz:1' }, { id: 'course:a' }, { id: 'continue:2' }]);
-    expect(v({ summary: 'Nhận xét đủ dài', steps: [{ id: 'quiz:1', reason: 'lý do cụ thể' }, { id: 'bịa:9', reason: 'lý do cụ thể' }] }).ok).toBe(false);
+  it('validator chỉ nhận id có trong danh sách ứng viên; AI chọn quá ít bước thì bù bằng bước theo luật', () => {
+    const cands = [{ id: 'quiz:1', kind: 'review', reason: 'r1' }, { id: 'course:a', kind: 'course', reason: 'r2' }, { id: 'continue:2', kind: 'continue', reason: 'r3' }];
+    const v = planValidator(cands);
+    expect(v({ summary: 'Nhận xét đủ dài', steps: [{ id: 'bịa:9', reason: 'lý do cụ thể' }] }).ok).toBe(false);
+    const few = v({ summary: 'Nhận xét đủ dài', steps: [{ id: 'quiz: 1', reason: 'lý do cụ thể' }, { id: 'bịa:9', reason: 'lý do cụ thể' }] });
+    expect(few.ok).toBe(true);
+    expect(few.value.steps.map((s) => s.id)).toEqual(['quiz:1', 'continue:2', 'course:a']); // thứ tự luật: ôn → học tiếp → khóa mới
+    expect(few.value.steps[1].reason).toBe('r3');
     const ok = v({ summary: 'Nhận xét đủ dài', steps: ['quiz:1', 'quiz:1', 'course:a', 'continue:2'].map((id) => ({ id, reason: 'lý do cụ thể' })) });
     expect(ok.ok).toBe(true);
     expect(ok.value.steps.map((s) => s.id)).toEqual(['quiz:1', 'course:a', 'continue:2']);

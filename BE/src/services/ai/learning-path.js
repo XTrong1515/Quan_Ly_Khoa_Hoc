@@ -262,9 +262,17 @@ function planValidator(candidates) {
     const parsed = zPlan.safeParse(data);
     if (!parsed.success) return { ok: false, error: 'Lộ trình sai định dạng' };
     const seen = new Set();
-    const steps = parsed.data.steps.filter((s) => allowed.has(s.id) && !seen.has(s.id) && seen.add(s.id));
+    const norm = (id) => id.replace(/\s+/g, '');
+    const steps = parsed.data.steps
+      .map((s) => ({ ...s, id: norm(s.id) }))
+      .filter((s) => allowed.has(s.id) && !seen.has(s.id) && seen.add(s.id));
+    if (!steps.length) return { ok: false, error: 'AI chọn hành động không có trong danh sách' };
+    // AI hay chọn quá ít bước (vd. học viên mới: chỉ "bắt đầu khóa") → bù bằng các bước theo luật cho đủ 3 bước
     const min = Math.min(3, candidates.length);
-    if (steps.length < min) return { ok: false, error: 'AI chọn hành động không có trong danh sách' };
+    for (const r of rulesPlan(candidates)) {
+      if (steps.length >= min) break;
+      if (!seen.has(r.id)) { seen.add(r.id); steps.push(r); }
+    }
     return { ok: true, value: { summary: parsed.data.summary, steps: steps.slice(0, MAX_STEPS) } };
   };
 }

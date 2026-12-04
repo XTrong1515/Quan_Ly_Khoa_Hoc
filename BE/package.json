@@ -24,7 +24,8 @@
     "seed:catalog": "node --no-node-snapshot database/seed_catalog.js",
     "tunnel": "node scripts/tunnel.js",
     "ai:index": "node scripts/ai-index.js",
-    "worker:video": "node scripts/video-worker.js"
+    "worker:video": "node scripts/video-worker.js",
+    "test:postman": "node tests/postman/run.js"
   },
   "keywords": [],
   "author": "",
@@ -53,6 +54,8 @@
   "devDependencies": {
     "autocannon": "^8.0.0",
     "jest": "^29.7.0",
+    "newman": "^6.2.3",
+    "newman-reporter-htmlextra": "^1.23.1",
     "supertest": "^7.3.1"
   },
   "jest": {
