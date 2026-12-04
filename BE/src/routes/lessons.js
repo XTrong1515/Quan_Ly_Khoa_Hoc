@@ -15,12 +15,15 @@ router.get('/:id/discussions',  authMiddleware, requireEnrollment({ allowPreview
 router.post('/:id/discussions', authMiddleware, requireEnrollment(), createDiscussion);
 // Bài tập lập trình
 const exercise = require('../controllers/exerciseController');
-const { codeRunLimiter } = require('../middleware/rateLimit');
+const { codeRunLimiter, aiReviewLimiter } = require('../middleware/rateLimit');
 const learner = [authMiddleware, requireEnrollment({ allowPreview: true })];
 router.get('/:id/exercise',              ...learner, exercise.getForLearner);
 router.post('/:id/exercise/run',         ...learner, codeRunLimiter, exercise.runForLearner);
 router.post('/:id/exercise/submit',      ...learner, codeRunLimiter, exercise.submitForLearner);
 router.get('/:id/exercise/submissions',  ...learner, exercise.mySubmissions);
+// AI nhận xét code: chạy toàn bộ test + 1 lần gọi LLM (không tính là bài nộp)
+router.post('/:id/exercise/review',      ...learner, codeRunLimiter, aiReviewLimiter, exercise.reviewForLearner);
+router.put('/:id/exercise/reviews/:reviewId/feedback', ...learner, exercise.reviewFeedback);
 
 router.get('/:id',              authMiddleware, requireEnrollment({ allowPreview: true }), detail);
 

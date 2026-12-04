@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-11-26T17:46:24.749Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-04T07:58:16.790Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -12,6 +12,29 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 /*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+DROP TABLE IF EXISTS `ai_code_reviews`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_code_reviews` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `exercise_id` int NOT NULL,
+  `status` varchar(20) NOT NULL COMMENT 'kết quả chấm lúc nhờ nhận xét',
+  `passed` int NOT NULL DEFAULT '0',
+  `total` int NOT NULL DEFAULT '0',
+  `feedback` json DEFAULT NULL,
+  `model` varchar(100) DEFAULT NULL,
+  `latency_ms` int DEFAULT NULL,
+  `blocked` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 = nhận xét của AI bị chặn vì chứa lời giải',
+  `helpful` tinyint DEFAULT NULL COMMENT '1 / -1 / NULL — học viên đánh giá',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_review_user` (`user_id`,`created_at`),
+  KEY `idx_review_exercise` (`exercise_id`),
+  CONSTRAINT `fk_review_exercise` FOREIGN KEY (`exercise_id`) REFERENCES `coding_exercises` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_review_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='AI nhận xét code học viên';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `ai_conversations`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -31,6 +54,20 @@ CREATE TABLE `ai_conversations` (
   CONSTRAINT `fk_ai_conversations_lesson` FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `ai_learning_paths`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `ai_learning_paths` (
+  `user_id` int NOT NULL,
+  `data` json NOT NULL,
+  `signals_hash` char(40) NOT NULL COMMENT 'dữ liệu học tập lúc tạo — đổi thì lộ trình đã cũ',
+  `generated_by` enum('AI','RULES') NOT NULL,
+  `model` varchar(100) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_lpath_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Lộ trình học gợi ý gần nhất của học viên';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `ai_messages`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -40,6 +77,7 @@ CREATE TABLE `ai_messages` (
   `role` enum('user','assistant') NOT NULL,
   `content` text NOT NULL,
   `courses` json DEFAULT NULL,
+  `sources` json DEFAULT NULL COMMENT 'bài học được trích (RAG)',
   `tokens_in` int DEFAULT NULL,
   `tokens_out` int DEFAULT NULL,
   `latency_ms` int DEFAULT NULL,
@@ -245,6 +283,27 @@ CREATE TABLE `instructor_payouts` (
   KEY `idx_instructor_status` (`instructor_id`,`status`),
   CONSTRAINT `instructor_payouts_ibfk_1` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lesson_chunks`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lesson_chunks` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `lesson_id` int NOT NULL,
+  `course_id` int NOT NULL,
+  `chunk_index` smallint NOT NULL,
+  `heading` varchar(255) DEFAULT NULL,
+  `text` text NOT NULL,
+  `embedding` blob COMMENT 'Float32 little-endian, đã chuẩn hóa độ dài 1',
+  `embedding_model` varchar(100) DEFAULT NULL COMMENT 'vd. gemini/gemini-embedding-001@768 — chỉ so sánh vector cùng model',
+  `content_hash` char(40) NOT NULL COMMENT 'sha1(khóa + tiêu đề + nội dung) — đổi thì đánh chỉ mục lại',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_lesson_chunk` (`lesson_id`,`chunk_index`),
+  KEY `idx_chunk_course` (`course_id`),
+  CONSTRAINT `fk_chunk_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_chunk_lesson` FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Đoạn nội dung bài học + embedding cho tìm kiếm ngữ nghĩa / RAG';
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `lesson_discussions`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

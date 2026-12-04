@@ -4,6 +4,7 @@ const storage = require('../utils/storage');
 const { markOrderPaid } = require('../services/orders');
 const revenue = require('../services/revenue');
 const { passwordError } = require('../utils/password');
+const lessonIndex = require('../services/ai/lesson-index');
 
 /* ─────────────────────────────────────────────────────────────────
    UC20 — Dashboard
@@ -377,6 +378,11 @@ async function adminUpdateCourse(req, res) {
     }
     params.push(id);
     await pool.query(`UPDATE courses SET ${updates.join(', ')} WHERE id = ?`, params);
+    if (req.body.title !== undefined) {
+      // Tên khóa nằm trong văn bản được embed của mọi bài → đánh chỉ mục lại (bài không đổi nội dung thì bỏ qua)
+      const [lessonRows] = await pool.query('SELECT id FROM lessons WHERE course_id = ?', [id]);
+      lessonRows.forEach((l) => lessonIndex.scheduleIndex(l.id));
+    }
     return res.json({ ok: true });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Slug đã tồn tại' });
@@ -536,6 +542,7 @@ async function adminCreateLesson(req, res) {
     );
     await _updateCourseTotals(courseId);
     await _recomputeEnrollmentProgress(courseId);
+    lessonIndex.scheduleIndex(result.insertId); // tìm kiếm ngữ nghĩa / RAG — chạy nền, không chặn response
     return res.status(201).json({ id: result.insertId });
   } catch (err) {
     console.error('[admin/lessons/create]', err);
@@ -568,6 +575,7 @@ async function adminUpdateLesson(req, res) {
     await pool.query(`UPDATE lessons SET ${updates.join(', ')} WHERE id = ?`, params);
     const [rows] = await pool.query('SELECT course_id FROM lessons WHERE id = ?', [lessonId]);
     if (rows.length) await _updateCourseTotals(rows[0].course_id);
+    if (body.title !== undefined || body.content !== undefined) lessonIndex.scheduleIndex(lessonId);
     return res.json({ ok: true });
   } catch (err) {
     console.error('[admin/lessons/update]', err);

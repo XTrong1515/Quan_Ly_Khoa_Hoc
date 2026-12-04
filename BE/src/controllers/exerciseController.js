@@ -2,6 +2,8 @@ const pool = require('../config/db');
 const { getRunner } = require('../services/code-runner');
 const { FUNCTION_NAME_RE, display } = require('../services/code-runner/compare');
 const { completeLesson, unmetRequirement } = require('./lessonProgressController');
+const llm = require('../services/llm');
+const { reviewCode } = require('../services/ai/code-review');
 
 /*
  * Bài tập lập trình JS (1 bài tập / bài học).
@@ -158,6 +160,57 @@ async function submitForLearner(req, res) {
   }
 }
 
+/**
+ * POST /api/lessons/:id/exercise/review  { code } — AI nhận xét code (không tính là một lần nộp).
+ * Chạy toàn bộ test để có dữ kiện thật, rồi AI giải thích lỗi theo dòng — không viết lời giải (services/ai/code-review).
+ */
+async function reviewForLearner(req, res) {
+  const codeError = checkCode(req.body?.code);
+  if (codeError) return res.status(400).json({ message: codeError });
+  if (!llm.isConfigured()) return res.status(503).json({ message: 'Trợ lý AI chưa được cấu hình' });
+  const abort = new AbortController();
+  res.on('close', () => { if (!res.writableFinished) abort.abort(); });
+  try {
+    const exercise = await loadExercise(parseInt(req.params.id, 10));
+    if (!exercise) return res.status(404).json({ message: 'Bài học không có bài tập' });
+    const run = await runJob(exercise, req.body.code, exercise.tests);
+    const out = await reviewCode({ exercise, code: req.body.code, run, tests: exercise.tests, signal: abort.signal });
+    const [saved] = await pool.query(
+      `INSERT INTO ai_code_reviews (user_id, exercise_id, status, passed, total, feedback, model, latency_ms, blocked)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [req.user.id, exercise.id, run.status, run.passed, run.total, JSON.stringify(out.review), out.model, out.latencyMs, out.blocked],
+    );
+    return res.json({
+      reviewId: saved.insertId,
+      verdict: out.verdict,
+      blocked: out.blocked,
+      review: out.review,
+      result: shapeForLearner(run, exercise.tests),
+    });
+  } catch (err) {
+    if (err instanceof llm.LlmError) return res.status(llm.httpStatusOf(err)).json({ message: err.message });
+    return runnerFailure(res, err, '[exercise/review]', 'Không nhận xét được code lúc này');
+  }
+}
+
+/* PUT /api/lessons/:id/exercise/reviews/:reviewId/feedback  { value: 1 | -1 | null } */
+async function reviewFeedback(req, res) {
+  const value = req.body?.value;
+  if (![1, -1, null].includes(value)) return res.status(400).json({ message: 'Đánh giá không hợp lệ' });
+  try {
+    const [r] = await pool.query(
+      `UPDATE ai_code_reviews r JOIN coding_exercises e ON e.id = r.exercise_id
+       SET r.helpful = ? WHERE r.id = ? AND r.user_id = ? AND e.lesson_id = ?`,
+      [value, parseInt(req.params.reviewId, 10), req.user.id, parseInt(req.params.id, 10)],
+    );
+    if (!r.affectedRows) return res.status(404).json({ message: 'Không tìm thấy nhận xét' });
+    return res.json({ ok: true, helpful: value });
+  } catch (err) {
+    console.error('[exercise/review:feedback]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
 /* GET /api/lessons/:id/exercise/submissions */
 async function mySubmissions(req, res) {
   try {
@@ -298,6 +351,6 @@ async function validateForAuthor(req, res) {
 }
 
 module.exports = {
-  getForLearner, runForLearner, submitForLearner, mySubmissions,
+  getForLearner, runForLearner, submitForLearner, mySubmissions, reviewForLearner, reviewFeedback,
   getForAuthor, saveForAuthor, deleteForAuthor, validateForAuthor,
 };

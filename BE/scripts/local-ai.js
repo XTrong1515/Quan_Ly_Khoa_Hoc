@@ -99,6 +99,10 @@ async function warmUp(model) {
     if (names.has(m) || names.has(`${m}:latest`)) console.log(`✔ đã có ${m}`);
     else await pull(m);
   }
+  // Model embedding local (tìm kiếm ngữ nghĩa / RAG khi Gemini không dùng được)
+  const embedModel = process.env.OLLAMA_EMBED_MODEL || 'embeddinggemma';
+  if (names.has(embedModel) || names.has(`${embedModel}:latest`)) console.log(`✔ đã có ${embedModel} (embedding)`);
+  else await pull(embedModel);
   for (const m of models) await warmUp(m);
   console.log(`\nChuỗi model hiện tại (LLM_PROVIDER=${llm.providerMode()}): ${llm.modelChain().join(' → ') || '(trống)'}`);
   if (llm.providerMode() === 'gemini') console.log('Đặt LLM_PROVIDER=auto hoặc ollama trong BE/.env để BE dùng AI local.');

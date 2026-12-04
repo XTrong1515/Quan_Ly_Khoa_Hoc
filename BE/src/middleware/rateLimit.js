@@ -30,6 +30,26 @@ const aiGenerateLimiter = rateLimit({
   message: { message: 'Bạn đã dùng AI sinh nội dung quá nhiều — vui lòng thử lại sau ít phút' },
 });
 
+/** Tìm kiếm ngữ nghĩa trong bài học — mỗi câu tìm mới tốn 1 lần gọi embedding. */
+const aiSearchLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: Number(process.env.AI_SEARCH_RATE_LIMIT) || 30,
+  keyGenerator: (req) => `user:${req.user.id}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Bạn tìm kiếm quá nhanh — vui lòng thử lại sau ít giây' },
+});
+
+/** AI nhận xét code học viên — chạy toàn bộ test + 1 lần gọi LLM. */
+const aiReviewLimiter = rateLimit({
+  windowMs: 10 * 60_000,
+  limit: Number(process.env.AI_REVIEW_RATE_LIMIT) || 10,
+  keyGenerator: (req) => `user:${req.user.id}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { message: 'Bạn đã nhờ AI nhận xét code quá nhiều — vui lòng thử lại sau ít phút' },
+});
+
 /* ── Xác thực — chống dò mật khẩu / spam (theo IP, vì chưa đăng nhập) ── */
 const authLimit = (name, fallback) => Number(process.env[name]) || fallback;
 const authMessage = (message) => ({ message });
@@ -80,6 +100,6 @@ const aiGuestLimiter = rateLimit({
 });
 
 module.exports = {
-  codeRunLimiter, aiChatLimiter, aiGuestLimiter, aiGenerateLimiter,
+  codeRunLimiter, aiChatLimiter, aiGuestLimiter, aiGenerateLimiter, aiSearchLimiter, aiReviewLimiter,
   loginLimiter, registerLimiter, passwordResetLimiter, refreshLimiter,
 };

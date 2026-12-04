@@ -11,8 +11,8 @@
     "test:watch": "node --no-node-snapshot node_modules/jest/bin/jest.js --runInBand --watch",
     "check:services": "node --no-node-snapshot scripts/check-services.js",
     "storage": "node scripts/storage.js",
-    "ai:eval": "node scripts/ai-eval.js",
-    "ai:eval:local": "node -e \"process.env.LLM_PROVIDER='ollama';require('./scripts/ai-eval.js')\"",
+    "ai:eval": "node --no-node-snapshot scripts/ai-eval.js",
+    "ai:eval:local": "node --no-node-snapshot -e \"process.env.LLM_PROVIDER='ollama';require('./scripts/ai-eval.js')\"",
     "ai:local": "node scripts/local-ai.js",
     "load-test": "node scripts/load-test.js",
     "test:report": "node scripts/test-report.js",
@@ -22,7 +22,8 @@
     "db:restore": "node scripts/db-tools.js restore",
     "db:recompute-stats": "node database/recompute_course_stats.js",
     "seed:catalog": "node --no-node-snapshot database/seed_catalog.js",
-    "tunnel": "node scripts/tunnel.js"
+    "tunnel": "node scripts/tunnel.js",
+    "ai:index": "node scripts/ai-index.js"
   },
   "keywords": [],
   "author": "",

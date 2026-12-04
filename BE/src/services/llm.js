@@ -43,7 +43,7 @@ const splitList = (s) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolea
 const ollamaUrl = () => (process.env.OLLAMA_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '');
 
 function geminiModels() {
-  const fallbacks = splitList(process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-flash-lite-latest,gemini-2.5-flash');
+  const fallbacks = splitList(process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-flash-lite-latest,gemini-3.5-flash');
   return [...new Set([process.env.GEMINI_MODEL || 'gemini-flash-latest', ...fallbacks])];
 }
 function ollamaModels() {
@@ -100,6 +100,11 @@ function classify(err, { attemptTimedOut, totalSignal, userSignal }) {
   const text = `${err?.status ?? ''} ${err?.message ?? ''}`;
   if (/429|RESOURCE_EXHAUSTED|quota/i.test(text)) {
     return new LlmError('RATE_LIMITED', 'Trợ lý AI đang hết lượt miễn phí, vui lòng thử lại sau ít phút', { retryable: true });
+  }
+  // Model bị Google ngừng / đổi tên (404 NOT_FOUND, "no longer available") → model khác trong chuỗi vẫn dùng được
+  if (/\b404\b|NOT_FOUND|no longer available|is not found|not supported for/i.test(text)) {
+    console.error('[llm] model unavailable:', String(err?.message ?? err).slice(0, 200));
+    return new LlmError('PROVIDER', 'Dịch vụ AI gặp lỗi, vui lòng thử lại', { retryable: true });
   }
   if (/503|UNAVAILABLE|overloaded|high demand|500|INTERNAL/i.test(text)) {
     return new LlmError('OVERLOADED', 'Dịch vụ AI đang quá tải, vui lòng thử lại sau ít phút', { retryable: true });
@@ -312,18 +317,19 @@ async function streamChat({ system, history = [], message, onDelta, signal, temp
 /**
  * Sinh JSON theo schema (structured output) rồi kiểm tra bằng validate(data) → { ok, value, error }.
  * Sai định dạng → gọi lại tối đa `retries` lần; vẫn sai → LlmError BAD_OUTPUT.
+ * withMeta: true → trả { value, model } (model đã trả lời) thay vì chỉ value.
  */
-async function generateJson({ system, prompt, schema, validate, signal, temperature = 0.3, retries = 1 }) {
+async function generateJson({ system, prompt, schema, validate, signal, temperature = 0.3, retries = 1, withMeta = false }) {
   const args = { system, prompt, schema, temperature };
   let lastError = 'Không đọc được kết quả';
   for (let round = 0; round <= retries; round += 1) {
-    const { text: raw } = await withFallback(
+    const { text: raw, model } = await withFallback(
       (entry, attemptSignal, markProgress) => ADAPTERS[entry.provider].json(entry, args, attemptSignal, markProgress),
       signal,
     );
     try {
       const result = validate(JSON.parse(raw));
-      if (result.ok) return result.value;
+      if (result.ok) return withMeta ? { value: result.value, model } : result.value;
       lastError = result.error;
     } catch {
       lastError = 'AI trả về JSON không hợp lệ';
@@ -332,6 +338,122 @@ async function generateJson({ system, prompt, schema, validate, signal, temperat
   throw new LlmError('BAD_OUTPUT', lastError);
 }
 
+/* ── Embedding (tìm kiếm ngữ nghĩa) ───────────────────────────── */
+
+/*
+ * Vector của các model khác nhau KHÔNG so sánh được với nhau → mỗi vector lưu kèm nhãn model
+ * (vd. "gemini/gemini-embedding-001@768", "ollama/embeddinggemma"); câu truy vấn phải được embed
+ * bằng đúng model đã dùng cho chỉ mục. EMBED_PROVIDER mặc định theo LLM_PROVIDER; "off" = chỉ tìm theo từ khóa.
+ */
+const EMBED_DIMS = () => Number(process.env.EMBED_DIMS) || 768;
+const EMBED_TIMEOUT_MS = () => Number(process.env.EMBED_TIMEOUT_MS) || 20_000;
+const GEMINI_EMBED_BATCH = 100;
+
+function embedChain() {
+  const raw = (process.env.EMBED_PROVIDER || providerMode()).trim().toLowerCase();
+  if (raw === 'off') return [];
+  const mode = ['gemini', 'ollama', 'auto'].includes(raw) ? raw : 'gemini';
+  const chain = [];
+  if (mode !== 'ollama' && process.env.GEMINI_API_KEY) {
+    const model = process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001';
+    chain.push({ provider: 'gemini', model, label: `gemini/${model}@${EMBED_DIMS()}` });
+  }
+  if (mode === 'ollama' || mode === 'auto') {
+    const model = process.env.OLLAMA_EMBED_MODEL || 'embeddinggemma';
+    chain.push({ provider: 'ollama', model, label: `ollama/${model}` });
+  }
+  return chain;
+}
+
+/** Chuẩn hóa độ dài 1 → cosine = tích vô hướng. */
+function normalizeVector(values) {
+  const v = Float32Array.from(values);
+  let sum = 0;
+  for (let i = 0; i < v.length; i += 1) sum += v[i] * v[i];
+  const norm = Math.sqrt(sum) || 1;
+  for (let i = 0; i < v.length; i += 1) v[i] /= norm;
+  return v;
+}
+
+async function geminiEmbed({ model }, texts, task, signal) {
+  const out = [];
+  for (let i = 0; i < texts.length; i += GEMINI_EMBED_BATCH) {
+    const res = await getGemini().models.embedContent({
+      model,
+      contents: texts.slice(i, i + GEMINI_EMBED_BATCH),
+      config: {
+        taskType: task === 'query' ? 'RETRIEVAL_QUERY' : 'RETRIEVAL_DOCUMENT',
+        outputDimensionality: EMBED_DIMS(),
+        abortSignal: signal,
+      },
+    });
+    out.push(...res.embeddings.map((e) => e.values));
+  }
+  return out;
+}
+
+async function ollamaEmbed({ model }, texts, task, signal) {
+  // embeddinggemma được huấn luyện với tiền tố theo nhiệm vụ (truy vấn ↔ tài liệu)
+  const prefixed = /embeddinggemma/i.test(model)
+    ? texts.map((t) => (task === 'query' ? `task: search result | query: ${t}` : `title: none | text: ${t}`))
+    : texts;
+  const res = await fetch(`${ollamaUrl()}/api/embed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, input: prefixed, keep_alive: process.env.OLLAMA_KEEP_ALIVE || '30m' }),
+    signal,
+  });
+  if (!res.ok) {
+    const raw = await res.text().catch(() => '');
+    if (res.status === 404) {
+      console.error(`[llm] Ollama chưa có model embedding "${model}" — chạy: ollama pull ${model}`);
+      throw new LlmError('PROVIDER', 'Model embedding local chưa được tải', { retryable: true });
+    }
+    throw Object.assign(new Error(`${res.status} ${raw.slice(0, 300)}`), { status: res.status });
+  }
+  const data = await res.json();
+  return data.embeddings;
+}
+
+const EMBED_ADAPTERS = { gemini: geminiEmbed, ollama: ollamaEmbed };
+
+/**
+ * Embed nhiều đoạn văn. task: 'document' (đánh chỉ mục) | 'query' (câu tìm kiếm).
+ * only: danh sách nhãn model được phép dùng (để truy vấn khớp model của chỉ mục); bỏ trống = theo chuỗi cấu hình.
+ * Trả { label, vectors: Float32Array[] (đã chuẩn hóa) }. Không model nào dùng được → LlmError.
+ */
+async function embed({ texts, task = 'document', only = null, signal } = {}) {
+  const list = (Array.isArray(texts) ? texts : [texts]).map((t) => String(t ?? '').slice(0, 8000));
+  const chain = embedChain().filter((e) => !only || only.includes(e.label));
+  if (!chain.length) throw new LlmError('NOT_CONFIGURED', 'Chưa cấu hình model embedding');
+  if (!list.length) return { label: chain[0].label, vectors: [] };
+  let lastError;
+  for (const entry of chain) {
+    if ((cooldownUntil.get(`embed:${entry.label}`) ?? 0) > Date.now() && chain.length > 1) continue;
+    // Lỗi mạng / quá tải thoáng qua là thường gặp → thử lại 1 lần cùng model trước khi bỏ qua
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const timeout = AbortSignal.timeout(entry.provider === 'ollama' ? Math.max(EMBED_TIMEOUT_MS(), 60_000) : EMBED_TIMEOUT_MS());
+      const sig = signal ? AbortSignal.any([timeout, signal]) : timeout;
+      try {
+        const raw = await EMBED_ADAPTERS[entry.provider](entry, list, task, sig);
+        if (!Array.isArray(raw) || raw.length !== list.length) throw new LlmError('BAD_OUTPUT', 'Embedding trả về sai số lượng');
+        cooldownUntil.delete(`embed:${entry.label}`);
+        return { label: entry.label, vectors: raw.map(normalizeVector) };
+      } catch (err) {
+        lastError = classify(err, { attemptTimedOut: timeout.aborted, totalSignal: timeout, userSignal: signal });
+        if (lastError.code === 'ABORTED') throw lastError;
+        if (attempt === 0 && ['NETWORK', 'OVERLOADED'].includes(lastError.code)) { await sleep(BACKOFF_MS, signal); continue; }
+        cooldownUntil.set(`embed:${entry.label}`, Date.now() + COOLDOWN_MS);
+        break;
+      }
+    }
+  }
+  throw lastError ?? new LlmError('PROVIDER', 'Không tạo được embedding');
+}
+
+/** Nhãn các model embedding đang cấu hình (theo thứ tự ưu tiên). */
+const embedModels = () => embedChain().map((e) => e.label);
+
 /** HTTP status tương ứng với LlmError (dùng chung cho các controller). */
 const httpStatusOf = (err) => ({
   NOT_CONFIGURED: 503, OVERLOADED: 503, NETWORK: 503, TIMEOUT: 504, RATE_LIMITED: 429, BAD_OUTPUT: 502, ABORTED: 499,
@@ -339,5 +461,5 @@ const httpStatusOf = (err) => ({
 
 module.exports = {
   LlmError, isConfigured, streamChat, generateJson, httpStatusOf, modelChain, providerMode, ollamaUrl, ollamaModels,
-  toJsonSchema, resetCooldowns,
+  toJsonSchema, resetCooldowns, embed, embedModels, normalizeVector,
 };

@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { authMiddleware } = require('../middleware/auth');
-const { aiChatLimiter, aiGuestLimiter } = require('../middleware/rateLimit');
+const { aiChatLimiter, aiGuestLimiter, aiSearchLimiter, aiGenerateLimiter } = require('../middleware/rateLimit');
 const ai = require('../controllers/aiController');
 
 // Khách hỏi thử: không cần đăng nhập, không lưu DB, giới hạn theo IP (đặt trước authMiddleware)
@@ -15,5 +15,8 @@ router.get('/conversations/:id',    ai.getConversation);
 router.delete('/conversations/:id', ai.deleteConversation);
 router.patch('/conversations/:id',  ai.renameConversation);
 router.put('/messages/:id/feedback', ai.messageFeedback);
+router.get('/search',               aiSearchLimiter, ai.searchLessons);
+router.get('/learning-path',        ai.getLearningPath);
+router.post('/learning-path',       aiGenerateLimiter, ai.generateLearningPath);
 
 module.exports = router;

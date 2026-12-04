@@ -27,3 +27,6 @@ process.env.ZALOPAY_APP_ID = ''; // zalopay.test.js tự bật với khóa giả
 process.env.ZALOPAY_KEY1 = '';
 process.env.ZALOPAY_KEY2 = '';
 process.env.PAYMENT_FEE_PERCENT = '0'; // .env dev có thể đặt phí demo; test phí cổng tự đặt trong revenue.test.js
+process.env.AI_INDEX_AUTO = 'false'; // không gọi embedding nền trong test (ai-search.test.js gọi indexLesson trực tiếp)
+process.env.AI_SEARCH_RATE_LIMIT = '1000';
+process.env.AI_REVIEW_RATE_LIMIT = '1000';

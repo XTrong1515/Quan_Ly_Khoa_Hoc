@@ -11,6 +11,8 @@ import { Progress } from '@/components/ui/progress.jsx';
 import { CourseThumb } from '@/components/course-thumb.jsx';
 import { cn } from '@/lib/utils';
 import { formatHours } from '@/lib/format';
+import { LearningPathCard } from '@/components/ai/learning-path-card.jsx';
+import { LessonSearch } from '@/components/ai/lesson-search.jsx';
 
 function useEnrollments(status) {
   return useQuery({
@@ -70,6 +72,16 @@ export default function MyLearningPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </Reveal>
+      )}
+
+      {/* Lộ trình gợi ý (từ kết quả quiz / bài tập) + tìm theo nghĩa trong bài học */}
+      {tab === 'all' && !isLoading && !isError && enrollments.length > 0 && (
+        <Reveal>
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 mb-8 items-start">
+            <LearningPathCard />
+            <LessonSearch />
           </div>
         </Reveal>
       )}

@@ -5,6 +5,13 @@ const studio = require('../services/ai/instructor-prompt');
 const { loadLessonContext } = require('../services/ai/lesson-context');
 const { generateQuiz, DIFFICULTY } = require('../services/ai/quiz-generator');
 const { writeLesson, LENGTHS } = require('../services/ai/lesson-writer');
+const lessonIndex = require('../services/ai/lesson-index');
+const learningPath = require('../services/ai/learning-path');
+
+/** Bài học được trích (RAG) gửi xuống FE — chỉ định danh + tên, không gửi nội dung. */
+const publicSources = (sources) => sources.map((s) => ({
+  lessonId: s.lessonId, courseId: s.courseId, courseSlug: s.courseSlug, courseTitle: s.courseTitle, lessonTitle: s.lessonTitle,
+}));
 
 const MAX_MESSAGE = 1000;  // ký tự / tin nhắn
 const HISTORY_LIMIT = 10;  // số tin nhắn gần nhất gửi kèm cho AI
@@ -20,11 +27,18 @@ const ASSISTANTS = {
   LEARNER: {
     tag: 'ai/chat',
     lessons: true,
-    async prepare(userId, { lesson }) {
-      const [catalog, learner] = await Promise.all([assistant.loadCatalog(), assistant.loadLearnerContext(userId)]);
+    async prepare(userId, { lesson, message, offTopic, signal }) {
+      const [catalog, learner, weakSpots, sources] = await Promise.all([
+        assistant.loadCatalog(),
+        assistant.loadLearnerContext(userId),
+        learningPath.weakSpots(userId), // quiz chưa đạt / bài tập chưa giải → gợi ý ôn đúng chỗ
+        // RAG: đoạn bài học (học viên được xem) liên quan tới câu hỏi; câu bị chặn lạc đề thì khỏi tìm
+        offTopic ? [] : lessonIndex.retrieveForChat({ message, userId, excludeLessonId: lesson?.id ?? null, signal }),
+      ]);
       return {
-        system: assistant.buildSystemPrompt({ catalog, learner, lesson }),
+        system: assistant.buildSystemPrompt({ catalog, learner: { ...learner, weakSpots }, lesson, sources }),
         courses: (text) => assistant.findCourses(text, catalog),
+        sources: publicSources(sources),
       };
     },
   },
@@ -32,7 +46,7 @@ const ASSISTANTS = {
     tag: 'instructor/ai/chat',
     async prepare(userId) {
       const context = await studio.loadInstructorContext(userId);
-      return { system: studio.buildInstructorPrompt(context), courses: () => [] };
+      return { system: studio.buildInstructorPrompt(context), courses: () => [], sources: [] };
     },
   },
 };
@@ -113,9 +127,10 @@ const chatHandler = (kind) => async function chat(req, res) {
 
   let text = '';
   try {
-    const ctx = await cfg.prepare(userId, { lesson });
+    const offTopic = !!cfg.lessons && assistant.isPlainOffTopicTask(message); // chỉ trợ lý học viên
+    const ctx = await cfg.prepare(userId, { lesson, message, offTopic, signal: abort.signal });
     const result = await streamOrRefuse({
-      offTopic: !!cfg.lessons && assistant.isPlainOffTopicTask(message), // chỉ trợ lý học viên
+      offTopic,
       system: ctx.system,
       history,
       message,
@@ -128,13 +143,16 @@ const chatHandler = (kind) => async function chat(req, res) {
     if (fixed) text = fixed;
 
     const courses = ctx.courses(text);
+    // Câu từ chối thì không kèm "bài học liên quan"
+    const sources = text.trim().startsWith(assistant.REFUSAL) ? [] : ctx.sources;
     const [saved] = await pool.query(
-      `INSERT INTO ai_messages (conversation_id, role, content, courses, tokens_in, tokens_out, latency_ms)
-       VALUES (?, 'assistant', ?, ?, ?, ?, ?)`,
-      [conversationId, text || '(trống)', JSON.stringify(courses), result.usage.input, result.usage.output, result.latencyMs],
+      `INSERT INTO ai_messages (conversation_id, role, content, courses, sources, tokens_in, tokens_out, latency_ms)
+       VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?)`,
+      [conversationId, text || '(trống)', JSON.stringify(courses), sources.length ? JSON.stringify(sources) : null,
+        result.usage.input, result.usage.output, result.latencyMs],
     );
     await pool.query('UPDATE ai_conversations SET updated_at = NOW() WHERE id = ?', [conversationId]);
-    send('done', { messageId: saved.insertId, courses, ...(fixed ? { content: fixed } : {}) });
+    send('done', { messageId: saved.insertId, courses, sources, ...(fixed ? { content: fixed } : {}) });
   } catch (err) {
     if (err.code !== 'ABORTED') console.error(`[${cfg.tag}]`, err.code ?? '', err.message);
     // Lưu phần đã nhận được để lịch sử không bị hụt câu trả lời
@@ -177,13 +195,15 @@ const getHandler = (kind) => async function getConversation(req, res) {
     );
     if (!conv) return res.status(404).json({ message: 'Không tìm thấy hội thoại' });
     const [messages] = await pool.query(
-      'SELECT id, role, content, courses, feedback, created_at AS createdAt FROM ai_messages WHERE conversation_id = ? ORDER BY id ASC',
+      'SELECT id, role, content, courses, sources, feedback, created_at AS createdAt FROM ai_messages WHERE conversation_id = ? ORDER BY id ASC',
       [id],
     );
     return res.json({
       conversation: conv,
       messages: messages.map((m) => ({
-        ...m, courses: typeof m.courses === 'string' ? JSON.parse(m.courses) : (m.courses ?? []),
+        ...m,
+        courses: typeof m.courses === 'string' ? JSON.parse(m.courses) : (m.courses ?? []),
+        sources: typeof m.sources === 'string' ? JSON.parse(m.sources) : (m.sources ?? []),
       })),
     });
   } catch (err) {
@@ -361,22 +381,81 @@ async function guestChat(req, res) {
 
   let text = '';
   try {
-    const catalog = await assistant.loadCatalog();
+    const offTopic = assistant.isPlainOffTopicTask(message);
+    const [catalog, sources] = await Promise.all([
+      assistant.loadCatalog(),
+      // Khách: chỉ đoạn của bài xem thử (miễn phí)
+      offTopic ? [] : lessonIndex.retrieveForChat({ message, userId: null, signal: abort.signal }),
+    ]);
     const result = await streamOrRefuse({
-      offTopic: assistant.isPlainOffTopicTask(message),
-      system: assistant.buildSystemPrompt({ catalog, learner: { name: null, enrolled: [] } }),
+      offTopic,
+      system: assistant.buildSystemPrompt({ catalog, learner: { name: null, enrolled: [] }, sources }),
       history,
       message,
       signal: abort.signal,
       onDelta: (piece) => { text += piece; send('delta', { text: piece }); },
     });
     text = result.text || text;
-    send('done', { courses: assistant.findCourses(text, catalog) });
+    send('done', {
+      courses: assistant.findCourses(text, catalog),
+      sources: text.trim().startsWith(assistant.REFUSAL) ? [] : publicSources(sources),
+    });
   } catch (err) {
     if (err.code !== 'ABORTED') console.error('[ai/guest-chat]', err.code ?? '', err.message);
     send('error', { message: err instanceof llm.LlmError ? err.message : 'Trợ lý AI đang gặp sự cố' });
   } finally {
     res.end();
+  }
+}
+
+/* ══════════════════════ Tìm kiếm ngữ nghĩa trong bài học ══════════════════════ */
+
+/**
+ * GET /api/ai/search?q=&courseId=  — tìm theo NGHĨA trong nội dung bài học (embedding + từ khóa).
+ * Bài học viên được xem (đã ghi danh / xem thử) có đoạn trích; bài của khóa chưa mua chỉ có tên (locked).
+ */
+async function searchLessons(req, res) {
+  const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (q.length < 2) return res.status(400).json({ message: 'Nhập ít nhất 2 ký tự để tìm' });
+  if (q.length > 200) return res.status(400).json({ message: 'Câu tìm kiếm tối đa 200 ký tự' });
+  const courseId = req.query.courseId ? parseInt(req.query.courseId, 10) || null : null;
+  const started = Date.now();
+  try {
+    const { mode, results } = await lessonIndex.searchLessons({ query: q, userId: req.user.id, courseId, limit: 10 });
+    return res.json({
+      mode,
+      tookMs: Date.now() - started,
+      results: results.map(({ text, ...r }) => r), // không trả nguyên đoạn — snippet là đủ
+    });
+  } catch (err) {
+    console.error('[ai/search]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/* ══════════════════════ Lộ trình học cá nhân hóa ══════════════════════ */
+
+/* GET /api/ai/learning-path — lộ trình AI đã lưu (nếu dữ liệu học chưa đổi) hoặc lộ trình theo luật (tức thì) */
+async function getLearningPath(req, res) {
+  try {
+    return res.json(await learningPath.getLearningPath(req.user.id));
+  } catch (err) {
+    console.error('[ai/learning-path]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/* POST /api/ai/learning-path — AI phân tích kết quả quiz / bài tập / tiến độ và sắp xếp lại lộ trình */
+async function generateLearningPath(req, res) {
+  if (!llm.isConfigured()) return res.status(503).json({ message: 'Trợ lý AI chưa được cấu hình' });
+  const abort = new AbortController();
+  res.on('close', () => { if (!res.writableFinished) abort.abort(); });
+  try {
+    return res.json(await learningPath.generateLearningPath(req.user.id, { signal: abort.signal }));
+  } catch (err) {
+    if (err instanceof llm.LlmError) return res.status(llm.httpStatusOf(err)).json({ message: err.message });
+    console.error('[ai/learning-path:generate]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
 
@@ -449,5 +528,6 @@ module.exports = {
   chat, listConversations, getConversation, deleteConversation, renameConversation, messageFeedback,
   studioChat, studioListConversations, studioGetConversation, studioDeleteConversation,
   studioRenameConversation, studioMessageFeedback,
-  generateQuizDraft, generateLessonContent, adminAiStats, guestChat, sanitizeGuestHistory,
+  generateQuizDraft, generateLessonContent, adminAiStats, guestChat, sanitizeGuestHistory, searchLessons,
+  getLearningPath, generateLearningPath,
 };

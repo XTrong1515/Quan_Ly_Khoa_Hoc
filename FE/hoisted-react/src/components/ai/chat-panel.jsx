@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowUp, ArrowDown, Square, Sparkles, Copy, Check, RotateCcw, AlertCircle, ThumbsUp, ThumbsDown } from 'lucide-react';
+import { ArrowUp, ArrowDown, Square, Sparkles, Copy, Check, RotateCcw, AlertCircle, ThumbsUp, ThumbsDown, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
 import { streamSSE } from '@/lib/stream';
@@ -131,6 +131,20 @@ function CourseCard({ course }) {
   );
 }
 
+/** Bài học trích dẫn (RAG): trợ lý trả lời dựa trên đoạn của bài này → mở lại bài trong trình học. */
+function SourceLink({ source }) {
+  return (
+    <Link to={`/learn/${source.courseId}/${source.lessonId}`}
+      className="group flex min-w-0 items-center gap-2 px-2.5 py-1.5 rounded border-2 border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
+      <BookOpen className="w-3.5 h-3.5 shrink-0 text-ink-3 group-hover:text-accent" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[12.5px] font-semibold text-ink truncate group-hover:text-accent transition-colors">{source.lessonTitle}</span>
+        <span className="block font-mono text-[10.5px] text-ink-3 truncate">{source.courseTitle}</span>
+      </span>
+    </Link>
+  );
+}
+
 /** Lỗi của streamSSE → câu tiếng Việt có hướng xử lý (không lộ "Failed to fetch" / "Lỗi 500"). */
 function chatErrorText(err) {
   // fetch() thất bại ở tầng mạng ném TypeError; lỗi khác không có status (parse SSE, onEvent) là lỗi phía trợ lý
@@ -214,6 +228,12 @@ function Message({ m, onRetry, onFeedback, wide }) {
           <Link to="/login" className="mt-2 inline-flex items-center h-[30px] px-3 rounded-sm bg-accent text-accent-ink text-[12.5px] font-semibold press border-2 border-edge">
             Đăng nhập để hỏi tiếp
           </Link>
+        )}
+        {m.sources?.length > 0 && !m.streaming && (
+          <div className="mt-3">
+            <p className="mb-1.5 font-mono text-[11px] tracking-[0.08em] uppercase text-ink-3">Bài học liên quan</p>
+            <div className={cn('grid grid-cols-[minmax(0,1fr)] gap-1.5', wide && 'sm:grid-cols-2')}>{m.sources.map((s) => <SourceLink key={s.lessonId} source={s} />)}</div>
+          </div>
         )}
         {m.courses?.length > 0 && !m.streaming && (
           <div className="mt-3">
@@ -370,7 +390,7 @@ export function ChatPanel({
           }
           if (event === 'delta') patchLast((m) => ({ ...m, content: m.content + payload.text }));
           // done.content: server sửa lại câu trả lời (vd. từ chối nhầm khi xin lời giải bài tập) → thay phần đã stream
-          if (event === 'done') patchLast((m) => ({ ...m, content: payload.content ?? m.content, streaming: false, courses: payload.courses, id: payload.messageId }));
+          if (event === 'done') patchLast((m) => ({ ...m, content: payload.content ?? m.content, streaming: false, courses: payload.courses, sources: payload.sources ?? [], id: payload.messageId }));
           if (event === 'error') patchLast((m) => ({ ...m, streaming: false, error: payload.message, retryText: message }));
         },
       });

@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
-import { Play, Send, RotateCcw, Trophy } from 'lucide-react';
+import { Play, Send, RotateCcw, Trophy, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { useAuth } from '@/store/auth';
 import { cn } from '@/lib/utils';
 import { ExerciseResults } from './exercise-results.jsx';
+import { CodeReviewPanel } from './code-review-panel.jsx';
 
 const CodeEditor = lazy(() => import('./code-editor.jsx'));
 
@@ -33,6 +34,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
   const [code, setCode]     = useState('');
   const [result, setResult] = useState(null);
   const [label, setLabel]   = useState('');
+  const [review, setReview] = useState(null);
   const loadedFor = useRef(null);
 
   // Code ban đầu: bản nháp trên máy → bài nộp gần nhất → code mẫu
@@ -41,6 +43,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
     loadedFor.current = exercise.id;
     setCode(readDraft(userId, exercise.id) ?? exercise.lastSubmission?.code ?? exercise.starterCode ?? '');
     setResult(null);
+    setReview(null);
   }, [exercise, userId]);
 
   const handleChange = (value) => {
@@ -50,7 +53,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
 
   const runMutation = useMutation({
     mutationFn: () => api.post(`/api/lessons/${lessonId}/exercise/run`, { code }).then((r) => r.data),
-    onSuccess: (res) => { setResult(res); setLabel('Chạy thử'); },
+    onSuccess: (res) => { setResult(res); setLabel('Chạy thử'); setReview(null); },
     onError: (err) => toast.error(apiMessage(err, 'Chưa chạy được code. Code của bạn vẫn còn — thử lại sau giây lát.')),
   });
 
@@ -59,6 +62,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
     onSuccess: (res) => {
       setResult(res);
       setLabel('Nộp bài');
+      setReview(null);
       qc.invalidateQueries({ queryKey: exerciseQueryKey(lessonId) });
       if (res.status === 'ACCEPTED') {
         toast.success(res.lessonCompleted ? 'Chính xác! Bài học đã được đánh dấu hoàn thành.' : 'Chính xác! Tất cả test đều đúng.');
@@ -68,7 +72,14 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
     onError: (err) => toast.error(apiMessage(err, 'Chưa nộp được bài. Code của bạn vẫn còn — thử lại sau giây lát.')),
   });
 
-  const busy = runMutation.isPending || submitMutation.isPending;
+  // AI nhận xét: chạy toàn bộ test (không tính là lần nộp) + AI giải thích lỗi theo dòng, không đưa lời giải
+  const reviewMutation = useMutation({
+    mutationFn: () => api.post(`/api/lessons/${lessonId}/exercise/review`, { code }, { timeout: 120_000 }).then((r) => r.data),
+    onSuccess: (res) => { setReview(res); setResult(res.result); setLabel('Chấm thử để AI nhận xét'); },
+    onError: (err) => toast.error(apiMessage(err, 'AI chưa nhận xét được lúc này. Code của bạn vẫn còn — thử lại sau.')),
+  });
+
+  const busy = runMutation.isPending || submitMutation.isPending || reviewMutation.isPending;
 
   if (isLoading) return <p className="p-6 font-mono text-[12px] text-ink-3">Đang tải bài tập…</p>;
   if (isError) {
@@ -126,6 +137,10 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
               title="Khôi phục code mẫu">
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
+            <Button size="sm" variant="ghost" onClick={() => reviewMutation.mutate()} disabled={busy || !code.trim()}
+              title="AI chỉ ra chỗ sai theo dòng và gợi ý cách sửa — không viết lời giải, không tính là một lần nộp">
+              <Sparkles className="w-3.5 h-3.5" /> {reviewMutation.isPending ? 'AI đang xem…' : 'AI nhận xét'}
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => runMutation.mutate()} disabled={busy}>
               <Play className="w-3.5 h-3.5" /> {runMutation.isPending ? 'Đang chạy…' : 'Chạy thử'}
             </Button>
@@ -144,6 +159,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
 
         {/* Kết quả: chỉ chiếm chỗ khi đã chạy / nộp */}
         <div className={cn('border-t border-line p-3 overflow-y-auto', result && 'lg:flex-[2] lg:min-h-0')}>
+          {review && <CodeReviewPanel key={review.reviewId} lessonId={lessonId} data={review} />}
           {result
             ? <ExerciseResults result={result} title={label} />
             : <p className="font-mono text-[11.5px] text-ink-3">// "Chạy thử" chạy các ví dụ · "Nộp bài" chấm cả test ẩn</p>}
