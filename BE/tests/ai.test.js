@@ -93,7 +93,10 @@ describe('Lớp LLM — chịu lỗi nhà cung cấp', () => {
   it('lỗi không thể thử lại (400) → không đổi model', async () => {
     mockStream.mockRejectedValue(Object.assign(new Error('400 INVALID_ARGUMENT'), { status: 400 }));
     await expect(llm.streamChat({ system: 's', message: 'hi' })).rejects.toMatchObject({ code: 'PROVIDER' });
-    expect(mockStream).toHaveBeenCalledTimes(1);
+    // Gọi lại 1 lần cùng model nhưng bỏ thinkingConfig (model có thể không nhận tham số đó) — không đổi model
+    expect(mockStream.mock.calls.map((c) => [c[0].model, c[0].config.thinkingConfig])).toEqual([
+      ['model-a', { thinkingLevel: 'MINIMAL' }], ['model-a', undefined],
+    ]);
   });
 
   it('generateJson: JSON hỏng lần đầu → gọi lại; hỏng mãi → BAD_OUTPUT', async () => {

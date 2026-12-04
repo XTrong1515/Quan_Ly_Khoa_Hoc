@@ -84,7 +84,7 @@ function availableEntries() {
   const ready = chain.filter((e) => (cooldownUntil.get(e.label) ?? 0) <= Date.now());
   return ready.length ? ready : chain; // tất cả đang nghỉ → vẫn thử cả chuỗi
 }
-const resetCooldowns = () => cooldownUntil.clear();
+const resetCooldowns = () => { cooldownUntil.clear(); thinkingRejected.clear(); };
 
 const sleep = (ms, signal) => new Promise((resolve) => {
   const t = setTimeout(resolve, ms);
@@ -166,14 +166,39 @@ const toContents = (history, message) => [
   { role: 'user', parts: [{ text: message }] },
 ];
 
+/*
+ * Model Gemini 3.x mặc định "suy nghĩ" ngầm, và token suy nghĩ tính vào maxOutputTokens → đo được: gemini-3.5-flash
+ * dùng 969/1024 token để nghĩ, câu trả lời bị cắt còn ~50 token (finishReason MAX_TOKENS). Trợ lý không cần suy luận
+ * dài → mặc định thinkingLevel MINIMAL (GEMINI_THINKING_LEVEL=DEFAULT để giữ mặc định của Google).
+ * Model nào từ chối tham số này (400 INVALID_ARGUMENT) thì gọi lại không kèm, và nhớ để lần sau khỏi thử.
+ */
+const thinkingRejected = new Set();
+function geminiThinking(model) {
+  const level = (process.env.GEMINI_THINKING_LEVEL ?? 'MINIMAL').trim().toUpperCase();
+  if (!level || level === 'DEFAULT' || thinkingRejected.has(model)) return {};
+  return { thinkingConfig: { thinkingLevel: level } };
+}
+async function withThinking(model, request) {
+  const thinking = geminiThinking(model);
+  try {
+    return await request(thinking);
+  } catch (err) {
+    if (thinking.thinkingConfig && (err?.status === 400 || /INVALID_ARGUMENT/.test(String(err?.message)))) {
+      thinkingRejected.add(model);
+      return request({});
+    }
+    throw err;
+  }
+}
+
 async function geminiStream({ model }, { system, history, message, onDelta, temperature, maxOutputTokens }, signal, markProgress) {
   let text = '';
   let usage = null;
-  const stream = await getGemini().models.generateContentStream({
+  const stream = await withThinking(model, (thinking) => getGemini().models.generateContentStream({
     model,
     contents: toContents(history, message),
-    config: { systemInstruction: system, temperature, maxOutputTokens, abortSignal: signal },
-  });
+    config: { systemInstruction: system, temperature, maxOutputTokens, abortSignal: signal, ...thinking },
+  }));
   for await (const chunk of stream) {
     const piece = chunk.text ?? '';
     if (piece) { markProgress(); text += piece; onDelta?.(piece); }
@@ -183,14 +208,14 @@ async function geminiStream({ model }, { system, history, message, onDelta, temp
 }
 
 async function geminiJson({ model }, { system, prompt, schema, temperature }, signal, markProgress) {
-  const res = await getGemini().models.generateContent({
+  const res = await withThinking(model, (thinking) => getGemini().models.generateContent({
     model,
     contents: prompt,
     config: {
       systemInstruction: system, temperature, abortSignal: signal,
-      responseMimeType: 'application/json', responseSchema: schema,
+      responseMimeType: 'application/json', responseSchema: schema, ...thinking,
     },
-  });
+  }));
   markProgress();
   return { text: res.text };
 }

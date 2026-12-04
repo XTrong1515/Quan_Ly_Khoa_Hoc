@@ -177,6 +177,26 @@ describe('Chuỗi model: model bị ngừng (404) → chuyển model kế tiếp
   });
 });
 
+describe('Gemini 3.x: giới hạn phần "suy nghĩ" ngầm', () => {
+  it('gửi thinkingLevel MINIMAL (token suy nghĩ không ăn mất câu trả lời)', async () => {
+    mockStream.mockResolvedValue(fakeStream(['ok']));
+    await llm.streamChat({ system: 's', message: 'hi' });
+    expect(mockStream.mock.calls[0][0].config.thinkingConfig).toEqual({ thinkingLevel: 'MINIMAL' });
+  });
+
+  it('model từ chối tham số (400) → gọi lại không kèm, lần sau không gửi nữa', async () => {
+    mockGenerate
+      .mockRejectedValueOnce(Object.assign(new Error('{"error":{"code":400,"status":"INVALID_ARGUMENT"}}'), { status: 400 }))
+      .mockResolvedValue({ text: '{"ok":true}' });
+    const validate = (d) => ({ ok: true, value: d });
+    expect(await llm.generateJson({ system: 's', prompt: 'p', schema: {}, validate })).toEqual({ ok: true });
+    await llm.generateJson({ system: 's', prompt: 'p', schema: {}, validate });
+    const configs = mockGenerate.mock.calls.map((c) => c[0].config.thinkingConfig);
+    expect(configs).toEqual([{ thinkingLevel: 'MINIMAL' }, undefined, undefined]);
+    expect(mockGenerate.mock.calls.map((c) => c[0].model)).toEqual(['model-a', 'model-a', 'model-a']);
+  });
+});
+
 /* ══════════════════════ Lộ trình học ══════════════════════ */
 
 async function quizWithFailedAttempt(user, lessonId) {
