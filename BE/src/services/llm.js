@@ -447,7 +447,7 @@ const EMBED_ADAPTERS = { gemini: geminiEmbed, ollama: ollamaEmbed };
  * only: danh sách nhãn model được phép dùng (để truy vấn khớp model của chỉ mục); bỏ trống = theo chuỗi cấu hình.
  * Trả { label, vectors: Float32Array[] (đã chuẩn hóa) }. Không model nào dùng được → LlmError.
  */
-async function embed({ texts, task = 'document', only = null, signal } = {}) {
+async function embed({ texts, task = 'document', only = null, signal, timeoutMs = null } = {}) {
   const list = (Array.isArray(texts) ? texts : [texts]).map((t) => String(t ?? '').slice(0, 8000));
   const chain = embedChain().filter((e) => !only || only.includes(e.label));
   if (!chain.length) throw new LlmError('NOT_CONFIGURED', 'Chưa cấu hình model embedding');
@@ -457,7 +457,9 @@ async function embed({ texts, task = 'document', only = null, signal } = {}) {
     if ((cooldownUntil.get(`embed:${entry.label}`) ?? 0) > Date.now() && chain.length > 1) continue;
     // Lỗi mạng / quá tải thoáng qua là thường gặp → thử lại 1 lần cùng model trước khi bỏ qua
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      const timeout = AbortSignal.timeout(entry.provider === 'ollama' ? Math.max(EMBED_TIMEOUT_MS(), 60_000) : EMBED_TIMEOUT_MS());
+      // Đánh chỉ mục: chờ lâu (model local lần đầu phải nạp); câu hỏi người dùng: timeoutMs ngắn để kịp chuyển model
+      const limit = timeoutMs ?? (entry.provider === 'ollama' ? Math.max(EMBED_TIMEOUT_MS(), 60_000) : EMBED_TIMEOUT_MS());
+      const timeout = AbortSignal.timeout(entry.provider === 'ollama' && timeoutMs ? Math.max(timeoutMs, 30_000) : limit);
       const sig = signal ? AbortSignal.any([timeout, signal]) : timeout;
       try {
         const raw = await EMBED_ADAPTERS[entry.provider](entry, list, task, sig);

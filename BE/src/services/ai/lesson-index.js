@@ -1,11 +1,14 @@
 /**
  * Tìm kiếm ngữ nghĩa trên nội dung bài học (embedding) + RAG cho trợ lý học viên.
  *
- * Đánh chỉ mục: nội dung bài (Markdown / HTML cũ) → các đoạn ~900 ký tự theo tiêu đề mục → embedding (llm.embed)
- * → bảng lesson_chunks. Mỗi bài có content_hash: nội dung không đổi thì không embed lại (tiết kiệm quota).
- * Embed lỗi (mất mạng / hết quota) vẫn lưu đoạn văn với embedding NULL → tìm theo từ khóa vẫn chạy, lần sau embed bù.
+ * Đánh chỉ mục: nội dung bài (Markdown / HTML cũ) → các đoạn ~900 ký tự theo tiêu đề mục (lesson_chunks)
+ * → vector của MỖI model embedding đang cấu hình (lesson_chunk_vectors; vd. Gemini + embeddinggemma local) → Gemini
+ * sập / hết quota thì câu hỏi được embed bằng model local và so với vector local, tìm kiếm & RAG vẫn chạy.
+ * Mỗi bài có content_hash: nội dung không đổi thì không cắt / embed lại (tiết kiệm quota); chỉ embed bù model còn thiếu.
+ * Embed lỗi (mất mạng / hết quota) vẫn lưu đoạn văn → tìm theo từ khóa vẫn chạy, lần sau embed bù.
  *
- * Tìm kiếm (hybrid): điểm = 0.8 × cosine (cùng model với chỉ mục) + 0.2 × điểm từ khóa (IDF, bỏ dấu tiếng Việt).
+ * Tìm kiếm (hybrid): điểm = 0.8 × cosine (câu hỏi và đoạn cùng một model) + 0.2 × điểm từ khóa (IDF, bỏ dấu tiếng Việt).
+ * Ngưỡng điểm theo từng model (thresholdsFor).
  * Không embed được câu truy vấn → chỉ dùng điểm từ khóa. Quyền xem:
  *   - chỉ khóa PUBLISHED, bài chưa ẩn (hidden_at IS NULL);
  *   - đoạn trích (snippet) chỉ trả cho bài học viên được xem (đã ghi danh hoặc bài xem thử) — bài khác chỉ có tên
@@ -20,10 +23,20 @@ const CHUNK_TARGET = 900;     // ký tự / đoạn
 const CHUNK_MAX_PER_LESSON = 30;
 const SNIPPET_LEN = 220;
 const SEMANTIC_WEIGHT = 0.8;
-// Ngưỡng điểm (đo với gemini-embedding-001 trên 51 bài thật: câu lạc đề ≤ 0.49, câu liên quan thường 0.58–0.8).
-// Model embedding khác có phân bố điểm khác → chỉnh SEARCH_MIN_SCORE / RAG_MIN_SCORE.
-const MIN_SCORE = () => Number(process.env.SEARCH_MIN_SCORE ?? 0.53);
-const RAG_MIN_SCORE = () => Number(process.env.RAG_MIN_SCORE ?? 0.57);
+// Ngưỡng điểm theo model embedding (mỗi model có phân bố cosine khác nhau), hiệu chỉnh trên 51 bài thật:
+// - gemini-embedding-001: câu lạc đề ≤ 0.49, câu liên quan thường 0.58–0.8
+// - embeddinggemma (Ollama): câu lạc đề ≤ 0.19, câu liên quan 0.40–0.70 (10/10 xếp đúng bài ở hạng 1)
+// Ghi đè bằng env: SEARCH_MIN_SCORE / RAG_MIN_SCORE (Gemini), OLLAMA_SEARCH_MIN_SCORE / OLLAMA_RAG_MIN_SCORE (local).
+const num = (name, fallback) => (process.env[name] !== undefined && process.env[name] !== '' ? Number(process.env[name]) : fallback);
+function thresholdsFor(label) {
+  if (String(label).startsWith('ollama/')) {
+    return { search: num('OLLAMA_SEARCH_MIN_SCORE', 0.3), rag: num('OLLAMA_RAG_MIN_SCORE', 0.35) };
+  }
+  return { search: num('SEARCH_MIN_SCORE', 0.53), rag: num('RAG_MIN_SCORE', 0.57) };
+}
+const KEYWORD_MIN_SCORE = 0.34; // khi không embed được câu hỏi (chỉ điểm từ khóa)
+// Câu hỏi của người dùng phải embed nhanh — Gemini treo thì chuyển model sau 8 s thay vì chờ 20 s
+const QUERY_EMBED_TIMEOUT_MS = Number(process.env.QUERY_EMBED_TIMEOUT_MS) || 8000;
 const RAG_MAX_SOURCES = 3;
 const RELATIVE_GAP = 0.12;   // kết quả thấp hơn kết quả tốt nhất quá mức này thì bỏ
 const QUERY_CACHE_MAX = 300;
@@ -113,74 +126,93 @@ async function loadLesson(lessonId) {
 }
 
 /**
- * Đánh chỉ mục 1 bài. Bỏ qua nếu nội dung không đổi và đã có embedding của model ưu tiên.
- * Trả { lessonId, chunks, embedded, skipped, model }.
+ * Đánh chỉ mục 1 bài:
+ * 1. Nội dung đổi (content_hash khác) hoặc force → cắt đoạn lại (vector cũ bị xóa theo khóa ngoại).
+ * 2. Mỗi model embedding đang cấu hình (llm.embedModels(), vd. Gemini + Ollama) mà còn thiếu vector → embed bù.
+ *    Model lỗi thì bỏ qua (lần sau embed bù); skipLabels: model đã lỗi trong cùng lượt indexAll → khỏi thử lại.
+ * Trả { lessonId, chunks, rechunked, models: [nhãn model đã đủ vector], embedded, skipped }.
  */
-async function indexLesson(lessonId, { force = false } = {}) {
+async function indexLesson(lessonId, { force = false, skipLabels = null } = {}) {
   const lesson = await loadLesson(lessonId);
   if (!lesson) {
     await pool.query('DELETE FROM lesson_chunks WHERE lesson_id = ?', [lessonId]);
-    return { lessonId, chunks: 0, embedded: false, skipped: false, model: null };
+    return { lessonId, chunks: 0, rechunked: false, models: [], embedded: false, skipped: false };
   }
   const hash = lessonHash(lesson);
-  const preferred = llm.embedModels()[0] ?? null;
   const [existing] = await pool.query(
-    'SELECT content_hash, embedding_model, embedding IS NULL AS missing FROM lesson_chunks WHERE lesson_id = ?', [lessonId],
+    'SELECT id, heading, text, content_hash FROM lesson_chunks WHERE lesson_id = ? ORDER BY chunk_index', [lessonId],
   );
-  const upToDate = existing.length
-    && existing.every((r) => r.content_hash === hash && !r.missing && (!preferred || r.embedding_model === preferred));
-  if (upToDate && !force) {
-    return { lessonId, chunks: existing.length, embedded: true, skipped: true, model: existing[0].embedding_model };
+  const rechunk = force || !existing.length || existing.some((r) => r.content_hash !== hash);
+
+  let rows = existing;
+  if (rechunk) {
+    let chunks = chunkLesson(lesson.content);
+    if (!chunks.length) chunks = [{ heading: null, text: lesson.title }]; // bài chỉ có video: vẫn tìm được theo tên
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query('DELETE FROM lesson_chunks WHERE lesson_id = ?', [lessonId]);
+      await conn.query(
+        'INSERT INTO lesson_chunks (lesson_id, course_id, chunk_index, heading, text, content_hash) VALUES ?',
+        [chunks.map((c, i) => [lessonId, lesson.courseId, i, c.heading, c.text, hash])],
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+    [rows] = await pool.query('SELECT id, heading, text FROM lesson_chunks WHERE lesson_id = ? ORDER BY chunk_index', [lessonId]);
   }
 
-  let chunks = chunkLesson(lesson.content);
-  if (!chunks.length) chunks = [{ heading: null, text: lesson.title }]; // bài chỉ có video: vẫn tìm được theo tên
-
-  let label = null;
-  let vectors = [];
-  try {
-    ({ label, vectors } = await llm.embed({ texts: chunks.map((c) => embedText(lesson, c)), task: 'document' }));
-  } catch (err) {
-    if (err.code !== 'NOT_CONFIGURED') console.warn(`[lesson-index] embed lesson ${lessonId}:`, err.code ?? '', err.message);
+  const [have] = await pool.query('SELECT chunk_id, model FROM lesson_chunk_vectors WHERE chunk_id IN (?)', [rows.map((r) => r.id)]);
+  const present = new Set(have.map((h) => `${h.chunk_id}|${h.model}`));
+  const complete = [];
+  let added = 0;
+  for (const label of llm.embedModels()) {
+    const missing = rows.filter((r) => !present.has(`${r.id}|${label}`));
+    if (!missing.length) { complete.push(label); continue; }
+    if (skipLabels?.has(label)) continue;
+    try {
+      const { vectors } = await llm.embed({ texts: missing.map((r) => embedText(lesson, r)), task: 'document', only: [label] });
+      await pool.query(
+        'INSERT INTO lesson_chunk_vectors (chunk_id, model, embedding) VALUES ? ON DUPLICATE KEY UPDATE embedding = VALUES(embedding)',
+        [missing.map((r, i) => [r.id, label, toBlob(vectors[i])])],
+      );
+      complete.push(label);
+      added += missing.length;
+    } catch (err) {
+      skipLabels?.add(label);
+      if (err.code !== 'NOT_CONFIGURED') console.warn(`[lesson-index] embed lesson ${lessonId} (${label}):`, err.code ?? '', err.message);
+    }
   }
-
-  const conn = await pool.getConnection();
-  try {
-    await conn.beginTransaction();
-    await conn.query('DELETE FROM lesson_chunks WHERE lesson_id = ?', [lessonId]);
-    await conn.query(
-      `INSERT INTO lesson_chunks (lesson_id, course_id, chunk_index, heading, text, embedding, embedding_model, content_hash)
-       VALUES ?`,
-      [chunks.map((c, i) => [lessonId, lesson.courseId, i, c.heading, c.text, toBlob(vectors[i]), vectors[i] ? label : null, hash])],
-    );
-    await conn.commit();
-  } catch (err) {
-    await conn.rollback();
-    throw err;
-  } finally {
-    conn.release();
-  }
-  return { lessonId, chunks: chunks.length, embedded: vectors.length > 0, skipped: false, model: label };
+  return {
+    lessonId, chunks: rows.length, rechunked: rechunk, models: complete, embedded: complete.length > 0,
+    skipped: !rechunk && added === 0,
+  };
 }
 
-/** Các bài cần đánh chỉ mục (mới / đổi nội dung / chưa có embedding của model ưu tiên / đã xóa). */
+/** Các bài cần đánh chỉ mục (mới / đổi nội dung / thiếu vector của một model đang cấu hình / đã xóa). */
 async function staleLessonIds() {
-  const preferred = llm.embedModels()[0] ?? null;
+  const labels = llm.embedModels();
   const [lessons] = await pool.query(
     `SELECT l.id, l.title, l.content, c.title AS courseTitle FROM lessons l JOIN courses c ON c.id = l.course_id`,
   );
   const [chunks] = await pool.query(
-    `SELECT lesson_id, MIN(content_hash) AS h, MAX(content_hash) AS h2, SUM(embedding IS NULL) AS missing,
-            SUM(embedding_model <> ? OR embedding_model IS NULL) AS other
-     FROM lesson_chunks GROUP BY lesson_id`,
-    [preferred ?? ''],
+    'SELECT lesson_id, MIN(content_hash) AS h, MAX(content_hash) AS h2, COUNT(*) AS n FROM lesson_chunks GROUP BY lesson_id',
+  );
+  const [vectors] = await pool.query(
+    `SELECT c.lesson_id, v.model, COUNT(*) AS n FROM lesson_chunk_vectors v JOIN lesson_chunks c ON c.id = v.chunk_id
+     GROUP BY c.lesson_id, v.model`,
   );
   const byLesson = new Map(chunks.map((c) => [c.lesson_id, c]));
+  const vecCount = new Map(vectors.map((v) => [`${v.lesson_id}|${v.model}`, Number(v.n)]));
   const stale = lessons.filter((l) => {
     const c = byLesson.get(l.id);
     if (!c) return true;
     if (c.h !== c.h2 || c.h !== lessonHash(l)) return true;
-    return preferred ? Number(c.missing) > 0 || Number(c.other) > 0 : false;
+    return labels.some((label) => (vecCount.get(`${l.id}|${label}`) ?? 0) < Number(c.n));
   }).map((l) => l.id);
   const live = new Set(lessons.map((l) => l.id));
   const orphans = chunks.map((c) => c.lesson_id).filter((id) => !live.has(id));
@@ -192,9 +224,10 @@ async function indexAll({ force = false, onProgress } = {}) {
   const { stale, orphans } = await staleLessonIds();
   if (orphans.length) await pool.query('DELETE FROM lesson_chunks WHERE lesson_id IN (?)', [orphans]);
   const ids = force ? (await pool.query('SELECT id FROM lessons'))[0].map((r) => r.id) : stale;
+  const skipLabels = new Set(); // model lỗi ở bài đầu → các bài sau khỏi chờ lỗi lại
   const results = [];
   for (const id of ids) {
-    const r = await indexLesson(id, { force });
+    const r = await indexLesson(id, { force, skipLabels });
     results.push(r);
     onProgress?.(r);
   }
@@ -240,7 +273,7 @@ const STOPWORDS = new Set(('la gi cua va cac nhung mot cho voi trong khi thi ma 
 /** Chữ thường, bỏ dấu tiếng Việt, tách từ (giữ ký hiệu JS như ===, ?.). */
 function tokenize(text) {
   return String(text ?? '')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd')
     .toLowerCase()
     .match(/[a-z0-9_$]+(?:\.[a-z0-9_$]+)*|===|!==|=>|\?\?|\?\./g) ?? [];
 }
@@ -270,7 +303,8 @@ async function queryVector(query, labels, signal) {
     const hit = queryCache.get(`${label}\n${query}`);
     if (hit) return { label, vector: hit };
   }
-  const { label, vectors } = await llm.embed({ texts: [query], task: 'query', only: labels, signal });
+  // llm.embed thử theo thứ tự labels, bỏ qua model đang lỗi (circuit breaker) → Gemini sập thì dùng model local
+  const { label, vectors } = await llm.embed({ texts: [query], task: 'query', only: labels, signal, timeoutMs: QUERY_EMBED_TIMEOUT_MS });
   queryCache.set(`${label}\n${query}`, vectors[0]);
   if (queryCache.size > QUERY_CACHE_MAX) queryCache.delete(queryCache.keys().next().value);
   return { label, vector: vectors[0] };
@@ -278,17 +312,20 @@ async function queryVector(query, labels, signal) {
 
 /**
  * Tìm các đoạn liên quan. userId null = khách (chỉ bài xem thử có đoạn trích).
+ * purpose: 'search' (ô tìm kiếm) | 'rag' (đưa vào prompt — ngưỡng cao hơn); minScore: ghi đè ngưỡng (hiệu chỉnh / test).
  * Trả { mode: 'semantic' | 'keyword', model, results: [{ lessonId, courseId, courseSlug, courseTitle, lessonTitle,
  *   heading, snippet|null, text|null, accessible, score }] } — mỗi bài 1 kết quả (đoạn tốt nhất).
  */
-async function searchLessons({ query, userId = null, courseId = null, accessibleOnly = false, limit = 8, minScore, signal, allAccess = false } = {}) {
+async function searchLessons({
+  query, userId = null, courseId = null, accessibleOnly = false, limit = 8, minScore, purpose = 'search', signal, allAccess = false,
+} = {}) {
   const q = String(query ?? '').trim().slice(0, 300);
   if (!q) return { mode: 'keyword', model: null, results: [] };
   const params = [userId ?? 0];
   let where = "c.status = 'PUBLISHED' AND l.hidden_at IS NULL";
   if (courseId) { where += ' AND ch.course_id = ?'; params.push(courseId); }
   const [rows] = await pool.query(
-    `SELECT ch.lesson_id AS lessonId, ch.course_id AS courseId, ch.heading, ch.text, ch.embedding, ch.embedding_model AS model,
+    `SELECT ch.id AS chunkId, ch.lesson_id AS lessonId, ch.course_id AS courseId, ch.heading, ch.text,
             l.title AS lessonTitle, l.is_preview AS isPreview, c.slug AS courseSlug, c.title AS courseTitle,
             (e.id IS NOT NULL) AS enrolled
      FROM lesson_chunks ch
@@ -303,11 +340,11 @@ async function searchLessons({ query, userId = null, courseId = null, accessible
     .filter((r) => !accessibleOnly || r.accessible);
   if (!candidates.length) return { mode: 'keyword', model: null, results: [] };
 
-  // Model của chỉ mục (nhiều nhất) → embed câu truy vấn bằng đúng model đó
-  const counts = new Map();
-  for (const r of candidates) if (r.model) counts.set(r.model, (counts.get(r.model) ?? 0) + 1);
-  const labels = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m)
-    .filter((m) => llm.embedModels().includes(m));
+  // Model có vector cho các đoạn này, theo thứ tự ưu tiên của chuỗi cấu hình
+  const ids = candidates.map((r) => r.chunkId);
+  const [coverage] = await pool.query('SELECT model, COUNT(*) AS n FROM lesson_chunk_vectors WHERE chunk_id IN (?) GROUP BY model', [ids]);
+  const covered = new Set(coverage.map((c) => c.model));
+  const labels = llm.embedModels().filter((m) => covered.has(m));
   let qv = null;
   if (labels.length) {
     try { qv = await queryVector(q, labels, signal); } catch (err) {
@@ -315,20 +352,22 @@ async function searchLessons({ query, userId = null, courseId = null, accessible
       console.warn('[lesson-index] query embed:', err.code ?? '', err.message);
     }
   }
+  const vectors = new Map();
+  if (qv) {
+    const [vrows] = await pool.query('SELECT chunk_id, embedding FROM lesson_chunk_vectors WHERE model = ? AND chunk_id IN (?)', [qv.label, ids]);
+    for (const v of vrows) vectors.set(v.chunk_id, fromBlob(v.embedding));
+  }
 
   const kw = keywordScorer(q, candidates.map((r) => `${r.lessonTitle} ${r.heading ?? ''} ${r.text}`));
   const scored = candidates.map((r, i) => {
     const k = kw(i);
-    let semantic = null;
-    if (qv && r.model === qv.label && r.embedding) {
-      const v = fromBlob(r.embedding);
-      if (v.length === qv.vector.length) semantic = dot(v, qv.vector);
-    }
+    const v = vectors.get(r.chunkId);
+    const semantic = v && v.length === qv.vector.length ? dot(v, qv.vector) : null;
     const score = semantic === null ? k * (qv ? 0.6 : 1) : SEMANTIC_WEIGHT * semantic + (1 - SEMANTIC_WEIGHT) * k;
-    return { r, score, semantic };
+    return { r, score };
   });
 
-  const threshold = minScore ?? (qv ? MIN_SCORE() : 0.34);
+  const threshold = minScore ?? (qv ? thresholdsFor(qv.label)[purpose === 'rag' ? 'rag' : 'search'] : KEYWORD_MIN_SCORE);
   const best = new Map();
   for (const s of scored) {
     if (s.score < threshold) continue;
@@ -360,7 +399,7 @@ async function searchLessons({ query, userId = null, courseId = null, accessible
 async function retrieveForChat({ message, userId = null, excludeLessonId = null, signal }) {
   try {
     const { results, mode } = await searchLessons({
-      query: message, userId, accessibleOnly: true, limit: RAG_MAX_SOURCES + 1, minScore: RAG_MIN_SCORE(), signal,
+      query: message, userId, accessibleOnly: true, limit: RAG_MAX_SOURCES + 1, purpose: 'rag', signal,
     });
     if (mode !== 'semantic') return []; // chỉ dựa vào từ khóa dễ trích nhầm → không đưa vào prompt
     return results.filter((r) => r.lessonId !== excludeLessonId).slice(0, RAG_MAX_SOURCES);
@@ -372,5 +411,5 @@ async function retrieveForChat({ message, userId = null, excludeLessonId = null,
 
 module.exports = {
   chunkLesson, toText, tokenize, indexLesson, indexAll, staleLessonIds, scheduleIndex, startIndexer,
-  searchLessons, retrieveForChat, lessonHash, RAG_MIN_SCORE,
+  searchLessons, retrieveForChat, lessonHash, thresholdsFor,
 };

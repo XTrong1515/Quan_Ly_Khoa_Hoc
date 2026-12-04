@@ -86,7 +86,10 @@ describe('Đánh chỉ mục nội dung bài học', () => {
   });
 
   it('lưu vector kèm nhãn model; nội dung không đổi thì không embed lại', async () => {
-    const [[row]] = await pool.query('SELECT embedding_model, LENGTH(embedding) AS bytes FROM lesson_chunks WHERE lesson_id = ?', [lClosure.id]);
+    const [[row]] = await pool.query(
+      `SELECT v.model AS embedding_model, LENGTH(v.embedding) AS bytes FROM lesson_chunk_vectors v
+       JOIN lesson_chunks c ON c.id = v.chunk_id WHERE c.lesson_id = ?`, [lClosure.id],
+    );
     expect(row.embedding_model).toBe('gemini/gemini-embedding-001@768');
     expect(row.bytes).toBe(VOCAB.length * 4 + 4);
     const r = await lessonIndex.indexLesson(lClosure.id);
@@ -94,7 +97,7 @@ describe('Đánh chỉ mục nội dung bài học', () => {
     expect(mockEmbed).not.toHaveBeenCalled();
   });
 
-  it('embedding lỗi → vẫn lưu đoạn (embedding NULL) để tìm theo từ khóa', async () => {
+  it('embedding lỗi → vẫn lưu đoạn (chưa có vector) để tìm theo từ khóa', async () => {
     const extra = await createLesson(paid.id, { content: 'Ghi chú về react hooks' });
     mockEmbed.mockRejectedValue(Object.assign(new Error('503 UNAVAILABLE'), { status: 503 }));
     const r = await lessonIndex.indexLesson(extra.id);
@@ -102,6 +105,52 @@ describe('Đánh chỉ mục nội dung bài học', () => {
     const { stale } = await lessonIndex.staleLessonIds();
     expect(stale).toContain(extra.id); // lần sau sẽ embed bù
     await pool.query('DELETE FROM lessons WHERE id = ?', [extra.id]);
+  });
+});
+
+describe('Vector theo từng model: Gemini + AI local (Ollama)', () => {
+  const saved = { llm: process.env.LLM_PROVIDER, embed: process.env.EMBED_PROVIDER };
+  let fetchSpy;
+  beforeAll(() => {
+    process.env.LLM_PROVIDER = 'auto';
+    process.env.EMBED_PROVIDER = 'auto';
+    // Ollama /api/embed giả: cùng kiểu túi từ khóa nhưng là model khác (vector khác nhãn)
+    fetchSpy = jest.spyOn(global, 'fetch').mockImplementation(async (url, init) => {
+      const { input } = JSON.parse(init.body);
+      return new Response(JSON.stringify({ embeddings: input.map((t) => fakeVector(t)) }), { status: 200 });
+    });
+  });
+  afterAll(() => {
+    fetchSpy.mockRestore();
+    process.env.LLM_PROVIDER = saved.llm;
+    process.env.EMBED_PROVIDER = saved.embed;
+  });
+
+  it('mỗi đoạn có vector của cả hai model; chỉ embed bù model còn thiếu', async () => {
+    const r = await lessonIndex.indexLesson(lClosure.id);
+    expect(r.models).toEqual(['gemini/gemini-embedding-001@768', 'ollama/embeddinggemma']);
+    expect(mockEmbed).not.toHaveBeenCalled(); // vector Gemini đã có từ trước
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [rows] = await pool.query(
+      `SELECT v.model FROM lesson_chunk_vectors v JOIN lesson_chunks c ON c.id = v.chunk_id WHERE c.lesson_id = ? ORDER BY v.model`,
+      [lClosure.id],
+    );
+    expect(rows.map((x) => x.model)).toEqual(['gemini/gemini-embedding-001@768', 'ollama/embeddinggemma']);
+  });
+
+  it('Gemini sập → câu hỏi được embed bằng model local, RAG vẫn có đoạn trích', async () => {
+    for (const l of [lPromise, lLocked]) await lessonIndex.indexLesson(l.id);
+    mockEmbed.mockRejectedValue(Object.assign(new Error('503 UNAVAILABLE'), { status: 503 }));
+    const r = await lessonIndex.searchLessons({ query: 'closure là gì', userId: learner.id, accessibleOnly: true, purpose: 'rag' });
+    expect(r).toMatchObject({ mode: 'semantic', model: 'ollama/embeddinggemma' });
+    expect(r.results[0].lessonId).toBe(lClosure.id);
+    const chat = await lessonIndex.retrieveForChat({ message: 'closure là gì', userId: learner.id });
+    expect(chat.map((x) => x.lessonId)).toEqual([lClosure.id]);
+  });
+
+  it('ngưỡng điểm riêng cho từng model', () => {
+    expect(lessonIndex.thresholdsFor('ollama/embeddinggemma')).toEqual({ search: 0.3, rag: 0.35 });
+    expect(lessonIndex.thresholdsFor('gemini/gemini-embedding-001@768')).toEqual({ search: 0.53, rag: 0.57 });
   });
 });
 

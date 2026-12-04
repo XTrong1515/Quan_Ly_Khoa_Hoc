@@ -15,14 +15,15 @@ const { indexAll } = require('../src/services/ai/lesson-index');
   const started = Date.now();
   const results = await indexAll({
     force,
-    onProgress: (r) => console.log(`  bài ${r.lessonId}: ${r.chunks} đoạn ${r.embedded ? `· ${r.model}` : '· CHƯA có embedding'}`),
+    onProgress: (r) => console.log(`  bài ${r.lessonId}: ${r.chunks} đoạn · ${r.models.length ? r.models.join(', ') : 'CHƯA có vector'}`),
   });
   const embedded = results.filter((r) => r.embedded).length;
-  console.log(`\n${results.length} bài được đánh chỉ mục (${embedded} có embedding) trong ${((Date.now() - started) / 1000).toFixed(1)} s`);
-  const [[s]] = await pool.query(
-    'SELECT COUNT(*) AS chunks, COUNT(DISTINCT lesson_id) AS lessons, SUM(embedding IS NOT NULL) AS vectors FROM lesson_chunks',
-  );
-  console.log(`Chỉ mục hiện có: ${s.lessons} bài · ${s.chunks} đoạn · ${s.vectors} vector`);
+  console.log(`
+${results.length} bài được đánh chỉ mục (${embedded} có vector) trong ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  const [[s]] = await pool.query('SELECT COUNT(*) AS chunks, COUNT(DISTINCT lesson_id) AS lessons FROM lesson_chunks');
+  const [byModel] = await pool.query('SELECT model, COUNT(*) AS n FROM lesson_chunk_vectors GROUP BY model');
+  console.log(`Chỉ mục hiện có: ${s.lessons} bài · ${s.chunks} đoạn`);
+  for (const m of byModel) console.log(`  ${m.model}: ${m.n}/${s.chunks} vector`);
 })()
   .catch((err) => { console.error(err); process.exitCode = 1; })
   .finally(() => pool.end());

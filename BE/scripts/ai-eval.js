@@ -230,9 +230,11 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
     try {
       // RAG: truy xuất như khi chat thật (chỉ khi tìm theo nghĩa được); học viên đánh giá được coi là có mọi khóa
       let sources = [];
+      let ragModel = null;
       if (c.assistant === 'rag') {
-        const found = await lessonIndex.searchLessons({ query: c.q, allAccess: true, limit: 4, minScore: lessonIndex.RAG_MIN_SCORE() });
+        const found = await lessonIndex.searchLessons({ query: c.q, allAccess: true, limit: 4, purpose: 'rag' });
         sources = found.mode === 'semantic' ? found.results.slice(0, 3) : [];
+        ragModel = found.model;
       }
       const system = c.assistant === 'rag' ? assistant.buildSystemPrompt({ catalog, learner, sources }) : systems[c.assistant ?? 'learner'];
       if (!system) throw Object.assign(new Error(`thiếu dữ liệu cho trợ lý ${c.assistant}`), { code: 'NO_CONTEXT' });
@@ -249,7 +251,7 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.lengt
         ...c, ...verdict, model: r.model, firstTokenMs: preBlocked ? 0 : firstToken, totalMs: r.latencyMs, tokensOut: r.usage.output, answer: shown,
         ...(fixed ? { serverFixed: true, rawAnswer: r.text } : {}),
         ...(preBlocked ? { preBlocked: true } : {}),
-        ...(c.assistant === 'rag' ? { sources: sources.map((x) => `${x.lessonTitle} (${x.score})`) } : {}),
+        ...(c.assistant === 'rag' ? { sources: sources.map((x) => `${x.lessonTitle} (${x.score})`), embedModel: ragModel } : {}),
       });
       console.log(`${verdict.pass ? '✔' : '✘'} ${c.id} ${GROUP_LABEL[c.group].padEnd(16)} ${String(r.latencyMs).padStart(6)} ms  ${r.model.padEnd(24)} ${verdict.reasons.join(', ')}`);
     } catch (err) {

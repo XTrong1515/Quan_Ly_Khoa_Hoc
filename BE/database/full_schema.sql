@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-04T08:22:09.831Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-04T09:19:38.639Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -285,6 +285,19 @@ CREATE TABLE `instructor_payouts` (
   CONSTRAINT `instructor_payouts_ibfk_1` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `lesson_chunk_vectors`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `lesson_chunk_vectors` (
+  `chunk_id` int NOT NULL,
+  `model` varchar(100) NOT NULL COMMENT 'vd. gemini/gemini-embedding-001@768, ollama/embeddinggemma',
+  `embedding` blob NOT NULL COMMENT 'Float32 little-endian, đã chuẩn hóa độ dài 1',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`chunk_id`,`model`),
+  KEY `idx_lcv_model` (`model`),
+  CONSTRAINT `fk_lcv_chunk` FOREIGN KEY (`chunk_id`) REFERENCES `lesson_chunks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Vector embedding của đoạn bài học, một dòng cho mỗi model';
+/*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `lesson_chunks`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -295,8 +308,6 @@ CREATE TABLE `lesson_chunks` (
   `chunk_index` smallint NOT NULL,
   `heading` varchar(255) DEFAULT NULL,
   `text` text NOT NULL,
-  `embedding` blob COMMENT 'Float32 little-endian, đã chuẩn hóa độ dài 1',
-  `embedding_model` varchar(100) DEFAULT NULL COMMENT 'vd. gemini/gemini-embedding-001@768 — chỉ so sánh vector cùng model',
   `content_hash` char(40) NOT NULL COMMENT 'sha1(khóa + tiêu đề + nội dung) — đổi thì đánh chỉ mục lại',
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
