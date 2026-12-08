@@ -440,22 +440,10 @@ export default function CourseDetailPage() {
                   </button>
                 )}
 
-                <ul className="mt-5 pt-5 border-t border-line space-y-2.5 text-[13px] text-ink-2">
-                  <li className="flex items-center gap-2.5">
-                    <BookOpen className="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
-                    {course.lessons} bài học
-                  </li>
-                  {Number(course.hours) > 0 && (
-                    <li className="flex items-center gap-2.5">
-                      <Clock className="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
-                      {formatHours(course.hours)} tổng thời lượng
-                    </li>
-                  )}
-                  <li className="flex items-center gap-2.5">
-                    <Check className="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
-                    Truy cập trọn đời
-                  </li>
-                </ul>
+                <p className="mt-5 pt-5 border-t border-line flex items-center gap-2.5 text-[13px] text-ink-2">
+                  <Check className="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
+                  Truy cập trọn đời, không gia hạn
+                </p>
               </div>
             </div>
           </aside>

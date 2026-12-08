@@ -41,11 +41,6 @@ const POPULAR_TERMS = ['Event loop', 'Closure', 'Promise', 'React', 'TypeScript'
 const COURSE_TABS = ['Phổ biến nhất', 'Mới nhất', 'Miễn phí'];
 
 // Chỉ liệt kê khái niệm / chủ đề có trong danh mục thật
-const TECH_TICKER = [
-  'Execution context', 'Hoisting', 'Closure', 'Prototype', 'Event loop',
-  'Promise', 'async/await', 'React', 'TypeScript', 'Node.js', 'Testing',
-];
-
 const BENTO_SMALL = [
   { icon: InfinityIcon, title: 'Truy cập trọn đời', desc: 'Mua một lần, khóa học ở lại trong tài khoản của bạn — không gia hạn, không hết hạn.' },
   { icon: MessageSquareText, title: 'Hỏi đáp trong bài học', desc: 'Đặt câu hỏi ngay dưới bài học; giảng viên và học viên khác cùng trả lời.' },
@@ -55,26 +50,26 @@ const BENTO_SMALL = [
 
 const LEARNING_PATHS = [
   {
-    level: 'BEGINNER', tag: 'Mới bắt đầu',
+    level: 'BEGINNER',
     title: 'Nền tảng JavaScript',
     desc: 'Chưa vững cú pháp và cách JS chạy? Bắt đầu từ biến, hàm, scope rồi mới đến những phần khó.',
     steps: ['Biến, kiểu dữ liệu, hàm', 'Scope & hoisting', 'DOM & sự kiện'],
-    color: 'text-success', bar: 'bg-success',
+    color: 'text-success',
   },
   {
-    level: 'INTERMEDIATE', tag: 'Đã biết cơ bản',
+    level: 'INTERMEDIATE',
     title: 'Bất đồng bộ & bản chất JS',
     desc: 'Viết được code nhưng chưa giải thích được vì sao nó chạy như vậy — closure, this, Promise, event loop.',
     steps: ['Closure & this', 'Promise & async/await', 'Event loop'],
-    color: 'text-accent', bar: 'bg-accent',
+    color: 'text-accent',
   },
   {
-    level: 'ADVANCED', tag: 'Muốn đi sâu',
+    level: 'ADVANCED',
     title: 'Engine, framework & runtime',
     desc: 'Đọc code như engine đọc nó, rồi mang hiểu biết đó vào React và Node.',
     steps: ['Prototype chain & class', 'React rendering', 'Node runtime'],
     // Thang độ khó xanh → vàng → đỏ, dùng token sẵn có
-    color: 'text-danger', bar: 'bg-danger',
+    color: 'text-danger',
   },
 ];
 
@@ -410,48 +405,9 @@ export default function HomePage() {
               </Reveal>
             </div>
 
-            {/* IDE window + floating badges */}
             <Reveal delay={200} className="hidden lg:block">
-              <div className="relative">
-                <CodeWindow />
-
-                <div className="absolute -left-8 -bottom-7">
-                  <div className="card px-4 py-3 flex items-center gap-3 shadow-lg bg-bg-1">
-                    <div className="w-9 h-9 rounded-lg bg-success/10 text-success grid place-items-center">
-                      <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <div className="font-display font-semibold text-[13px] leading-tight">Truy cập trọn đời</div>
-                      <div className="text-[11px] text-ink-3">Mua 1 lần · học mãi mãi</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="absolute -right-5 -top-6">
-                  <div className="card px-4 py-3 flex items-center gap-3 shadow-lg bg-bg-1">
-                    <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent grid place-items-center">
-                      <Terminal className="w-5 h-5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <div className="font-display font-semibold text-[13px] leading-tight">Chấm code tự động</div>
-                      <div className="text-[11px] text-ink-3">Test công khai · test ẩn</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <CodeWindow />
             </Reveal>
-          </div>
-        </div>
-
-        {/* Tech marquee */}
-        <div className="relative border-t border-edge bg-bg-1 py-3.5 overflow-hidden mask-fade-x" aria-hidden="true">
-          <div className="flex w-max animate-marquee gap-0">
-            {[...TECH_TICKER, ...TECH_TICKER].map((t, i) => (
-              <span key={i} className="flex items-center font-mono text-[12px] text-ink-3">
-                <span className="px-6">{t}</span>
-                <span className="w-1 h-1 rounded-full bg-line" />
-              </span>
-            ))}
           </div>
         </div>
       </section>
@@ -644,16 +600,10 @@ export default function HomePage() {
             id="paths-heading"
           />
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
-            {LEARNING_PATHS.map(({ level, tag, title, desc, steps, color, bar }, i) => (
+            {LEARNING_PATHS.map(({ level, title, desc, steps, color }, i) => (
               <Reveal key={level} delay={i * 90}>
                 <div className="card h-full flex flex-col overflow-hidden">
-                  <div className={cn('h-1', bar)} aria-hidden="true" />
                   <div className="p-6 flex flex-col gap-4 flex-1">
-                    <div className="flex items-start justify-between">
-                      <span className={cn('text-[11px] font-mono font-medium uppercase tracking-[0.08em]', color)}>
-                        {tag}
-                      </span>
-                    </div>
                     <div>
                       <h3 className="font-display font-semibold text-[17px] mb-2">{title}</h3>
                       <p className="text-sm text-ink-2 leading-[1.65]">{desc}</p>
@@ -671,12 +621,8 @@ export default function HomePage() {
                         </li>
                       ))}
                     </ol>
-                    <div className="flex items-center justify-between pt-4 border-t border-line mt-auto">
-                      <div className="flex items-center gap-1.5 text-xs text-ink-3">
-                        <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                        Cấp độ {levelLabel(level)}
-                      </div>
-                      <Link to={`/courses?level=${level}`} className={cn('flex items-center gap-1 text-xs font-semibold hover:gap-2 transition-all', color)}>
+                    <div className="pt-4 border-t border-line mt-auto">
+                      <Link to={`/courses?level=${level}`} className={cn('inline-flex items-center gap-1 text-[13px] font-semibold hover:gap-2 transition-all', color)}>
                         Xem khóa {levelLabel(level).toLowerCase()} <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </Link>
                     </div>

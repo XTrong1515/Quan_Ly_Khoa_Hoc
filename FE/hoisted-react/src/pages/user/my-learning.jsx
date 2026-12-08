@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Play, CheckCircle, BookOpen, Clock, TrendingUp, GraduationCap } from 'lucide-react';
+import { Play, CheckCircle, BookOpen } from 'lucide-react';
 import { api } from '@/lib/api';
 import { AccountShell } from '@/components/layout/account-shell.jsx';
 import { Reveal } from '@/components/reveal.jsx';
@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button.jsx';
 import { Progress } from '@/components/ui/progress.jsx';
 import { CourseThumb } from '@/components/course-thumb.jsx';
 import { cn } from '@/lib/utils';
-import { formatHours } from '@/lib/format';
 import { LearningPathCard } from '@/components/ai/learning-path-card.jsx';
 import { LessonSearch } from '@/components/ai/lesson-search.jsx';
 
@@ -42,39 +41,9 @@ export default function MyLearningPage() {
     ? enrollments.filter(e => e.progress_percent >= 100)
     : (tab === 'completed' ? enrollments : []);
 
-  const avgProgress = enrollments.length
-    ? Math.round(enrollments.reduce((s, e) => s + Number(e.progress_percent || 0), 0) / enrollments.length)
-    : 0;
-
-  const stats = tab === 'all' && enrollments.length > 0 ? [
-    { icon: BookOpen, n: enrollments.length, l: 'Khóa học' },
-    { icon: Play, n: inProgress.length, l: 'Đang học' },
-    { icon: GraduationCap, n: completed.length, l: 'Hoàn thành' },
-    { icon: TrendingUp, n: `${avgProgress}%`, l: 'Tiến độ trung bình' },
-  ] : null;
-
   return (
     <AccountShell title="Khóa học của tôi" desc="Các khóa học bạn đã đăng ký">
       <Seo title="Khóa học của tôi — LearningJS" />
-
-      {/* Stats strip */}
-      {stats && (
-        <Reveal>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-            {stats.map(({ icon: Icon, n, l }) => (
-              <div key={l} className="card p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-lg bg-accent/10 text-accent grid place-items-center flex-shrink-0">
-                  <Icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div className="min-w-0">
-                  <div className="font-display font-semibold text-[20px] leading-none tabular-nums">{n}</div>
-                  <div className="text-[12px] text-ink-3 mt-1">{l}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-      )}
 
       {/* Lộ trình gợi ý (từ kết quả quiz / bài tập) + tìm theo nghĩa trong bài học */}
       {tab === 'all' && !isLoading && !isError && enrollments.length > 0 && (
@@ -177,7 +146,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
   const pct = Math.round(e.progress_percent);
 
   return (
-    <div className="card h-full flex flex-col overflow-hidden group hover:shadow-lg hover:shadow-lg transition-all duration-200">
+    <div className="card h-full flex flex-col overflow-hidden group hover:shadow-lg transition-all duration-200">
       <Link to={`/courses/${e.slug}`} className="relative block">
         <CourseThumb course={course} className="rounded-none border-0 border-b" />
         {isCompleted && (
@@ -195,7 +164,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
         </Link>
         <p className="font-mono text-[12px] text-ink-3 mb-4">{e.instructor_name}</p>
 
-        <div className="mb-3">
+        <div className="mb-4">
           <div className="flex justify-between mb-1.5">
             <span className="font-mono text-[11px] text-ink-3">Tiến độ</span>
             <span className={cn('font-mono text-[11px] font-semibold tabular-nums', isCompleted ? 'text-success' : 'text-accent')}>
@@ -205,19 +174,8 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
           <Progress value={e.progress_percent} />
         </div>
 
-        <div className="flex items-center gap-3 text-[12px] text-ink-3 font-mono mb-4">
-          <span className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            {formatHours(e.total_duration_minutes / 60)}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            {e.total_lessons} bài
-          </span>
-        </div>
-
         <Link to={href} className="mt-auto">
-          <Button size="sm" className="w-full justify-center" variant={isCompleted ? 'ghost' : 'primary'}>
+          <Button size="sm" className="w-full justify-center" variant="ghost">
             {isCompleted
               ? <><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Xem lại</>
               : <><Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Tiếp tục học</>}
