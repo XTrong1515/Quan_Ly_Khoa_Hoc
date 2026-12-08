@@ -1,7 +1,7 @@
 /**
  * Ngữ cảnh bài học cho trợ lý học viên khi hỏi từ trang học (/learn).
- * Quyền xem giống requireEnrollment({ allowPreview: true }): admin / giảng viên sở hữu,
- * bài xem thử của khóa đang bán, hoặc học viên đã ghi danh. Không có quyền → null.
+ * Quyền xem giống requireEnrollment(): admin / giảng viên sở hữu, hoặc học viên đã ghi danh (bài xem thử không
+ * được miễn — trang học chỉ dành cho người đã ghi danh). Không có quyền → null.
  *
  * KHÔNG đưa vào: lời giải bài tập, test case (kể cả công khai), đáp án quiz — AI chỉ được gợi ý hướng làm.
  */
@@ -14,8 +14,8 @@ async function loadLessonContext(user, lessonId) {
   const id = parseInt(lessonId, 10);
   if (!id) return null;
   const [[row]] = await pool.query(
-    `SELECT l.id, l.title, l.content, l.is_preview, l.hidden_at, l.course_id,
-            c.title AS courseTitle, c.instructor_id, c.status AS courseStatus, s.title AS sectionTitle
+    `SELECT l.id, l.title, l.content, l.hidden_at, l.course_id,
+            c.title AS courseTitle, c.instructor_id, s.title AS sectionTitle
      FROM lessons l
      JOIN courses c ON c.id = l.course_id
      LEFT JOIN course_sections s ON s.id = l.section_id
@@ -26,8 +26,7 @@ async function loadLessonContext(user, lessonId) {
 
   const staff = user.role === 'ADMIN' || (user.role === 'INSTRUCTOR' && row.instructor_id === user.id);
   if (row.hidden_at && !staff) return null; // bài đã ẩn với học viên
-  const preview = row.is_preview && row.courseStatus === 'PUBLISHED';
-  if (!staff && !preview) {
+  if (!staff) {
     const [[enrolled]] = await pool.query(
       'SELECT id FROM enrollments WHERE user_id = ? AND course_id = ? LIMIT 1', [user.id, row.course_id],
     );

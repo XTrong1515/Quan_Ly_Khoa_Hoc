@@ -48,11 +48,11 @@ async function preview(req, res) {
 }
 
 /* ── GET /api/lessons/:id ─────────────────────────────────────── */
-// requireEnrollment({ allowPreview: true }) middleware runs first:
-//   sets req.enrollmentId (null for preview lessons) and req.lessonCourseId
+// requireEnrollment() middleware runs first (học viên đã ghi danh hoặc admin / giảng viên sở hữu):
+//   sets req.enrollmentId (null for staff) and req.lessonCourseId
 async function detail(req, res) {
   const lessonId     = parseInt(req.params.id, 10);
-  const enrollmentId = req.enrollmentId;   // null when is_preview + not enrolled
+  const enrollmentId = req.enrollmentId;   // null when staff (admin / giảng viên sở hữu)
   const courseId     = req.lessonCourseId;
 
   try {

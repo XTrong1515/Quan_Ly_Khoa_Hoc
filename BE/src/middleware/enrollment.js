@@ -5,14 +5,14 @@ const pool = require('../config/db');
  *
  * Sets on req:
  *   req.lessonCourseId  — course_id of the lesson
- *   req.enrollmentId    — enrollment row id (null when allowPreview + is_preview lesson)
+ *   req.enrollmentId    — enrollment row id (null for staff)
  *
- * Options:
- *   allowPreview (default false) — let is_preview lessons through without enrollment
+ * Bài xem thử KHÔNG được miễn: người chưa mua chỉ xem thử qua GET /api/lessons/:id/preview (trang khóa học),
+ * nên link /learn/... chia sẻ cho người chưa mua không mở được bài nào.
  *
  * On 403 the response includes courseSlug so the FE can redirect back to the course page.
  */
-function requireEnrollment({ allowPreview = false } = {}) {
+function requireEnrollment() {
   return async function (req, res, next) {
     const lessonId = parseInt(req.params.id, 10);
     const userId   = req.user.id;
@@ -21,7 +21,7 @@ function requireEnrollment({ allowPreview = false } = {}) {
 
     try {
       const [lessonRows] = await pool.query(
-        `SELECT l.course_id, l.is_preview, l.hidden_at, c.slug AS courseSlug, c.instructor_id, c.status AS courseStatus
+        `SELECT l.course_id, l.hidden_at, c.slug AS courseSlug, c.instructor_id
          FROM lessons l
          JOIN courses c ON c.id = l.course_id
          WHERE l.id = ?`,
@@ -32,16 +32,13 @@ function requireEnrollment({ allowPreview = false } = {}) {
         return res.status(404).json({ message: 'Không tìm thấy bài học' });
       }
 
-      const { course_id, is_preview, hidden_at, courseSlug, instructor_id, courseStatus } = lessonRows[0];
+      const { course_id, hidden_at, courseSlug, instructor_id } = lessonRows[0];
 
       // Admin và giảng viên sở hữu khóa học được xem nội dung để kiểm tra (không có enrollment)
       const isStaff = req.user.role === 'ADMIN' || (req.user.role === 'INSTRUCTOR' && instructor_id === userId);
       // Bài đã ẩn (xóa mềm): với học viên coi như không còn tồn tại
       if (hidden_at && !isStaff) return res.status(404).json({ message: 'Không tìm thấy bài học' });
-      // Bài xem thử chỉ mở khi khóa đang bán — khóa nháp / chờ duyệt / từ chối chưa được công khai
-      const openPreview = allowPreview && is_preview && courseStatus === 'PUBLISHED';
-
-      if (openPreview || isStaff) {
+      if (isStaff) {
         req.lessonCourseId = course_id;
         req.enrollmentId   = null;
         req.staffView      = isStaff;

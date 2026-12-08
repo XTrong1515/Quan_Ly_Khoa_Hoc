@@ -203,9 +203,18 @@ describe('Xem video / tài liệu — chỉ người có quyền nhận link ng�
     expect(own.body.staffView).toBe(true);
     const learner = await request(app).get(`/api/lessons/${lesson.id}`).set(authHeader(student));
     expect(learner.body.staffView).toBe(false);
-    const freePreview = await request(app).get(`/api/lessons/${previewLesson.id}`).set(authHeader(outsider));
-    expect(freePreview.status).toBe(200);
-    expect(freePreview.body.staffView).toBe(false);
+  });
+
+  it('link /learn chia sẻ cho người chưa mua: kể cả bài xem thử cũng không mở được trình phát', async () => {
+    // Xem thử công khai chỉ qua /preview (trang khóa học); mọi endpoint của trình phát đòi ghi danh
+    for (const path of ['', '/hls/index.m3u8', '/hls/key', '/discussions', '/exercise', '/quiz', '/attachment']) {
+      const res = await request(app).get(`/api/lessons/${previewLesson.id}${path}`).set(authHeader(outsider));
+      expect([path, res.status]).toEqual([path, 403]);
+      expect(JSON.stringify(res.body)).not.toContain('X-Amz-Signature');
+    }
+    expect((await request(app).get(`/api/lessons/${previewLesson.id}/preview`)).status).toBe(200);
+    // Người đã mua vẫn học bài xem thử bình thường trong trình phát
+    expect((await request(app).get(`/api/lessons/${previewLesson.id}`).set(authHeader(student))).status).toBe(200);
   });
 
   it('giảng viên sở hữu và admin xem được dù không mua; giảng viên khác thì không', async () => {

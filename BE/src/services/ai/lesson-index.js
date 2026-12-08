@@ -311,7 +311,8 @@ async function queryVector(query, labels, signal) {
 }
 
 /**
- * Tìm các đoạn liên quan. userId null = khách (chỉ bài xem thử có đoạn trích).
+ * Tìm các đoạn liên quan. userId null = khách (không có đoạn trích). Chỉ bài đã ghi danh mới "mở được" — bài xem thử
+ * không tính, vì trình phát /learn chỉ dành cho người đã ghi danh.
  * purpose: 'search' (ô tìm kiếm) | 'rag' (đưa vào prompt — ngưỡng cao hơn); minScore: ghi đè ngưỡng (hiệu chỉnh / test).
  * Trả { mode: 'semantic' | 'keyword', model, results: [{ lessonId, courseId, courseSlug, courseTitle, lessonTitle,
  *   heading, snippet|null, text|null, accessible, score }] } — mỗi bài 1 kết quả (đoạn tốt nhất).
@@ -326,7 +327,7 @@ async function searchLessons({
   if (courseId) { where += ' AND ch.course_id = ?'; params.push(courseId); }
   const [rows] = await pool.query(
     `SELECT ch.id AS chunkId, ch.lesson_id AS lessonId, ch.course_id AS courseId, ch.heading, ch.text,
-            l.title AS lessonTitle, l.is_preview AS isPreview, c.slug AS courseSlug, c.title AS courseTitle,
+            l.title AS lessonTitle, c.slug AS courseSlug, c.title AS courseTitle,
             (e.id IS NOT NULL) AS enrolled
      FROM lesson_chunks ch
      JOIN lessons l ON l.id = ch.lesson_id
@@ -336,7 +337,7 @@ async function searchLessons({
     params,
   );
   const candidates = rows
-    .map((r) => ({ ...r, accessible: allAccess || Boolean(Number(r.enrolled)) || Boolean(Number(r.isPreview)) }))
+    .map((r) => ({ ...r, accessible: allAccess || Boolean(Number(r.enrolled)) }))
     .filter((r) => !accessibleOnly || r.accessible);
   if (!candidates.length) return { mode: 'keyword', model: null, results: [] };
 
