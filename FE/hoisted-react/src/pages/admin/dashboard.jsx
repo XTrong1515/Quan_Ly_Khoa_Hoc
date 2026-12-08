@@ -125,13 +125,13 @@ export default function AdminDashboardPage() {
           <>
             <button
               onClick={exportCsv}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-lg border-2 border-edge text-[13px] text-ink-2 hover:bg-bg-2 hover:border-accent transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 hover:border-accent transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
             </button>
             <Link
               to="/admin/courses"
-              className="flex items-center gap-1.5 h-9 px-3.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border-2 border-edge"
+              className="flex items-center gap-1.5 h-9 px-3.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Khóa mới
             </Link>
@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
               // Doanh thu · {rangeLabel}
             </p>
-            <div className="flex gap-0.5 border-2 border-edge rounded-sm bg-bg-1 p-0.5" role="group" aria-label="Khoảng thời gian">
+            <div className="flex gap-0.5 border border-edge rounded-sm bg-bg-1 p-0.5" role="group" aria-label="Khoảng thời gian">
               {RANGE_TABS.map((t) => (
                 <button
                   key={t.value}
@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
                   aria-pressed={range === t.value}
                   className={cn(
                     'px-2.5 py-1 rounded-sm font-mono text-[11.5px] transition-colors cursor-pointer',
-                    range === t.value ? 'bg-accent text-accent-ink font-bold' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
+                    range === t.value ? 'bg-accent text-accent-ink font-semibold' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
                   )}
                 >
                   {t.label}
@@ -202,7 +202,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
           <div className="flex items-end gap-3 mb-4">
-            <p className="font-mono font-extrabold tracking-tight text-[26px] leading-none tabular-nums">
+            <p className="font-mono font-semibold tracking-tight text-[26px] leading-none tabular-nums">
               {fmtCompact(rangeTotal)}đ
             </p>
             <span className="font-mono text-[11px] text-ink-3 pb-0.5">
@@ -299,11 +299,11 @@ function StatCard({ icon: Icon, label, value, delta, positive, sparkData, color 
     <div className="card p-5 transition-colors">
       <div className="flex items-center justify-between mb-3">
         <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
-        <div className="w-8 h-8 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center" aria-hidden="true">
+        <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent grid place-items-center" aria-hidden="true">
           <Icon className="w-4 h-4" />
         </div>
       </div>
-      <p className="font-mono font-extrabold tracking-tight text-[26px] text-ink leading-none mb-1.5 tabular-nums">{value}</p>
+      <p className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none mb-1.5 tabular-nums">{value}</p>
       <p className={cn('font-mono text-[11px] mb-3', positive ? 'text-success' : 'text-danger')}>
         {positive ? '▲' : '▼'} {delta}
       </p>
@@ -327,7 +327,7 @@ function TopCourseRow({ course, max }) {
         </span>
       </div>
       {/* Một màu cho mọi hạng: độ dài thanh là thông tin, màu khác nhau chỉ là trang trí */}
-      <div className="h-3 bg-bg-1 border-2 border-edge rounded-sm overflow-hidden">
+      <div className="h-3 bg-bg-1 border border-edge rounded-sm overflow-hidden">
         <div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -348,7 +348,7 @@ function OrderStatusRow({ row, total }) {
           <span className="font-mono text-[11px] text-ink-3">{pct}%</span>
         </div>
       </div>
-      <div className="h-3 bg-bg-1 border-2 border-edge rounded-sm overflow-hidden">
+      <div className="h-3 bg-bg-1 border border-edge rounded-sm overflow-hidden">
         <div className={cn('h-full', row.cls)} style={{ width: `${pct}%` }} />
       </div>
     </div>

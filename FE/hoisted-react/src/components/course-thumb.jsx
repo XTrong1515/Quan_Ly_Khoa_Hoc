@@ -1,16 +1,16 @@
 import { cn } from '@/lib/utils';
 import { formatHours } from '@/lib/format';
 
-// Màu phẳng bão hòa (pixel neo-brutalism) — không gradient. Ký hiệu navy hoặc trắng tùy độ sáng nền.
-const SWATCHES = {
-  yellow: { bg: 'bg-[#FFCF33]', ink: 'text-[#0E1B3D]' },
-  indigo: { bg: 'bg-[#2547D0]', ink: 'text-white' },
-  rose:   { bg: 'bg-[#F2542D]', ink: 'text-white' },
-  green:  { bg: 'bg-[#1DB06B]', ink: 'text-[#0E1B3D]' },
-  violet: { bg: 'bg-[#7B5CFA]', ink: 'text-white' },
-  sky:    { bg: 'bg-[#29B6F6]', ink: 'text-[#0E1B3D]' },
+// Ảnh bìa tự sinh kiểu "màn hình editor": nền tối ánh màu + ký hiệu mono sáng. Không phụ thuộc giao diện sáng / tối.
+export const THUMB_SWATCHES = {
+  yellow: { bg: '#1E1B12', ink: '#F2D35B' },
+  indigo: { bg: '#131A2E', ink: '#93B6FF' },
+  rose:   { bg: '#231519', ink: '#FF9AAE' },
+  green:  { bg: '#11201A', ink: '#74E0B4' },
+  violet: { bg: '#1B1729', ink: '#C3B4FD' },
+  sky:    { bg: '#10202A', ink: '#82D4FA' },
 };
-const TAG = 'absolute top-2.5 left-2.5 bg-[#0E1B3D] border-2 border-[#0E1B3D] font-mono font-bold text-[11px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded-sm';
+const TAG = 'absolute top-2.5 left-2.5 bg-black/55 backdrop-blur-sm font-mono font-medium text-[11px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded';
 
 /**
  * priority: ảnh là ứng viên LCP (ảnh bìa đầu trang chi tiết khóa học) → tải ngay với
@@ -21,7 +21,7 @@ export function CourseThumb({ course, className, priority = false }) {
 
   if (thumbUrl) {
     return (
-      <div className={cn('relative aspect-video rounded-sm border-2 border-edge overflow-hidden bg-bg-3', className)}>
+      <div className={cn('relative aspect-video rounded-md border border-edge overflow-hidden bg-bg-2', className)}>
         <img
           src={thumbUrl}
           alt={course.title ?? ''}
@@ -31,7 +31,7 @@ export function CourseThumb({ course, className, priority = false }) {
           {...(priority ? { fetchpriority: 'high' } : { loading: 'lazy' })}
         />
         {course.tag && (
-          <span className={cn(TAG, course.tag === 'Free' ? 'text-[#FFCF33]' : 'text-white')}>
+          <span className={cn(TAG, course.tag === 'Free' ? 'text-[#74E0B4]' : 'text-white')}>
             {course.tag}
           </span>
         )}
@@ -39,26 +39,26 @@ export function CourseThumb({ course, className, priority = false }) {
     );
   }
 
-  const sw = SWATCHES[course.thumb] || SWATCHES.yellow;
+  const sw = THUMB_SWATCHES[course.thumb] || THUMB_SWATCHES.indigo;
   return (
-    <div className={cn(
-      'relative aspect-video rounded-sm border-2 border-edge overflow-hidden',
-      sw.bg,
-      className,
-    )}>
-      {/* lưới chấm pixel trên nền màu */}
-      <div className="absolute inset-0 opacity-25 [background-image:radial-gradient(#0E1B3D_1px,transparent_1.4px)] [background-size:12px_12px]" aria-hidden="true" />
-      <div className={cn('absolute inset-0 grid place-items-center font-mono font-extrabold text-[58px] leading-none tracking-tighter [text-shadow:4px_4px_0_rgb(14_27_61/0.35)]', sw.ink)}>
+    <div
+      className={cn('relative aspect-video rounded-md border border-edge overflow-hidden', className)}
+      style={{ backgroundColor: sw.bg }}
+    >
+      {/* lưới kẻ mảnh + quầng sáng nhẹ theo màu ký hiệu */}
+      <div className="absolute inset-0 opacity-[0.07] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:24px_24px]" aria-hidden="true" />
+      <div className="absolute inset-0 opacity-25" style={{ background: `radial-gradient(60% 70% at 50% 45%, ${sw.ink}55, transparent 70%)` }} aria-hidden="true" />
+      <div className="absolute inset-0 grid place-items-center font-mono font-semibold text-[52px] leading-none tracking-tight" style={{ color: sw.ink }}>
         {/* Khóa chưa đặt ký hiệu → lấy chữ cái đầu của tên, không để ô màu trống */}
         {course.glyph || (course.title ?? '').trim().slice(0, 2).toUpperCase()}
       </div>
-      <div className="absolute left-2.5 right-2.5 bottom-2.5 flex justify-between items-end font-mono font-bold text-[11px] text-[#0E1B3D]">
+      <div className="absolute left-3 right-3 bottom-2.5 flex justify-between items-end font-mono text-[11px] text-white/70">
         {/* Một số payload (giỏ hàng…) không có số bài / thời lượng → không in "undefined lessons" hay "0.0h" */}
-        {course.lessons != null ? <span className="bg-white border-2 border-[#0E1B3D] rounded-sm px-1.5">{course.lessons} bài học</span> : <span />}
-        {Number(course.hours) > 0 ? <span className="bg-white border-2 border-[#0E1B3D] rounded-sm px-1.5">{formatHours(course.hours)}</span> : <span />}
+        {course.lessons != null ? <span>{course.lessons} bài học</span> : <span />}
+        {Number(course.hours) > 0 ? <span>{formatHours(course.hours)}</span> : <span />}
       </div>
       {course.tag && (
-        <span className={cn(TAG, course.tag === 'Free' ? 'text-[#FFCF33]' : 'text-white')}>{course.tag}</span>
+        <span className={cn(TAG, course.tag === 'Free' ? 'text-[#74E0B4]' : 'text-white')}>{course.tag}</span>
       )}
     </div>
   );

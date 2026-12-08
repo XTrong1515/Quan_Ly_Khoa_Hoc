@@ -41,11 +41,11 @@ export default function AdminReviewsPage() {
 
       {/* Filters */}
       <div className="flex gap-3 mb-5 flex-wrap">
-        <div className="flex gap-1 border-2 border-edge rounded-sm p-1 bg-bg-1">
+        <div className="flex gap-1 border border-edge rounded-sm p-1 bg-bg-1">
           {[{ v: 'course', l: 'Khóa học' }, { v: 'site', l: 'Website' }].map(({ v, l }) => (
             <button key={v} onClick={() => { setType(v); setPage(1); }}
               className={cn(
-                'px-3 py-1 rounded-sm text-[13px] font-bold transition-colors',
+                'px-3 py-1 rounded-sm text-[13px] font-semibold transition-colors',
                 type === v ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
               )}>
               {l}
@@ -53,7 +53,7 @@ export default function AdminReviewsPage() {
           ))}
         </div>
         <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
-          className="px-3 py-2 text-[13px] bg-bg-3 border-2 border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
+          className="px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
           <option value="">Tất cả</option>
           <option value="VISIBLE">Hiển thị</option>
           <option value="HIDDEN">Đã ẩn</option>
@@ -78,8 +78,8 @@ export default function AdminReviewsPage() {
             r.status === 'HIDDEN' && 'opacity-60',
           )}>
             {/* Avatar */}
-            <div className="w-9 h-9 rounded-sm border-2 border-edge grid place-items-center font-mono font-bold text-sm shrink-0"
-              style={{ background: 'rgb(var(--pop))', color: '#0B0F19' }}>
+            <div className="w-9 h-9 rounded-sm border border-edge grid place-items-center font-mono font-semibold text-sm shrink-0"
+              style={{ background: 'rgb(var(--accent) / 0.12)', color: '#0B0F19' }}>
               {r.userName?.[0]?.toUpperCase() ?? '?'}
             </div>
 

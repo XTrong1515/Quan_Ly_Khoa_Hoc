@@ -3,56 +3,31 @@
 @tailwind utilities;
 
 /* ── Fonts (tự host, variable woff2, giấy phép OFL trong public/fonts) ───────
-   Pixel Neo-Brutalism: Handjet (pixel/dot-matrix, có subset tiếng Việt) cho tiêu đề, Space Grotesk cho
-   nội dung, JetBrains Mono cho code / nhãn. Font cùng domain, preload trong index.html; Space Grotesk và
-   JetBrains Mono có font dự phòng hệ thống chỉnh số đo nên lúc đổi font chữ gần như không xô layout.
-   Dải chồng nhau (đ, ơ, ư…) dùng khai báo SAU CÙNG → vietnamese khai báo sau latin-ext. */
+   Technical Editorial: Inter cho tiêu đề + nội dung, JetBrains Mono cho code / nhãn kỹ thuật.
+   Font cùng domain, preload trong index.html; font dự phòng hệ thống chỉnh số đo nên lúc đổi font
+   chữ gần như không xô layout. Dải chồng nhau (đ, ơ, ư…) dùng khai báo SAU CÙNG → vietnamese sau latin-ext. */
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'Inter';
   font-style: normal;
   font-display: swap;
-  font-weight: 300 700;
-  src: url('/fonts/space-grotesk-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Space Grotesk';
+  font-family: 'Inter';
   font-style: normal;
   font-display: swap;
-  font-weight: 300 700;
-  src: url('/fonts/space-grotesk-vietnamese-wght-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  src: url('/fonts/inter-vietnamese-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
 }
 @font-face {
-  font-family: 'Space Grotesk';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 300 700;
-  src: url('/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
-@font-face {
-  font-family: 'Handjet';
+  font-family: 'Inter';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('/fonts/handjet-latin-ext-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-@font-face {
-  font-family: 'Handjet';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('/fonts/handjet-vietnamese-wght-normal.woff2') format('woff2-variations');
-  unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
-}
-@font-face {
-  font-family: 'Handjet';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 100 900;
-  src: url('/fonts/handjet-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 @font-face {
@@ -63,6 +38,7 @@
   src: url('/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
+
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
@@ -71,6 +47,7 @@
   src: url('/fonts/jetbrains-mono-vietnamese-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
 }
+
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
@@ -79,18 +56,14 @@
   src: url('/fonts/jetbrains-mono-latin-wght-normal.woff2') format('woff2-variations');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
+
 @font-face {
-  font-family: 'Space Grotesk Fallback';
+  font-family: 'Inter Fallback';
   src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans');
-  size-adjust: 109.69%;
-  ascent-override: 89.71%;
-  descent-override: 26.62%;
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
   line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Handjet Fallback';
-  src: local('Arial Narrow'), local('ArialNarrow'), local('Arial');
-  size-adjust: 92%;
 }
 @font-face {
   font-family: 'JetBrains Mono Fallback';
@@ -101,67 +74,63 @@
   line-gap-override: 0%;
 }
 
-/* ── Design tokens — Pixel Neo-Brutalism ─────────────────────
-   Navy mực đậm, viền dày + bóng cứng lệch (không blur), màu phẳng bão hòa: xanh (accent), vàng (pop —
-   CTA chính), đỏ cam (danger), xanh lá (success). Nền trang là lưới chấm. */
+/* ── Design tokens — Technical Editorial ─────────────────────
+   Trung tính (stone / zinc), viền mảnh 1px, bóng mềm rất nhẹ, một màu nhấn duy nhất (xanh lam).
+   Phân cấp bằng khoảng trắng + cỡ chữ, không bằng màu chói. `pop` = alias của accent (CTA chính). */
 :root {
   /* RGB triplets for Tailwind's <alpha-value> syntax */
   --js: 247 223 30;
   --indigo: 99 102 241;
-  --navy: 14 27 61;          /* #0E1B3D */
+  --navy: 17 19 24;          /* #111318 — nền tối cố định (sidebar console, panel minh họa) */
 }
 
 /* Dark scope */
 html.dark {
-  --bg:    8 15 38;          /* #080F26 */
-  --bg-1:  16 28 64;         /* #101C40 */
-  --bg-2:  27 42 88;
-  --bg-3:  11 21 50;
-  --line:  176 192 240;
-  --line-a: 0.28;
-  --edge:  150 170 232;      /* viền khối (card, nút, ô nhập) */
-  --shadow: 0 0 0;           /* bóng cứng */
-  --dot:   176 192 240;
-  --dot-a: 0.13;
-  --ink:   240 243 252;
-  --ink-2: 190 200 230;
-  --ink-3: 146 160 204;      /* ≥ 4.5:1 trên bg, bg-1, bg-2 */
-  --success: 45 212 140;
-  --danger:  255 106 77;
-  --warn:    255 184 0;
-  --success-ink: 14 27 61;   /* nền trạng thái sáng ở dark → chữ navy */
-  --danger-ink:  14 27 61;
-  --accent: 255 207 51;      /* vàng pixel */
-  --accent-ink: 14 27 61;
-  --pop:    255 207 51;
-  --pop-ink: 14 27 61;
+  --bg:    14 15 18;         /* #0E0F12 */
+  --bg-1:  22 23 27;         /* #16171B */
+  --bg-2:  32 34 39;         /* #202227 */
+  --bg-3:  18 19 23;
+  --line:  255 255 255;
+  --line-a: 0.09;
+  --edge:  46 49 56;         /* #2E3138 viền khối (card, nút, ô nhập) */
+  --shadow: 0 0 0;
+  --ink:   236 237 240;
+  --ink-2: 188 191 199;
+  --ink-3: 148 152 163;      /* ≥ 4.5:1 trên bg, bg-1, bg-2 */
+  --success: 74 222 128;
+  --danger:  248 113 113;
+  --warn:    251 191 36;
+  --success-ink: 10 20 14;
+  --danger-ink:  28 10 10;
+  --accent: 110 168 254;     /* #6EA8FE */
+  --accent-ink: 10 16 32;
+  --pop:    110 168 254;
+  --pop-ink: 10 16 32;
   color-scheme: dark;
 }
 
 /* Light scope */
 html:not(.dark) {
-  --bg:    241 243 250;      /* #F1F3FA */
+  --bg:    250 250 249;      /* #FAFAF9 */
   --bg-1:  255 255 255;
-  --bg-2:  229 234 247;
+  --bg-2:  244 244 242;      /* #F4F4F2 */
   --bg-3:  255 255 255;
-  --line:  14 27 61;
-  --line-a: 0.22;
-  --edge:  14 27 61;
-  --shadow: 14 27 61;
-  --dot:   14 27 61;
-  --dot-a: 0.14;
-  --ink:   14 27 61;
-  --ink-2: 55 68 105;
-  --ink-3: 82 95 133;        /* ≥ 4.5:1 trên bg, bg-1, bg-2 */
-  --success: 5 128 78;
-  --danger:  208 52 28;
-  --warn:    168 78 0;
+  --line:  24 24 27;
+  --line-a: 0.10;
+  --edge:  226 226 222;      /* #E2E2DE */
+  --shadow: 24 24 27;
+  --ink:   24 24 27;         /* #18181B */
+  --ink-2: 63 63 70;
+  --ink-3: 102 102 110;      /* ≥ 4.5:1 trên bg, bg-1, bg-2 */
+  --success: 4 120 74;
+  --danger:  196 43 28;
+  --warn:    160 74 0;
   --success-ink: 255 255 255;
   --danger-ink:  255 255 255;
-  --accent: 37 71 208;       /* #2547D0 xanh */
+  --accent: 29 78 216;       /* #1D4ED8 */
   --accent-ink: 255 255 255;
-  --pop:    255 207 51;      /* #FFCF33 vàng */
-  --pop-ink: 14 27 61;
+  --pop:    29 78 216;
+  --pop-ink: 255 255 255;
   color-scheme: light;
 }
 
@@ -169,41 +138,39 @@ html:not(.dark) {
   html, body { @apply h-full; }
   body {
     @apply bg-bg text-ink font-sans;
-    background-image: radial-gradient(rgb(var(--dot) / var(--dot-a)) 1px, transparent 1.2px);
-    background-size: 18px 18px;
+    font-feature-settings: 'cv11', 'ss01';
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  ::selection { @apply bg-pop text-pop-ink; }
+  ::selection { @apply bg-accent/20; }
   /* Bàn phím luôn thấy vị trí focus; ô nhập đã có viền accent riêng */
-  :focus-visible { outline: 3px solid rgb(var(--accent)); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid rgb(var(--accent)); outline-offset: 2px; }
   input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
   /* Placeholder mặc định của trình duyệt (#9ca3af) chỉ đạt 2.5:1 — dùng ink-3 (≥ 4.5:1) */
   input::placeholder, textarea::placeholder { color: rgb(var(--ink-3)); opacity: 1; }
   /* Checkbox / radio / range gốc theo màu hệ thống */
   html { accent-color: rgb(var(--accent)); }
-  html { scrollbar-color: rgb(var(--ink-3) / 0.6) transparent; }
+  html { scrollbar-color: rgb(var(--ink-3) / 0.5) transparent; }
   h1, h2, h3 { text-wrap: balance; }
   a, button { -webkit-tap-highlight-color: transparent; }
 }
 
 /* ── Component classes (small, semantic) ────────────────────── */
 @layer components {
-  /* Tiêu đề pixel: Handjet hẹp ngang nên phóng theo chiều cao chữ thường cho cân với Space Grotesk */
-  .display       { @apply font-pixel font-semibold leading-[1] tracking-[0.015em]; font-size-adjust: 0.56; }
-  .eyebrow       { @apply font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3; }
-  .card          { @apply bg-bg-1 border-2 border-edge rounded shadow-lg; }
-  .soft          { @apply bg-bg-2 border-2 border-edge/40 rounded; }
-  .chip          { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-sm border-2 border-edge font-mono text-[11px] font-bold bg-pop text-pop-ink; }
-  .chip-line     { @apply chip bg-bg-1 text-ink; }
-  .input         { @apply h-[40px] w-full bg-bg-3 border-2 border-edge rounded-sm px-3 text-sm font-medium text-ink outline-none transition-shadow focus:border-accent focus:shadow-sm; }
-  .ide           { @apply border-2 border-edge rounded overflow-hidden bg-bg-1 shadow-md; }
-  .ide-bar       { @apply flex items-center gap-3 h-8 px-3 bg-bg-2 border-b-2 border-edge; }
-  .ide-tab       { @apply font-mono text-xs text-ink-2 px-2.5 py-1 rounded-sm bg-bg-1 border-2 border-edge; }
-  .progress      { @apply h-3 bg-bg-1 border-2 border-edge rounded-sm overflow-hidden; }
-  .progress > span { @apply block h-full bg-accent; }
-  /* Khối bấm được kiểu brutalist: lún về phía bóng khi hover / nhấn */
-  .press         { @apply shadow-sm transition-[transform,box-shadow] duration-100 hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_0_rgb(var(--shadow))] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none; }
+  .display       { @apply font-display font-semibold leading-[1.12] tracking-[-0.022em]; }
+  .eyebrow       { @apply font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3; }
+  .card          { @apply bg-bg-1 border border-edge rounded-lg shadow-sm; }
+  .soft          { @apply bg-bg-2 border border-edge/60 rounded-lg; }
+  .chip          { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-accent/20 text-[11.5px] font-medium bg-accent/10 text-accent; }
+  .chip-line     { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-edge text-[11.5px] font-medium bg-bg-1 text-ink-2; }
+  .input         { @apply h-[40px] w-full bg-bg-1 border border-edge rounded-md px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] focus:border-accent focus:ring-[3px] focus:ring-accent/15; }
+  .ide           { @apply border border-edge rounded-lg overflow-hidden bg-bg-1; }
+  .ide-bar       { @apply flex items-center gap-3 h-9 px-3 bg-bg-2 border-b border-edge; }
+  .ide-tab       { @apply font-mono text-xs text-ink-2 px-2.5 py-0.5 rounded bg-bg-1 border border-edge; }
+  .progress      { @apply h-1.5 bg-bg-2 rounded-full overflow-hidden; }
+  .progress > span { @apply block h-full bg-accent rounded-full; }
+  /* Khối bấm được: chỉ đổi màu / bóng, không nhảy vị trí */
+  .press         { @apply transition-[background-color,border-color,box-shadow,color] duration-150; }
 }
 
 /* ── Modal <dialog> (components/ui/dialog.jsx) ─────────────────
@@ -214,17 +181,20 @@ dialog:modal {
   overscroll-behavior: contain;
 }
 dialog::backdrop {
-  background: rgb(var(--navy) / 0.6);
+  background: rgb(var(--navy) / 0.55);
+  backdrop-filter: blur(2px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 /* ── Homepage v2: backdrops & motion ────────────────────────── */
 @layer utilities {
-  /* Lưới chấm pixel đậm hơn nền trang — cho các dải hero */
+  /* Lưới kẻ mảnh như giấy kỹ thuật — chỉ cho các dải hero, luôn đi kèm mask-fade */
   .bg-grid {
-    background-image: radial-gradient(rgb(var(--ink) / 0.2) 1.2px, transparent 1.5px);
-    background-size: 18px 18px;
+    background-image:
+      linear-gradient(rgb(var(--line) / calc(var(--line-a) * 0.7)) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--line) / calc(var(--line-a) * 0.7)) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
   .mask-fade-y {
     -webkit-mask-image: linear-gradient(to bottom, transparent, black 12%, black 82%, transparent);

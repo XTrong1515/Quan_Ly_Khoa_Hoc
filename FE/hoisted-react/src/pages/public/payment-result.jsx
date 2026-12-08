@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils';
 /* Centered result screen with grid backdrop and glowing status icon */
 function ResultScreen({ tone, icon: Icon, title, children, actions }) {
   const toneClass = {
-    success: 'bg-success text-success-ink border-2 border-edge shadow-md',
-    danger:  'bg-danger text-danger-ink border-2 border-edge shadow-md',
-    neutral: 'bg-bg-2 text-ink-2 border-2 border-edge',
+    success: 'bg-success text-success-ink border border-edge shadow-md',
+    danger:  'bg-danger text-danger-ink border border-edge shadow-md',
+    neutral: 'bg-bg-2 text-ink-2 border border-edge',
   }[tone];
 
   return (
@@ -116,7 +116,7 @@ export default function PaymentResultPage() {
         <Seo title="Đang xác thực thanh toán — LearningJS" />
         <div className="relative overflow-hidden">
           <div className="relative flex flex-col items-center justify-center py-36 gap-5">
-            <div className="w-16 h-16 rounded-sm border-2 border-edge bg-pop shadow-md grid place-items-center">
+            <div className="w-16 h-16 rounded-xl bg-accent/10 text-accent grid place-items-center">
               <Loader2 className="w-8 h-8 text-navy animate-spin motion-reduce:animate-none" aria-hidden="true" />
             </div>
             <p className="font-mono text-ink-3 text-sm" aria-live="polite">Đang xác thực thanh toán với ZaloPay…</p>
@@ -155,7 +155,7 @@ export default function PaymentResultPage() {
               {amount !== null && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-3">Đã thanh toán</dt>
-                  <dd className="font-mono font-bold text-[16px] text-success tabular-nums">{formatVND(amount)}</dd>
+                  <dd className="font-mono font-semibold text-[16px] text-success tabular-nums">{formatVND(amount)}</dd>
                 </div>
               )}
               <div className="flex justify-between gap-3">

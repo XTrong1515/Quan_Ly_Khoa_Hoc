@@ -41,7 +41,7 @@ function strengthOf(pw = '') {
   return s;
 }
 const STRENGTH_LABEL = ['Quá yếu', 'Yếu', 'Trung bình', 'Khá', 'Mạnh'];
-const STRENGTH_COLOR = ['text-danger', 'text-danger', 'text-warn', 'text-js', 'text-success'];
+const STRENGTH_COLOR = ['text-danger', 'text-danger', 'text-warn', 'text-[#6EA8FE]', 'text-success'];
 const STRENGTH_BAR = ['bg-danger', 'bg-danger', 'bg-warn', 'bg-js', 'bg-success'];
 
 const REQS = [
@@ -94,14 +94,14 @@ export default function RegisterPage() {
       <Seo title="Tạo tài khoản miễn phí — LearningJS" />
 
       {/* ── Left: brand panel (always dark, like an editor) ──────── */}
-      <div className="hidden lg:flex flex-col p-12 relative overflow-hidden bg-navy text-white border-r-2 border-black">
+      <div className="hidden lg:flex flex-col p-12 relative overflow-hidden bg-navy text-white border-r border-white/10">
         <div
           className="absolute inset-0 pointer-events-none"
           aria-hidden="true"
           style={{
             backgroundImage:
-              'radial-gradient(rgb(255 255 255 / 0.16) 1.2px, transparent 1.5px)',
-            backgroundSize: '18px 18px',
+              'linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
             maskImage: 'linear-gradient(to bottom, transparent, black 15%, black 80%, transparent)',
           }}
         />
@@ -113,28 +113,28 @@ export default function RegisterPage() {
         <div className="relative flex-1 flex flex-col justify-center max-w-[480px]">
           <h1 className="display text-[36px] leading-[1.12] mb-3 text-white">
             Khởi tạo tài khoản,<br />
-            <span className="text-js">hoist</span> sự nghiệp lên.
+            <span className="text-[#6EA8FE]">hoist</span> sự nghiệp lên.
           </h1>
-          <p className="text-[#B6BCD0] text-[14.5px] leading-[1.6] mb-8">
+          <p className="text-white/65 text-[14.5px] leading-[1.6] mb-8">
             Tạo tài khoản miễn phí để xem thử bài học và hỏi trợ lý AI.
             Khóa trả phí mua lẻ từng khóa — không có gói thuê bao.
           </p>
 
           {/* Terminal: account scaffold */}
-          <div className="rounded border-2 border-black bg-[#081230] font-mono text-[12.5px] leading-[2] overflow-hidden mb-8 shadow-[6px_6px_0_0_#FFCF33]">
-            <div className="flex items-center gap-2 px-4 h-9 bg-[#F2542D] border-b-2  text-navy">
-              <span className="w-2.5 h-2.5 bg-black" aria-hidden="true" />
-              <span className="w-2.5 h-2.5 bg-[#FFCF33] border-2 border-black" aria-hidden="true" />
-              <span className="w-2.5 h-2.5 bg-white border-2 border-black" aria-hidden="true" />
-              <span className="ml-2 text-[11px] font-bold text-navy">tài-khoản-mới — hoisted</span>
+          <div className="rounded-xl border border-white/10 bg-[#16181D] font-mono text-[12.5px] leading-[2] overflow-hidden mb-8">
+            <div className="flex items-center gap-2 px-4 h-9 bg-white/[0.03] border-b border-white/10">
+              <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
+              <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
+              <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
+              <span className="ml-2 text-[11px] text-white/55">tài-khoản-mới — hoisted</span>
             </div>
             <div className="px-5 py-4 text-slate-300" aria-hidden="true">
-              <p><span className="text-js">$</span> npx create-hoisted-account</p>
+              <p><span className="text-[#6EA8FE]">$</span> npx create-hoisted-account</p>
               <p><span className="text-emerald-400">✓</span> Tài khoản học viên: đã tạo</p>
               <p><span className="text-emerald-400">✓</span> Bài học xem thử: sẵn sàng</p>
               <p><span className="text-emerald-400">✓</span> Trợ lý AI: chờ câu hỏi đầu tiên</p>
               <p>
-                <span className="text-sky-300">?</span> Bắt đầu từ đâu → <span className="text-js">JavaScript Core</span>
+                <span className="text-sky-300">?</span> Bắt đầu từ đâu → <span className="text-[#6EA8FE]">JavaScript Core</span>
                 <span className="inline-block w-[7px] h-[13px] align-middle ml-1 bg-slate-300 animate-caret" />
               </p>
             </div>
@@ -153,7 +153,7 @@ export default function RegisterPage() {
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
                       key={s}
-                      className={cn('w-3 h-3', s <= Math.round(platformStats.avgRating) ? 'fill-js text-js' : 'text-slate-600')}
+                      className={cn('w-3 h-3', s <= Math.round(platformStats.avgRating) ? 'fill-js text-[#6EA8FE]' : 'text-slate-600')}
                     />
                   ))}
                 </span>
@@ -259,7 +259,7 @@ export default function RegisterPage() {
                     <span key={r.label} className={cn('flex items-center gap-1.5 font-mono text-[11px]',
                       ok ? 'text-success' : 'text-ink-3')}>
                       <span className={cn('w-[13px] h-[13px] rounded-full grid place-items-center text-navy',
-                        ok ? 'bg-success' : 'border-2 border-edge')} aria-hidden="true">
+                        ok ? 'bg-success' : 'border border-edge')} aria-hidden="true">
                         {ok && <Check className="w-2 h-2" strokeWidth={4} />}
                       </span>
                       {r.label}

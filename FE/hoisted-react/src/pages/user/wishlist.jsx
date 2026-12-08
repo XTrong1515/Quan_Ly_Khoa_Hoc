@@ -58,10 +58,10 @@ export default function WishlistPage() {
         <div className="card relative overflow-hidden py-20 px-6 text-center">
           <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
           <div className="relative">
-            <div className="w-16 h-16 rounded-sm border-2 border-edge bg-danger text-danger-ink grid place-items-center mx-auto mb-5">
+            <div className="w-16 h-16 rounded-sm border border-edge bg-danger text-danger-ink grid place-items-center mx-auto mb-5">
               <Heart className="w-7 h-7" aria-hidden="true" />
             </div>
-            <h3 className="font-display font-bold text-[17px] mb-1.5">Danh sách yêu thích trống</h3>
+            <h3 className="font-display font-semibold text-[17px] mb-1.5">Danh sách yêu thích trống</h3>
             <p className="text-ink-2 text-[13.5px] mb-6">
               Bấm biểu tượng trái tim trên khóa học bất kỳ để lưu lại đây.
             </p>
@@ -110,7 +110,7 @@ function WishlistItem({ course, inCart, onAddCart, onRemove, removing }) {
           </h3>
         </Link>
         <p className="font-mono text-[11.5px] text-ink-3 mt-1">bởi {course.instructor_name}</p>
-        <p className={cn('font-mono font-bold text-[16px] mt-2', isFree ? 'text-accent' : 'text-ink')}>
+        <p className={cn('font-mono font-semibold text-[16px] mt-2', isFree ? 'text-accent' : 'text-ink')}>
           {formatPrice(course.price)}
         </p>
       </div>
@@ -135,7 +135,7 @@ function WishlistItem({ course, inCart, onAddCart, onRemove, removing }) {
           onClick={onRemove}
           disabled={removing}
           aria-label={`Xóa "${course.title}" khỏi yêu thích`}
-          className="w-9 h-9 rounded-lg border-2 border-edge grid place-items-center text-ink-3 hover:text-danger hover:border-danger/40 hover:bg-danger/5 transition-colors cursor-pointer disabled:opacity-40"
+          className="w-9 h-9 rounded-lg border border-edge grid place-items-center text-ink-3 hover:text-danger hover:border-danger/40 hover:bg-danger/5 transition-colors cursor-pointer disabled:opacity-40"
         >
           <Trash2 className="w-4 h-4" />
         </button>

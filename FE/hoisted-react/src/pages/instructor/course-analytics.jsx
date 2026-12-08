@@ -50,7 +50,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
                   <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
                   <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
                 </div>
-                <p className="font-mono font-extrabold tracking-tight text-[22px] text-ink leading-none tabular-nums">
+                <p className="font-mono font-semibold tracking-tight text-[22px] text-ink leading-none tabular-nums">
                   {isLoading || value === undefined ? '…' : value}
                 </p>
               </div>
@@ -111,7 +111,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
                           </div>
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2 tabular-nums">{l.started}</td>
-                        <td className={cn('px-4 py-2.5 font-mono text-[12px] tabular-nums', l.abandoned ? 'text-warn font-bold' : 'text-ink-3')}>{l.abandoned || '—'}</td>
+                        <td className={cn('px-4 py-2.5 font-mono text-[12px] tabular-nums', l.abandoned ? 'text-warn font-semibold' : 'text-ink-3')}>{l.abandoned || '—'}</td>
                         <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2 tabular-nums">
                           {l.quiz ? (l.quiz.takers ? `${pct(l.quiz.passRate)} người đạt · điểm TB ${l.quiz.avgScore} (đạt ≥ ${l.quiz.passScore})` : 'chưa ai làm') : '—'}
                         </td>

@@ -13,21 +13,21 @@ import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /* ── Avatar helpers ─────────────────────────────────────────────── */
-// Màu sáng phẳng — chữ navy trên mọi ô đạt ≥ 4.5:1
-const COLORS = ['#FFCF33','#29B6F6','#1DB06B','#8FB3FF','#FF8FB1','#FF9F43','#B9A6FF','#7FE0C2'];
+// Pastel nhạt — chữ tối (navy) trên mọi ô đạt ≥ 4.5:1
+const COLORS = ['#DCE6FF','#D5EFE4','#FBE6C6','#F1DCF4','#D7EEF8','#FDE0DA','#E4DFFF','#E2EBD3'];
 const avatarColor = (name) => COLORS[[...(name||'')].reduce((a,c) => a+c.charCodeAt(0),0) % COLORS.length];
 const initials    = (name) => (name||'?').split(' ').map(w=>w[0]).join('').slice(-2).toUpperCase();
 
 /* ── Role badge ─────────────────────────────────────────────────── */
 const ROLE_CFG = {
   ADMIN:      { label: 'Admin',      color: 'text-accent-ink bg-accent' },
-  INSTRUCTOR: { label: 'Giảng viên', color: 'text-pop-ink bg-pop' },
+  INSTRUCTOR: { label: 'Giảng viên', color: 'text-accent bg-accent/10' },
   USER:       { label: 'Student',    color: 'text-ink-2 bg-bg-2' },
 };
 const ROLE_OPTIONS = [['USER', 'Student'], ['INSTRUCTOR', 'Giảng viên'], ['ADMIN', 'Admin']];
 function RoleBadge({ role }) {
   const cfg = ROLE_CFG[role] ?? ROLE_CFG.USER;
-  return <span className={cn('inline-flex font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-sm border-2 border-edge uppercase', cfg.color)}>{cfg.label}</span>;
+  return <span className={cn('inline-flex font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-sm border border-edge uppercase', cfg.color)}>{cfg.label}</span>;
 }
 
 /* ── Queries ────────────────────────────────────────────────────── */
@@ -128,12 +128,12 @@ export default function AdminUsersPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={handleExport}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
             <Download className="w-3.5 h-3.5" /> Export
           </button>
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border-2 border-edge">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge">
             <Plus className="w-3.5 h-3.5" /> Mới người dùng
           </button>
         </div>
@@ -153,7 +153,7 @@ export default function AdminUsersPage() {
               <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', positive ? 'bg-success' : 'bg-danger')} aria-hidden="true" />
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
             </div>
-            <p className="font-mono font-extrabold tracking-tight text-[26px] text-ink leading-none tabular-nums">
+            <p className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none tabular-nums">
               {value != null ? Number(value).toLocaleString() : '—'}
             </p>
           </div>
@@ -166,7 +166,7 @@ export default function AdminUsersPage() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Tìm tên, email..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent" />
+            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent" />
         </div>
         {[
           { value: role,   set: v => { setRole(v); setPage(1); },   opts: [['','Mọi vai trò'], ...ROLE_OPTIONS] },
@@ -174,7 +174,7 @@ export default function AdminUsersPage() {
           { value: sort,   set: v => { setSort(v); setPage(1); },   opts: [['newest','Mới nhất'],['oldest','Cũ nhất'],['name','Tên A-Z'],['spent','Chi nhiều nhất']] },
         ].map(({ value, set, opts }, i) => (
           <select key={i} value={value} onChange={e => set(e.target.value)}
-            className="px-3 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
+            className="px-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
             {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         ))}
@@ -183,13 +183,13 @@ export default function AdminUsersPage() {
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="flex items-center gap-3 mb-4 px-4 py-2.5 bg-bg-2 border-2 border-edge rounded-lg">
+        <div className="flex items-center gap-3 mb-4 px-4 py-2.5 bg-bg-2 border border-edge rounded-lg">
           <span className="font-mono text-[12px] text-ink-2">{selected.size} đã chọn</span>
           <div className="flex items-center gap-2 ml-auto">
             <button
               disabled={bulkMutation.isPending}
               onClick={() => bulkMutation.mutate({ ids: selected, action: 'UNLOCK' })}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-edge text-[12px] text-ink-2 hover:bg-bg-3 transition-colors disabled:opacity-50">
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[12px] text-ink-2 hover:bg-bg-3 transition-colors disabled:opacity-50">
               <Unlock className="w-3.5 h-3.5" /> Mở khóa
             </button>
             <button
@@ -243,7 +243,7 @@ export default function AdminUsersPage() {
                 {expandedId === u.id && (
                   <tr className="bg-bg-2">
                     <td colSpan={8} className="px-4 py-3">
-                      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 mb-2">Khóa học đã đăng ký</p>
+                      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3 mb-2">Khóa học đã đăng ký</p>
                       <UserEnrollmentsPanel userId={u.id} />
                       <UserVideoAccessPanel userId={u.id} />
                     </td>
@@ -289,9 +289,9 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
       <td className="px-4 py-3">
         <div className="flex items-center gap-2.5">
           {u.avatar_url ? (
-            <img src={u.avatar_url} alt="" width="32" height="32" loading="lazy" className="w-8 h-8 rounded-sm object-cover shrink-0 border-2 border-edge" />
+            <img src={u.avatar_url} alt="" width="32" height="32" loading="lazy" className="w-8 h-8 rounded-full object-cover shrink-0 border border-edge" />
           ) : (
-            <div className="w-8 h-8 rounded-sm border-2 border-edge shrink-0 grid place-items-center font-mono font-bold text-[11px] text-navy"
+            <div className="w-8 h-8 rounded-full shrink-0 grid place-items-center font-mono font-semibold text-[11px] text-navy"
               style={{ background: avatarColor(u.full_name) }}>
               {initials(u.full_name)}
             </div>
@@ -320,7 +320,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
             {showRoleMenu && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setShowRoleMenu(false)} />
-                <div className="absolute left-0 top-full mt-1 z-20 bg-bg border-2 border-edge rounded-lg shadow-lg overflow-hidden min-w-[130px]">
+                <div className="absolute left-0 top-full mt-1 z-20 bg-bg border border-edge rounded-lg shadow-lg overflow-hidden min-w-[130px]">
                   {ROLE_OPTIONS.map(([r, label]) => (
                     <button key={r}
                       onClick={() => { onChangeRole(r); setShowRoleMenu(false); }}
@@ -368,7 +368,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
             onClick={onToggleStatus}
             disabled={isUpdating}
             className={cn(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded-sm border-2 border-edge bg-bg-1 text-[11px] font-mono font-bold transition-colors',
+              'flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-edge bg-bg-1 text-[11px] font-mono font-semibold transition-colors',
               u.status === 'ACTIVE'
                 ? 'text-danger hover:bg-danger hover:text-danger-ink'
                 : 'text-success hover:bg-success hover:text-success-ink',
@@ -485,7 +485,7 @@ function UserEnrollmentsPanel({ userId }) {
   return (
     <div className="space-y-2">
       {enrollments.map(e => (
-        <div key={e.id} className="flex items-center gap-3 px-3 py-2 bg-bg rounded-lg border-2 border-edge">
+        <div key={e.id} className="flex items-center gap-3 px-3 py-2 bg-bg rounded-lg border border-edge">
           <BookOpen className="w-3.5 h-3.5 text-ink-3 shrink-0" />
           <span className="flex-1 text-[13px] text-ink truncate">{e.courseTitle}</span>
           <div className="flex items-center gap-1.5 w-32 shrink-0">
@@ -524,14 +524,14 @@ function UserVideoAccessPanel({ userId }) {
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <p className="font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3">Lịch sử xem video</p>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3">Lịch sử xem video</p>
         {data && (
           <span className="font-mono text-[11px] text-ink-3">
             {data.total} lượt · {data.distinctIps} IP{data.total > logs.length ? ` · hiện ${logs.length} gần nhất` : ''}
           </span>
         )}
         {manyIps && (
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold px-1.5 rounded-sm border-2 border-edge bg-pop text-pop-ink"
+          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold px-1.5 rounded-lg bg-accent/10 text-accent"
             title="Xem từ nhiều địa chỉ IP khác nhau — có thể đang dùng chung tài khoản">
             <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Nhiều IP
           </span>
@@ -545,15 +545,15 @@ function UserVideoAccessPanel({ userId }) {
       )}
 
       {logs.length > 0 && (
-        <div className="border-2 border-edge rounded-sm bg-bg overflow-x-auto max-h-72 overflow-y-auto">
+        <div className="border border-edge rounded-sm bg-bg overflow-x-auto max-h-72 overflow-y-auto">
           <table className="w-full text-[12.5px]">
             <thead className="sticky top-0 bg-bg-2">
               <tr className="text-left font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3">
-                <th className="px-3 py-1.5 font-bold">Thời điểm</th>
-                <th className="px-3 py-1.5 font-bold">Bài học</th>
-                <th className="px-3 py-1.5 font-bold">Nguồn</th>
-                <th className="px-3 py-1.5 font-bold">IP</th>
-                <th className="px-3 py-1.5 font-bold">Thiết bị</th>
+                <th className="px-3 py-1.5 font-semibold">Thời điểm</th>
+                <th className="px-3 py-1.5 font-semibold">Bài học</th>
+                <th className="px-3 py-1.5 font-semibold">Nguồn</th>
+                <th className="px-3 py-1.5 font-semibold">IP</th>
+                <th className="px-3 py-1.5 font-semibold">Thiết bị</th>
               </tr>
             </thead>
             <tbody>
@@ -570,7 +570,7 @@ function UserVideoAccessPanel({ userId }) {
                     <span className="block text-[11.5px] text-ink-3 truncate">{l.courseTitle}</span>
                   </td>
                   <td className="px-3 py-1.5">
-                    <span className="font-mono text-[11px] font-bold px-1.5 rounded-sm border-2 border-edge bg-bg-1 text-ink-2"
+                    <span className="font-mono text-[11px] font-semibold px-1.5 rounded-sm border border-edge bg-bg-1 text-ink-2"
                       title={l.source === 'HLS' ? 'Lấy khóa giải mã video HLS' : 'Được cấp link MP4 (video chưa mã hóa xong)'}>
                       {l.source}
                     </span>

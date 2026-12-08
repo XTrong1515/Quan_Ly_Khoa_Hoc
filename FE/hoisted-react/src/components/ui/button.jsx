@@ -1,15 +1,15 @@
 import { cn } from '@/lib/utils';
 
-// Neo-brutalism: viền đậm + bóng cứng; .press làm nút "lún" về phía bóng khi hover / nhấn.
+// Technical Editorial: nút đặc màu accent, nút viền mảnh, nút chữ — chỉ đổi màu khi hover, không nhảy vị trí.
 const VARIANTS = {
-  primary: 'press bg-pop text-pop-ink border-2 border-edge',
-  ghost:   'press bg-bg-1 text-ink border-2 border-edge hover:bg-bg-2',
-  quiet:   'bg-transparent text-ink-2 border-2 border-transparent hover:text-ink hover:bg-bg-2',
+  primary: 'press bg-accent text-accent-ink border border-transparent shadow-sm hover:bg-accent/90',
+  ghost:   'press bg-bg-1 text-ink border border-edge shadow-sm hover:bg-bg-2',
+  quiet:   'press bg-transparent text-ink-2 border border-transparent hover:text-ink hover:bg-bg-2',
 };
 const SIZES = {
-  sm: 'h-[30px] px-3 text-[12.5px] rounded-sm',
-  md: 'h-[38px] px-4 text-[13.5px] rounded-sm',
-  lg: 'h-[46px] px-5 text-sm rounded-sm',
+  sm: 'h-[30px] px-3 text-[12.5px] rounded-md',
+  md: 'h-[38px] px-4 text-[13.5px] rounded-md',
+  lg: 'h-[46px] px-5 text-sm rounded-md',
 };
 
 export function Button({
@@ -22,7 +22,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'inline-flex items-center gap-2 font-sans font-bold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex items-center gap-2 font-sans font-medium whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         SIZES[size],
         className,

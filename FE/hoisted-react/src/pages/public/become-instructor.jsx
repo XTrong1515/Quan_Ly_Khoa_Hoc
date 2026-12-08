@@ -9,7 +9,7 @@ import { api, apiMessage, setToken } from '@/lib/api';
 import { useAuth } from '@/store/auth';
 import { cn } from '@/lib/utils';
 
-const inputCls = 'w-full px-3 py-2.5 text-[13.5px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
+const inputCls = 'w-full px-3 py-2.5 text-[13.5px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
 const labelCls = 'block font-mono text-[11px] text-ink-3 mb-1.5 uppercase tracking-widest';
 
 const BENEFITS = [
@@ -134,7 +134,7 @@ export default function BecomeInstructorPage() {
     body = (
       <div className="space-y-4">
         {application?.status === 'REJECTED' && (
-          <div className="flex items-start gap-3 px-4 py-3 rounded-sm border-2 border-danger bg-bg-1 text-danger font-medium shadow-sm text-[13px]">
+          <div className="flex items-start gap-3 px-4 py-3 rounded-sm border border-danger bg-bg-1 text-danger font-medium shadow-sm text-[13px]">
             <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <p><b>Đơn trước chưa được duyệt.</b> Lý do: {application.adminNote || 'không ghi lý do'} — bổ sung thông tin bên dưới rồi gửi lại.</p>
           </div>

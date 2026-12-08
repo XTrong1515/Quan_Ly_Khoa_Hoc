@@ -77,7 +77,7 @@ function VideoWatermark({ userId, email }) {
       style={{ backgroundImage: tile }}>
       {spots.map((spot, i) => (
         <span key={i}
-          className="absolute font-mono text-[12px] sm:text-[13px] font-bold text-white/35 whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]"
+          className="absolute font-mono text-[12px] sm:text-[13px] font-semibold text-white/35 whitespace-nowrap [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]"
           style={spot}>
           {label}
         </span>
@@ -120,7 +120,7 @@ function WarningModal({ icon: Icon = AlertTriangle, title, children, onClose, ac
   return (
     <Dialog onClose={onClose} aria-labelledby={titleId} className="max-w-[400px] rounded-2xl p-6">
       <div className="flex items-start gap-4 mb-4">
-        <div className="w-10 h-10 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center shrink-0">
+        <div className="w-10 h-10 rounded-lg bg-accent/10 text-accent grid place-items-center shrink-0">
           <Icon className="w-5 h-5" />
         </div>
         <div className="flex-1 pt-0.5">
@@ -397,7 +397,7 @@ export default function LessonPlayerPage() {
     <div className="h-screen flex flex-col bg-bg overflow-hidden">
       <Seo title={`${lesson.title} — ${lesson.courseTitle} · LearningJS`} />
       {/* ── Top bar ── */}
-      <header className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-[50px] border-b-2 border-edge bg-bg-1 shrink-0">
+      <header className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-[50px] border-b border-edge bg-bg-1 shrink-0">
         <Link to={`/courses/${lesson.courseSlug}`}
           className="font-mono text-[12px] text-ink-3 hover:text-ink transition-colors flex items-center gap-1 min-w-0 flex-1 lg:flex-none lg:max-w-[220px]">
           <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
@@ -410,7 +410,7 @@ export default function LessonPlayerPage() {
 
         {/* Bộ chuyển khung xem — luôn ở cùng một chỗ, kèm trạng thái phần bắt buộc */}
         {views.length > 1 && (
-          <div role="tablist" aria-label="Nội dung bài học" className="flex shrink-0 rounded-lg border-2 border-edge bg-bg-1 p-0.5">
+          <div role="tablist" aria-label="Nội dung bài học" className="flex shrink-0 rounded-lg border border-edge bg-bg-1 p-0.5">
             {views.map(({ id, label, Icon, done }) => {
               const active = mainView === id;
               return (
@@ -418,7 +418,7 @@ export default function LessonPlayerPage() {
                   title={label}
                   className={cn(
                     'flex items-center gap-1.5 h-7 px-2 md:px-2.5 rounded-md text-[12px] font-medium transition-colors',
-                    active ? 'bg-accent text-accent-ink press border-2 border-edge' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
+                    active ? 'bg-accent text-accent-ink press border border-edge' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
                   )}>
                   <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span className="sr-only md:not-sr-only">{label}</span>
@@ -450,7 +450,7 @@ export default function LessonPlayerPage() {
             title={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
             aria-label={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
             className={cn(
-              'hidden sm:grid w-8 h-8 rounded border-2 place-items-center transition-colors ml-1',
+              'hidden sm:grid w-8 h-8 rounded border place-items-center transition-colors ml-1',
               isWishlisted
                 ? 'border-danger/40 text-danger bg-danger/5 hover:bg-danger/10'
                 : 'border-edge text-ink-3 hover:text-ink hover:bg-bg-2',
@@ -466,7 +466,7 @@ export default function LessonPlayerPage() {
             title={sidebarOpen ? 'Ẩn danh sách bài học' : 'Hiện danh sách bài học'}
             aria-label={sidebarOpen ? 'Ẩn danh sách bài học' : 'Hiện danh sách bài học'}
             aria-expanded={sidebarOpen}
-            className="w-8 h-8 rounded border-2 border-edge grid place-items-center text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors ml-1"
+            className="w-8 h-8 rounded border border-edge grid place-items-center text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors ml-1"
           >
             {sidebarOpen
               ? <PanelRightClose className="w-4 h-4" />
@@ -598,7 +598,7 @@ export default function LessonPlayerPage() {
           aria-label="Nội dung khóa học"
           style={{ width: sidebarOpen ? sidebarWidth : 0 }}
           className={cn(
-            'border-l-2 border-edge flex flex-col overflow-hidden shrink-0 transition-[width] duration-200 min-w-0 bg-bg-1',
+            'border-l border-edge flex flex-col overflow-hidden shrink-0 transition-[width] duration-200 min-w-0 bg-bg-1',
             'max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:max-w-[85vw] max-lg:shadow-2xl',
             !sidebarOpen && 'invisible',
           )}>
@@ -668,7 +668,7 @@ function LessonDetails({
   let completion;
   if (isStaffView) {
     completion = (
-      <span className="text-[12px] text-accent-ink ring-2 ring-inset ring-edge bg-accent rounded-md px-2.5 py-1.5">
+      <span className="text-[12px] text-accent ring-1 ring-inset ring-accent/25 bg-accent/10 rounded-md px-2.5 py-1.5">
         Chế độ xem của giảng viên / admin — không ghi tiến độ
       </span>
     );
@@ -792,7 +792,7 @@ function SidebarSection({ section, currentLessonId, onSelect }) {
                   {l.isCompleted ? (
                     <Check className="w-3.5 h-3.5 mt-[2px] text-success shrink-0" aria-label="Đã hoàn thành" />
                   ) : isCurrent ? (
-                    <span className="w-3.5 h-3.5 mt-[2px] rounded-full border-2 border-accent grid place-items-center shrink-0" aria-hidden="true">
+                    <span className="w-3.5 h-3.5 mt-[2px] rounded-full border border-accent grid place-items-center shrink-0" aria-hidden="true">
                       <span className="w-1 h-1 rounded-full bg-accent" />
                     </span>
                   ) : (
@@ -806,7 +806,7 @@ function SidebarSection({ section, currentLessonId, onSelect }) {
                   </span>
                   {/* Chỉ admin / giảng viên sở hữu nhận được bài đã ẩn trong mục lục */}
                   {l.hidden && (
-                    <span className="font-mono text-[11px] font-bold px-1 rounded-sm border-2 border-edge bg-bg-3 text-ink-2 uppercase shrink-0"
+                    <span className="font-mono text-[11px] font-medium px-1 rounded-sm border border-edge bg-bg-3 text-ink-2 uppercase shrink-0"
                       title="Học viên không thấy bài này">
                       Ẩn
                     </span>
@@ -828,9 +828,9 @@ function SidebarSection({ section, currentLessonId, onSelect }) {
 
 /* ── Quiz Panel ───────────────────────────────────────────────── */
 const QUIZ_MODE = {
-  staff: { text: 'Xem trước — kết quả không được lưu', cls: 'bg-accent text-accent-ink ring-2 ring-inset ring-edge' },
-  locked: { text: 'Bắt buộc để hoàn thành bài học', cls: 'bg-pop text-pop-ink border-2 border-edge' },
-  passed: { text: 'Đã đạt', cls: 'bg-success text-success-ink border-2 border-edge' },
+  staff: { text: 'Xem trước — kết quả không được lưu', cls: 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' },
+  locked: { text: 'Bắt buộc để hoàn thành bài học', cls: 'bg-warn/10 text-warn border border-warn/25' },
+  passed: { text: 'Đã đạt', cls: 'bg-success text-success-ink border border-edge' },
 };
 
 function QuizPanel({ quiz, mode = 'locked', onPassed }) {
@@ -914,10 +914,10 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
       <div className="pb-5">
         {header}
         <div className={cn(
-          'max-w-5xl flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border-2 px-5 py-4',
+          'max-w-5xl flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border px-5 py-4',
           passed ? 'border-success bg-bg-1 shadow-md' : 'border-edge bg-bg-1 shadow-md',
         )}>
-          <p className={cn('font-display text-[32px] font-bold leading-none tabular-nums', passed ? 'text-success' : 'text-ink')}>
+          <p className={cn('font-display text-[32px] font-semibold leading-none tabular-nums', passed ? 'text-success' : 'text-ink')}>
             {showResult.score}%
           </p>
           <div className="flex-1 min-w-[180px]">
@@ -969,7 +969,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
                     <button key={o.id} type="button" role={multiple ? 'checkbox' : 'radio'} aria-checked={selected}
                       onClick={() => handleSelect(q, o.id)}
                       className={cn(
-                        'flex items-start gap-2.5 w-full text-left px-3 py-2 rounded-lg border-2 text-[13px] leading-snug transition-colors',
+                        'flex items-start gap-2.5 w-full text-left px-3 py-2 rounded-lg border text-[13px] leading-snug transition-colors',
                         selected
                           ? 'border-accent bg-accent/10 text-ink'
                           : 'border-edge bg-bg hover:border-accent hover:bg-bg-1 text-ink-2',
@@ -1128,10 +1128,10 @@ function CommentItem({ comment, currentUserId, canModerate, onReply, onDelete, o
     <div className="space-y-3">
       {/* Main comment */}
       <div className="flex gap-3">
-        <div className="shrink-0 w-7 h-7 rounded-sm border-2 border-edge grid place-items-center font-mono font-bold text-[11px] text-navy mt-0.5"
-          style={{ background: avatar ? undefined : 'rgb(var(--pop))' }}>
+        <div className="shrink-0 w-7 h-7 rounded-full grid place-items-center font-mono font-semibold text-[11px] text-accent mt-0.5"
+          style={{ background: avatar ? undefined : 'rgb(var(--accent) / 0.12)' }}>
           {avatar
-            ? <img src={avatar} alt="" className="w-7 h-7 rounded-sm object-cover border-2 border-edge" />
+            ? <img src={avatar} alt="" className="w-7 h-7 rounded-full object-cover" />
             : initials}
         </div>
 
@@ -1186,10 +1186,10 @@ function CommentItem({ comment, currentUserId, canModerate, onReply, onDelete, o
             const rInitials = r.author.name?.[0]?.toUpperCase() ?? '?';
             return (
               <div key={r.id} className="flex gap-2.5">
-                <div className="shrink-0 w-6 h-6 rounded-sm border-2 border-edge grid place-items-center font-mono font-bold text-[11px] text-navy mt-0.5"
-                  style={{ background: r.author.avatar ? undefined : 'rgb(var(--pop))' }}>
+                <div className="shrink-0 w-6 h-6 rounded-full grid place-items-center font-mono font-semibold text-[11px] text-accent mt-0.5"
+                  style={{ background: r.author.avatar ? undefined : 'rgb(var(--accent) / 0.12)' }}>
                   {r.author.avatar
-                    ? <img src={r.author.avatar} alt="" className="w-6 h-6 rounded-sm object-cover border-2 border-edge" />
+                    ? <img src={r.author.avatar} alt="" className="w-6 h-6 rounded-full object-cover" />
                     : rInitials}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -1238,7 +1238,7 @@ function CommentForm({ placeholder, initialValue = '', onSubmit, onCancel, submi
         onChange={e => setValue(e.target.value)}
         placeholder={placeholder}
         rows={2}
-        className="w-full px-3 py-2 text-[13px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none"
+        className="w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none"
         onKeyDown={e => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmit();
         }}

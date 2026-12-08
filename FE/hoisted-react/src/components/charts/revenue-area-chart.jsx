@@ -9,28 +9,28 @@ export function useChartColors() {
   const mode = useTheme((s) => s.mode);
   return mode === 'dark'
     ? {
-        accent:    '#FFCF33',
-        grid:      'rgba(176,192,240,0.16)',
-        tick:      '#92A0CC',
-        tickFaint: '#5B6A99',
-        bg:        '#101C40',
-        bg2:       '#1B2A58',
-        ink:       '#F0F3FC',
-        ink2:      '#BEC8E6',
-        edge:      '#96AAE8',
+        accent:    '#6EA8FE',
+        grid:      'rgba(255,255,255,0.07)',
+        tick:      '#9498A3',
+        tickFaint: '#6B6F7A',
+        bg:        '#16171B',
+        bg2:       '#202227',
+        ink:       '#ECEDF0',
+        ink2:      '#BCBFC7',
+        edge:      '#2E3138',
         shadow:    '#000000',
       }
     : {
-        accent:    '#2547D0',
-        grid:      'rgba(14,27,61,0.12)',
-        tick:      '#374469',
-        tickFaint: '#525F85',
+        accent:    '#1D4ED8',
+        grid:      'rgba(24,24,27,0.07)',
+        tick:      '#55555D',
+        tickFaint: '#66666E',
         bg:        '#FFFFFF',
-        bg2:       '#E5EAF7',
-        ink:       '#0E1B3D',
-        ink2:      '#374469',
-        edge:      '#0E1B3D',
-        shadow:    '#0E1B3D',
+        bg2:       '#F4F4F2',
+        ink:       '#18181B',
+        ink2:      '#3F3F46',
+        edge:      '#E2E2DE',
+        shadow:    '#18181B',
       };
 }
 
@@ -95,12 +95,12 @@ export function RevenueAreaChart({ data, chart, range, label = 'Doanh thu' }) {
           cursor={{ stroke: chart.tick, strokeWidth: 1, strokeDasharray: '4 2' }}
           contentStyle={{
             background: chart.bg,
-            border: `2px solid ${chart.edge}`,
-            borderRadius: 3,
+            border: `1px solid ${chart.edge}`,
+            borderRadius: 8,
             fontSize: 12,
-            fontWeight: 600,
+            fontWeight: 500,
             color: chart.ink,
-            boxShadow: `4px 4px 0 0 ${chart.shadow}`,
+            boxShadow: `0 8px 24px -8px ${chart.shadow}33`,
           }}
           itemStyle={{ color: chart.ink2 }}
           formatter={v => [formatVND(v), label]}
@@ -130,11 +130,11 @@ export function RevenueAreaChart({ data, chart, range, label = 'Doanh thu' }) {
           type="linear"
           dataKey="revenue"
           stroke={chart.accent}
-          strokeWidth={3}
-          strokeLinejoin="miter"
+          strokeWidth={2}
+          strokeLinejoin="round"
           fill={`url(#${id})`}
-          dot={showDots ? { r: 4, fill: chart.accent, strokeWidth: 2, stroke: chart.edge } : false}
-          activeDot={{ r: 6, fill: chart.accent, strokeWidth: 2, stroke: chart.edge }}
+          dot={showDots ? { r: 3, fill: chart.accent, strokeWidth: 2, stroke: chart.bg } : false}
+          activeDot={{ r: 5, fill: chart.accent, strokeWidth: 2, stroke: chart.bg }}
         />
       </AreaChart>
     </ResponsiveContainer>

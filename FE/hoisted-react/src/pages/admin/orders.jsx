@@ -10,8 +10,8 @@ import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /* ── Avatar helpers ─────────────────────────────────────────────── */
-// Màu sáng phẳng — chữ navy trên mọi ô đạt ≥ 4.5:1
-const AVATAR_COLORS = ['#FFCF33','#29B6F6','#1DB06B','#8FB3FF','#FF8FB1','#FF9F43','#B9A6FF','#7FE0C2'];
+// Pastel nhạt — chữ tối (navy) trên mọi ô đạt ≥ 4.5:1
+const AVATAR_COLORS = ['#DCE6FF','#D5EFE4','#FBE6C6','#F1DCF4','#D7EEF8','#FDE0DA','#E4DFFF','#E2EBD3'];
 function avatarColor(name) {
   const i = [...(name || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length;
   return AVATAR_COLORS[i];
@@ -83,7 +83,7 @@ export default function AdminOrdersPage() {
             onClick={() => downloadCsv('/api/admin/orders/export', { search, status: activeTab }, `orders_${Date.now()}.csv`)
               .then(() => toast.success('Đã xuất file CSV'))
               .catch(() => toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
             <Download className="w-3.5 h-3.5" /> Export
           </button>
         </div>
@@ -102,7 +102,7 @@ export default function AdminOrdersPage() {
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">{label}</p>
               {dot && <span className="w-1.5 h-1.5 rounded-full bg-danger animate-pulse" />}
             </div>
-            <p className="font-mono font-extrabold tracking-tight text-[24px] text-ink leading-none">{value}</p>
+            <p className="font-mono font-semibold tracking-tight text-[24px] text-ink leading-none">{value}</p>
           </div>
         ))}
       </div>
@@ -118,14 +118,14 @@ export default function AdminOrdersPage() {
                 className={cn(
                   'flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-mono text-[12px] transition-colors border whitespace-nowrap',
                   activeTab === value
-                    ? 'bg-accent text-accent-ink ring-2 ring-inset ring-edge'
+                    ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30'
                     : 'text-ink-3 border-transparent hover:bg-bg-2 hover:text-ink',
                 )}>
                 {label}
                 {cnt != null && (
                   <span className={cn(
                     'text-[11px] px-1.5 py-0.5 rounded-sm',
-                    activeTab === value ? 'bg-bg-1 text-ink font-bold' : 'bg-bg-3 text-ink-2',
+                    activeTab === value ? 'bg-bg-1 text-ink font-semibold' : 'bg-bg-3 text-ink-2',
                   )}>
                     {cnt}
                   </span>
@@ -140,7 +140,7 @@ export default function AdminOrdersPage() {
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Tìm theo mã đơn / email..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
           />
         </div>
       </div>
@@ -175,7 +175,7 @@ export default function AdminOrdersPage() {
                 <td className="px-4 py-3 font-mono text-[12px] text-accent">{o.order_code}</td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-sm border-2 border-edge shrink-0 grid place-items-center font-mono font-bold text-[11px] text-navy"
+                    <div className="w-7 h-7 rounded-full shrink-0 grid place-items-center font-mono font-semibold text-[11px] text-navy"
                       style={{ background: avatarColor(o.userName) }}>
                       {initials(o.userName)}
                     </div>
@@ -220,7 +220,7 @@ Học viên không thanh toán đơn này được nữa và phải đặt đơn
                     )}
                     <button
                       onClick={() => setDetailOrder(o.id)}
-                      className="px-2.5 py-1 rounded-lg border-2 border-edge text-[11px] font-mono text-ink-2 hover:bg-bg-2 transition-colors whitespace-nowrap">
+                      className="px-2.5 py-1 rounded-lg border border-edge text-[11px] font-mono text-ink-2 hover:bg-bg-2 transition-colors whitespace-nowrap">
                       Chi tiết →
                     </button>
                   </div>
@@ -285,7 +285,7 @@ function OrderDetailModal({ orderId, onClose }) {
                 ))}
               </div>
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-wide mb-2">Sản phẩm</p>
-              <div className="border-2 border-edge rounded-lg divide-y divide-line">
+              <div className="border border-edge rounded-lg divide-y divide-line">
                 {data.items?.map(item => (
                   <div key={item.id} className="flex items-center justify-between px-4 py-2.5 text-[13px]">
                     <span className="text-ink">{item.course_title}</span>

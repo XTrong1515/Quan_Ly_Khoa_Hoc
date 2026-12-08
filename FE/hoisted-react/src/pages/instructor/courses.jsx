@@ -90,7 +90,7 @@ export default function InstructorCoursesPage() {
         </div>
         <button
           onClick={() => setModal({ mode: 'create' })}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border-2 border-edge text-[13px] font-semibold">
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
           <Plus className="w-3.5 h-3.5" /> Tạo khóa mới
         </button>
       </div>
@@ -100,14 +100,14 @@ export default function InstructorCoursesPage() {
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Tìm theo tên khóa học..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent" />
+            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent" />
         </div>
         <div className="flex gap-1 flex-wrap">
           {FILTERS.map(([value, label]) => (
             <button key={value || 'all'} onClick={() => setStatus(value)}
               className={cn(
                 'px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors',
-                status === value ? 'bg-accent text-accent-ink ring-2 ring-inset ring-edge' : 'text-ink-2 hover:bg-bg-2',
+                status === value ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-2 hover:bg-bg-2',
               )}>
               {label}
             </button>
@@ -133,13 +133,13 @@ export default function InstructorCoursesPage() {
         {courses.map((c) => (
           <div key={c.id} className="card overflow-hidden">
             {c.status === 'REJECTED' && c.reject_reason && (
-              <div className="flex items-start gap-2 px-4 py-2.5 bg-danger border-b-2 border-edge text-[12.5px] font-medium text-danger-ink">
+              <div className="flex items-start gap-2 px-4 py-2.5 bg-danger border-b border-edge text-[12.5px] font-medium text-danger-ink">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <p><span className="font-semibold">Bị từ chối:</span> {c.reject_reason} — chỉnh sửa rồi gửi duyệt lại.</p>
               </div>
             )}
             {c.status === 'PENDING_REVIEW' && (
-              <div className="flex items-center gap-2 px-4 py-2 bg-pop border-b-2 border-edge text-[12px] font-medium text-pop-ink">
+              <div className="flex items-center gap-2 px-4 py-2 bg-warn/10 border-b border-edge text-[12px] font-medium text-warn">
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 Đang chờ quản trị viên duyệt{c.submitted_at ? ` · gửi lúc ${new Date(c.submitted_at).toLocaleString('vi-VN')}` : ''}.
                 Nội dung khóa học tạm khóa chỉnh sửa — rút yêu cầu duyệt nếu cần sửa.
@@ -162,7 +162,7 @@ export default function InstructorCoursesPage() {
                   <button
                     onClick={() => submitMutation.mutate(c.id)}
                     disabled={submitMutation.isPending}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-accent text-accent-ink press border-2 border-edge text-[12px] font-semibold disabled:opacity-50">
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[12px] font-semibold disabled:opacity-50">
                     <Send className="w-3.5 h-3.5" /> Gửi duyệt
                   </button>
                 )}
@@ -170,7 +170,7 @@ export default function InstructorCoursesPage() {
                   <button
                     onClick={() => setConfirm({ kind: 'withdraw', course: c })}
                     disabled={withdrawMutation.isPending}
-                    className="px-2.5 py-1.5 rounded-lg border-2 border-edge text-[12px] text-ink-2 hover:bg-bg-3 disabled:opacity-50">
+                    className="px-2.5 py-1.5 rounded-lg border border-edge text-[12px] text-ink-2 hover:bg-bg-3 disabled:opacity-50">
                     Rút yêu cầu duyệt
                   </button>
                 )}
@@ -178,7 +178,7 @@ export default function InstructorCoursesPage() {
                   <button
                     onClick={() => restoreMutation.mutate(c.id)}
                     disabled={restoreMutation.isPending}
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-bg-1 text-ink press border-2 border-edge text-[12px] font-semibold disabled:opacity-50">
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm bg-bg-1 text-ink press border border-edge text-[12px] font-semibold disabled:opacity-50">
                     <RotateCcw className="w-3.5 h-3.5" /> Khôi phục
                   </button>
                 )}

@@ -62,7 +62,7 @@ function SectionHead({ icon: Icon, title, desc, aside }) {
   return (
     <div className="flex items-start justify-between gap-4 mb-5">
       <div className="flex items-center gap-3">
-        <div className="w-9 h-9 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center flex-shrink-0">
+        <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent grid place-items-center flex-shrink-0">
           <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
         </div>
         <div>
@@ -122,12 +122,12 @@ function AvatarSection() {
           <img
             src={user.avatar}
             alt={user.name}
-            className="w-[62px] h-[62px] rounded-sm object-cover border-2 border-edge shrink-0"
+            className="w-[62px] h-[62px] rounded-sm object-cover border border-edge shrink-0"
           />
         ) : (
           <div
-            className="w-[62px] h-[62px] rounded-sm border-2 border-edge grid place-items-center font-mono font-bold text-xl text-navy shrink-0"
-            style={{ background: 'rgb(var(--pop))' }}
+            className="w-[62px] h-[62px] rounded-full grid place-items-center font-mono font-semibold text-xl text-accent shrink-0"
+            style={{ background: 'rgb(var(--accent) / 0.12)' }}
           >
             {avatarLabel}
           </div>
@@ -460,7 +460,7 @@ function PwReqs({ password }) {
             key={r.label}
             className={cn('flex items-center gap-1.5 font-mono text-[11px]', ok ? 'text-success' : 'text-ink-3')}
           >
-            <span className={cn('w-3.5 h-3.5 rounded-full grid place-items-center shrink-0', ok ? 'bg-success' : 'border-2 border-edge')}>
+            <span className={cn('w-3.5 h-3.5 rounded-full grid place-items-center shrink-0', ok ? 'bg-success' : 'border border-edge')}>
               {ok && <Check className="w-2 h-2 text-navy" strokeWidth={4} />}
             </span>
             {r.label}

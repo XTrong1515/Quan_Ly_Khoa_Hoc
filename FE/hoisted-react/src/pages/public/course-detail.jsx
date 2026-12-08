@@ -109,7 +109,7 @@ export default function CourseDetailPage() {
         <div className="relative px-5">
           {notFound ? (
             <>
-              <p className="font-mono text-[42px] font-bold text-ink/15 mb-2">404</p>
+              <p className="font-mono text-[42px] font-semibold text-ink/15 mb-2">404</p>
               <p className="font-display font-semibold text-[17px] text-ink mb-1.5">Không tìm thấy khóa học</p>
               <p className="text-sm text-ink-2 mb-5">Đường dẫn có thể sai, hoặc khóa học đã ngừng bán.</p>
               <Link to="/courses"><Button variant="ghost">← Xem các khóa học khác</Button></Link>
@@ -244,8 +244,8 @@ export default function CourseDetailPage() {
 
             {/* Instructor line */}
             <div className="flex items-center gap-3 mb-10">
-              <div className="rounded-sm border-2 border-edge bg-pop shadow-sm overflow-hidden">
-                <div className="w-9 h-9 bg-pop text-pop-ink grid place-items-center font-bold text-[13px] text-ink">
+              <div className="rounded-full bg-accent/10 overflow-hidden">
+                <div className="w-9 h-9 text-accent grid place-items-center font-semibold text-[13px]\">
                   {instructorName?.[0]?.toUpperCase()}
                 </div>
               </div>
@@ -324,13 +324,13 @@ export default function CourseDetailPage() {
                     <img src={instructor.avatar} alt={instructorName} width="64" height="64" loading="lazy"
                       className="w-16 h-16 rounded object-cover bg-bg-1" />
                   ) : (
-                    <div className="w-16 h-16 rounded bg-bg-1 grid place-items-center font-display font-bold text-[22px] text-ink">
+                    <div className="w-16 h-16 rounded bg-bg-1 grid place-items-center font-display font-semibold text-[22px] text-ink">
                       {instructorName?.[0]?.toUpperCase()}
                     </div>
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display font-bold text-[18px] mb-1">{instructorName}</p>
+                  <p className="font-display font-semibold text-[18px] mb-1">{instructorName}</p>
                   {instructor?.headline && <p className="text-ink-3 text-[13px] mb-3">{instructor.headline}</p>}
                   <div className="flex flex-wrap gap-4 text-[12.5px] text-ink-2">
                     {hasRating(course) && (
@@ -362,16 +362,16 @@ export default function CourseDetailPage() {
           <aside className="mt-10 lg:mt-0 lg:sticky lg:top-20">
             <div className="card overflow-hidden shadow-2xl lg:rounded-2xl">
               <div className="relative">
-                <CourseThumb course={course} className="rounded-none border-0 border-b-2" priority />
+                <CourseThumb course={course} className="rounded-none border-0 border-b" priority />
                 {discount > 0 && (
-                  <span className="absolute top-3 right-3 h-6 px-2.5 rounded-sm bg-[#0B0F19] text-white font-mono text-[11.5px] font-bold grid place-items-center">
+                  <span className="absolute top-3 right-3 h-6 px-2.5 rounded-sm bg-[#0B0F19] text-white font-mono text-[11.5px] font-semibold grid place-items-center">
                     -{discount}%
                   </span>
                 )}
               </div>
               <div className="p-5">
                 <div className="flex items-end gap-2.5 mb-5">
-                  <span className={cn('font-mono font-extrabold tracking-tight text-[30px] leading-none', isFree ? 'text-accent' : 'text-ink')}>
+                  <span className={cn('font-mono font-semibold tracking-tight text-[30px] leading-none', isFree ? 'text-accent' : 'text-ink')}>
                     {formatPrice(course.price)}
                   </span>
                   {discount > 0 && (
@@ -429,7 +429,7 @@ export default function CourseDetailPage() {
                     onClick={handleWishlist}
                     disabled={wishlistToggle.isPending}
                     className={cn(
-                      'w-full mt-2 flex items-center justify-center gap-2 h-10 rounded-lg border-2 text-[13px] font-medium transition-colors cursor-pointer',
+                      'w-full mt-2 flex items-center justify-center gap-2 h-10 rounded-lg border text-[13px] font-medium transition-colors cursor-pointer',
                       isWishlisted
                         ? 'border-danger/40 text-danger bg-danger/5 hover:bg-danger/10'
                         : 'border-edge text-ink-2 hover:bg-bg-2',
@@ -477,7 +477,7 @@ function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
         aria-expanded={open}
         className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-bg-2 transition-colors text-left cursor-pointer"
       >
-        <span className="font-mono text-[12px] font-bold text-accent w-6 flex-shrink-0" aria-hidden="true">
+        <span className="font-mono text-[12px] font-semibold text-accent w-6 flex-shrink-0" aria-hidden="true">
           {String(index).padStart(2, '0')}
         </span>
         <span className="flex-1 font-display font-semibold text-[14px] text-ink">{title}</span>
@@ -502,7 +502,7 @@ function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
               {l.is_preview ? (
                 <button
                   onClick={() => onPreview(l)}
-                  className="flex items-center gap-1.5 h-7 px-2.5 rounded-sm bg-accent text-accent-ink ring-2 ring-inset ring-edge font-mono text-[11px] font-semibold transition-colors flex-shrink-0 cursor-pointer"
+                  className="flex items-center gap-1.5 h-7 px-2.5 rounded-sm bg-accent text-accent-ink ring-1 ring-inset ring-accent/30 font-mono text-[11px] font-semibold transition-colors flex-shrink-0 cursor-pointer"
                 >
                   <Play className="w-3 h-3" aria-hidden="true" /> Xem thử
                 </button>
@@ -540,7 +540,7 @@ function ReviewsList({ reviews, course }) {
       {/* Summary panel */}
       <div className="card p-6 mb-6 grid grid-cols-1 sm:grid-cols-[auto_1fr] gap-7 items-center">
         <div className="text-center sm:pr-7 sm:border-r sm:border-line">
-          <div className="font-mono font-extrabold tracking-tight text-[50px] text-ink leading-none tabular-nums">{Number(course.rating).toFixed(1)}</div>
+          <div className="font-mono font-semibold tracking-tight text-[50px] text-ink leading-none tabular-nums">{Number(course.rating).toFixed(1)}</div>
           <div className="flex gap-0.5 mt-2 justify-center" aria-label={`${Number(course.rating).toFixed(1)} trên 5 sao`}>
             {[1, 2, 3, 4, 5].map((s) => (
               <Star key={s} className={cn('w-4 h-4', s <= Math.round(course.rating) ? 'fill-accent text-accent' : 'text-line')} aria-hidden="true" />
@@ -569,8 +569,8 @@ function ReviewsList({ reviews, course }) {
         {reviews.map((r) => (
           <div key={r.id} className="card p-5 flex gap-4">
             <div
-              className="w-10 h-10 rounded-sm border-2 border-edge grid place-items-center font-mono font-bold text-sm text-navy flex-shrink-0"
-              style={{ background: 'rgb(var(--pop))' }}
+              className="w-10 h-10 rounded-full grid place-items-center font-mono font-semibold text-sm text-accent flex-shrink-0"
+              style={{ background: 'rgb(var(--accent) / 0.12)' }}
               aria-hidden="true"
             >
               {r.userName?.[0]?.toUpperCase() ?? '?'}
@@ -678,7 +678,7 @@ function WriteReviewSection({ courseId }) {
           maxLength={1000}
           rows={3}
           placeholder="Chia sẻ trải nghiệm của bạn về khóa học..."
-          className="w-full px-3.5 py-3 text-[13.5px] bg-bg border-2 border-edge rounded-xl text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none transition-colors mb-3"
+          className="w-full px-3.5 py-3 text-[13.5px] bg-bg border border-edge rounded-xl text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none transition-colors mb-3"
         />
 
         <div className="flex items-center justify-between">
@@ -723,7 +723,7 @@ function PreviewModal({ lesson, onClose }) {
           <button
             onClick={onClose}
             aria-label="Đóng"
-            className="w-9 h-9 rounded-lg border-2 border-edge text-ink-3 hover:text-ink hover:bg-bg-2 grid place-items-center transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-edge text-ink-3 hover:text-ink hover:bg-bg-2 grid place-items-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -735,7 +735,7 @@ function PreviewModal({ lesson, onClose }) {
             <Mp4Player src={videoUrl} autoPlay />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-3">
-              <div className="w-14 h-14 rounded-sm border-2 border-edge bg-bg-1 grid place-items-center">
+              <div className="w-14 h-14 rounded-sm border border-edge bg-bg-1 grid place-items-center">
                 <Play className="w-7 h-7 text-ink-3" aria-hidden="true" />
               </div>
               <p className="font-mono text-[13px] text-ink-3">

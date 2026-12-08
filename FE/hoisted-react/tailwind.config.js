@@ -6,10 +6,8 @@ export default {
     extend: {
       fontFamily: {
         // "… Fallback": font hệ thống đã chỉnh số đo cho khớp (src/index.css) → không xô layout khi font tải xong
-        sans:    ['"Space Grotesk"', '"Space Grotesk Fallback"', 'system-ui', 'sans-serif'],
-        display: ['"Space Grotesk"', '"Space Grotesk Fallback"', 'system-ui', 'sans-serif'],
-        // pixel / dot-matrix — chỉ cho tiêu đề chữ (.display) và logo. KHÔNG dùng cho số: số 0 của Handjet có chấm giữa, ở cỡ lớn đọc thành 8
-        pixel:   ['Handjet', '"Handjet Fallback"', '"Arial Narrow"', 'sans-serif'],
+        sans:    ['Inter', '"Inter Fallback"', 'system-ui', 'sans-serif'],
+        display: ['Inter', '"Inter Fallback"', 'system-ui', 'sans-serif'],
         mono:    ['"JetBrains Mono"', '"JetBrains Mono Fallback"', 'ui-monospace', 'monospace'],
       },
       colors: {
@@ -27,7 +25,7 @@ export default {
         // viền khối đậm (card, nút, ô nhập) — khác `line` (đường chia mảnh bên trong)
         edge:    'rgb(var(--edge) / <alpha-value>)',
         accent:  'rgb(var(--accent) / <alpha-value>)',
-        // vàng pixel cho CTA chính / điểm nhấn, chữ trên nó luôn navy
+        // CTA chính — alias của accent (giữ tên cũ để không phải sửa hàng trăm chỗ)
         pop:     'rgb(var(--pop) / <alpha-value>)',
         'pop-ink': 'rgb(var(--pop-ink) / <alpha-value>)',
         navy:    'rgb(var(--navy) / <alpha-value>)',
@@ -45,20 +43,20 @@ export default {
       },
       letterSpacing: { tight2: '-0.01em' },
     },
-    // Neo-brutalism: góc gần như vuông. Ghi đè thang mặc định để mọi rounded-* cũ trong app cùng đổi.
+    // Technical Editorial: bo góc vừa phải, nhất quán.
     borderRadius: {
-      none: '0', sm: '2px', DEFAULT: '3px', md: '3px', lg: '4px', xl: '5px', '2xl': '6px', '3xl': '8px', full: '9999px',
+      none: '0', sm: '4px', DEFAULT: '6px', md: '6px', lg: '8px', xl: '10px', '2xl': '12px', '3xl': '16px', full: '9999px',
     },
-    // Bóng cứng lệch, không blur — màu theo --shadow (navy ở light, đen ở dark).
+    // Bóng mềm, rất nhẹ — chỉ để tách lớp (dropdown, modal), không trang trí.
     boxShadow: {
       none: 'none',
-      sm:  '2px 2px 0 0 rgb(var(--shadow))',
-      DEFAULT: '3px 3px 0 0 rgb(var(--shadow))',
-      md:  '4px 4px 0 0 rgb(var(--shadow))',
-      lg:  '5px 5px 0 0 rgb(var(--shadow))',
-      xl:  '6px 6px 0 0 rgb(var(--shadow))',
-      '2xl': '8px 8px 0 0 rgb(var(--shadow))',
-      inner: 'inset 2px 2px 0 0 rgb(var(--shadow) / 0.15)',
+      sm:  '0 1px 2px 0 rgb(var(--shadow) / 0.05)',
+      DEFAULT: '0 1px 3px 0 rgb(var(--shadow) / 0.08), 0 1px 2px -1px rgb(var(--shadow) / 0.06)',
+      md:  '0 4px 12px -2px rgb(var(--shadow) / 0.08), 0 2px 4px -2px rgb(var(--shadow) / 0.05)',
+      lg:  '0 10px 24px -6px rgb(var(--shadow) / 0.12), 0 4px 8px -4px rgb(var(--shadow) / 0.06)',
+      xl:  '0 18px 40px -12px rgb(var(--shadow) / 0.18)',
+      '2xl': '0 28px 60px -18px rgb(var(--shadow) / 0.28)',
+      inner: 'inset 0 1px 2px 0 rgb(var(--shadow) / 0.06)',
     },
   },
   plugins: [],

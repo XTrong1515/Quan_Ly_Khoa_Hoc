@@ -76,7 +76,7 @@ export default function InstructorDashboardPage() {
               <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
             </div>
-            <p className="font-mono font-extrabold tracking-tight text-[26px] text-ink leading-none tabular-nums">
+            <p className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none tabular-nums">
               {isLoading ? '…' : value}
             </p>
             {hint && !isLoading && <p className="mt-1.5 font-mono text-[11px] text-ink-3">{hint}</p>}
@@ -103,7 +103,7 @@ export default function InstructorDashboardPage() {
                 <dt className="flex items-center gap-2 mb-1.5 text-[12.5px] text-ink-2">
                   <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" /> {label}
                 </dt>
-                <dd className="font-mono font-extrabold tracking-tight text-[22px] text-ink leading-none tabular-nums">{formatVND(value)}</dd>
+                <dd className="font-mono font-semibold tracking-tight text-[22px] text-ink leading-none tabular-nums">{formatVND(value)}</dd>
                 {hint && <dd className="mt-1.5 font-mono text-[11px] text-ink-3">{hint}</dd>}
               </div>
             ))}

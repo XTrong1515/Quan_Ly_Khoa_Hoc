@@ -19,7 +19,7 @@ const draftKey = (userId, exerciseId) => `hoisted.exercise.${userId ?? 'anon'}.$
 const readDraft = (userId, id) => { try { return localStorage.getItem(draftKey(userId, id)); } catch { return null; } };
 const writeDraft = (userId, id, code) => { try { localStorage.setItem(draftKey(userId, id), code); } catch { /* bỏ qua */ } };
 
-const MARKDOWN_CLS = 'text-[13.5px] text-ink-2 leading-[1.7] [&_p]:mb-3 [&_h1]:text-ink [&_h2]:text-ink [&_h3]:text-ink [&_h1]:font-display [&_h2]:font-display [&_h1]:font-bold [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:bg-bg-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-bg-2 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:text-[12.5px] [&_pre_code]:bg-transparent [&_pre_code]:p-0';
+const MARKDOWN_CLS = 'text-[13.5px] text-ink-2 leading-[1.7] [&_p]:mb-3 [&_h1]:text-ink [&_h2]:text-ink [&_h3]:text-ink [&_h1]:font-display [&_h2]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:bg-bg-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-bg-2 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:text-[12.5px] [&_pre_code]:bg-transparent [&_pre_code]:p-0';
 
 /** Khung làm bài tập lập trình của học viên: đề bài | editor | kết quả chấm. */
 export function ExerciseWorkspace({ lessonId, onSolved }) {
@@ -100,7 +100,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
         <div className="flex items-start justify-between gap-3 mb-3">
           <h2 className="font-display font-semibold text-[17px] leading-snug text-ink">{exercise.title}</h2>
           {exercise.solved && (
-            <span className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-sm border-2 border-edge bg-success text-success-ink font-bold shrink-0">
+            <span className="flex items-center gap-1 font-mono text-[11px] px-2 py-0.5 rounded-sm border border-edge bg-success text-success-ink font-semibold shrink-0">
               <Trophy className="w-3 h-3" /> Đã giải
             </span>
           )}

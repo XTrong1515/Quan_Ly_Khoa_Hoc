@@ -55,23 +55,23 @@ function getInitials(name) {
   return (name || '?').split(' ').map(w => w[0]).join('').slice(-2).toUpperCase();
 }
 
-// Sidebar luôn navy (cả hai giao diện) như bảng điều khiển pixel: mục đang mở là khối xanh viền đen + bóng cứng.
+// Sidebar theo giao diện sáng / tối: nền bg-1, mục đang mở nền bg-2 + icon accent (kiểu sidebar tài liệu / IDE).
 function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleLabel, roleLabel }) {
   return (
-    <div className="flex flex-col h-full bg-navy text-white">
+    <div className="flex flex-col h-full bg-bg-1 text-ink">
       {/* Brand */}
-      <div className="flex items-center px-5 h-[72px] border-b-2 border-white/10" onClickCapture={onNavigate}>
-        <Logo to={home} size={16} onDark sub={consoleLabel} />
+      <div className="flex items-center px-5 h-16 border-b border-edge" onClickCapture={onNavigate}>
+        <Logo to={home} size={16} sub={consoleLabel} />
       </div>
 
       {/* Nav */}
       <nav className="flex-1 px-3 py-5 overflow-y-auto space-y-6" aria-label={`Điều hướng ${roleLabel}`}>
         {navGroups.map((group) => (
           <div key={group.label}>
-            <p className="font-mono text-[11px] font-bold text-white/55 uppercase tracking-[0.14em] px-3 mb-2">
+            <p className="font-mono text-[10.5px] font-medium text-ink-3 uppercase tracking-[0.1em] px-3 mb-1.5">
               {group.label}
             </p>
-            <div className="space-y-1.5">
+            <div className="space-y-0.5">
               {group.items.map(({ to, label, icon: Icon, exact }) => {
                 const active = exact ? pathname === to : pathname.startsWith(to);
                 return (
@@ -81,13 +81,13 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-3 px-3 py-2 rounded-sm border-2 text-[13px] font-bold transition-colors',
+                      'group flex items-center gap-2.5 px-3 py-[7px] rounded-md text-[13.5px] font-medium transition-colors',
                       active
-                        ? 'bg-[#2547D0] text-white border-black shadow-[3px_3px_0_0_#000]'
-                        : 'border-transparent text-white/80 hover:bg-white/10 hover:text-white',
+                        ? 'bg-bg-2 text-ink'
+                        : 'text-ink-2 hover:bg-bg-2 hover:text-ink',
                     )}
                   >
-                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-accent' : 'text-ink-3 group-hover:text-ink-2')} aria-hidden="true" />
                     {label}
                   </Link>
                 );
@@ -98,27 +98,27 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
       </nav>
 
       {/* User footer */}
-      <div className="px-3 pb-4 border-t-2 border-white/10 pt-3 space-y-2">
+      <div className="px-3 pb-4 border-t border-edge pt-3 space-y-1">
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <div className="w-9 h-9 shrink-0 rounded-sm border-2 border-black bg-pop text-navy grid place-items-center font-mono font-bold text-[11px] select-none">
+          <div className="w-8 h-8 shrink-0 rounded-full bg-accent/15 text-accent grid place-items-center text-[11.5px] font-semibold select-none">
             {getInitials(user?.name ?? user?.email ?? 'A')}
           </div>
           <div className="min-w-0">
-            <p className="font-semibold text-[12.5px] text-white truncate">
+            <p className="font-medium text-[13px] text-ink truncate">
               {user?.name ?? user?.email}
             </p>
-            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-pop">{roleLabel}</p>
+            <p className="text-[11.5px] text-ink-3">{roleLabel}</p>
           </div>
         </div>
         <Link
           to="/"
-          className="w-full flex items-center justify-center gap-2 h-9 rounded-sm border-2 border-black bg-white text-navy text-[12.5px] font-bold shadow-[2px_2px_0_0_#000] hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_0_#000] transition-[transform,box-shadow]"
+          className="w-full flex items-center gap-2.5 px-3 h-8 rounded-md text-ink-2 text-[13px] font-medium hover:bg-bg-2 hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Về trang chủ
         </Link>
         <button
           onClick={logout}
-          className="w-full flex items-center justify-center gap-2 h-9 rounded-sm border-2 border-black bg-[#C8361A] text-white text-[12.5px] font-bold shadow-[2px_2px_0_0_#000] hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0_0_#000] transition-[transform,box-shadow] cursor-pointer"
+          className="w-full flex items-center gap-2.5 px-3 h-8 rounded-md text-ink-2 text-[13px] font-medium hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" aria-hidden="true" /> Đăng xuất
         </button>
@@ -136,7 +136,7 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) 
   return (
     <div className="flex min-h-dvh">
       {/* ── Sidebar (desktop) ── */}
-      <aside className="w-[240px] shrink-0 border-r-2 border-edge sticky top-0 h-dvh hidden lg:block">
+      <aside className="w-[240px] shrink-0 border-r border-edge sticky top-0 h-dvh hidden lg:block">
         <Sidebar pathname={pathname} user={user} logout={logout} {...shell} />
       </aside>
 
@@ -144,12 +144,12 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) 
       {mobileOpen && (
         // overflow-visible: nút đóng nằm ngoài mép phải ngăn kéo
         <Dialog onClose={() => setMobileOpen(false)} aria-label="Menu điều hướng"
-          className="m-0 h-dvh max-h-none w-[260px] max-w-none rounded-none border-0 border-r-2 shadow-none overflow-visible">
+          className="m-0 h-dvh max-h-none w-[260px] max-w-none rounded-none border-0 border-r shadow-none overflow-visible">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Đóng menu"
-              className="absolute top-4 -right-12 w-9 h-9 rounded-sm bg-bg-1 border-2 border-edge shadow-sm text-ink grid place-items-center cursor-pointer"
+              className="absolute top-4 -right-12 w-9 h-9 rounded-sm bg-bg-1 border border-edge shadow-sm text-ink grid place-items-center cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -166,17 +166,17 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) 
       {/* ── Main content ── */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Mobile top bar */}
-        <div className="lg:hidden sticky top-0 z-40 flex items-center gap-3 h-14 px-4 border-b-2 border-edge bg-bg-1">
+        <div className="lg:hidden sticky top-0 z-40 flex items-center gap-3 h-14 px-4 border-b border-edge bg-bg-1">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Mở menu"
-            className="w-9 h-9 rounded-lg border-2 border-edge text-ink-2 grid place-items-center cursor-pointer"
+            className="w-9 h-9 rounded-lg border border-edge text-ink-2 grid place-items-center cursor-pointer"
           >
             <Menu className="w-4 h-4" />
           </button>
-          <p className="font-pixel font-semibold text-[22px] leading-none text-ink">
+          <p className="font-semibold text-[17px] tracking-[-0.02em] leading-none text-ink">
             Learning<span className="text-accent">JS</span>
-            <span className="font-mono font-bold uppercase tracking-[0.08em] text-ink-3 text-[11px] ml-2">{roleLabel}</span>
+            <span className="font-mono font-medium uppercase tracking-[0.08em] text-ink-3 text-[10.5px] ml-2">{roleLabel}</span>
           </p>
         </div>
 

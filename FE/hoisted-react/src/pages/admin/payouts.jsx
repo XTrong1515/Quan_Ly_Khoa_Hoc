@@ -9,7 +9,7 @@ import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const inputCls = 'w-full px-3 py-2 text-[13px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
+const inputCls = 'w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '—');
 
 function invalidate(qc) {
@@ -65,7 +65,7 @@ export default function AdminPayoutsPage() {
         {cards.map(([label, value]) => (
           <div key={label} className="card p-4">
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.1em] mb-2">{label}</p>
-            <p className="font-mono font-bold text-[18px] text-ink tabular-nums">{value === undefined ? '…' : formatVND(value)}</p>
+            <p className="font-mono font-semibold text-[18px] text-ink tabular-nums">{value === undefined ? '…' : formatVND(value)}</p>
           </div>
         ))}
       </div>
@@ -114,7 +114,7 @@ export default function AdminPayoutsPage() {
       <div className="flex items-center gap-1 mb-3">
         {[['', 'Tất cả'], ['PENDING', 'Đang chờ'], ['PAID', 'Đã trả']].map(([v, l]) => (
           <button key={v || 'all'} onClick={() => setStatus(v)}
-            className={cn('px-3 py-1.5 rounded-lg text-[12px] font-medium', status === v ? 'bg-accent text-accent-ink ring-2 ring-inset ring-edge' : 'text-ink-2 hover:bg-bg-2')}>
+            className={cn('px-3 py-1.5 rounded-lg text-[12px] font-medium', status === v ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-2 hover:bg-bg-2')}>
             {l}
           </button>
         ))}

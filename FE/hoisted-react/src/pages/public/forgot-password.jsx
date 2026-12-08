@@ -23,8 +23,8 @@ export function AuthScreen({ children }) {
         aria-hidden="true"
         style={{
           backgroundImage:
-            'radial-gradient(rgb(255 255 255 / 0.16) 1.2px, transparent 1.5px)',
-          backgroundSize: '18px 18px',
+            'linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px)',
+          backgroundSize: '32px 32px',
           maskImage: 'linear-gradient(to bottom, transparent, black 15%, black 80%, transparent)',
         }}
       />
@@ -67,12 +67,12 @@ export default function ForgotPasswordPage() {
       </div>
 
       {!sent ? (
-        <div className="bg-bg rounded-lg border-2 border-black p-8 shadow-[8px_8px_0_0_#000]">
+        <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8">
           <p className="eyebrow mb-4">
             <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ quên-mật-khẩu</span>
           </p>
-          <div className="w-11 h-11 rounded-sm border-2 border-edge bg-pop shadow-sm grid place-items-center mb-4">
-            <Mail className="w-5 h-5 text-navy" aria-hidden="true" />
+          <div className="w-11 h-11 rounded-xl bg-accent/10 text-accent grid place-items-center mb-4">
+            <Mail className="w-5 h-5" aria-hidden="true" />
           </div>
           <h1 className="display text-[24px] mb-1.5">Quên mật khẩu?</h1>
           <p className="text-ink-3 text-[13.5px] leading-relaxed mb-6">
@@ -116,8 +116,8 @@ export default function ForgotPasswordPage() {
           </Link>
         </div>
       ) : (
-        <div className="bg-bg rounded-lg border-2 border-black p-8 text-center shadow-[8px_8px_0_0_#000]">
-          <div className="w-14 h-14 rounded-sm border-2 border-edge bg-success grid place-items-center mx-auto mb-5 shadow-md">
+        <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
+          <div className="w-14 h-14 rounded-sm border border-edge bg-success grid place-items-center mx-auto mb-5 shadow-md">
             <MailCheck className="w-6 h-6 text-success-ink" aria-hidden="true" />
           </div>
           <h1 className="display text-[24px] mb-3">Kiểm tra hộp thư</h1>
@@ -125,7 +125,7 @@ export default function ForgotPasswordPage() {
             Nếu <span className="text-ink font-semibold">{getValues('email')}</span> tồn tại trong hệ thống,
             bạn sẽ nhận được email hướng dẫn trong vài phút. Link trong email có hiệu lực 1 giờ.
           </p>
-          <p className="font-mono text-[11.5px] text-ink-3 bg-bg-2 border-2 border-edge rounded-xl px-4 py-2.5 mb-6">
+          <p className="font-mono text-[11.5px] text-ink-3 bg-bg-2 border border-edge rounded-xl px-4 py-2.5 mb-6">
             Không thấy email? Kiểm tra thư mục Spam hoặc gửi lại.
           </p>
           <button

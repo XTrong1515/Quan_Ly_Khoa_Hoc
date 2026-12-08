@@ -55,8 +55,8 @@ function Stepper({ current }) {
               active ? 'text-accent font-semibold' : done ? 'text-ink-2' : 'text-ink-3',
             )}>
               <span className={cn(
-                'w-5 h-5 rounded-full grid place-items-center text-[11px] font-bold',
-                done ? 'bg-pop text-pop-ink ring-2 ring-inset ring-edge' : active ? 'bg-accent text-accent-ink' : 'border-2 border-edge',
+                'w-5 h-5 rounded-full grid place-items-center text-[11px] font-semibold',
+                done ? 'bg-success/10 text-success ring-1 ring-inset ring-success/30' : active ? 'bg-accent text-accent-ink' : 'border border-edge',
               )} aria-hidden="true">
                 {done ? <Check className="w-3 h-3" strokeWidth={3} /> : i + 1}
               </span>
@@ -75,7 +75,7 @@ function StatusScreen({ tone, icon: Icon, title, children, actions }) {
     <div className="relative overflow-hidden">
       <div className="relative max-w-xl mx-auto px-6 py-24 text-center">
         <div className={cn(
-          'w-20 h-20 rounded-sm border-2 border-edge grid place-items-center mx-auto mb-6 shadow-lg',
+          'w-20 h-20 rounded-sm border border-edge grid place-items-center mx-auto mb-6 shadow-lg',
           tone === 'success' ? 'bg-success text-success-ink'
             : 'bg-danger text-danger-ink',
         )}>
@@ -261,7 +261,7 @@ export default function PaymentPendingPage() {
 
         {/* ── Countdown board ── */}
         <div className={cn(
-          'card p-6 sm:p-7 mb-5 text-center border-2 transition-colors relative overflow-hidden',
+          'card p-6 sm:p-7 mb-5 text-center border transition-colors relative overflow-hidden',
           urgency ? 'border-danger/40' : 'border-accent/30',
         )}>
           <div className="relative">
@@ -285,17 +285,17 @@ export default function PaymentPendingPage() {
                 <div key={label} className="flex items-center gap-2 sm:gap-3">
                   {i > 0 && (
                     <span className={cn(
-                      'text-[28px] font-mono font-bold leading-none pb-6',
+                      'text-[28px] font-mono font-semibold leading-none pb-6',
                       urgency ? 'text-danger/60' : 'text-ink-3',
                     )} aria-hidden="true">:</span>
                   )}
                   <div className="flex flex-col items-center gap-2">
                     <div className={cn(
-                      'soft w-[72px] sm:w-[84px] py-3.5 rounded-xl border-2',
+                      'soft w-[72px] sm:w-[84px] py-3.5 rounded-xl border',
                       urgency ? 'border-danger/25' : 'border-edge',
                     )}>
                       <span className={cn(
-                        'font-mono font-extrabold tracking-tight text-[40px] sm:text-[46px] leading-none tabular-nums',
+                        'font-mono font-semibold tracking-tight text-[40px] sm:text-[46px] leading-none tabular-nums',
                         urgency ? 'text-danger' : 'text-ink',
                       )}>{val}</span>
                     </div>
@@ -329,7 +329,7 @@ export default function PaymentPendingPage() {
           </div>
           <div className="border-t border-line mt-4 pt-4 flex justify-between items-end">
             <span className="font-semibold text-[14px]">Tổng cộng</span>
-            <span className="font-mono font-extrabold tracking-tight text-[26px] text-ink leading-none tabular-nums">
+            <span className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none tabular-nums">
               {formatVND(data.total_amount)}
             </span>
           </div>

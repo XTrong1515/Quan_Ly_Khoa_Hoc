@@ -30,7 +30,7 @@ export function LessonSearch() {
 
   return (
     <section className="card p-4 sm:p-5" aria-labelledby="ls-title">
-      <h2 id="ls-title" className="font-display font-bold text-[16px] text-ink flex items-center gap-2">
+      <h2 id="ls-title" className="font-display font-semibold text-[16px] text-ink flex items-center gap-2">
         <Search className="w-4 h-4 text-accent" aria-hidden="true" /> Tìm trong bài học
       </h2>
       <p className="text-[12px] text-ink-3 mt-0.5 mb-3">Hỏi bằng câu tự nhiên — tìm theo nghĩa, không cần đúng từ khóa.</p>
@@ -43,10 +43,10 @@ export function LessonSearch() {
           onChange={(e) => setInput(e.target.value)}
           maxLength={200}
           placeholder="vd. vì sao let không dùng được trước khi khai báo"
-          className="flex-1 min-w-0 h-9 px-3 rounded-sm border-2 border-edge bg-bg text-[13px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+          className="flex-1 min-w-0 h-9 px-3 rounded-sm border border-edge bg-bg text-[13px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
         />
         <button type="submit" disabled={input.trim().length < 2 || isFetching}
-          className="h-9 px-3 rounded-sm border-2 border-edge bg-accent text-accent-ink text-[13px] font-semibold press disabled:opacity-50">
+          className="h-9 px-3 rounded-sm border border-edge bg-accent text-accent-ink text-[13px] font-semibold press disabled:opacity-50">
           {isFetching ? 'Đang tìm…' : 'Tìm'}
         </button>
       </form>
@@ -68,7 +68,7 @@ export function LessonSearch() {
                 <li key={r.lessonId}>
                   <Link
                     to={r.accessible ? `/learn/${r.courseId}/${r.lessonId}` : `/courses/${r.courseSlug}`}
-                    className="group block p-3 rounded border-2 border-line hover:border-accent bg-bg hover:bg-bg-2 transition-colors"
+                    className="group block p-3 rounded border border-line hover:border-accent bg-bg hover:bg-bg-2 transition-colors"
                   >
                     <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ink group-hover:text-accent transition-colors">
                       {r.accessible

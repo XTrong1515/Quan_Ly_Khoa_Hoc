@@ -23,7 +23,7 @@ export function CourseCard({ course }) {
   return (
     <Link
       to={`/courses/${course.slug ?? course.id}`}
-      className="card h-full p-3 flex flex-col gap-3 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-xl transition relative group"
+      className="card h-full p-3 flex flex-col gap-3 hover:shadow-xl transition relative group"
     >
       <CourseThumb course={course} />
 
@@ -33,7 +33,7 @@ export function CourseCard({ course }) {
           onClick={handleWishlist}
           disabled={toggle.isPending}
           className={cn(
-            'absolute top-5 right-5 w-8 h-8 rounded-sm border-2 border-edge bg-bg-1 shadow-sm grid place-items-center transition-all',
+            'absolute top-5 right-5 w-8 h-8 rounded-sm border border-edge bg-bg-1 shadow-sm grid place-items-center transition-all',
             'opacity-0 group-hover:opacity-100',
             isWishlisted && 'opacity-100',
           )}
@@ -54,11 +54,11 @@ export function CourseCard({ course }) {
           <Chip variant="line">{course.category}</Chip>
           <Chip variant="line">{levelLabel(course.level)}</Chip>
         </div>
-        <h3 className="font-display font-bold text-[15.5px] leading-[1.4] sm:min-h-[2.8em] tracking-tight2 mb-1 line-clamp-2">
+        <h3 className="font-display font-semibold text-[15.5px] leading-[1.4] sm:min-h-[2.8em] tracking-tight2 mb-1 line-clamp-2">
           {course.title}
         </h3>
         <p className="text-ink-3 text-xs mb-3 truncate">bởi {course.instructor}</p>
-        <div className="mt-auto pt-3 border-t-2 border-dashed border-line flex items-center justify-between gap-2">
+        <div className="mt-auto pt-3 border-t border-line flex items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-ink-2 min-w-0">
             {hasRating(course) ? (
               <>
@@ -72,8 +72,8 @@ export function CourseCard({ course }) {
             <span className="text-ink-3 whitespace-nowrap">· {compactCount(course.students)} học viên</span>
           </div>
           {/* Cùng một khối (viền 2px, cao 24px) cho cả giá và "Miễn phí" để hàng không nhảy chiều cao */}
-          <div className={cn('font-mono font-bold text-[13.5px] leading-5 tabular-nums shrink-0 border-2 rounded-sm px-1.5',
-            Number(course.price) === 0 ? 'bg-success text-success-ink border-edge' : 'bg-pop text-pop-ink border-edge')}>
+          <div className={cn('font-mono font-semibold text-[13.5px] leading-5 tabular-nums shrink-0 border rounded-sm px-1.5',
+            Number(course.price) === 0 ? 'bg-success/10 text-success border-success/25' : 'bg-bg-2 text-ink border-edge')}>
             {formatPrice(course.price)}
           </div>
         </div>

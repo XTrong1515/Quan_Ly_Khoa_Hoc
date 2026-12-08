@@ -51,7 +51,7 @@ export default function InstructorRevenuePage() {
       </div>
 
       {data && !data.bankReady && (
-        <div className="flex items-center gap-2 mb-5 px-4 py-3 rounded-sm border-2 border-edge bg-pop text-pop-ink font-medium shadow-sm text-[13px]">
+        <div className="flex items-center gap-2 mb-5 px-4 py-3 rounded-lg bg-accent/10 text-accent font-medium shadow-sm text-[13px]">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="flex-1">Bạn chưa cập nhật tài khoản ngân hàng — LearningJS chưa thể chi trả doanh thu.</span>
           <Link to="/instructor/profile" className="font-semibold underline">Cập nhật ngay</Link>
@@ -65,7 +65,7 @@ export default function InstructorRevenuePage() {
               <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
             </div>
-            <p className="font-mono font-extrabold tracking-tight text-[22px] text-ink leading-none tabular-nums">
+            <p className="font-mono font-semibold tracking-tight text-[22px] text-ink leading-none tabular-nums">
               {isLoading || value === undefined ? '…' : formatVND(value)}
             </p>
             {hint && <p className="mt-1.5 font-mono text-[11px] text-ink-3">{hint}</p>}
@@ -77,13 +77,13 @@ export default function InstructorRevenuePage() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Thu nhập theo ngày</p>
-            <p className="font-mono font-bold text-[18px] text-ink mt-1">{formatVND(rangeEarned)}</p>
+            <p className="font-mono font-semibold text-[18px] text-ink mt-1">{formatVND(rangeEarned)}</p>
           </div>
           <div className="flex gap-1">
             {RANGES.map(([v, l]) => (
               <button key={v} onClick={() => setDays(v)}
                 className={cn('px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors',
-                  days === v ? 'bg-accent text-accent-ink ring-2 ring-inset ring-edge' : 'text-ink-3 hover:text-ink hover:bg-bg-2')}>
+                  days === v ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-3 hover:text-ink hover:bg-bg-2')}>
                 {l}
               </button>
             ))}

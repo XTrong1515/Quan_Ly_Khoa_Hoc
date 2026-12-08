@@ -34,12 +34,12 @@ export function CodeReviewPanel({ lessonId, data }) {
   };
 
   return (
-    <div className="mb-3 rounded border-2 border-edge bg-bg-1 p-3">
+    <div className="mb-3 rounded border border-edge bg-bg-1 p-3">
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-ink-3 flex items-center gap-1.5">
+        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-accent" aria-hidden="true" /> AI nhận xét
         </span>
-        <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 rounded-sm border-2 border-edge font-mono text-[10.5px] font-bold', verdict.cls)}>
+        <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 rounded-sm border border-edge font-mono text-[10.5px] font-semibold', verdict.cls)}>
           <VerdictIcon className="w-3 h-3" aria-hidden="true" /> {verdict.label} · {data.result.passed}/{data.result.total}
         </span>
       </div>
@@ -62,7 +62,7 @@ export function CodeReviewPanel({ lessonId, data }) {
             const sev = SEVERITY[i.severity] ?? SEVERITY.warning;
             return (
               <li key={idx} className="text-[12.5px] text-ink-2 leading-relaxed">
-                <span className={cn('font-mono text-[11px] font-bold mr-1.5', sev.cls)}>
+                <span className={cn('font-mono text-[11px] font-semibold mr-1.5', sev.cls)}>
                   {sev.label}{i.line ? ` · dòng ${i.line}` : ''}
                 </span>
                 {i.message}

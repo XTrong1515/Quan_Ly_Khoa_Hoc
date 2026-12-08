@@ -63,11 +63,11 @@ export default function MyLearningPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
             {stats.map(({ icon: Icon, n, l }) => (
               <div key={l} className="card p-4 flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-accent/10 text-accent grid place-items-center flex-shrink-0">
                   <Icon className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="font-display font-bold text-[20px] leading-none tabular-nums">{n}</div>
+                  <div className="font-display font-semibold text-[20px] leading-none tabular-nums">{n}</div>
                   <div className="text-[11.5px] text-ink-3 mt-1">{l}</div>
                 </div>
               </div>
@@ -87,7 +87,7 @@ export default function MyLearningPage() {
       )}
 
       {/* Segmented tabs */}
-      <div className="flex gap-1 bg-bg-1 border-2 border-edge rounded-sm p-1 w-fit mb-7" role="tablist" aria-label="Lọc khóa học">
+      <div className="flex gap-1 bg-bg-1 border border-edge rounded-sm p-1 w-fit mb-7" role="tablist" aria-label="Lọc khóa học">
         {TABS.map(({ key, label }) => (
           <button
             key={key}
@@ -95,7 +95,7 @@ export default function MyLearningPage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              'px-4 py-1.5 rounded-sm border-2 text-[13px] font-bold transition-colors cursor-pointer',
+              'px-4 py-1.5 rounded-sm border text-[13px] font-semibold transition-colors cursor-pointer',
               tab === key ? 'bg-accent text-accent-ink border-edge' : 'border-transparent text-ink-2 hover:text-ink hover:bg-bg-2',
             )}
           >
@@ -175,11 +175,11 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
   const pct = Math.round(e.progress_percent);
 
   return (
-    <div className="card h-full flex flex-col overflow-hidden group hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 hover:shadow-lg transition-all duration-200">
+    <div className="card h-full flex flex-col overflow-hidden group hover:shadow-lg hover:shadow-lg transition-all duration-200">
       <Link to={`/courses/${e.slug}`} className="relative block">
-        <CourseThumb course={course} className="rounded-none border-0 border-b-2" />
+        <CourseThumb course={course} className="rounded-none border-0 border-b" />
         {isCompleted && (
-          <span className="absolute top-3 right-3 flex items-center gap-1.5 h-6 px-2 rounded-sm bg-success text-success-ink border-2 border-edge font-mono text-[11px] font-bold">
+          <span className="absolute top-3 right-3 flex items-center gap-1.5 h-6 px-2 rounded-sm bg-success text-success-ink border border-edge font-mono text-[11px] font-semibold">
             <CheckCircle className="w-3 h-3" aria-hidden="true" /> 100%
           </span>
         )}
@@ -187,7 +187,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
       <div className="p-4 flex flex-col flex-1">
         <Link
           to={`/courses/${e.slug}`}
-          className="font-display font-bold text-[14.5px] text-ink leading-[1.375] sm:min-h-[2.75em] hover:text-accent transition-colors line-clamp-2 mb-1.5 block"
+          className="font-display font-semibold text-[14.5px] text-ink leading-[1.375] sm:min-h-[2.75em] hover:text-accent transition-colors line-clamp-2 mb-1.5 block"
         >
           {e.title}
         </Link>
@@ -196,7 +196,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
         <div className="mb-3">
           <div className="flex justify-between mb-1.5">
             <span className="font-mono text-[11px] text-ink-3">Tiến độ</span>
-            <span className={cn('font-mono text-[11px] font-bold tabular-nums', isCompleted ? 'text-success' : 'text-accent')}>
+            <span className={cn('font-mono text-[11px] font-semibold tabular-nums', isCompleted ? 'text-success' : 'text-accent')}>
               {pct}%
             </span>
           </div>
@@ -238,7 +238,7 @@ function EmptyState({ tab, onShowAll }) {
   if (filtered) {
     return (
       <div className="card py-16 px-6 text-center">
-        <h3 className="font-display font-bold text-[17px] mb-1.5">{filtered.title}</h3>
+        <h3 className="font-display font-semibold text-[17px] mb-1.5">{filtered.title}</h3>
         <p className="text-ink-2 text-[13.5px] mb-6">{filtered.desc}</p>
         <Button variant="ghost" onClick={onShowAll}>Xem tất cả khóa học của tôi</Button>
       </div>
@@ -248,10 +248,10 @@ function EmptyState({ tab, onShowAll }) {
     <div className="card relative overflow-hidden py-20 px-6 flex flex-col items-center text-center">
       <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
       <div className="relative">
-        <div className="w-16 h-16 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center mx-auto mb-5">
+        <div className="w-16 h-16 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-5">
           <BookOpen className="w-7 h-7" aria-hidden="true" />
         </div>
-        <h3 className="font-display font-bold text-[17px] mb-1.5">Bạn chưa đăng ký khóa học nào</h3>
+        <h3 className="font-display font-semibold text-[17px] mb-1.5">Bạn chưa đăng ký khóa học nào</h3>
         <p className="text-ink-2 text-[13.5px] mb-6">Khóa học bạn mua hoặc đăng ký miễn phí sẽ hiện ở đây.</p>
         <Link to="/courses"><Button>Xem khóa học</Button></Link>
       </div>

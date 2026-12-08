@@ -6,7 +6,7 @@ import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AI_GENERATE_TIMEOUT_MS } from './assistants.js';
 
-const inputCls = 'w-full px-2.5 py-1.5 text-[12.5px] bg-bg-3 border-2 border-edge rounded-sm text-ink focus:outline-none focus:border-accent';
+const inputCls = 'w-full px-2.5 py-1.5 text-[12.5px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent';
 const DIFFICULTIES = [['easy', 'Dễ'], ['medium', 'Trung bình'], ['hard', 'Khó']];
 
 /**
@@ -65,14 +65,14 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
   if (!open) {
     return (
       <button onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-sm border-2 border-dashed border-edge text-ink text-[12.5px] font-bold hover:bg-pop hover:text-pop-ink hover:border-solid transition-colors">
+        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-sm border border-edge text-ink text-[12.5px] font-semibold hover:bg-accent/10 hover:text-accent hover:border-solid transition-colors">
         <Sparkles className="w-4 h-4" /> Tạo câu hỏi bằng AI
       </button>
     );
   }
 
   return (
-    <div className="border-2 border-edge rounded-sm p-3 space-y-3 bg-bg-2">
+    <div className="border border-edge rounded-sm p-3 space-y-3 bg-bg-2">
       <div className="flex items-center gap-2">
         <Sparkles className="w-4 h-4 text-accent" />
         <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest flex-1">AI soạn bản nháp — bạn duyệt trước khi lưu</p>
@@ -95,7 +95,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
       </div>
 
       {drafts.map((d, i) => (
-        <div key={i} className={cn('rounded-lg border-2 p-3 bg-bg space-y-2', d.include ? 'border-edge' : 'border-edge opacity-50')}>
+        <div key={i} className={cn('rounded-lg border p-3 bg-bg space-y-2', d.include ? 'border-edge' : 'border-edge opacity-50')}>
           <div className="flex items-start gap-2">
             <input type="checkbox" checked={d.include} onChange={(e) => patch(i, (x) => ({ ...x, include: e.target.checked }))} className="accent-accent mt-2" title="Thêm câu này" />
             <textarea value={d.question} onChange={(e) => patch(i, (x) => ({ ...x, question: e.target.value }))} rows={2} className={cn(inputCls, 'resize-y')} />
@@ -106,7 +106,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
             {d.options.map((o, oi) => (
               <div key={oi} className="flex items-center gap-1.5">
                 <button onClick={() => toggleCorrect(i, oi)} title="Đáp án đúng"
-                  className={cn('w-5 h-5 rounded grid place-items-center shrink-0 border-2', o.isCorrect ? 'bg-success border-success text-bg' : 'border-edge text-transparent')}>
+                  className={cn('w-5 h-5 rounded grid place-items-center shrink-0 border', o.isCorrect ? 'bg-success border-success text-bg' : 'border-edge text-transparent')}>
                   <Check className="w-3 h-3" />
                 </button>
                 <input value={o.text} onChange={(e) => patch(i, (x) => ({ ...x, options: x.options.map((y, idx) => (idx === oi ? { ...y, text: e.target.value } : y)) }))} className={inputCls} />

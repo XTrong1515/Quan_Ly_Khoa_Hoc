@@ -54,10 +54,10 @@ export default function MyOrdersPage() {
             onClick={() => handleStatusChange(s.value)}
             aria-pressed={status === s.value}
             className={cn(
-              'h-8 px-3.5 rounded-sm font-mono text-[12.5px] border-2 transition-colors cursor-pointer',
+              'h-8 px-3.5 rounded-sm font-mono text-[12.5px] border transition-colors cursor-pointer',
               status === s.value
                 ? 'bg-accent text-accent-ink border-edge font-semibold'
-                : 'border-edge bg-bg-1 text-ink-2 hover:bg-pop hover:text-pop-ink',
+                : 'border-edge bg-bg-1 text-ink-2 hover:bg-accent/10 hover:text-accent',
             )}
           >
             {s.label}
@@ -78,7 +78,7 @@ export default function MyOrdersPage() {
         </div>
       ) : orders.length === 0 && status ? (
         <div className="card py-16 px-6 text-center">
-          <h3 className="font-display font-bold text-[17px] mb-1.5">
+          <h3 className="font-display font-semibold text-[17px] mb-1.5">
             Không có đơn hàng nào ở trạng thái "{STATUSES.find((s) => s.value === status)?.label}"
           </h3>
           <Button variant="ghost" className="mt-4" onClick={() => handleStatusChange('')}>Xem tất cả đơn hàng</Button>
@@ -87,10 +87,10 @@ export default function MyOrdersPage() {
         <div className="card relative overflow-hidden py-20 px-6 text-center">
           <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
           <div className="relative">
-            <div className="w-16 h-16 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center mx-auto mb-5">
+            <div className="w-16 h-16 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-5">
               <BookOpen className="w-7 h-7" aria-hidden="true" />
             </div>
-            <h3 className="font-display font-bold text-[17px] mb-1.5">Chưa có đơn hàng nào</h3>
+            <h3 className="font-display font-semibold text-[17px] mb-1.5">Chưa có đơn hàng nào</h3>
             <p className="text-ink-2 text-[13.5px] mb-6">Mỗi lần thanh toán giỏ hàng sẽ tạo một đơn hàng ở đây.</p>
             <Link to="/courses"><Button variant="ghost">Xem khóa học</Button></Link>
           </div>
@@ -120,7 +120,7 @@ export default function MyOrdersPage() {
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
                 aria-label="Trang trước"
-                className="w-9 h-9 rounded-xl border-2 border-edge flex items-center justify-center text-ink-2 hover:bg-bg-2 hover:border-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-xl border border-edge flex items-center justify-center text-ink-2 hover:bg-bg-2 hover:border-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -130,9 +130,9 @@ export default function MyOrdersPage() {
                   onClick={() => setPage(pg)}
                   aria-current={pg === page ? 'page' : undefined}
                   className={cn(
-                    'w-9 h-9 rounded-xl border-2 text-[13px] font-mono transition-colors cursor-pointer',
+                    'w-9 h-9 rounded-xl border text-[13px] font-mono transition-colors cursor-pointer',
                     pg === page
-                      ? 'border-edge bg-accent text-accent-ink font-bold'
+                      ? 'border-edge bg-accent text-accent-ink font-semibold'
                       : 'border-edge text-ink-2 hover:bg-bg-2 hover:border-accent',
                   )}
                 >
@@ -143,7 +143,7 @@ export default function MyOrdersPage() {
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
                 aria-label="Trang sau"
-                className="w-9 h-9 rounded-xl border-2 border-edge flex items-center justify-center text-ink-2 hover:bg-bg-2 hover:border-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-xl border border-edge flex items-center justify-center text-ink-2 hover:bg-bg-2 hover:border-accent disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -205,7 +205,7 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
             )}
           </div>
         </div>
-        <span className="font-mono font-bold text-[17px] text-ink shrink-0 tabular-nums">
+        <span className="font-mono font-semibold text-[17px] text-ink shrink-0 tabular-nums">
           {formatVND(order.total_amount)}
         </span>
         {isPending && !isExpired && (

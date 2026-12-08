@@ -7,7 +7,7 @@ import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
 /* ── Config ─────────────────────────────────────────────────────── */
-const PRESET_COLORS = ['#FFCF33', '#1DB06B', '#F2542D', '#2547D0', '#7B5CFA', '#29B6F6'];
+const PRESET_COLORS = ['#1D4ED8', '#047857', '#B45309', '#BE123C', '#6D28D9', '#0369A1'];
 /** Chữ navy hay trắng trên màu danh mục do admin chọn — theo độ sáng tương đối (WCAG). */
 function inkOn(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -28,7 +28,7 @@ function useCategories() {
   });
 }
 
-const EMPTY_FORM = { name: '', slug: '', description: '', icon: '', color: '#2547D0', visible: true };
+const EMPTY_FORM = { name: '', slug: '', description: '', icon: '', color: '#1D4ED8', visible: true };
 
 function autoSlug(name) {
   return name.toLowerCase()
@@ -37,7 +37,7 @@ function autoSlug(name) {
 }
 
 const inputCls = (err) => cn(
-  'w-full px-3 py-2 text-[13px] bg-bg-3 border-2 rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:shadow-sm transition-[border-color,box-shadow]',
+  'w-full px-3 py-2 text-[13px] bg-bg-3 border rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:shadow-sm transition-[border-color,box-shadow]',
   err ? 'border-danger' : 'border-edge focus:border-accent',
 );
 
@@ -65,7 +65,7 @@ export default function AdminCategoriesPage() {
 
   const openEdit = (cat) => {
     setEditingId(cat.id);
-    setForm({ name: cat.name, slug: cat.slug, description: cat.description ?? '', icon: cat.icon ?? '', color: cat.color ?? '#2547D0', visible: cat.visible !== false });
+    setForm({ name: cat.name, slug: cat.slug, description: cat.description ?? '', icon: cat.icon ?? '', color: cat.color ?? '#1D4ED8', visible: cat.visible !== false });
     setErrors({});
   };
 
@@ -123,7 +123,7 @@ export default function AdminCategoriesPage() {
         </div>
         <button
           onClick={openCreate}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border-2 border-edge text-[13px] font-semibold">
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
           <Plus className="w-3.5 h-3.5" /> Thêm danh mục
         </button>
       </div>
@@ -159,8 +159,8 @@ export default function AdminCategoriesPage() {
                 <GripVertical className="w-4 h-4 text-ink-3 shrink-0 cursor-grab active:cursor-grabbing" />
 
                 {/* Icon */}
-                <div className="w-10 h-10 rounded-sm border-2 border-edge grid place-items-center shrink-0 font-mono font-bold text-[15px] select-none"
-                  style={{ background: cat.color || '#2547D0', color: inkOn(cat.color || '#2547D0') }}>
+                <div className="w-10 h-10 rounded-sm border border-edge grid place-items-center shrink-0 font-mono font-semibold text-[15px] select-none"
+                  style={{ background: cat.color || '#1D4ED8', color: inkOn(cat.color || '#1D4ED8') }}>
                   {cat.icon || cat.name?.[0] || '?'}
                 </div>
 
@@ -275,7 +275,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                   {PRESET_COLORS.map(c => (
                     <button key={c} onClick={() => setForm(f => ({ ...f, color: c }))}
                       className={cn(
-                        'w-7 h-7 rounded-sm border-2 border-edge transition-all',
+                        'w-7 h-7 rounded-sm border border-edge transition-all',
                         form.color === c ? 'ring-2 ring-offset-2 ring-offset-bg ring-ink scale-110' : 'hover:scale-105',
                       )}
                       style={{ background: c }}
@@ -301,9 +301,9 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                   {PRESET_GLYPHS.map(g => (
                     <button key={g} onClick={() => setForm(f => ({ ...f, icon: g }))}
                       className={cn(
-                        'w-9 h-9 rounded-lg font-mono text-[13px] font-bold transition-colors border',
+                        'w-9 h-9 rounded-lg font-mono text-[13px] font-semibold transition-colors border',
                         form.icon === g
-                          ? 'bg-accent text-accent-ink press border-2 border-edge border-accent'
+                          ? 'bg-accent text-accent-ink press border border-edge border-accent'
                           : 'bg-bg-2 text-ink border-line hover:border-ink-3',
                       )}>
                       {g}
@@ -312,7 +312,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                   <input
                     value={form.icon}
                     onChange={set('icon')}
-                    className="w-16 px-2 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+                    className="w-16 px-2 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
                     placeholder="Tự nhập"
                   />
                 </div>

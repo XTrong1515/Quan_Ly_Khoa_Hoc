@@ -121,12 +121,12 @@ export default function AdminCoursesPage() {
             onClick={() => downloadCsv('/api/admin/courses/export', { search, status }, `courses_${Date.now()}.csv`)
               .then(() => toast.success('Đã xuất file CSV'))
               .catch(() => toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
             <Download className="w-3.5 h-3.5" /> Export
           </button>
           <button
             onClick={() => setModal({ mode: 'create' })}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border-2 border-edge text-[13px] font-semibold">
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
             <Plus className="w-3.5 h-3.5" /> Tạo khóa mới
           </button>
         </div>
@@ -142,7 +142,7 @@ export default function AdminCoursesPage() {
             )}>
             {label}
             {value === 'PENDING_REVIEW' && pendingReview > 0 && (
-              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-sm bg-pop text-pop-ink ring-2 ring-inset ring-edge">{pendingReview}</span>
+              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded-full bg-warn/10 text-warn">{pendingReview}</span>
             )}
           </button>
         ))}
@@ -156,7 +156,7 @@ export default function AdminCoursesPage() {
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Tìm theo tên, instructor..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
           />
         </div>
         {[
@@ -170,7 +170,7 @@ export default function AdminCoursesPage() {
             opts: [['manual', 'Thủ công'], ['newest', 'Mới nhất'], ['oldest', 'Cũ nhất'], ['students', 'Học viên']] },
         ].map(({ value, set, opts }, i) => (
           <select key={i} value={value} onChange={e => set(e.target.value)}
-            className="px-3 py-2 text-[12px] bg-bg-3 border-2 border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
+            className="px-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
             {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         ))}
@@ -259,7 +259,7 @@ export default function AdminCoursesPage() {
                   <td className="px-4 py-3">
                     <span className={cn(
                       // Cấp độ không phải trạng thái → không dùng xanh lá / đỏ; cùng một kiểu chip viền
-                      'font-mono text-[11px] font-bold px-1.5 py-0.5 rounded-sm border-2 border-edge bg-bg-1 text-ink uppercase whitespace-nowrap',
+                      'font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-sm border border-edge bg-bg-1 text-ink uppercase whitespace-nowrap',
                     )}>
                       {LEVEL_LABELS[c.level] ?? c.level}
                     </span>
@@ -416,7 +416,7 @@ function StatusDropdown({ course }) {
       </button>
 
       {open && (
-        <div className="absolute z-50 top-full mt-1 left-0 bg-bg border-2 border-edge rounded-lg shadow-2xl py-1 min-w-[136px]">
+        <div className="absolute z-50 top-full mt-1 left-0 bg-bg border border-edge rounded-lg shadow-2xl py-1 min-w-[136px]">
           {STATUS_OPTIONS.map(opt => {
             const active = opt.value === course.status;
             return (

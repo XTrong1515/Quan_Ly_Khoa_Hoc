@@ -16,7 +16,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           richColors
           position="bottom-right"
           // Neo-brutalism: viền đậm + bóng cứng cho toast (ghi đè style mặc định của sonner)
-          toastOptions={{ classNames: { toast: '!rounded-sm !border-2 !border-[rgb(var(--edge))] !shadow-[4px_4px_0_0_rgb(var(--shadow))] !font-sans !font-semibold' } }}
+          toastOptions={{ classNames: { toast: '!rounded-lg !border !border-[rgb(var(--edge))] !shadow-lg !font-sans !font-medium' } }}
         />
       </BrowserRouter>
     </QueryClientProvider>

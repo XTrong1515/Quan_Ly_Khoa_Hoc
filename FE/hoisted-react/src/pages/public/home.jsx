@@ -129,13 +129,13 @@ function SectionHeader({ title, desc, action, align = 'left', id }) {
 /* Always-dark editor window — like a real IDE, in both themes */
 function CodeWindow() {
   return (
-    <div className="relative rounded border-2 border-edge bg-[#0E1B3D] shadow-2xl overflow-hidden font-mono text-[13px] leading-[1.9]">
-      {/* Title bar — ô vuông pixel thay cho đèn tròn macOS */}
-      <div className="flex items-center gap-2 px-4 h-10 bg-[#F2542D] border-b-2 border-edge">
-        <span className="w-3 h-3 bg-[#0E1B3D]" aria-hidden="true" />
-        <span className="w-3 h-3 bg-[#FFCF33] border-2 border-[#0E1B3D]" aria-hidden="true" />
-        <span className="w-3 h-3 bg-white border-2 border-[#0E1B3D]" aria-hidden="true" />
-        <span className="ml-3 text-[11px] font-bold text-navy">hoist.js</span>
+    <div className="relative rounded-xl border border-white/10 bg-[#111318] shadow-2xl overflow-hidden font-mono text-[13px] leading-[1.9]">
+      {/* Thanh tab kiểu editor */}
+      <div className="flex items-center gap-2 px-4 h-10 bg-[#16181D] border-b border-white/10">
+        <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
+        <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
+        <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
+        <span className="ml-3 px-2.5 py-0.5 rounded bg-white/[0.06] text-[11px] text-white/70">hoist.js</span>
       </div>
       {/* Code */}
       <pre className="p-5 pb-14 text-slate-300 overflow-x-auto" aria-hidden="true">
@@ -173,7 +173,7 @@ function CodeWindow() {
           <span className="text-slate-400">(</span>
           <span className="text-emerald-300">'production'</span>
           <span className="text-slate-400">);</span>
-          <span className="inline-block w-[8px] h-[15px] align-middle ml-0.5 bg-[#FFCF33] animate-caret" />
+          <span className="inline-block w-[8px] h-[15px] align-middle ml-0.5 bg-[#6EA8FE] animate-caret" />
         </code>
       </pre>
     </div>
@@ -332,7 +332,7 @@ export default function HomePage() {
 
               <Reveal delay={180}>
                 <form onSubmit={handleSearch} role="search" className="mb-4 max-w-[500px]">
-                  <div className="relative flex items-center rounded border-2 border-edge bg-bg-1 p-1.5 shadow-lg focus-within:border-accent transition-colors">
+                  <div className="relative flex items-center rounded-lg border border-edge bg-bg-1 p-1.5 shadow-sm focus-within:border-accent focus-within:ring-[3px] focus-within:ring-accent/15 transition-[border-color,box-shadow]">
                     <Search className="ml-3 w-4 h-4 text-ink-3 pointer-events-none flex-shrink-0" aria-hidden="true" />
                     <label htmlFor="home-search" className="sr-only">Tìm khóa học</label>
                     <input
@@ -357,7 +357,7 @@ export default function HomePage() {
                     <Link
                       key={term}
                       to={`/courses?q=${encodeURIComponent(term)}`}
-                      className="chip-line hover:bg-pop hover:text-pop-ink transition-colors"
+                      className="chip-line hover:border-accent/40 hover:text-accent transition-colors"
                     >
                       {term}
                     </Link>
@@ -380,10 +380,10 @@ export default function HomePage() {
                           {reviewers.map((r) => (
                             r.avatar_url ? (
                               <img key={r.id} src={r.avatar_url} alt="" width="32" height="32" loading="lazy"
-                                className="w-8 h-8 rounded-sm object-cover border-2 border-edge" />
+                                className="w-8 h-8 rounded-full object-cover ring-2 ring-bg" />
                             ) : (
                               <div key={r.id}
-                                className="w-8 h-8 rounded-sm bg-pop border-2 border-edge text-pop-ink font-bold text-[11px] grid place-items-center">
+                                className="w-8 h-8 rounded-full bg-bg-2 ring-2 ring-bg text-ink-2 font-semibold text-[11px] grid place-items-center">
                                 {getInitials(r.name)}
                               </div>
                             )
@@ -415,25 +415,25 @@ export default function HomePage() {
               <div className="relative">
                 <CodeWindow />
 
-                <div className="absolute -left-8 -bottom-7 animate-float">
-                  <div className="card px-4 py-3 flex items-center gap-3 shadow-xl bg-bg-1">
-                    <div className="w-9 h-9 rounded-sm border-2 border-edge bg-success text-success-ink grid place-items-center">
+                <div className="absolute -left-8 -bottom-7">
+                  <div className="card px-4 py-3 flex items-center gap-3 shadow-lg bg-bg-1">
+                    <div className="w-9 h-9 rounded-lg bg-success/10 text-success grid place-items-center">
                       <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <div className="font-display font-bold text-[13px] leading-tight">Truy cập trọn đời</div>
+                      <div className="font-display font-semibold text-[13px] leading-tight">Truy cập trọn đời</div>
                       <div className="text-[11px] text-ink-3">Mua 1 lần · học mãi mãi</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="absolute -right-5 -top-6 animate-float" style={{ animationDelay: '-3.5s' }}>
-                  <div className="card px-4 py-3 flex items-center gap-3 shadow-xl bg-bg-1">
-                    <div className="w-9 h-9 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center">
+                <div className="absolute -right-5 -top-6">
+                  <div className="card px-4 py-3 flex items-center gap-3 shadow-lg bg-bg-1">
+                    <div className="w-9 h-9 rounded-lg bg-accent/10 text-accent grid place-items-center">
                       <Terminal className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <div className="font-display font-bold text-[13px] leading-tight">Chấm code tự động</div>
+                      <div className="font-display font-semibold text-[13px] leading-tight">Chấm code tự động</div>
                       <div className="text-[11px] text-ink-3">Test công khai · test ẩn</div>
                     </div>
                   </div>
@@ -444,12 +444,12 @@ export default function HomePage() {
         </div>
 
         {/* Tech marquee */}
-        <div className="relative border-t-2 border-edge bg-pop text-pop-ink py-3 overflow-hidden" aria-hidden="true">
+        <div className="relative border-t border-edge bg-bg-1 py-3.5 overflow-hidden mask-fade-x" aria-hidden="true">
           <div className="flex w-max animate-marquee gap-0">
             {[...TECH_TICKER, ...TECH_TICKER].map((t, i) => (
-              <span key={i} className="flex items-center font-mono text-xs font-bold text-pop-ink uppercase tracking-[0.12em]">
+              <span key={i} className="flex items-center font-mono text-[12px] text-ink-3">
                 <span className="px-6">{t}</span>
-                <span className="w-1.5 h-1.5 bg-pop-ink" />
+                <span className="w-1 h-1 rounded-full bg-line" />
               </span>
             ))}
           </div>
@@ -458,11 +458,11 @@ export default function HomePage() {
 
       {/* ════ STATS ══════════════════════════════════════════════ */}
       {heroStats.length >= 2 && (
-        <section aria-label="Số liệu nền tảng" className="px-5 sm:px-8 lg:px-16 py-7 border-y-2 border-edge bg-bg-1">
+        <section aria-label="Số liệu nền tảng" className="px-5 sm:px-8 lg:px-16 py-7 border-y border-edge bg-bg-1">
           <dl className="flex flex-wrap gap-x-12 gap-y-5">
             {heroStats.map(({ n, l }) => (
               <div key={l} className="flex items-baseline gap-2.5">
-                <dd className="font-mono font-extrabold tracking-tight text-[30px] tabular-nums leading-none text-accent">{n}</dd>
+                <dd className="font-display font-semibold tracking-[-0.03em] text-[30px] tabular-nums leading-none text-ink">{n}</dd>
                 <dt className="text-[13.5px] text-ink-2">{l}</dt>
               </div>
             ))}
@@ -471,7 +471,7 @@ export default function HomePage() {
       )}
 
       {/* ════ BENTO — vì sao LearningJS ═════════════════════════════ */}
-      <section aria-labelledby="why-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge">
+      <section aria-labelledby="why-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t border-edge">
         <SectionHeader
           title="Học sâu. Không học vẹt."
           desc="Mọi bài học đều đi từ cách JavaScript thật sự hoạt động bên dưới — không phải chỉ cú pháp bề mặt."
@@ -482,10 +482,10 @@ export default function HomePage() {
           <Reveal className="xl:col-span-3 h-full">
             <div className="card p-6 sm:p-7 h-full grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start xl:items-center">
               <div>
-                <div className="w-11 h-11 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center mb-5">
+                <div className="w-11 h-11 rounded-lg bg-accent/10 text-accent grid place-items-center mb-5">
                   <Terminal className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <h3 className="font-display font-bold text-[19px] mb-2">Hiểu engine, không đoán mò</h3>
+                <h3 className="font-display font-semibold text-[19px] mb-2">Hiểu engine, không đoán mò</h3>
                 <p className="text-sm text-ink-2 leading-[1.7] mb-6">
                   Execution context, hoisting, event loop, closure — bạn sẽ đọc được code
                   như cách V8 đọc nó. Phỏng vấn hay debug production đều không còn là may rủi.
@@ -501,26 +501,26 @@ export default function HomePage() {
               </div>
 
               {/* Luôn tối như hero — một cửa sổ console, không phải panel trang trí */}
-              <figure className="rounded border-2 border-edge bg-[#0E1B3D] shadow-lg overflow-hidden font-mono text-[11.5px] sm:text-[12.5px] leading-[1.85] [font-variant-ligatures:none]">
-                <div className="flex items-center gap-2 px-3 h-9 bg-pop border-b-2 border-edge">
-                  <span className="w-2.5 h-2.5 bg-[#0E1B3D]" aria-hidden="true" />
-                  <span className="text-[11px] font-bold text-navy">console</span>
-                  <span className="ml-auto text-[11px] font-bold text-navy">event-loop.js</span>
+              <figure className="rounded-lg border border-white/10 bg-[#111318] overflow-hidden font-mono text-[11.5px] sm:text-[12.5px] leading-[1.85] [font-variant-ligatures:none]">
+                <div className="flex items-center gap-2 px-3 h-9 bg-[#16181D] border-b border-white/10">
+                  <span className="w-2 h-2 rounded-full bg-[#74E0B4]" aria-hidden="true" />
+                  <span className="text-[11px] text-white/70">console</span>
+                  <span className="ml-auto text-[11px] text-white/45">event-loop.js</span>
                 </div>
                 <pre className="px-4 pt-3.5 pb-2 text-slate-200 overflow-x-auto"><code>
-                  <span className="text-[#FFCF33]">{'>'}</span> Promise.resolve().then(() =&gt; log(<span className="text-emerald-300">'A'</span>)){'\n'}
-                  <span className="text-[#FFCF33]">{'>'}</span> setTimeout(() =&gt; log(<span className="text-emerald-300">'B'</span>)){'\n'}
-                  <span className="text-[#FFCF33]">{'>'}</span> log(<span className="text-emerald-300">'C'</span>)
+                  <span className="text-[#6EA8FE]">{'>'}</span> Promise.resolve().then(() =&gt; log(<span className="text-emerald-300">'A'</span>)){'\n'}
+                  <span className="text-[#6EA8FE]">{'>'}</span> setTimeout(() =&gt; log(<span className="text-emerald-300">'B'</span>)){'\n'}
+                  <span className="text-[#6EA8FE]">{'>'}</span> log(<span className="text-emerald-300">'C'</span>)
                 </code></pre>
-                <ol className="mx-4 mb-4 border-t-2 border-dashed border-white/25 pt-2.5 space-y-1.5 text-white">
+                <ol className="mx-4 mb-4 border-t border-white/10 pt-2.5 space-y-1.5 text-white">
                   {[['C', 'đồng bộ, chạy ngay'], ['A', 'microtask'], ['B', 'macrotask']].map(([out, why]) => (
                     <li key={out} className="flex items-center gap-3">
-                      <span className="w-4 font-bold">{out}</span>
-                      <span className="text-[11px] font-bold px-1.5 border-2 border-[#FFCF33] text-[#FFCF33] rounded-sm">{why}</span>
+                      <span className="w-4 font-semibold">{out}</span>
+                      <span className="text-[11px] px-1.5 rounded bg-[#6EA8FE]/15 text-[#93B6FF]">{why}</span>
                     </li>
                   ))}
                 </ol>
-                <figcaption className="px-4 py-2.5 border-t-2 border-edge bg-[#16275A] font-sans text-[12.5px] text-slate-200">
+                <figcaption className="px-4 py-2.5 border-t border-white/10 bg-[#16181D] font-sans text-[12.5px] text-slate-300">
                   Sau khóa học, bạn đoán đúng thứ tự này và giải thích được vì sao.
                 </figcaption>
               </figure>
@@ -530,13 +530,13 @@ export default function HomePage() {
           {/* Một bảng thông số thay vì 4 thẻ giống hệt nhau */}
           <Reveal className="xl:col-span-2 h-full" delay={80}>
             <div className="card h-full flex flex-col overflow-hidden">
-              <p className="px-6 h-10 flex items-center bg-bg-2 border-b-2 border-edge font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2">
+              <p className="px-6 h-10 flex items-center bg-bg-2 border-b border-edge font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3">
                 Có sẵn trong mọi khóa học
               </p>
               <ul className="flex-1 flex flex-col">
                 {BENTO_SMALL.map(({ icon: Icon, title, desc }) => (
-                  <li key={title} className="flex-1 flex items-start gap-4 px-6 py-5 border-b-2 border-dashed border-line last:border-b-0">
-                    <span className="w-10 h-10 shrink-0 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center">
+                  <li key={title} className="flex-1 flex items-start gap-4 px-6 py-5 border-b border-line last:border-b-0">
+                    <span className="w-10 h-10 shrink-0 rounded-lg bg-accent/10 text-accent grid place-items-center">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
@@ -554,7 +554,7 @@ export default function HomePage() {
       {/* ════ CATEGORIES ═════════════════════════════════════════ */}
       {/* API lỗi / chưa có danh mục → ẩn cả mục, không để lại tiêu đề trên lưới rỗng */}
       {categories.length > 0 && (
-        <section aria-labelledby="categories-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge bg-bg-2">
+        <section aria-labelledby="categories-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t border-edge bg-bg-2">
           <SectionHeader
             title="Khám phá theo chủ đề"
             id="categories-heading"
@@ -569,13 +569,9 @@ export default function HomePage() {
               <Reveal key={c.slug} delay={i * 40}>
                 <Link
                   to={`/courses?category=${c.slug}`}
-                  className="card p-5 flex flex-col h-full group relative overflow-hidden hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 transition-all duration-200"
+                  className="card p-5 flex flex-col h-full group relative overflow-hidden hover:border-accent/40 transition-colors duration-200"
                 >
-                  <div
-                    className="absolute inset-x-0 top-0 h-1.5 bg-pop border-b-2 border-edge opacity-0 group-hover:opacity-100 transition-opacity"
-                    aria-hidden="true"
-                  />
-                  <div className="w-11 h-11 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center font-mono font-bold text-[16px] mb-4 group-hover:scale-110 motion-reduce:group-hover:scale-100 group-hover:bg-accent/20 transition-all duration-200">
+                  <div className="w-11 h-11 rounded-lg bg-accent/10 text-accent grid place-items-center font-mono font-semibold text-[16px] mb-4 group-hover:bg-accent/15 transition-colors duration-200">
                     {c.icon}
                   </div>
                   <h3 className="font-display font-semibold text-[13.5px] leading-snug mb-1">{c.name}</h3>
@@ -588,13 +584,13 @@ export default function HomePage() {
       )}
 
       {/* ════ COURSES ════════════════════════════════════════════ */}
-      <section aria-labelledby="courses-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge">
+      <section aria-labelledby="courses-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t border-edge">
         <SectionHeader
           title="Bắt đầu từ một khóa học"
           id="courses-heading"
           action={
             <div className="flex flex-wrap items-center gap-4">
-              <div className="flex gap-1 bg-bg-1 border-2 border-edge rounded-sm p-1" role="tablist" aria-label="Bộ lọc khóa học">
+              <div className="flex gap-1 bg-bg-1 border border-edge rounded-lg p-1" role="tablist" aria-label="Bộ lọc khóa học">
                 {/* Không còn khóa miễn phí nào → ẩn tab "Miễn phí" thay vì cho bấm ra danh sách rỗng */}
                 {COURSE_TABS.map((tab, i) => (i === 2 && stats?.freeCourses === 0 ? null : (
                   <button
@@ -603,8 +599,8 @@ export default function HomePage() {
                     aria-selected={activeTab === i}
                     onClick={() => setActiveTab(i)}
                     className={cn(
-                      'px-3 sm:px-4 py-1.5 rounded-sm border-2 text-[13px] font-bold transition-colors duration-150 cursor-pointer',
-                      activeTab === i ? 'bg-accent text-accent-ink border-edge' : 'border-transparent text-ink-2 hover:text-ink hover:bg-bg-2',
+                      'px-3 sm:px-4 py-1.5 rounded-md text-[13px] font-medium transition-colors duration-150 cursor-pointer',
+                      activeTab === i ? 'bg-bg-2 text-ink shadow-sm' : 'text-ink-2 hover:text-ink',
                     )}
                   >
                     {tab}
@@ -639,7 +635,7 @@ export default function HomePage() {
       </section>
 
       {/* ════ LEARNING PATHS ═════════════════════════════════════ */}
-      <section aria-labelledby="paths-heading" className="relative px-5 sm:px-8 lg:px-16 py-16 border-t-2 border-edge bg-bg-2 overflow-hidden">
+      <section aria-labelledby="paths-heading" className="relative px-5 sm:px-8 lg:px-16 py-16 border-t border-edge bg-bg-2 overflow-hidden">
         <div className="relative">
           <SectionHeader
             title="Bạn đang ở đâu trên con đường?"
@@ -650,16 +646,16 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
             {LEARNING_PATHS.map(({ level, tag, title, desc, steps, color, bar }, i) => (
               <Reveal key={level} delay={i * 90}>
-                <div className="card h-full flex flex-col overflow-hidden hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 hover:shadow-xl transition-all duration-200">
-                  <div className={cn('h-3 border-b-2 border-edge', bar)} aria-hidden="true" />
+                <div className="card h-full flex flex-col overflow-hidden">
+                  <div className={cn('h-1', bar)} aria-hidden="true" />
                   <div className="p-6 flex flex-col gap-4 flex-1">
                     <div className="flex items-start justify-between">
-                      <span className={cn('text-[11px] font-mono font-bold uppercase tracking-widest', color)}>
+                      <span className={cn('text-[11px] font-mono font-medium uppercase tracking-[0.1em]', color)}>
                         {tag}
                       </span>
                     </div>
                     <div>
-                      <h3 className="font-display font-bold text-[16.5px] mb-2">{title}</h3>
+                      <h3 className="font-display font-semibold text-[16.5px] mb-2">{title}</h3>
                       <p className="text-sm text-ink-2 leading-[1.65]">{desc}</p>
                     </div>
                     <ol className="space-y-0">
@@ -694,7 +690,7 @@ export default function HomePage() {
 
       {/* ════ INSTRUCTORS ════════════════════════════════════════ */}
       {instructors.length > 0 && (
-        <section aria-labelledby="instructors-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t-2 border-edge">
+        <section aria-labelledby="instructors-heading" className="px-5 sm:px-8 lg:px-16 py-14 border-t border-edge">
           <SectionHeader
             title="Giảng viên các khóa nổi bật"
             id="instructors-heading"
@@ -707,9 +703,9 @@ export default function HomePage() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
             {instructors.map(({ name, courses, students }, i) => (
               <Reveal key={name} delay={i * 50}>
-                <div className="card p-5 h-full flex flex-col items-center text-center gap-3.5 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:hover:translate-y-0 hover:shadow-lg transition-all duration-200">
-                  <div className="rounded-sm border-2 border-edge bg-pop shadow-sm overflow-hidden">
-                    <div className="w-14 h-14 bg-pop text-pop-ink font-bold text-[16px] grid place-items-center" aria-hidden="true">
+                <div className="card p-5 h-full flex flex-col items-center text-center gap-3.5">
+                  <div className="rounded-full bg-accent/10 overflow-hidden">
+                    <div className="w-14 h-14 text-accent font-semibold text-[16px] grid place-items-center" aria-hidden="true">
                       {getInitials(name)}
                     </div>
                   </div>
@@ -733,7 +729,7 @@ export default function HomePage() {
 
       {/* ════ TESTIMONIALS ═══════════════════════════════════════ */}
       {quotes.length > 0 && (
-        <section aria-labelledby="reviews-heading" className="px-5 sm:px-8 lg:px-16 py-16 border-t-2 border-edge bg-bg-2">
+        <section aria-labelledby="reviews-heading" className="px-5 sm:px-8 lg:px-16 py-16 border-t border-edge bg-bg-2">
           <SectionHeader
             title="Học viên nói gì"
             align="center"
@@ -761,10 +757,10 @@ export default function HomePage() {
                           width="40"
                           height="40"
                           loading="lazy"
-                          className="w-10 h-10 rounded-sm object-cover border-2 border-edge flex-shrink-0"
+                          className="w-10 h-10 rounded-full object-cover flex-shrink-0"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-sm border-2 border-edge bg-pop text-pop-ink font-bold text-[12px] grid place-items-center flex-shrink-0" aria-hidden="true">
+                        <div className="w-10 h-10 rounded-full bg-accent/10 text-accent font-semibold text-[12px] grid place-items-center flex-shrink-0" aria-hidden="true">
                           {getInitials(r.name)}
                         </div>
                       )}
@@ -784,7 +780,7 @@ export default function HomePage() {
       )}
 
       {/* ════ FAQ ════════════════════════════════════════════════ */}
-      <section aria-labelledby="faq-heading" className="px-5 sm:px-8 lg:px-16 py-16 border-t-2 border-edge">
+      <section aria-labelledby="faq-heading" className="px-5 sm:px-8 lg:px-16 py-16 border-t border-edge">
         <div className="max-w-3xl mx-auto">
           <SectionHeader
             title="Bạn còn băn khoăn?"
@@ -794,11 +790,11 @@ export default function HomePage() {
           <div className="space-y-3">
             {FAQS.map(({ q, a }, i) => (
               <Reveal key={q} delay={i * 50}>
-                <details className="card group open:shadow-lg transition-shadow">
+                <details className="card group">
                   <summary className="flex items-center justify-between gap-4 p-5 cursor-pointer list-none font-display font-semibold text-[14.5px] [&::-webkit-details-marker]:hidden">
                     {q}
-                    <span className="w-7 h-7 rounded-sm border-2 border-edge bg-bg-1 grid place-items-center flex-shrink-0 group-open:bg-pop transition-colors" aria-hidden="true">
-                      <ChevronRight className="w-4 h-4 text-ink group-open:text-pop-ink transition-transform duration-200 group-open:rotate-90" />
+                    <span className="w-7 h-7 rounded-md grid place-items-center flex-shrink-0 text-ink-3" aria-hidden="true">
+                      <ChevronRight className="w-4 h-4 transition-transform duration-200 group-open:rotate-90" />
                     </span>
                   </summary>
                   <p className="px-5 pb-5 text-sm text-ink-2 leading-[1.75]">{a}</p>
@@ -812,7 +808,7 @@ export default function HomePage() {
       {/* ════ FINAL CTA — terminal ═══════════════════════════════ */}
       <section aria-labelledby="cta-heading" className="px-5 sm:px-8 lg:px-16 pb-16 pt-2">
         <Reveal>
-          <div className="relative rounded-3xl border-2 border-edge overflow-hidden bg-bg-1">
+          <div className="relative rounded-2xl border border-edge overflow-hidden bg-bg-1">
             <div className="relative px-6 sm:px-14 py-14 sm:py-16 text-center">
               <h2 id="cta-heading" className="display text-[30px] sm:text-[42px] mb-4 max-w-2xl mx-auto">
                 Sẵn sàng trở thành developer{' '}

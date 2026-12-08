@@ -89,7 +89,7 @@ export default function CartPage() {
         <Seo title="Giỏ hàng — LearningJS" />
         <div className="relative overflow-hidden">
           <div className="relative max-w-2xl mx-auto px-6 py-24 text-center">
-            <div className="w-16 h-16 rounded-sm border-2 border-edge bg-pop text-pop-ink grid place-items-center mx-auto mb-6">
+            <div className="w-16 h-16 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-6">
               <ShoppingCart className="w-7 h-7" aria-hidden="true" />
             </div>
             <p className="eyebrow mb-2">
@@ -126,7 +126,7 @@ export default function CartPage() {
 
       <div className="max-w-[1100px] mx-auto px-5 sm:px-8 py-8">
         {isError && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 mb-6 bg-bg-1 border-2 border-danger rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 mb-6 bg-bg-1 border border-danger rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
             <AlertCircle className="w-4 h-4 text-danger shrink-0" aria-hidden="true" />
             <span className="flex-1">Không tải được thông tin khóa học trong giỏ. Kiểm tra kết nối rồi thử lại.</span>
             <Button size="sm" variant="ghost" onClick={() => refetch()}>Thử lại</Button>
@@ -134,7 +134,7 @@ export default function CartPage() {
         )}
 
         {hasOwnedItem && (
-          <div className="flex items-start gap-2.5 px-4 py-3 mb-6 bg-bg-1 border-2 border-warn rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
+          <div className="flex items-start gap-2.5 px-4 py-3 mb-6 bg-bg-1 border border-warn rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
             <AlertCircle className="w-4 h-4 text-warn shrink-0 mt-0.5" aria-hidden="true" />
             <span>Giỏ hàng có khóa học bạn đã sở hữu. Xóa các khóa có nhãn "Đã sở hữu" để tiếp tục thanh toán.</span>
           </div>
@@ -184,7 +184,7 @@ export default function CartPage() {
                       <div className="flex gap-2 mb-1.5 flex-wrap">
                         <Chip variant="line" className="text-[11px]">{course.instructor}</Chip>
                         {isOwned && (
-                          <Chip className="text-[11px] bg-pop text-pop-ink border-edge">
+                          <Chip className="text-[11px]">
                             Đã sở hữu
                           </Chip>
                         )}
@@ -200,7 +200,7 @@ export default function CartPage() {
                           Bạn đã đăng ký khóa học này
                         </p>
                       ) : (
-                        <p className="font-mono font-bold text-[17px] text-ink">
+                        <p className="font-mono font-semibold text-[17px] text-ink">
                           {formatPrice(course.price)}
                           {course.originalPrice > course.price && (
                             <span className="text-[13px] text-ink-3 font-normal line-through ml-2">
@@ -213,7 +213,7 @@ export default function CartPage() {
                     <button
                       onClick={() => { remove(id); toast.success('Đã xóa khỏi giỏ hàng'); }}
                       aria-label={`Xóa "${course.title}" khỏi giỏ hàng`}
-                      className="w-9 h-9 rounded-lg border-2 border-edge grid place-items-center text-ink-3 hover:text-danger hover:border-danger/40 hover:bg-danger/5 transition-colors cursor-pointer self-end sm:self-start"
+                      className="w-9 h-9 rounded-lg border border-edge grid place-items-center text-ink-3 hover:text-danger hover:border-danger/40 hover:bg-danger/5 transition-colors cursor-pointer self-end sm:self-start"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -249,7 +249,7 @@ export default function CartPage() {
 
               <div className="border-t border-line pt-4 mb-5 flex items-end justify-between">
                 <span className="font-semibold text-ink">Tổng cộng</span>
-                <span className="font-mono font-extrabold tracking-tight text-[26px] text-ink leading-none tabular-nums">
+                <span className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none tabular-nums">
                   {pricesKnown ? formatVND(total) : '…'}
                 </span>
               </div>

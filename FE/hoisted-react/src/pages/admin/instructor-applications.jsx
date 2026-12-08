@@ -33,13 +33,13 @@ export default function AdminInstructorApplicationsPage() {
       <p className="eyebrow mb-1.5"><span className="text-accent">~/admin</span> <span className="text-ink-3">/ đơn-giảng-viên</span></p>
       <h1 className="display text-[32px] mb-5">Đơn đăng ký giảng viên</h1>
 
-      <div className="inline-flex flex-wrap gap-1 mb-5 border-2 border-edge rounded-sm p-1 bg-bg-1">
+      <div className="inline-flex flex-wrap gap-1 mb-5 border border-edge rounded-sm p-1 bg-bg-1">
         {TABS.map(([v, l]) => (
           <button key={v || 'all'} onClick={() => setStatus(v)} aria-pressed={status === v}
-            className={cn('px-3 py-1 rounded-sm text-[13px] font-bold flex items-center gap-2 transition-colors',
+            className={cn('px-3 py-1 rounded-sm text-[13px] font-semibold flex items-center gap-2 transition-colors',
               status === v ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:text-ink hover:bg-bg-2')}>
             {l}
-            {v === 'PENDING' && data?.pending > 0 && <span className="font-mono text-[11px] px-1.5 rounded-sm bg-bg-1 text-ink border-2 border-edge">{data.pending}</span>}
+            {v === 'PENDING' && data?.pending > 0 && <span className="font-mono text-[11px] px-1.5 rounded-sm bg-bg-1 text-ink border border-edge">{data.pending}</span>}
           </button>
         ))}
       </div>
@@ -99,7 +99,7 @@ function RejectModal({ application, onClose, onDone }) {
         <div className="p-5 space-y-3">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} maxLength={500} autoFocus
             placeholder="Lý do — người nộp sẽ thấy để bổ sung và gửi lại"
-            className="w-full px-3 py-2 text-[13px] bg-bg-3 border-2 border-edge rounded-sm text-ink focus:outline-none focus:border-accent resize-none" />
+            className="w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent resize-none" />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
             <Button size="sm" onClick={() => m.mutate()} disabled={!note.trim() || m.isPending}>Từ chối</Button>

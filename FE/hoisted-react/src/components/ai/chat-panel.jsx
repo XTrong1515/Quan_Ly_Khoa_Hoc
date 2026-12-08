@@ -9,7 +9,7 @@ import { api, apiMessage } from '@/lib/api';
 import { streamSSE } from '@/lib/stream';
 import { formatPrice, levelLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { THUMB_COLORS } from '@/components/course-editor.jsx';
+import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
 import { ASSISTANTS } from './assistants.js';
 import { highlightJs } from './highlight.jsx';
 
@@ -106,7 +106,7 @@ const markdownComponents = {
   pre: CodeBlock,
   // Bảng (GFM) cuộn ngang trong khung hẹp thay vì làm tràn khung chat
   table: ({ children }) => (
-    <div className="my-3 overflow-x-auto rounded border-2 border-edge">
+    <div className="my-3 overflow-x-auto rounded border border-edge">
       <table className="w-full border-collapse">{children}</table>
     </div>
   ),
@@ -116,9 +116,9 @@ const remarkPlugins = [remarkGfm];
 function CourseCard({ course }) {
   return (
     <Link to={`/courses/${course.slug}`}
-      className="group flex min-w-0 items-center gap-3 p-2.5 rounded border-2 border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
-      <span className="w-10 h-10 rounded-lg grid place-items-center font-mono font-bold text-[11px] text-bg shrink-0"
-        style={{ background: THUMB_COLORS[course.thumb] ?? THUMB_COLORS.yellow }} aria-hidden="true">
+      className="group flex min-w-0 items-center gap-3 p-2.5 rounded border border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
+      <span className="w-10 h-10 rounded-lg grid place-items-center font-mono font-semibold text-[11px] shrink-0"
+        style={{ background: (THUMB_SWATCHES[course.thumb] ?? THUMB_SWATCHES.indigo).bg, color: (THUMB_SWATCHES[course.thumb] ?? THUMB_SWATCHES.indigo).ink }} aria-hidden="true">
         {course.glyph || 'JS'}
       </span>
       <span className="min-w-0 flex-1">
@@ -135,7 +135,7 @@ function CourseCard({ course }) {
 function SourceLink({ source }) {
   return (
     <Link to={`/learn/${source.courseId}/${source.lessonId}`}
-      className="group flex min-w-0 items-center gap-2 px-2.5 py-1.5 rounded border-2 border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
+      className="group flex min-w-0 items-center gap-2 px-2.5 py-1.5 rounded border border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
       <BookOpen className="w-3.5 h-3.5 shrink-0 text-ink-3 group-hover:text-accent" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block text-[12.5px] font-semibold text-ink truncate group-hover:text-accent transition-colors">{source.lessonTitle}</span>
@@ -197,7 +197,7 @@ function Message({ m, onRetry, onFeedback, wide }) {
   if (m.role === 'user') {
     return (
       <div className="flex justify-end pl-10">
-        <div className="max-w-full px-3.5 py-2.5 rounded-sm bg-pop border-2 border-edge shadow-sm text-pop-ink text-[14px] leading-[1.6] whitespace-pre-wrap break-words">
+        <div className="max-w-full px-3.5 py-2.5 rounded-xl rounded-br-sm bg-accent text-accent-ink text-[14px] leading-[1.6] whitespace-pre-wrap break-words">
           {m.content}
         </div>
       </div>
@@ -206,7 +206,7 @@ function Message({ m, onRetry, onFeedback, wide }) {
   const waiting = m.streaming && !m.content;
   return (
     <div className="flex gap-3">
-      <span className="w-7 h-7 rounded-lg border-2 border-edge bg-bg-1 text-accent grid place-items-center shrink-0" aria-hidden="true">
+      <span className="w-7 h-7 rounded-lg border border-edge bg-bg-1 text-accent grid place-items-center shrink-0" aria-hidden="true">
         <Sparkles className="w-3.5 h-3.5" />
       </span>
       <div className="min-w-0 flex-1 pt-[3px]">
@@ -225,7 +225,7 @@ function Message({ m, onRetry, onFeedback, wide }) {
           </p>
         )}
         {m.limit && (
-          <Link to="/login" className="mt-2 inline-flex items-center h-[30px] px-3 rounded-sm bg-accent text-accent-ink text-[12.5px] font-semibold press border-2 border-edge">
+          <Link to="/login" className="mt-2 inline-flex items-center h-[30px] px-3 rounded-sm bg-accent text-accent-ink text-[12.5px] font-semibold press border border-edge">
             Đăng nhập để hỏi tiếp
           </Link>
         )}
@@ -251,7 +251,7 @@ function EmptyState({ assistant, onPick, wide }) {
   return (
     <div className="h-full flex flex-col justify-center py-6">
       {wide && (
-        <span className="w-10 h-10 rounded-sm border-2 border-edge bg-pop text-pop-ink shadow-sm grid place-items-center mb-4" aria-hidden="true">
+        <span className="w-10 h-10 rounded-lg bg-accent/10 text-accent shadow-sm grid place-items-center mb-4" aria-hidden="true">
           <Sparkles className="w-[18px] h-[18px]" />
         </span>
       )}
@@ -260,7 +260,7 @@ function EmptyState({ assistant, onPick, wide }) {
       <div className={cn('mt-5 grid gap-1.5', wide && 'sm:grid-cols-2')}>
         {assistant.suggestions.map(({ icon: Icon, text }) => (
           <button key={text} type="button" onClick={() => onPick(text)}
-            className="group flex items-start gap-2.5 text-left px-3 py-2.5 rounded border-2 border-edge bg-bg-1 text-[13px] leading-snug text-ink-2 hover:text-ink hover:border-accent hover:bg-bg-2 transition-colors">
+            className="group flex items-start gap-2.5 text-left px-3 py-2.5 rounded border border-edge bg-bg-1 text-[13px] leading-snug text-ink-2 hover:text-ink hover:border-accent hover:bg-bg-2 transition-colors">
             <Icon className="w-4 h-4 shrink-0 mt-px text-ink-3 group-hover:text-accent transition-colors" />
             {text}
           </button>
@@ -443,7 +443,7 @@ export function ChatPanel({
           <p className="text-[14px] font-semibold text-ink">Không tìm thấy hội thoại này</p>
           <p className="mt-1 text-[13px] text-ink-3">Có thể nó đã bị xóa. Bạn có thể bắt đầu hội thoại mới.</p>
           <button type="button" onClick={() => onConversationChange?.(null)}
-            className="mt-4 h-[30px] px-3 rounded-md border-2 border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
+            className="mt-4 h-[30px] px-3 rounded-md border border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
             Hội thoại mới
           </button>
         </div>
@@ -456,7 +456,7 @@ export function ChatPanel({
           <p className="text-[14px] font-semibold text-ink">Chưa tải được hội thoại</p>
           <p className="mt-1 text-[13px] text-ink-3">Kiểm tra kết nối rồi thử lại.</p>
           <button type="button" onClick={() => history.refetch()}
-            className="mt-4 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border-2 border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
+            className="mt-4 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
             <RotateCcw className="w-3.5 h-3.5" /> Tải lại
           </button>
         </div>
@@ -486,12 +486,12 @@ export function ChatPanel({
       <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="relative px-3 sm:px-5 pt-2 pb-3">
         {!atBottom && messages.length > 0 && (
           <button type="button" onClick={toBottom} aria-label="Cuộn xuống tin nhắn mới nhất"
-            className="absolute left-1/2 -translate-x-1/2 -top-10 z-10 w-8 h-8 rounded-sm border-2 border-edge bg-bg-1 text-ink hover:bg-bg-2 shadow-sm grid place-items-center">
+            className="absolute left-1/2 -translate-x-1/2 -top-10 z-10 w-8 h-8 rounded-sm border border-edge bg-bg-1 text-ink hover:bg-bg-2 shadow-sm grid place-items-center">
             <ArrowDown className="w-4 h-4" />
           </button>
         )}
         <div className="mx-auto max-w-[720px]">
-          <div className={cn('flex items-end gap-2 rounded border-2 bg-bg-3 pl-3.5 pr-2 py-2 shadow-md transition-colors',
+          <div className={cn('flex items-end gap-2 rounded border bg-bg-3 pl-3.5 pr-2 py-2 shadow-md transition-colors',
             'border-edge focus-within:border-accent')}>
             <label htmlFor={`chat-input-${assistant.id}`} className="sr-only">Câu hỏi cho {assistant.name.toLowerCase()}</label>
             <textarea
@@ -507,12 +507,12 @@ export function ChatPanel({
             />
             {streaming ? (
               <button type="button" onClick={() => abortRef.current?.abort()} aria-label="Dừng trả lời"
-                className="w-9 h-9 rounded-sm border-2 border-edge bg-bg-1 text-ink grid place-items-center shrink-0 hover:bg-bg-2">
+                className="w-9 h-9 rounded-sm border border-edge bg-bg-1 text-ink grid place-items-center shrink-0 hover:bg-bg-2">
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
             ) : (
               <button type="submit" disabled={!input.trim()} aria-label="Gửi câu hỏi"
-                className="w-9 h-9 rounded-sm bg-accent text-accent-ink grid place-items-center shrink-0 disabled:bg-bg-2 disabled:text-ink-3 disabled:hover:brightness-100 press border-2 border-edge">
+                className="w-9 h-9 rounded-sm bg-accent text-accent-ink grid place-items-center shrink-0 disabled:bg-bg-2 disabled:text-ink-3 disabled:hover:brightness-100 press border border-edge">
                 <ArrowUp className="w-4 h-4" />
               </button>
             )}
