@@ -39,7 +39,8 @@ const compactVND = (v) => (v >= 1_000_000 ? `${(v / 1_000_000).toFixed(v < 10_00
 
 /** data: [{ date: 'YYYY-MM-DD', revenue }] */
 export function RevenueAreaChart({ data, chart, range, label = 'Doanh thu' }) {
-  const id = `revGrad-${label.replace(/W/g, '')}`;
+  // id phải là một từ liền (không dấu cách) — nếu không url(#id) hỏng và vùng tô rơi về màu đen mặc định
+  const id = `revGrad-${label.replace(/\W/g, '')}`;
   const nonZeroDays = data.filter((d) => d.revenue > 0);
   const avg = nonZeroDays.length
     ? data.reduce((s, d) => s + d.revenue, 0) / data.length
@@ -67,7 +68,7 @@ export function RevenueAreaChart({ data, chart, range, label = 'Doanh thu' }) {
     <ResponsiveContainer width="100%" height={220}>
       <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
         <defs>
-          {/* Nền vùng phẳng (không gradient) + chấm pixel — hợp neo-brutalism */}
+          {/* Nền vùng phẳng (không gradient) + lưới chấm nhạt */}
           <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
             <rect width="6" height="6" fill={chart.accent} fillOpacity={0.12} />
             <rect width="2" height="2" fill={chart.accent} fillOpacity={0.45} />

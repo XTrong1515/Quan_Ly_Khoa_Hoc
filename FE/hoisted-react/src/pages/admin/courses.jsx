@@ -271,13 +271,13 @@ export default function AdminCoursesPage() {
                           <button
                             onClick={() => approveMutation.mutate(c.id)}
                             disabled={approveMutation.isPending}
-                            className="flex items-center gap-1 px-2 py-1 rounded-md bg-success/15 text-success text-[11px] font-semibold hover:bg-success/25 transition-colors disabled:opacity-50"
+                            className="flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap bg-success/15 text-success text-[11px] font-semibold hover:bg-success/25 transition-colors disabled:opacity-50"
                             title="Duyệt & xuất bản">
                             <Check className="w-3.5 h-3.5" /> Duyệt
                           </button>
                           <button
                             onClick={() => setRejecting(c)}
-                            className="flex items-center gap-1 px-2 py-1 rounded-md bg-danger/10 text-danger text-[11px] font-semibold hover:bg-danger/20 transition-colors"
+                            className="flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap bg-danger/10 text-danger text-[11px] font-semibold hover:bg-danger/20 transition-colors"
                             title="Từ chối">
                             <Ban className="w-3.5 h-3.5" /> Từ chối
                           </button>
