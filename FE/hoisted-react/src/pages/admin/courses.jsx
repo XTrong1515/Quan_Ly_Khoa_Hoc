@@ -233,7 +233,7 @@ export default function AdminCoursesPage() {
                       <CourseBadge glyph={c.glyph} thumb={c.thumb} tag={c.tag} />
                       <div className="min-w-0">
                         <p className="font-medium text-ink line-clamp-2" title={c.title}>{c.title}</p>
-                        <p className="font-mono text-[11px] text-ink-3 mt-0.5 whitespace-nowrap">{c.instructor_name}</p>
+                        <p className="text-[12px] text-ink-3 mt-0.5 whitespace-nowrap">{c.instructor_name}</p>
                       </div>
                     </div>
                   </td>

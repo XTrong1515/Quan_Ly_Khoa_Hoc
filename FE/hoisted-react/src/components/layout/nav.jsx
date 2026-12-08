@@ -489,7 +489,7 @@ function SearchBox({ className }) {
               <MiniThumb course={c} />
               <div className="flex-1 min-w-0">
                 <p className="text-[13px] font-medium text-ink truncate leading-snug">{c.title}</p>
-                <p className="font-mono text-[11px] text-ink-3 truncate">{c.instructor_name}</p>
+                <p className="text-[12px] text-ink-3 truncate">{c.instructor_name}</p>
               </div>
               <span className={cn(
                 'font-mono text-[11px] shrink-0',

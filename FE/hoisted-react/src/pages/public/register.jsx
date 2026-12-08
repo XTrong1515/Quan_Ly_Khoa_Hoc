@@ -308,7 +308,7 @@ function FormField({ label, htmlFor, hint, error, children }) {
         {hint}
       </div>
       {children}
-      {error && <p className="mt-1.5 text-xs text-danger font-mono" role="alert">{error}</p>}
+      {error && <p className="mt-1.5 text-[12px] text-danger" role="alert">{error}</p>}
     </div>
   );
 }

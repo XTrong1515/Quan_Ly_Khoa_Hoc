@@ -40,7 +40,7 @@ export function LearningPathCard() {
   return (
     <section className="card p-4 sm:p-5" aria-labelledby="lp-title">
       <div className="flex flex-wrap items-start gap-3 mb-3">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[14rem] flex-1">
           <h2 id="lp-title" className="font-display font-semibold text-[16px] text-ink flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-accent" aria-hidden="true" /> Lộ trình gợi ý cho bạn
           </h2>
@@ -92,11 +92,11 @@ export function LearningPathCard() {
                       className="group flex items-start gap-3 p-3 rounded border border-line hover:border-accent bg-bg hover:bg-bg-2 transition-colors">
                       <span className="font-mono text-[12px] font-semibold text-ink-3 tabular-nums w-4 pt-0.5 shrink-0">{s.order}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 rounded-sm font-mono text-[11px] font-semibold', kind.cls)}>
+                        <span className="block leading-snug">
+                          <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 mr-2 align-[1px] rounded-sm font-mono text-[11px] font-semibold', kind.cls)}>
                             <Icon className="w-3 h-3" aria-hidden="true" /> {kind.label}
                           </span>
-                          <span className="text-[14px] font-semibold text-ink group-hover:text-accent transition-colors">{s.title}</span>
+                          <span className="text-[14px] font-semibold text-ink text-pretty group-hover:text-accent transition-colors">{s.title}</span>
                         </span>
                         <span className="block text-[13px] text-ink-2 mt-1 leading-relaxed">{s.reason}</span>
                       </span>

@@ -861,7 +861,7 @@ export function Field({ label, error, children, className }) {
     <div className={className}>
       <label htmlFor={id} className="field-label">{label}</label>
       {single && !single.props.id ? cloneElement(single, { id }) : children}
-      {error && <p className="mt-1 font-mono text-[11px] text-danger">{error}</p>}
+      {error && <p className="mt-1 text-[12px] text-danger">{error}</p>}
     </div>
   );
 }

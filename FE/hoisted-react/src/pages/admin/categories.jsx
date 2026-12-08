@@ -234,7 +234,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                   className={inputCls(errors.name)}
                   placeholder="JavaScript Core"
                 />
-                {errors.name && <p className="mt-1 font-mono text-[11px] text-danger">{errors.name}</p>}
+                {errors.name && <p className="mt-1 text-[12px] text-danger">{errors.name}</p>}
               </div>
 
               {/* Slug */}
@@ -248,7 +248,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                   className={inputCls(errors.slug)}
                   placeholder="js-core"
                 />
-                {errors.slug && <p className="mt-1 font-mono text-[11px] text-danger">{errors.slug}</p>}
+                {errors.slug && <p className="mt-1 text-[12px] text-danger">{errors.slug}</p>}
               </div>
 
               {/* Description */}

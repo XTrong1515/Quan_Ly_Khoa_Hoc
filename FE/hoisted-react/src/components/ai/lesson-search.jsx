@@ -42,8 +42,8 @@ export function LessonSearch() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           maxLength={200}
-          placeholder="vd. vì sao let không dùng được trước khi khai báo"
-          className="flex-1 min-w-0 h-9 px-3 rounded-sm border border-edge bg-bg text-[13px] text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+          placeholder="vd. closure giữ biến thế nào?"
+          className="field flex-1 min-w-0 h-9 py-0"
         />
         <button type="submit" disabled={input.trim().length < 2 || isFetching}
           className="h-9 px-3 rounded-sm border border-edge bg-accent text-accent-ink text-[13px] font-semibold press disabled:opacity-50">

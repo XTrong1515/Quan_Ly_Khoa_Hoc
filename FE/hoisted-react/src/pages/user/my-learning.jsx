@@ -162,7 +162,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
         >
           {e.title}
         </Link>
-        <p className="font-mono text-[12px] text-ink-3 mb-4">{e.instructor_name}</p>
+        <p className="text-[13px] text-ink-3 mb-4">{e.instructor_name}</p>
 
         <div className="mb-4">
           <div className="flex justify-between mb-1.5">

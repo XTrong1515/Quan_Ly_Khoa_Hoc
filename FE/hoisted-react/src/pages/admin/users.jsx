@@ -429,7 +429,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <input id="user-name" value={form.full_name} onChange={set('full_name')}
               placeholder="Nguyễn Văn A"
               className={cn('input w-full', errors.full_name && 'border-danger')} />
-            {errors.full_name && <p className="font-mono text-[12px] text-danger mt-1">{errors.full_name}</p>}
+            {errors.full_name && <p className="text-[12px] text-danger mt-1">{errors.full_name}</p>}
           </div>
 
           {/* Email */}
@@ -438,7 +438,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <input id="user-email" value={form.email} onChange={set('email')} type="email"
               placeholder="user@example.com"
               className={cn('input w-full', errors.email && 'border-danger')} />
-            {errors.email && <p className="font-mono text-[12px] text-danger mt-1">{errors.email}</p>}
+            {errors.email && <p className="text-[12px] text-danger mt-1">{errors.email}</p>}
           </div>
 
           {/* Password */}
@@ -454,7 +454,7 @@ function CreateUserModal({ onClose, onCreated }) {
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {errors.password && <p className="font-mono text-[12px] text-danger mt-1">{errors.password}</p>}
+            {errors.password && <p className="text-[12px] text-danger mt-1">{errors.password}</p>}
           </div>
 
           {/* Role */}
