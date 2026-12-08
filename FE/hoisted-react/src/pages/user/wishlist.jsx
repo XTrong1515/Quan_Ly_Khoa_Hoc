@@ -61,7 +61,7 @@ export default function WishlistPage() {
             <div className="w-16 h-16 rounded-sm border border-edge bg-danger text-danger-ink grid place-items-center mx-auto mb-5">
               <Heart className="w-7 h-7" aria-hidden="true" />
             </div>
-            <h3 className="font-display font-semibold text-[17px] mb-1.5">Danh sách yêu thích trống</h3>
+            <h2 className="font-display font-semibold text-[17px] mb-1.5">Danh sách yêu thích trống</h2>
             <p className="text-ink-2 text-[13.5px] mb-6">
               Bấm biểu tượng trái tim trên khóa học bất kỳ để lưu lại đây.
             </p>
@@ -105,9 +105,9 @@ function WishlistItem({ course, inCart, onAddCart, onRemove, removing }) {
 
       <div className="flex-1 min-w-0">
         <Link to={`/courses/${course.slug}`}>
-          <h3 className="font-display font-semibold text-[14.5px] text-ink line-clamp-2 hover:text-accent transition-colors leading-snug">
+          <h2 className="font-display font-semibold text-[14.5px] text-ink line-clamp-2 hover:text-accent transition-colors leading-snug">
             {course.title}
-          </h3>
+          </h2>
         </Link>
         <p className="font-mono text-[11.5px] text-ink-3 mt-1">bởi {course.instructor_name}</p>
         <p className={cn('font-mono font-semibold text-[16px] mt-2', isFree ? 'text-accent' : 'text-ink')}>

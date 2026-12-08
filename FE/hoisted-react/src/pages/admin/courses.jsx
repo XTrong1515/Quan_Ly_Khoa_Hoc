@@ -155,21 +155,22 @@ export default function AdminCoursesPage() {
           <input
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
+            aria-label="Tìm khóa học theo tên hoặc giảng viên"
             placeholder="Tìm theo tên, instructor..."
             className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
           />
         </div>
         {[
-          { value: catFilter, set: v => { setCatFilter(v); setPage(1); },
+          { label: 'Lọc theo danh mục', value: catFilter, set: v => { setCatFilter(v); setPage(1); },
             opts: [['', 'Mọi danh mục'], ...categories.map(c => [String(c.id), c.name])] },
-          { value: level,     set: v => { setLevel(v); setPage(1); },
+          { label: 'Lọc theo cấp độ', value: level,     set: v => { setLevel(v); setPage(1); },
             opts: [['', 'Mọi cấp độ'], ...LEVELS.map(l => [l, LEVEL_LABELS[l]])] },
-          { value: status,    set: v => { setStatus(v); setPage(1); },
+          { label: 'Lọc theo trạng thái', value: status,    set: v => { setStatus(v); setPage(1); },
             opts: [['', 'Mọi trạng thái'], ...STATUSES.map(s => [s, STATUS_LABELS[s]])] },
-          { value: sort,      set: v => { setSort(v); setPage(1); },
+          { label: 'Sắp xếp', value: sort,      set: v => { setSort(v); setPage(1); },
             opts: [['manual', 'Thủ công'], ['newest', 'Mới nhất'], ['oldest', 'Cũ nhất'], ['students', 'Học viên']] },
-        ].map(({ value, set, opts }, i) => (
-          <select key={i} value={value} onChange={e => set(e.target.value)}
+        ].map(({ label, value, set, opts }, i) => (
+          <select key={i} aria-label={label} value={value} onChange={e => set(e.target.value)}
             className="px-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
             {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
@@ -461,7 +462,7 @@ function RejectModal({ course, onClose, onDone }) {
             <span className="font-semibold">{course.title}</span>
             <span className="text-ink-3"> · {course.instructor_name ?? '—'}</span>
           </p>
-          <textarea value={reason} onChange={e => setReason(e.target.value)} rows={4} maxLength={500} autoFocus
+          <textarea aria-label="Lý do từ chối" value={reason} onChange={e => setReason(e.target.value)} rows={4} maxLength={500} autoFocus
             placeholder="Lý do — giảng viên sẽ thấy nội dung này để chỉnh sửa và gửi lại"
             className={cn(inputCls(), 'resize-none')} />
           <div className="flex justify-end gap-2">

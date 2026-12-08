@@ -97,40 +97,40 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
         ) : (
           <div className="overflow-y-auto flex-1 px-5 py-4 space-y-4">
             <div className="grid sm:grid-cols-[1fr_180px_140px_120px] gap-3">
-              <div><label className={labelCls}>Tiêu đề *</label>
-                <input value={form.title} onChange={(e) => set('title')(e.target.value)} className={inputCls} /></div>
-              <div><label className={labelCls}>Tên hàm học viên viết *</label>
-                <input value={form.functionName} onChange={(e) => set('functionName')(e.target.value)} className={cn(inputCls, 'font-mono')} placeholder="sum" /></div>
+              <div><label htmlFor="exercise-title" className={labelCls}>Tiêu đề *</label>
+                <input id="exercise-title" value={form.title} onChange={(e) => set('title')(e.target.value)} className={inputCls} /></div>
+              <div><label htmlFor="exercise-fn" className={labelCls}>Tên hàm học viên viết *</label>
+                <input id="exercise-fn" value={form.functionName} onChange={(e) => set('functionName')(e.target.value)} className={cn(inputCls, 'font-mono')} placeholder="sum" /></div>
               <div><label className={labelCls} htmlFor="ex-language">Ngôn ngữ</label>
                 <select id="ex-language" value={form.language ?? 'javascript'} onChange={(e) => set('language')(e.target.value)} className={inputCls}
                   title="TypeScript: code được kiểm tra kiểu (strict) trước khi chạy test">
                   <option value="javascript">JavaScript</option>
                   <option value="typescript">TypeScript</option>
                 </select></div>
-              <div><label className={labelCls}>Giới hạn (ms)</label>
-                <input type="number" min="100" max="5000" value={form.timeLimitMs} onChange={(e) => set('timeLimitMs')(e.target.value)} className={inputCls} /></div>
+              <div><label htmlFor="exercise-limit" className={labelCls}>Giới hạn (ms)</label>
+                <input id="exercise-limit" type="number" min="100" max="5000" value={form.timeLimitMs} onChange={(e) => set('timeLimitMs')(e.target.value)} className={inputCls} /></div>
             </div>
 
-            <div><label className={labelCls}>Đề bài (Markdown) *</label>
-              <textarea value={form.descriptionMd} onChange={(e) => set('descriptionMd')(e.target.value)} rows={6}
+            <div><label htmlFor="exercise-desc" className={labelCls}>Đề bài (Markdown) *</label>
+              <textarea id="exercise-desc" value={form.descriptionMd} onChange={(e) => set('descriptionMd')(e.target.value)} rows={6}
                 className={cn(inputCls, 'font-mono text-[12.5px] resize-y')} /></div>
 
             <Suspense fallback={<p className="font-mono text-[12px] text-ink-3">Đang tải editor…</p>}>
               <div className="grid lg:grid-cols-2 gap-3">
                 <div>
-                  <label className={labelCls}>Code mẫu cho học viên</label>
-                  <div className="border border-edge rounded-lg overflow-hidden"><CodeEditor value={form.starterCode} onChange={set('starterCode')} height="160px" language={form.language} /></div>
+                  <p className={labelCls} aria-hidden="true">Code mẫu cho học viên</p>
+                  <div className="border border-edge rounded-lg overflow-hidden"><CodeEditor ariaLabel="Code mẫu cho học viên" value={form.starterCode} onChange={set('starterCode')} height="160px" language={form.language} /></div>
                 </div>
                 <div>
-                  <label className={labelCls}>Lời giải (ẩn — dùng để kiểm tra đề)</label>
-                  <div className="border border-edge rounded-lg overflow-hidden"><CodeEditor value={form.solutionCode} onChange={set('solutionCode')} height="160px" language={form.language} /></div>
+                  <p className={labelCls} aria-hidden="true">Lời giải (ẩn — dùng để kiểm tra đề)</p>
+                  <div className="border border-edge rounded-lg overflow-hidden"><CodeEditor ariaLabel="Lời giải (ẩn — dùng để kiểm tra đề)" value={form.solutionCode} onChange={set('solutionCode')} height="160px" language={form.language} /></div>
                 </div>
               </div>
             </Suspense>
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className={labelCls}>Test case — input là mảng tham số JSON, expected là JSON</label>
+                <p className={labelCls}>Test case — input là mảng tham số JSON, expected là JSON</p>
                 <button type="button" onClick={() => set('tests')([...form.tests, { input: '[]', expected: 'null', hidden: true }])}
                   className="flex items-center gap-1 font-mono text-[11px] text-accent hover:underline"><Plus className="w-3 h-3" /> Thêm test</button>
               </div>
@@ -138,8 +138,8 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
                 {form.tests.map((t, i) => (
                   <div key={i} className="grid grid-cols-[28px_1fr_1fr_auto_auto] gap-2 items-center">
                     <span className="font-mono text-[11px] text-ink-3 text-right">#{i + 1}</span>
-                    <input value={t.input} onChange={(e) => setTest(i, 'input', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="[1, 2]" />
-                    <input value={t.expected} onChange={(e) => setTest(i, 'expected', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="3" />
+                    <input aria-label={`Test ${i + 1}: input (mảng tham số JSON)`} value={t.input} onChange={(e) => setTest(i, 'input', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="[1, 2]" />
+                    <input aria-label={`Test ${i + 1}: expected (JSON)`} value={t.expected} onChange={(e) => setTest(i, 'expected', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="3" />
                     <label className="flex items-center gap-1 text-[11.5px] text-ink-2 cursor-pointer whitespace-nowrap">
                       <input type="checkbox" checked={!!t.hidden} onChange={(e) => setTest(i, 'hidden', e.target.checked)} className="accent-accent" /> Ẩn
                     </label>

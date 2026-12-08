@@ -190,8 +190,8 @@ function CreatePayoutModal({ instructor, onClose, onDone }) {
     <Modal title="// Tạo khoản chi trả" onClose={onClose}>
       <p className="text-[13px] text-ink"><b>{instructor.name}</b> · số dư <b>{formatVND(instructor.balance)}</b></p>
       <p className="text-[12px] text-ink-3">{instructor.bank}</p>
-      <input type="number" min="1" max={instructor.balance} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
-      <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú (vd: Doanh thu tháng 10/2026)" maxLength={500} className={inputCls} />
+      <input aria-label="Số tiền chi trả (đ)" type="number" min="1" max={instructor.balance} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
+      <input aria-label="Ghi chú khoản chi trả" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú (vd: Doanh thu tháng 10/2026)" maxLength={500} className={inputCls} />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
         <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !(Number(amount) > 0)}>Tạo</Button>
@@ -211,7 +211,7 @@ function MarkPaidModal({ payout, onClose, onDone }) {
     <Modal title="// Xác nhận đã chuyển khoản" onClose={onClose}>
       <p className="text-[13px] text-ink"><b>{formatVND(payout.amount)}</b> → {payout.instructorName}</p>
       <p className="text-[12px] text-ink-3">{payout.bank}</p>
-      <input value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Mã giao dịch ngân hàng (vd: FT26300123456)" maxLength={100} className={inputCls} autoFocus />
+      <input aria-label="Mã giao dịch ngân hàng" value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Mã giao dịch ngân hàng (vd: FT26300123456)" maxLength={100} className={inputCls} autoFocus />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
         <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !bankRef.trim()}>Xác nhận</Button>
@@ -230,7 +230,7 @@ function CommissionModal({ instructor, defaultRate, onClose, onDone }) {
   return (
     <Modal title="// Tỷ lệ hoa hồng riêng" onClose={onClose}>
       <p className="text-[13px] text-ink"><b>{instructor.name}</b></p>
-      <input type="number" min="0" max="100" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)}
+      <input aria-label="Tỷ lệ hoa hồng (%)" type="number" min="0" max="100" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)}
         placeholder={`Để trống = mặc định ${defaultRate}%`} className={inputCls} />
       <p className="text-[11.5px] text-ink-3">% nền tảng giữ lại. Đơn đã bán giữ nguyên tỷ lệ cũ.</p>
       <div className="flex justify-end gap-2">

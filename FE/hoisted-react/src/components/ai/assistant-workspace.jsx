@@ -165,7 +165,7 @@ export function AssistantWorkspace({ assistant, className }) {
     <div className={cn('grid md:grid-cols-[264px_1fr] min-h-0', className)}>
       <aside className="hidden md:flex flex-col min-h-0 border-r border-edge bg-bg-1">
         <div className="px-4 pt-5 pb-4">
-          <h1 className="display text-[24px] text-ink">{assistant.name}</h1>
+          <p className="display text-[24px] text-ink">{assistant.name}</p>
           <div className="mt-3">{newButton}</div>
           {searchBox}
         </div>
@@ -175,6 +175,8 @@ export function AssistantWorkspace({ assistant, className }) {
       </aside>
 
       <section className="flex flex-col min-h-0 min-w-0 bg-bg" aria-label={assistant.name}>
+        {/* Một h1 cho mọi khổ màn hình — tiêu đề ở thanh bên chỉ hiện từ md */}
+        <h1 className="sr-only">{assistant.name}</h1>
         <header className="flex items-center gap-2 h-12 px-3 sm:px-5 border-b border-edge bg-bg-1 shrink-0">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Mở lịch sử hội thoại"
             className="md:hidden w-9 h-9 rounded-lg border border-edge text-ink-2 grid place-items-center hover:bg-bg-2">

@@ -165,15 +165,15 @@ export default function AdminUsersPage() {
         <div className="relative flex-1 min-w-[200px] max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
-            placeholder="Tìm tên, email..."
+            aria-label="Tìm người dùng theo tên hoặc email" placeholder="Tìm tên, email..."
             className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent" />
         </div>
         {[
-          { value: role,   set: v => { setRole(v); setPage(1); },   opts: [['','Mọi vai trò'], ...ROLE_OPTIONS] },
-          { value: status, set: v => { setStatus(v); setPage(1); }, opts: [['','Mọi trạng thái'],['ACTIVE','Hoạt động'],['LOCKED','Khóa']] },
-          { value: sort,   set: v => { setSort(v); setPage(1); },   opts: [['newest','Mới nhất'],['oldest','Cũ nhất'],['name','Tên A-Z'],['spent','Chi nhiều nhất']] },
-        ].map(({ value, set, opts }, i) => (
-          <select key={i} value={value} onChange={e => set(e.target.value)}
+          { label: 'Lọc theo vai trò', value: role,   set: v => { setRole(v); setPage(1); },   opts: [['','Mọi vai trò'], ...ROLE_OPTIONS] },
+          { label: 'Lọc theo trạng thái', value: status, set: v => { setStatus(v); setPage(1); }, opts: [['','Mọi trạng thái'],['ACTIVE','Hoạt động'],['LOCKED','Khóa']] },
+          { label: 'Sắp xếp', value: sort,   set: v => { setSort(v); setPage(1); },   opts: [['newest','Mới nhất'],['oldest','Cũ nhất'],['name','Tên A-Z'],['spent','Chi nhiều nhất']] },
+        ].map(({ label, value, set, opts }, i) => (
+          <select key={i} aria-label={label} value={value} onChange={e => set(e.target.value)}
             className="px-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
             {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
@@ -422,8 +422,8 @@ function CreateUserModal({ onClose, onCreated }) {
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Full name */}
           <div>
-            <label className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Họ tên</label>
-            <input value={form.full_name} onChange={set('full_name')}
+            <label htmlFor="user-name" className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Họ tên</label>
+            <input id="user-name" value={form.full_name} onChange={set('full_name')}
               placeholder="Nguyễn Văn A"
               className={cn('input w-full', errors.full_name && 'border-danger')} />
             {errors.full_name && <p className="font-mono text-[11px] text-danger mt-1">{errors.full_name}</p>}
@@ -431,8 +431,8 @@ function CreateUserModal({ onClose, onCreated }) {
 
           {/* Email */}
           <div>
-            <label className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Email</label>
-            <input value={form.email} onChange={set('email')} type="email"
+            <label htmlFor="user-email" className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Email</label>
+            <input id="user-email" value={form.email} onChange={set('email')} type="email"
               placeholder="user@example.com"
               className={cn('input w-full', errors.email && 'border-danger')} />
             {errors.email && <p className="font-mono text-[11px] text-danger mt-1">{errors.email}</p>}
@@ -440,9 +440,9 @@ function CreateUserModal({ onClose, onCreated }) {
 
           {/* Password */}
           <div>
-            <label className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Mật khẩu</label>
+            <label htmlFor="user-password" className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Mật khẩu</label>
             <div className="relative">
-              <input value={form.password} onChange={set('password')}
+              <input id="user-password" value={form.password} onChange={set('password')}
                 type={showPass ? 'text' : 'password'}
                 placeholder="Tối thiểu 6 ký tự"
                 className={cn('input w-full pr-10', errors.password && 'border-danger')} />
@@ -456,8 +456,8 @@ function CreateUserModal({ onClose, onCreated }) {
 
           {/* Role */}
           <div>
-            <label className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Vai trò</label>
-            <select value={form.role} onChange={set('role')} className="input w-full">
+            <label htmlFor="user-role" className="font-mono text-[11px] text-ink-3 uppercase tracking-wide block mb-1.5">Vai trò</label>
+            <select id="user-role" value={form.role} onChange={set('role')} className="input w-full">
               {ROLE_OPTIONS.map(([r, label]) => <option key={r} value={r}>{label}</option>)}
             </select>
           </div>

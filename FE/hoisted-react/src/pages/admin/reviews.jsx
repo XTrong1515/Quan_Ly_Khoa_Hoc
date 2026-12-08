@@ -52,7 +52,7 @@ export default function AdminReviewsPage() {
             </button>
           ))}
         </div>
-        <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
+        <select aria-label="Lọc theo trạng thái" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
           className="px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
           <option value="">Tất cả</option>
           <option value="VISIBLE">Hiển thị</option>

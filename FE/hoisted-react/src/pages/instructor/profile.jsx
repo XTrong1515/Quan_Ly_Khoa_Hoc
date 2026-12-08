@@ -39,16 +39,16 @@ export default function InstructorProfilePage() {
           <section className="card p-5 space-y-4">
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Hiển thị trên trang khóa học</p>
             <div>
-              <label className={labelCls}>Họ tên</label>
-              <input value={form.name ?? ''} disabled className={`${inputCls} opacity-60`} />
+              <label htmlFor="ins-name" className={labelCls}>Họ tên</label>
+              <input id="ins-name" value={form.name ?? ''} disabled className={`${inputCls} opacity-60`} />
             </div>
             <div>
-              <label className={labelCls}>Chức danh / giới thiệu ngắn</label>
-              <input {...field('headline')} maxLength={255} placeholder="vd: Senior Frontend Engineer · 8 năm kinh nghiệm" className={inputCls} />
+              <label htmlFor="ins-headline" className={labelCls}>Chức danh / giới thiệu ngắn</label>
+              <input id="ins-headline" {...field('headline')} maxLength={255} placeholder="vd: Senior Frontend Engineer · 8 năm kinh nghiệm" className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Giới thiệu</label>
-              <textarea {...field('bio')} rows={5} maxLength={3000} className={`${inputCls} resize-y`} />
+              <label htmlFor="ins-bio" className={labelCls}>Giới thiệu</label>
+              <textarea id="ins-bio" {...field('bio')} rows={5} maxLength={3000} className={`${inputCls} resize-y`} />
             </div>
           </section>
 
@@ -56,17 +56,17 @@ export default function InstructorProfilePage() {
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Tài khoản nhận doanh thu</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className={labelCls}>Ngân hàng</label>
-                <input {...field('bankName')} maxLength={100} placeholder="vd: Vietcombank" className={inputCls} />
+                <label htmlFor="ins-bank" className={labelCls}>Ngân hàng</label>
+                <input id="ins-bank" {...field('bankName')} maxLength={100} placeholder="vd: Vietcombank" className={inputCls} />
               </div>
               <div>
-                <label className={labelCls}>Số tài khoản</label>
-                <input {...field('bankAccountNumber')} inputMode="numeric" maxLength={24} placeholder="0123456789" className={`${inputCls} font-mono`} />
+                <label htmlFor="ins-account" className={labelCls}>Số tài khoản</label>
+                <input id="ins-account" {...field('bankAccountNumber')} inputMode="numeric" maxLength={24} placeholder="0123456789" className={`${inputCls} font-mono`} />
               </div>
             </div>
             <div>
-              <label className={labelCls}>Chủ tài khoản (không dấu)</label>
-              <input {...field('bankAccountName')} maxLength={100} placeholder="NGUYEN VAN A" className={`${inputCls} uppercase`} />
+              <label htmlFor="ins-holder" className={labelCls}>Chủ tài khoản (không dấu)</label>
+              <input id="ins-holder" {...field('bankAccountName')} maxLength={100} placeholder="NGUYEN VAN A" className={`${inputCls} uppercase`} />
             </div>
             <p className="font-mono text-[11px] text-ink-3">// LearningJS chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.</p>
           </section>

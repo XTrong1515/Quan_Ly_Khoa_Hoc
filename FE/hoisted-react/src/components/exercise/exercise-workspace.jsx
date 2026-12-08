@@ -153,7 +153,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
         {/* Editor lấp đầy phần còn lại; nền editor kéo hết chiều cao thay vì dừng ở dòng code cuối */}
         <div className={cn('h-[360px] lg:h-auto lg:min-h-[200px] overflow-hidden', result ? 'lg:flex-[3]' : 'lg:flex-1')}>
           <Suspense fallback={<p className="p-4 font-mono text-[12px] text-ink-3">Đang tải editor…</p>}>
-            <CodeEditor value={code} onChange={handleChange} className="h-full" language={exercise.language} />
+            <CodeEditor ariaLabel={`Code lời giải: ${exercise.title ?? 'bài tập'}`} value={code} onChange={handleChange} className="h-full" language={exercise.language} />
           </Suspense>
         </div>
 

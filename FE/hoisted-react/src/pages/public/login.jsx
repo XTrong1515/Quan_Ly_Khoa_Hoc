@@ -76,10 +76,10 @@ export default function LoginPage() {
         </div>
 
         <div className="relative flex-1 flex flex-col justify-center max-w-[480px]">
-          <h1 className="display text-[36px] leading-[1.12] mb-3 text-white">
+          <p className="display text-[36px] leading-[1.12] mb-3 text-white">
             Tiếp tục hành trình,<br />
             <span className="text-[#6EA8FE]">nơi bạn dừng lại.</span>
-          </h1>
+          </p>
           <p className="text-white/65 text-[14.5px] leading-[1.6] mb-8">
             Tiến độ, bài tập đã nộp và khóa học của bạn vẫn ở nguyên chỗ cũ.
           </p>
@@ -149,7 +149,7 @@ export default function LoginPage() {
           <p className="eyebrow mb-2">
             <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ đăng-nhập</span>
           </p>
-          <h2 className="display text-[30px] mb-2">Đăng nhập</h2>
+          <h1 className="display text-[30px] mb-2">Đăng nhập</h1>
           <p className="text-ink-3 text-[13.5px] mb-7">Vào ngay — khóa học đang chờ bạn.</p>
 
           <div className="flex flex-col gap-4">

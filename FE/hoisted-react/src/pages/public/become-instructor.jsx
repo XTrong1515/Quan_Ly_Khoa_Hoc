@@ -38,25 +38,25 @@ function ApplicationForm({ onSubmitted }) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); m.mutate(); }} className="card p-6 space-y-4">
       <div>
-        <div className="flex justify-between"><label className={labelCls}>Chức danh / giới thiệu ngắn *</label>{counter('headline')}</div>
-        <input value={form.headline} onChange={set('headline')} maxLength={255} placeholder="vd: Frontend Engineer · 5 năm kinh nghiệm React" className={inputCls} />
+        <div className="flex justify-between"><label htmlFor="apply-headline" className={labelCls}>Chức danh / giới thiệu ngắn *</label>{counter('headline')}</div>
+        <input id="apply-headline" value={form.headline} onChange={set('headline')} maxLength={255} placeholder="vd: Frontend Engineer · 5 năm kinh nghiệm React" className={inputCls} />
       </div>
       <div>
-        <div className="flex justify-between"><label className={labelCls}>Chuyên môn *</label>{counter('expertise')}</div>
-        <input value={form.expertise} onChange={set('expertise')} maxLength={255} placeholder="vd: JavaScript, React, Node.js" className={inputCls} />
+        <div className="flex justify-between"><label htmlFor="apply-expertise" className={labelCls}>Chuyên môn *</label>{counter('expertise')}</div>
+        <input id="apply-expertise" value={form.expertise} onChange={set('expertise')} maxLength={255} placeholder="vd: JavaScript, React, Node.js" className={inputCls} />
       </div>
       <div>
-        <div className="flex justify-between"><label className={labelCls}>Giới thiệu bản thân & kinh nghiệm *</label>{counter('bio')}</div>
-        <textarea value={form.bio} onChange={set('bio')} rows={5} maxLength={3000}
+        <div className="flex justify-between"><label htmlFor="apply-bio" className={labelCls}>Giới thiệu bản thân & kinh nghiệm *</label>{counter('bio')}</div>
+        <textarea id="apply-bio" value={form.bio} onChange={set('bio')} rows={5} maxLength={3000}
           placeholder="Kinh nghiệm làm việc, giảng dạy, dự án tiêu biểu…" className={cn(inputCls, 'resize-y')} />
       </div>
       <div>
-        <label className={labelCls}>Link portfolio / GitHub / LinkedIn</label>
-        <input value={form.portfolioUrl} onChange={set('portfolioUrl')} maxLength={500} placeholder="https://github.com/…" className={inputCls} />
+        <label htmlFor="apply-portfolio" className={labelCls}>Link portfolio / GitHub / LinkedIn</label>
+        <input id="apply-portfolio" value={form.portfolioUrl} onChange={set('portfolioUrl')} maxLength={500} placeholder="https://github.com/…" className={inputCls} />
       </div>
       <div>
-        <label className={labelCls}>Ý tưởng khóa học đầu tiên</label>
-        <textarea value={form.courseIdea} onChange={set('courseIdea')} rows={3} maxLength={2000} className={cn(inputCls, 'resize-y')} />
+        <label htmlFor="apply-idea" className={labelCls}>Ý tưởng khóa học đầu tiên</label>
+        <textarea id="apply-idea" value={form.courseIdea} onChange={set('courseIdea')} rows={3} maxLength={2000} className={cn(inputCls, 'resize-y')} />
       </div>
       <div className="flex justify-end">
         <Button type="submit" disabled={invalid || m.isPending}>{m.isPending ? 'Đang gửi…' : 'Gửi đơn đăng ký'}</Button>

@@ -1234,6 +1234,7 @@ function CommentForm({ placeholder, initialValue = '', onSubmit, onCancel, submi
   return (
     <div className="space-y-2">
       <textarea
+        aria-label={placeholder}
         value={value}
         onChange={e => setValue(e.target.value)}
         placeholder={placeholder}

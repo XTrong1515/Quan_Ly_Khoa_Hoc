@@ -372,19 +372,19 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
     <div className="mb-3 px-4 py-3 bg-bg-2 border border-edge rounded-lg">
     <div className="flex flex-wrap gap-3 items-end">
       <div className="flex-1 min-w-[180px]">
-        <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tên bài học *</label>
-        <input value={title} onChange={e => setTitle(e.target.value)}
+        <label htmlFor="lesson-title" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tên bài học *</label>
+        <input id="lesson-title" value={title} onChange={e => setTitle(e.target.value)}
           className={inputCls()} placeholder="Tên bài học" />
       </div>
       <div className="w-[70px]">
-        <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Phút</label>
-        <input type="number" value={duration} onChange={e => setDuration(e.target.value)}
+        <label htmlFor="lesson-minutes" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Phút</label>
+        <input id="lesson-minutes" type="number" value={duration} onChange={e => setDuration(e.target.value)}
           className={inputCls()} />
       </div>
       {sections.length > 0 && (
         <div className="w-[140px]">
-          <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Phần</label>
-          <select value={sectionId} onChange={e => setSectionId(e.target.value)} className={inputCls()}>
+          <label htmlFor="lesson-section" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Phần</label>
+          <select id="lesson-section" value={sectionId} onChange={e => setSectionId(e.target.value)} className={inputCls()}>
             <option value="">-- Không --</option>
             {sections.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select>
@@ -1006,13 +1006,13 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               <p className="font-mono text-[11px] text-ink-3">// Bài học này chưa có quiz</p>
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tiêu đề (tuỳ chọn)</label>
-                  <input value={title} onChange={e => setTitle(e.target.value)}
+                  <label htmlFor="quiz-new-title" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tiêu đề (tuỳ chọn)</label>
+                  <input id="quiz-new-title" value={title} onChange={e => setTitle(e.target.value)}
                     placeholder="VD: Kiểm tra cuối bài" className={inputCls()} />
                 </div>
                 <div className="w-28">
-                  <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Điểm đạt %</label>
-                  <input type="number" min="1" max="100" value={passScore}
+                  <label htmlFor="quiz-new-pass" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Điểm đạt %</label>
+                  <input id="quiz-new-pass" type="number" min="1" max="100" value={passScore}
                     onChange={e => setPassScore(+e.target.value)} className={inputCls()} />
                 </div>
                 <Button size="sm" onClick={handleCreate} disabled={savingSettings}>Tạo quiz</Button>
@@ -1025,12 +1025,12 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               {/* ── Settings ── */}
               <div className="flex gap-3 items-end p-3 bg-bg-2 rounded-lg border border-edge">
                 <div className="flex-1">
-                  <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tiêu đề</label>
-                  <input value={title} onChange={e => setTitle(e.target.value)} className={inputCls()} />
+                  <label htmlFor="quiz-title" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tiêu đề</label>
+                  <input id="quiz-title" value={title} onChange={e => setTitle(e.target.value)} className={inputCls()} />
                 </div>
                 <div className="w-24">
-                  <label className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Điểm đạt %</label>
-                  <input type="number" min="1" max="100" value={passScore}
+                  <label htmlFor="quiz-pass" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Điểm đạt %</label>
+                  <input id="quiz-pass" type="number" min="1" max="100" value={passScore}
                     onChange={e => setPassScore(+e.target.value)} className={inputCls()} />
                 </div>
                 <Button size="sm" onClick={handleSaveSettings} disabled={savingSettings}>Lưu</Button>
@@ -1096,7 +1096,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
                     // {qForm.id ? 'Sửa câu hỏi' : 'Câu hỏi mới'}
                   </p>
 
-                  <textarea value={qForm.question} onChange={e => setQForm(f => ({ ...f, question: e.target.value }))}
+                  <textarea aria-label="Nội dung câu hỏi" value={qForm.question} onChange={e => setQForm(f => ({ ...f, question: e.target.value }))}
                     rows={2} placeholder="Nhập câu hỏi…"
                     className={cn(inputCls(), 'resize-none w-full')} />
 
@@ -1116,12 +1116,13 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
                     {qForm.options.map((o, i) => (
                       <div key={i} className="flex items-center gap-2">
                         <input
+                          aria-label={`Đáp án ${i + 1} là đáp án đúng`}
                           type={qForm.type === 'single' ? 'radio' : 'checkbox'}
                           checked={o.isCorrect}
                           onChange={() => setOptionCorrect(i)}
                           className="accent-accent shrink-0"
                         />
-                        <input value={o.text} onChange={e => setOptionText(i, e.target.value)}
+                        <input aria-label={`Nội dung đáp án ${i + 1}`} value={o.text} onChange={e => setOptionText(i, e.target.value)}
                           placeholder={`Đáp án ${i + 1}`}
                           className={cn(inputCls(), 'flex-1')} />
                         {qForm.options.length > 2 && (

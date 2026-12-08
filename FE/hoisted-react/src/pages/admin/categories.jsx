@@ -222,10 +222,10 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
             <div className="p-5 space-y-4">
               {/* Name */}
               <div>
-                <label className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <label htmlFor="category-name" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
                   Tên danh mục
                 </label>
-                <input
+                <input id="category-name"
                   value={form.name}
                   onChange={(e) => setForm(f => ({
                     ...f,
@@ -240,10 +240,10 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
 
               {/* Slug */}
               <div>
-                <label className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <label htmlFor="category-slug" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
                   Slug (URL)
                 </label>
-                <input
+                <input id="category-slug"
                   value={form.slug}
                   onChange={set('slug')}
                   className={inputCls(errors.slug)}
@@ -254,10 +254,10 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
 
               {/* Description */}
               <div>
-                <label className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <label htmlFor="category-desc" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
                   Mô tả
                 </label>
-                <textarea
+                <textarea id="category-desc"
                   value={form.description}
                   onChange={set('description')}
                   rows={3}
@@ -267,13 +267,14 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
               </div>
 
               {/* Color swatches */}
-              <div>
-                <label className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+              <div role="group" aria-labelledby="category-color-label">
+                <p id="category-color-label" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
                   Màu đại diện
-                </label>
+                </p>
                 <div className="flex items-center gap-2 flex-wrap">
                   {PRESET_COLORS.map(c => (
-                    <button key={c} onClick={() => setForm(f => ({ ...f, color: c }))}
+                    <button key={c} type="button" onClick={() => setForm(f => ({ ...f, color: c }))}
+                      aria-label={`Màu ${c}`} aria-pressed={form.color === c}
                       className={cn(
                         'w-7 h-7 rounded-sm border border-edge transition-all',
                         form.color === c ? 'ring-2 ring-offset-2 ring-offset-bg ring-ink scale-110' : 'hover:scale-105',
@@ -283,6 +284,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                     />
                   ))}
                   <input
+                    aria-label="Màu tùy chỉnh"
                     type="color"
                     value={form.color}
                     onChange={set('color')}
@@ -293,13 +295,14 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
               </div>
 
               {/* Glyph picker */}
-              <div>
-                <label className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+              <div role="group" aria-labelledby="category-glyph-label">
+                <p id="category-glyph-label" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
                   Glyph / Icon
-                </label>
+                </p>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {PRESET_GLYPHS.map(g => (
-                    <button key={g} onClick={() => setForm(f => ({ ...f, icon: g }))}
+                    <button key={g} type="button" onClick={() => setForm(f => ({ ...f, icon: g }))}
+                      aria-label={`Glyph ${g}`} aria-pressed={form.icon === g}
                       className={cn(
                         'w-9 h-9 rounded-lg font-mono text-[13px] font-semibold transition-colors border',
                         form.icon === g
@@ -313,6 +316,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                     value={form.icon}
                     onChange={set('icon')}
                     className="w-16 px-2 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+                    aria-label="Glyph tự nhập"
                     placeholder="Tự nhập"
                   />
                 </div>
