@@ -7,6 +7,7 @@ import {
   Send, Edit2, Trash2, CornerDownRight,
   PanelRightClose, PanelRightOpen, Heart,
   AlertTriangle, X, Code2, MonitorPlay, Maximize2, Minimize2,
+  RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -155,6 +156,9 @@ export default function LessonPlayerPage() {
   const lastRefreshRef = useRef(0);
   const didSeekRef = useRef(false);
   const [hlsUnsupported, setHlsUnsupported] = useState(false); // không có MSE → phát MP4 dự phòng
+  // HLS lỗi hẳn (máy chủ video / storage không phản hồi) → báo ngay trong khung video, có nút thử lại
+  const [hlsFailedFor, setHlsFailedFor] = useState(null);
+  const [hlsAttempt, setHlsAttempt] = useState(0);
   // Trên điện thoại danh sách bài học là lớp phủ → mặc định đóng để không che nội dung
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= DESKTOP_MIN_WIDTH);
   const sidebarToggleRef = useRef(null);
@@ -493,13 +497,26 @@ export default function LessonPlayerPage() {
                       hoặc Safari bản mới.
                     </p>
                   </div>
+                ) : lesson.hlsUrl && hlsFailedFor === lessonId ? (
+                  <div role="alert" className="w-full h-full flex flex-col items-center justify-center gap-3 px-6 text-center">
+                    <AlertTriangle className="w-8 h-8 text-white/40" aria-hidden="true" />
+                    <p className="text-[14px] text-white/80 max-w-sm leading-relaxed">
+                      Không tải được video. Máy chủ video đang không phản hồi — thử lại sau ít phút.
+                    </p>
+                    <button type="button"
+                      onClick={() => { didSeekRef.current = false; setHlsFailedFor(null); setHlsAttempt((n) => n + 1); }}
+                      className="inline-flex items-center gap-2 h-9 px-4 rounded-sm border border-white/25 text-[13px] font-semibold text-white hover:bg-white/10 transition-colors">
+                      <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" /> Thử lại
+                    </button>
+                  </div>
                 ) : lesson.hlsUrl ? (
                   <HlsPlayer
+                    key={hlsAttempt}
                     ref={playerRef}
                     nativeFullscreen={false}
                     src={`${BASE_URL}${lesson.hlsUrl}`}
                     onReady={handleReady}
-                    onError={() => toast.error('Video bị gián đoạn. Tải lại trang để phát tiếp gần chỗ bạn đang xem.')}
+                    onError={() => setHlsFailedFor(lessonId)}
                     onUnsupported={() => setHlsUnsupported(true)}
                     onProgress={({ playedSeconds }) => { secondsRef.current = playedSeconds; }}
                     onEnded={handleEnded}
@@ -519,7 +536,7 @@ export default function LessonPlayerPage() {
                     onEnded={handleEnded}
                   />
                 )}
-                <VideoWatermark userId={user?.id} email={user?.email} />
+                {hlsFailedFor !== lessonId && <VideoWatermark userId={user?.id} email={user?.email} />}
                 <button type="button" onClick={frameFullscreen.toggle}
                   className="absolute top-2 right-2 z-10 grid place-items-center w-8 h-8 rounded-sm bg-black/55 text-white/80 hover:text-white hover:bg-black/75 transition-colors"
                   title={frameFullscreen.isFullscreen ? 'Thoát toàn màn hình' : 'Toàn màn hình'}
