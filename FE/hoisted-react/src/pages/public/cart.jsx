@@ -89,12 +89,7 @@ export default function CartPage() {
         <Seo title="Giỏ hàng — LearningJS" />
         <div className="relative overflow-hidden">
           <div className="relative max-w-2xl mx-auto px-6 py-24 text-center">
-            <div className="w-16 h-16 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-6">
-              <ShoppingCart className="w-7 h-7" aria-hidden="true" />
-            </div>
-            <p className="eyebrow mb-2">
-              <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ giỏ-hàng</span>
-            </p>
+            <ShoppingCart className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h1 className="display text-[28px] mb-3">Giỏ hàng trống</h1>
             <p className="text-ink-2 mb-7">Khóa học bạn thêm vào giỏ sẽ nằm ở đây cho đến khi thanh toán.</p>
             <Link to="/courses"><Button size="lg">Xem khóa học</Button></Link>
@@ -112,9 +107,6 @@ export default function CartPage() {
       <header className="relative overflow-hidden border-b border-line">
         <div className="absolute inset-0 bg-bg-2" aria-hidden="true" />
         <div className="relative max-w-[1100px] mx-auto px-5 sm:px-8 py-10">
-          <p className="eyebrow mb-2">
-            <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ giỏ-hàng</span>
-          </p>
           <h1 className="display text-[28px] sm:text-[34px]">
             Giỏ hàng
             <span className="font-mono text-accent text-[20px] sm:text-[24px] ml-3 align-middle">

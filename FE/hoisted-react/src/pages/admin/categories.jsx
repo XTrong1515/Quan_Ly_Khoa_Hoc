@@ -111,7 +111,6 @@ export default function AdminCategoriesPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <p className="eyebrow mb-1.5"><span className="text-accent">~/admin</span> <span className="text-ink-3">/ danh-mục</span></p>
           <div className="flex items-center gap-3">
             <h1 className="display text-[32px]">Quản lý danh mục</h1>
             {!isLoading && (

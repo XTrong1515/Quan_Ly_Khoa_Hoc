@@ -68,7 +68,7 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
       <nav className="flex-1 px-3 py-5 overflow-y-auto space-y-6" aria-label={`Điều hướng ${roleLabel}`}>
         {navGroups.map((group) => (
           <div key={group.label}>
-            <p className="font-mono text-[10.5px] font-medium text-ink-3 uppercase tracking-[0.1em] px-3 mb-1.5">
+            <p className="font-mono text-[11px] font-medium text-ink-3 uppercase tracking-[0.1em] px-3 mb-1.5">
               {group.label}
             </p>
             <div className="space-y-0.5">
@@ -176,7 +176,7 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) 
           </button>
           <p className="font-semibold text-[17px] tracking-[-0.02em] leading-none text-ink">
             Learning<span className="text-accent">JS</span>
-            <span className="font-mono font-medium uppercase tracking-[0.08em] text-ink-3 text-[10.5px] ml-2">{roleLabel}</span>
+            <span className="font-mono font-medium uppercase tracking-[0.08em] text-ink-3 text-[11px] ml-2">{roleLabel}</span>
           </p>
         </div>
 

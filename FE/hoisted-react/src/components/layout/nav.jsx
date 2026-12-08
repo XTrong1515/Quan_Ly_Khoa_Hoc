@@ -76,7 +76,7 @@ export function Nav() {
         <Link to="/cart" className="relative" aria-label={items.length ? `Giỏ hàng (${items.length} khóa học)` : 'Giỏ hàng'}>
           <IconBtn title="Giỏ hàng" tabIndex={-1} aria-hidden="true"><ShoppingCart className="w-4 h-4" /></IconBtn>
           {items.length > 0 && (
-            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-ink font-mono font-medium text-[10.5px] grid place-items-center ring-2 ring-bg-1">
+            <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-ink font-mono font-medium text-[11px] grid place-items-center ring-2 ring-bg-1">
               {items.length}
             </span>
           )}

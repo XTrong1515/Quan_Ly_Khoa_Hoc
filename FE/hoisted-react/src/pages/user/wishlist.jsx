@@ -58,9 +58,7 @@ export default function WishlistPage() {
         <div className="card relative overflow-hidden py-20 px-6 text-center">
           <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
           <div className="relative">
-            <div className="w-16 h-16 rounded-sm border border-edge bg-danger text-danger-ink grid place-items-center mx-auto mb-5">
-              <Heart className="w-7 h-7" aria-hidden="true" />
-            </div>
+            <Heart className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h2 className="font-display font-semibold text-[17px] mb-1.5">Danh sách yêu thích trống</h2>
             <p className="text-ink-2 text-[13.5px] mb-6">
               Bấm biểu tượng trái tim trên khóa học bất kỳ để lưu lại đây.

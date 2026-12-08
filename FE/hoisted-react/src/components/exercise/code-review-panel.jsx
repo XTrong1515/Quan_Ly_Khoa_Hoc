@@ -39,7 +39,7 @@ export function CodeReviewPanel({ lessonId, data }) {
         <span className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-accent" aria-hidden="true" /> AI nhận xét
         </span>
-        <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 rounded-sm border border-edge font-mono text-[10.5px] font-semibold', verdict.cls)}>
+        <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 rounded-sm border border-edge font-mono text-[11px] font-semibold', verdict.cls)}>
           <VerdictIcon className="w-3 h-3" aria-hidden="true" /> {verdict.label} · {data.result.passed}/{data.result.total}
         </span>
       </div>

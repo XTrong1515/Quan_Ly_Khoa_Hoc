@@ -31,7 +31,6 @@ export default function InstructorProfilePage() {
 
   return (
     <div className="p-5 sm:p-8 max-w-3xl">
-      <p className="eyebrow mb-1.5"><span className="text-accent">~/instructor</span> <span className="text-ink-3">/ hồ-sơ</span></p>
       <h1 className="display text-[32px] mb-6">Hồ sơ giảng viên</h1>
 
       {!form ? <p className="font-mono text-[12px] text-ink-3">Đang tải…</p> : (

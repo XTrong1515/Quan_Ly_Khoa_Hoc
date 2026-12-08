@@ -31,8 +31,8 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
       <Link to={backTo} className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-3 hover:text-ink mb-3">
         <ArrowLeft className="w-3.5 h-3.5" /> Danh sách khóa học
       </Link>
-      <p className="eyebrow mb-1.5"><span className="text-accent">~/{apiBase.endsWith('admin') ? 'admin' : 'instructor'}</span> <span className="text-ink-3">/ phan-tich-hoc-tap</span></p>
-      <h1 className="display text-[28px] sm:text-[32px] mb-6">{data?.course.title ?? 'Phân tích học tập'}</h1>
+      <h1 className="display text-[28px] sm:text-[32px]">{data?.course.title ?? 'Phân tích học tập'}</h1>
+      <p className="text-[13px] text-ink-3 mt-1 mb-6">Phân tích học tập của học viên đã ghi danh</p>
 
       {isError && (
         <div className="card p-8 text-center">
@@ -100,7 +100,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
                         <td className="px-4 py-2.5">
                           <span className="font-mono text-[11px] text-ink-3 mr-2 tabular-nums">{i + 1}</span>
                           <span className="text-ink">{l.title}</span>
-                          {l.section && <span className="block font-mono text-[10.5px] text-ink-3 ml-5">{l.section}</span>}
+                          {l.section && <span className="block font-mono text-[11px] text-ink-3 ml-5">{l.section}</span>}
                         </td>
                         <td className="px-4 py-2.5 w-[200px]">
                           <div className="flex items-center gap-2">

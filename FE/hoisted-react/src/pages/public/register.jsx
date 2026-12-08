@@ -126,10 +126,10 @@ export default function RegisterPage() {
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
-              <span className="ml-2 text-[11px] text-white/55">tài-khoản-mới — hoisted</span>
+              <span className="ml-2 text-[11px] text-white/55">tài-khoản-mới — learningjs</span>
             </div>
             <div className="px-5 py-4 text-slate-300" aria-hidden="true">
-              <p><span className="text-[#6EA8FE]">$</span> npx create-hoisted-account</p>
+              <p><span className="text-[#6EA8FE]">$</span> npx create-learningjs-account</p>
               <p><span className="text-emerald-400">✓</span> Tài khoản học viên: đã tạo</p>
               <p><span className="text-emerald-400">✓</span> Bài học xem thử: sẵn sàng</p>
               <p><span className="text-emerald-400">✓</span> Trợ lý AI: chờ câu hỏi đầu tiên</p>
@@ -189,9 +189,6 @@ export default function RegisterPage() {
           onSubmit={handleSubmit(onSubmit)}
           className="relative flex-1 flex flex-col justify-center max-w-[400px] self-center w-full py-8"
         >
-          <p className="eyebrow mb-2">
-            <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ đăng-ký</span>
-          </p>
           <h1 className="display text-[30px] mb-2">Tạo tài khoản</h1>
           <p className="text-ink-3 text-[13.5px] mb-7">Miễn phí, không cần thẻ thanh toán.</p>
 
@@ -216,7 +213,7 @@ export default function RegisterPage() {
                   {...register('email')}
                   type="email"
                   className={cn('input h-[44px] text-sm pr-9 rounded-xl', emailValid && 'border-success/40')}
-                  placeholder="hoisted@dev.com"
+                  placeholder="ban@vidu.com"
                   autoComplete="email"
                 />
                 {emailValid && <Check className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-success" strokeWidth={2.5} aria-hidden="true" />}

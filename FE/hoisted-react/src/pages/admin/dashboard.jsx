@@ -118,7 +118,6 @@ export default function AdminDashboardPage() {
   return (
     <div className="p-5 sm:p-8">
       <AdminPageHeader
-        path="tổng-quan"
         title="Tổng quan"
         desc="Toàn cảnh doanh thu, học viên và đơn hàng"
         actions={

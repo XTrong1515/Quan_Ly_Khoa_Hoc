@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Eye, EyeOff, Check, ShieldCheck, KeyRound, AlertTriangle } from 'lucide-react';
+import { Eye, EyeOff, Check, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/logo.jsx';
 import { Seo } from '@/components/seo.jsx';
@@ -66,9 +66,7 @@ export default function ResetPasswordPage() {
         <Seo title="Link không hợp lệ — LearningJS" />
         <div className="mb-8"><Logo size={18} onDark /></div>
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
-          <div className="w-14 h-14 rounded-sm border border-edge bg-danger grid place-items-center mx-auto mb-5 shadow-md">
-            <AlertTriangle className="w-6 h-6 text-danger-ink" aria-hidden="true" />
-          </div>
+          <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-danger" aria-hidden="true" />
           <h1 className="display text-[24px] mb-2">Link không hợp lệ</h1>
           <p className="text-ink-2 text-[13.5px] leading-relaxed mb-6">
             Đường dẫn đặt lại mật khẩu bị thiếu mã xác thực. Mở lại link trong email, hoặc yêu cầu link mới.
@@ -88,9 +86,7 @@ export default function ResetPasswordPage() {
 
       {done ? (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
-          <div className="w-14 h-14 rounded-sm border border-edge bg-success grid place-items-center mx-auto mb-5 shadow-md">
-            <ShieldCheck className="w-6 h-6 text-success-ink" aria-hidden="true" />
-          </div>
+          <ShieldCheck className="w-10 h-10 mx-auto mb-4 text-success" aria-hidden="true" />
           <h1 className="display text-[24px] mb-2">Mật khẩu đã được đặt lại</h1>
           <p className="text-ink-3 text-[13.5px] mb-6">Bạn có thể đăng nhập bằng mật khẩu mới.</p>
           <Button
@@ -103,12 +99,6 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8">
-          <p className="eyebrow mb-4">
-            <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ đặt-lại-mật-khẩu</span>
-          </p>
-          <div className="w-11 h-11 rounded-xl bg-accent/10 text-accent grid place-items-center mb-4">
-            <KeyRound className="w-5 h-5 text-navy" aria-hidden="true" />
-          </div>
           <h1 className="display text-[24px] mb-1.5">Đặt lại mật khẩu</h1>
           <p className="text-ink-3 text-[13.5px] mb-6">Tạo mật khẩu mới cho tài khoản của bạn.</p>
 

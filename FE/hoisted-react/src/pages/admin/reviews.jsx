@@ -35,7 +35,6 @@ export default function AdminReviewsPage() {
   return (
     <div className="p-5 sm:p-8">
       <div className="mb-6">
-        <p className="eyebrow mb-1.5"><span className="text-accent">~/admin</span> <span className="text-ink-3">/ đánh-giá</span></p>
         <h1 className="display text-[32px]">Quản lý đánh giá</h1>
       </div>
 

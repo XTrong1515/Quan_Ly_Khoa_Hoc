@@ -66,9 +66,7 @@ export default function TransactionsPage() {
         <div className="card relative overflow-hidden py-20 px-6 text-center">
           <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
           <div className="relative">
-            <div className="w-16 h-16 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-5">
-              <Receipt className="w-7 h-7" aria-hidden="true" />
-            </div>
+            <Receipt className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h3 className="font-display font-semibold text-[17px] mb-1.5">Chưa có giao dịch nào</h3>
             <p className="text-ink-2 text-[13.5px] mb-6">Mỗi lần thanh toán qua ZaloPay, thành công hay thất bại, đều được ghi lại ở đây.</p>
             <Link to="/courses"><Button variant="ghost">Xem khóa học</Button></Link>

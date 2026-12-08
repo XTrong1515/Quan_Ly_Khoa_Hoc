@@ -85,7 +85,6 @@ export default function InstructorCoursesPage() {
     <div className="p-5 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
         <div>
-          <p className="eyebrow mb-1.5"><span className="text-accent">~/instructor</span> <span className="text-ink-3">/ khóa-học</span></p>
           <h1 className="display text-[32px]">Khóa học của tôi</h1>
         </div>
         <button

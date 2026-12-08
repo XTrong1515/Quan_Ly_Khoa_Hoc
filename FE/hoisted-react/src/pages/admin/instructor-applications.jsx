@@ -30,7 +30,6 @@ export default function AdminInstructorApplicationsPage() {
 
   return (
     <div className="p-5 sm:p-8">
-      <p className="eyebrow mb-1.5"><span className="text-accent">~/admin</span> <span className="text-ink-3">/ đơn-giảng-viên</span></p>
       <h1 className="display text-[32px] mb-5">Đơn đăng ký giảng viên</h1>
 
       <div className="inline-flex flex-wrap gap-1 mb-5 border border-edge rounded-sm p-1 bg-bg-1">

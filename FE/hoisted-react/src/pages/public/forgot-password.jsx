@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Mail, ArrowLeft, MailCheck } from 'lucide-react';
+import { ArrowLeft, MailCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Logo } from '@/components/logo.jsx';
 import { Seo } from '@/components/seo.jsx';
@@ -68,12 +68,6 @@ export default function ForgotPasswordPage() {
 
       {!sent ? (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8">
-          <p className="eyebrow mb-4">
-            <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ quên-mật-khẩu</span>
-          </p>
-          <div className="w-11 h-11 rounded-xl bg-accent/10 text-accent grid place-items-center mb-4">
-            <Mail className="w-5 h-5" aria-hidden="true" />
-          </div>
           <h1 className="display text-[24px] mb-1.5">Quên mật khẩu?</h1>
           <p className="text-ink-3 text-[13.5px] leading-relaxed mb-6">
             Nhập email tài khoản — chúng tôi sẽ gửi link đặt lại mật khẩu cho bạn.
@@ -89,7 +83,7 @@ export default function ForgotPasswordPage() {
                 {...register('email')}
                 type="email"
                 className="input h-[44px] text-sm w-full rounded-xl"
-                placeholder="hoisted@dev.com"
+                placeholder="ban@vidu.com"
                 autoComplete="email"
                 autoFocus
               />
@@ -117,9 +111,7 @@ export default function ForgotPasswordPage() {
         </div>
       ) : (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
-          <div className="w-14 h-14 rounded-sm border border-edge bg-success grid place-items-center mx-auto mb-5 shadow-md">
-            <MailCheck className="w-6 h-6 text-success-ink" aria-hidden="true" />
-          </div>
+          <MailCheck className="w-10 h-10 mx-auto mb-4 text-success" aria-hidden="true" />
           <h1 className="display text-[24px] mb-3">Kiểm tra hộp thư</h1>
           <p className="text-ink-2 text-[13.5px] leading-relaxed mb-5">
             Nếu <span className="text-ink font-semibold">{getValues('email')}</span> tồn tại trong hệ thống,

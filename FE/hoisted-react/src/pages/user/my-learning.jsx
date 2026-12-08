@@ -124,8 +124,9 @@ export default function MyLearningPage() {
           {inProgress.length > 0 && (
             <section className="mb-10" aria-label="Khóa học đang học">
               {tab === 'all' && (
-                <h2 className="eyebrow mb-4 !text-[12px]">
-                  <span className="text-accent">▸</span> Đang học ({inProgress.length})
+                <h2 className="flex items-center gap-2 font-display font-semibold text-[17px] text-ink mb-4">
+                  <Play className="w-4 h-4 text-accent" aria-hidden="true" /> Đang học
+                  <span className="font-mono text-[12px] font-normal text-ink-3 tabular-nums">{inProgress.length}</span>
                 </h2>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -141,8 +142,9 @@ export default function MyLearningPage() {
           {completed.length > 0 && (
             <section aria-label="Khóa học đã hoàn thành">
               {tab === 'all' && (
-                <h2 className="eyebrow mb-4 !text-[12px]">
-                  <span className="text-success">✓</span> Hoàn thành ({completed.length})
+                <h2 className="flex items-center gap-2 font-display font-semibold text-[17px] text-ink mb-4">
+                  <CheckCircle className="w-4 h-4 text-success" aria-hidden="true" /> Hoàn thành
+                  <span className="font-mono text-[12px] font-normal text-ink-3 tabular-nums">{completed.length}</span>
                 </h2>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -248,9 +250,7 @@ function EmptyState({ tab, onShowAll }) {
     <div className="card relative overflow-hidden py-20 px-6 flex flex-col items-center text-center">
       <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
       <div className="relative">
-        <div className="w-16 h-16 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-5">
-          <BookOpen className="w-7 h-7" aria-hidden="true" />
-        </div>
+        <BookOpen className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
         <h3 className="font-display font-semibold text-[17px] mb-1.5">Bạn chưa đăng ký khóa học nào</h3>
         <p className="text-ink-2 text-[13.5px] mb-6">Khóa học bạn mua hoặc đăng ký miễn phí sẽ hiện ở đây.</p>
         <Link to="/courses"><Button>Xem khóa học</Button></Link>

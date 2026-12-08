@@ -90,10 +90,10 @@ export default function LoginPage() {
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
-              <span className="ml-2 text-[11px] text-white/55">phiên-học — hoisted</span>
+              <span className="ml-2 text-[11px] text-white/55">phiên-học — learningjs</span>
             </div>
             <div className="px-5 py-4 text-slate-300" aria-hidden="true">
-              <p><span className="text-[#6EA8FE]">$</span> hoisted resume</p>
+              <p><span className="text-[#6EA8FE]">$</span> learningjs resume</p>
               <p className="text-slate-400">→ Khôi phục phiên học của bạn…</p>
               <p><span className="text-emerald-400">✓</span> Tiến độ các khóa học: đã đồng bộ</p>
               <p><span className="text-emerald-400">✓</span> Bài tập đã nộp: đã đồng bộ</p>
@@ -146,9 +146,6 @@ export default function LoginPage() {
           onSubmit={handleSubmit(onSubmit)}
           className="relative flex-1 flex flex-col justify-center max-w-[400px] self-center w-full py-8"
         >
-          <p className="eyebrow mb-2">
-            <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ đăng-nhập</span>
-          </p>
           <h1 className="display text-[30px] mb-2">Đăng nhập</h1>
           <p className="text-ink-3 text-[13.5px] mb-7">Vào ngay — khóa học đang chờ bạn.</p>
 
@@ -159,7 +156,7 @@ export default function LoginPage() {
                 {...register('email')}
                 type="email"
                 className="input h-[44px] text-sm rounded-xl"
-                placeholder="hoisted@dev.com"
+                placeholder="ban@vidu.com"
                 autoComplete="email"
               />
             </FormField>

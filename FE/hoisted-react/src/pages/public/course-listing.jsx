@@ -210,9 +210,6 @@ export default function CourseListingPage() {
       {/* ── Catalog hero ─────────────────────────────────────────── */}
       <header className="relative overflow-hidden border-b border-line">
         <div className="relative max-w-[1280px] mx-auto px-5 sm:px-8 pt-12 pb-10">
-          <p className="eyebrow mb-2">
-            <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ khóa-học</span>
-          </p>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
               <h1 className="display text-[32px] sm:text-[42px] mb-3">Thư viện khóa học</h1>
@@ -390,9 +387,7 @@ export default function CourseListingPage() {
               <div className="card py-20 px-6 text-center relative overflow-hidden">
                 <div className="absolute inset-0 bg-grid mask-fade-y pointer-events-none opacity-60" aria-hidden="true" />
                 <div className="relative">
-                  <div className="w-14 h-14 rounded-lg bg-accent/10 text-accent grid place-items-center mx-auto mb-4">
-                    <LayoutGrid className="w-6 h-6" aria-hidden="true" />
-                  </div>
+                  <LayoutGrid className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
                   {hasFilters ? (
                     <>
                       <p className="font-display font-semibold text-[17px] mb-1.5">Không có khóa học khớp bộ lọc</p>

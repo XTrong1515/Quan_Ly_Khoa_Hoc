@@ -39,9 +39,6 @@ export function AccountShell({ title, desc, action, children }) {
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="eyebrow mb-1">
-                <span className="text-accent">~/hoisted</span> <span className="text-ink-3">/ {user?.name ?? 'tài-khoản'}</span>
-              </p>
               <h1 className="display text-[26px] sm:text-[32px] truncate">{title}</h1>
               {desc && <p className="text-[13.5px] text-ink-2 mt-1">{desc}</p>}
             </div>

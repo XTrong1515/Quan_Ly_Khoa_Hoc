@@ -53,7 +53,6 @@ export default function AdminPayoutsPage() {
   return (
     <div className="p-5 sm:p-8">
       <div className="mb-6">
-        <p className="eyebrow mb-1.5"><span className="text-accent">~/admin</span> <span className="text-ink-3">/ chi-trả</span></p>
         <h1 className="display text-[32px]">Đối soát & chi trả giảng viên</h1>
         <p className="text-[13px] text-ink-3 mt-1">
           Phí cổng {summary?.paymentFeePercent ?? '—'}% trừ trước khi chia · hoa hồng mặc định {summary?.defaultCommission ?? '—'}%

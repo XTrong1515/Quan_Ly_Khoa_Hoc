@@ -139,7 +139,7 @@ function SourceLink({ source }) {
       <BookOpen className="w-3.5 h-3.5 shrink-0 text-ink-3 group-hover:text-accent" aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block text-[12.5px] font-semibold text-ink truncate group-hover:text-accent transition-colors">{source.lessonTitle}</span>
-        <span className="block font-mono text-[10.5px] text-ink-3 truncate">{source.courseTitle}</span>
+        <span className="block font-mono text-[11px] text-ink-3 truncate">{source.courseTitle}</span>
       </span>
     </Link>
   );
@@ -251,9 +251,7 @@ function EmptyState({ assistant, onPick, wide }) {
   return (
     <div className="h-full flex flex-col justify-center py-6">
       {wide && (
-        <span className="w-10 h-10 rounded-lg bg-accent/10 text-accent shadow-sm grid place-items-center mb-4" aria-hidden="true">
-          <Sparkles className="w-[18px] h-[18px]" />
-        </span>
+        <Sparkles className="w-5 h-5 text-accent mb-3" aria-hidden="true" />
       )}
       <h2 className="font-display font-semibold text-[17px] leading-snug text-ink">{assistant.emptyTitle}</h2>
       <p className="mt-1 text-[13.5px] leading-[1.6] text-ink-2 max-w-[440px]">{assistant.intro}</p>

@@ -148,7 +148,6 @@ export default function BecomeInstructorPage() {
     <>
       <Seo title="Trở thành giảng viên — LearningJS" description="Chia sẻ kiến thức JavaScript, xây khóa học và nhận doanh thu cùng LearningJS." />
       <div className="max-w-[880px] mx-auto px-5 sm:px-8 py-10">
-        <p className="eyebrow mb-2"><span className="text-accent">~/</span><span className="text-ink-3">trở-thành-giảng-viên</span></p>
         <h1 className="display text-[30px] sm:text-[36px] leading-tight mb-3">Dạy JavaScript cùng LearningJS</h1>
         <p className="text-ink-2 text-[15px] mb-8 max-w-[620px]">Chia sẻ kinh nghiệm thực chiến, xây khóa học của riêng bạn và nhận phần doanh thu từ mỗi lượt mua.</p>
 
