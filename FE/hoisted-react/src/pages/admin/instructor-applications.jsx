@@ -44,7 +44,7 @@ export default function AdminInstructorApplicationsPage() {
       </div>
 
       {isLoading && <p className="font-mono text-[12px] text-ink-3">Đang tải…</p>}
-      {!isLoading && (data?.applications ?? []).length === 0 && <p className="font-mono text-[12px] text-ink-3 py-6">Không có đơn nào</p>}
+      {!isLoading && (data?.applications ?? []).length === 0 && <p className="text-[13px] text-ink-3 py-6">{status === 'PENDING' ? 'Không có đơn nào đang chờ duyệt.' : status ? 'Không có đơn nào trong mục này.' : 'Chưa có ai nộp đơn giảng viên.'}</p>}
 
       <div className="space-y-3">
         {(data?.applications ?? []).map((a) => (

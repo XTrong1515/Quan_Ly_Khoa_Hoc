@@ -63,8 +63,8 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
 
       {aiOpen && (
         <div className="mb-3 p-3 rounded-sm border border-edge bg-bg-2 space-y-2">
-          <textarea aria-label="Dàn ý cho AI soạn bài (tuỳ chọn)" value={outline} onChange={(e) => setOutline(e.target.value.slice(0, 2000))} rows={3}
-            placeholder="Dàn ý / ý chính muốn có (tuỳ chọn) — vd: var vs let/const, TDZ, ví dụ thực tế với vòng lặp"
+          <textarea aria-label="Dàn ý cho AI soạn bài (tùy chọn)" value={outline} onChange={(e) => setOutline(e.target.value.slice(0, 2000))} rows={3}
+            placeholder="Dàn ý / ý chính muốn có (tùy chọn) — vd: var vs let/const, TDZ, ví dụ thực tế với vòng lặp"
             className={cn(inputCls, 'resize-y')} />
           <div className="flex flex-wrap items-center gap-3">
             <select aria-label="Độ dài bài AI soạn" value={length} onChange={(e) => setLength(e.target.value)} className={cn(inputCls, 'w-auto')}>

@@ -67,7 +67,7 @@ export default function AdminReviewsPage() {
 
         {!isLoading && reviews.length === 0 && (
           <div className="py-16 text-center card">
-            <p className="font-mono text-ink-3">Không có đánh giá nào</p>
+            <p className="text-[13px] text-ink-3">{status ? 'Không có đánh giá nào ở trạng thái này.' : 'Chưa có đánh giá nào.'}</p>
           </div>
         )}
 

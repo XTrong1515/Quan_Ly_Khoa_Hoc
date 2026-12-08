@@ -88,7 +88,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
             {DIFFICULTIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         </label>
-        <label className="text-[11px] text-ink-3">Tập trung vào (tuỳ chọn)
+        <label className="text-[11px] text-ink-3">Tập trung vào (tùy chọn)
           <input value={focus} onChange={(e) => setFocus(e.target.value.slice(0, 300))} placeholder="vd: TDZ của let/const" className={inputCls} />
         </label>
         <Button size="sm" onClick={generate} disabled={loading}>{loading ? 'AI đang soạn…' : drafts.length ? 'Soạn lại' : 'Soạn câu hỏi'}</Button>

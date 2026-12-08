@@ -194,7 +194,7 @@ function CreatePayoutModal({ instructor, onClose, onDone }) {
       <input aria-label="Ghi chú khoản chi trả" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú (vd: Doanh thu tháng 10/2026)" maxLength={500} className={inputCls} />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
-        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !(Number(amount) > 0)}>Tạo</Button>
+        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !(Number(amount) > 0)}>Tạo khoản chi trả</Button>
       </div>
     </Modal>
   );
@@ -214,7 +214,7 @@ function MarkPaidModal({ payout, onClose, onDone }) {
       <input aria-label="Mã giao dịch ngân hàng" value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Mã giao dịch ngân hàng (vd: FT26300123456)" maxLength={100} className={inputCls} autoFocus />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
-        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !bankRef.trim()}>Xác nhận</Button>
+        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !bankRef.trim()}>Đánh dấu đã chuyển</Button>
       </div>
     </Modal>
   );
@@ -235,7 +235,7 @@ function CommissionModal({ instructor, defaultRate, onClose, onDone }) {
       <p className="text-[11.5px] text-ink-3">% nền tảng giữ lại. Đơn đã bán giữ nguyên tỷ lệ cũ.</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
-        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending}>Lưu</Button>
+        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending}>Lưu tỷ lệ</Button>
       </div>
     </Modal>
   );

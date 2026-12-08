@@ -83,7 +83,7 @@ export default function AdminOrdersPage() {
               .then(() => toast.success('Đã xuất file CSV'))
               .catch(() => toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'))}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
-            <Download className="w-3.5 h-3.5" /> Export
+            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
           </button>
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function AdminOrdersPage() {
           { label: 'Đơn hôm nay',       value: stats ? stats.todayOrders : '—',                  dot: false },
           { label: 'Chờ thanh toán',    value: stats ? stats.pendingCount : '—',                 dot: true  },
           { label: 'Doanh thu hôm nay', value: stats ? formatVND(stats.todayRevenue) : '—',      dot: false },
-          { label: 'Tỉ lệ thất bại',    value: stats ? `${stats.failRate}%` : '—',               dot: false },
+          { label: 'Tỷ lệ thất bại',    value: stats ? `${stats.failRate}%` : '—',               dot: false },
         ].map(({ label, value, dot }) => (
           <div key={label} className="card p-5">
             <div className="flex items-center gap-1.5 mb-1">
@@ -138,7 +138,7 @@ export default function AdminOrdersPage() {
           <input
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
-            aria-label="Tìm đơn theo mã đơn hoặc email" placeholder="Tìm theo mã đơn / email..."
+            aria-label="Tìm đơn theo mã đơn hoặc email" placeholder="Tìm theo mã đơn / email…"
             className="field pl-9 pr-3 text-[12px]"
           />
         </div>
@@ -156,7 +156,7 @@ export default function AdminOrdersPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {isLoading && (
-              <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải…</td></tr>
             )}
             {isError && (
               <tr>
@@ -167,7 +167,7 @@ export default function AdminOrdersPage() {
               </tr>
             )}
             {!isLoading && !isError && orders.length === 0 && (
-              <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Không có đơn hàng</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center text-[13px] text-ink-3">{search ? `Không có đơn nào khớp "${search}".` : activeTab ? 'Không có đơn nào ở trạng thái này.' : 'Chưa có đơn hàng nào.'}</td></tr>
             )}
             {orders.map(o => (
               <tr key={o.id} className="hover:bg-bg-2 transition-colors">
@@ -261,7 +261,7 @@ function OrderDetailModal({ orderId, onClose }) {
           </button>
         </div>
         <div className="p-5">
-          {isLoading && <p className="font-mono text-[13px] text-ink-3 py-4 text-center">Đang tải...</p>}
+          {isLoading && <p className="font-mono text-[13px] text-ink-3 py-4 text-center">Đang tải…</p>}
           {data && (
             <>
               <div className="grid grid-cols-2 gap-4 mb-5 text-[13px]">

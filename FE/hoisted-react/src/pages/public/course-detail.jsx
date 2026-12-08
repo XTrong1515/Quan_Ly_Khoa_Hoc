@@ -677,7 +677,7 @@ function WriteReviewSection({ courseId }) {
           onChange={e => setComment(e.target.value)}
           maxLength={1000}
           rows={3}
-          placeholder="Chia sẻ trải nghiệm của bạn về khóa học..."
+          placeholder="Chia sẻ trải nghiệm của bạn về khóa học…"
           className="w-full px-3.5 py-3 text-[13.5px] bg-bg border border-edge rounded-xl text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none transition-colors mb-3"
         />
 

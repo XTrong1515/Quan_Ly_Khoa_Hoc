@@ -90,7 +90,7 @@ export default function InstructorCoursesPage() {
         <button
           onClick={() => setModal({ mode: 'create' })}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
-          <Plus className="w-3.5 h-3.5" /> Tạo khóa mới
+          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tạo khóa học
         </button>
       </div>
 
@@ -98,7 +98,7 @@ export default function InstructorCoursesPage() {
       <div className="flex items-center gap-3 mb-5 flex-wrap">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
-          <input value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm khóa học theo tên" placeholder="Tìm theo tên khóa học..."
+          <input value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm khóa học theo tên" placeholder="Tìm theo tên khóa học…"
             className="field pl-9 pr-3 text-[12px]" />
         </div>
         <div className="flex gap-1 flex-wrap">
@@ -114,7 +114,7 @@ export default function InstructorCoursesPage() {
         </div>
       </div>
 
-      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-8 text-center">Đang tải...</p>}
+      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-8 text-center">Đang tải…</p>}
       {!isLoading && courses.length === 0 && (
         <div className="card p-10 text-center">
           <p className="text-ink-2 text-[14px] mb-3">
@@ -236,7 +236,7 @@ export default function InstructorCoursesPage() {
       {confirm?.kind === 'delete' && (
         <ConfirmDialog
           title="Xóa khóa học?"
-          confirmLabel="Xóa"
+          confirmLabel="Xóa khóa học"
           destructive
           pending={deleteMutation.isPending}
           onClose={() => setConfirm(null)}

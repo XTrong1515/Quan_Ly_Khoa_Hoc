@@ -27,7 +27,7 @@ const ROLE_CFG = {
 const ROLE_OPTIONS = [['USER', 'Học viên'], ['INSTRUCTOR', 'Giảng viên'], ['ADMIN', 'Admin']];
 function RoleBadge({ role }) {
   const cfg = ROLE_CFG[role] ?? ROLE_CFG.USER;
-  return <span className={cn('inline-flex font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-sm border border-edge uppercase', cfg.color)}>{cfg.label}</span>;
+  return <span className={cn('inline-flex font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-sm border border-edge uppercase whitespace-nowrap', cfg.color)}>{cfg.label}</span>;
 }
 
 /* ── Queries ────────────────────────────────────────────────────── */
@@ -128,7 +128,7 @@ export default function AdminUsersPage() {
           <button
             onClick={handleExport}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
-            <Download className="w-3.5 h-3.5" /> Export
+            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
           </button>
           <button
             onClick={() => setShowCreate(true)}
@@ -164,7 +164,7 @@ export default function AdminUsersPage() {
         <div className="relative flex-1 min-w-[200px] max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
-            aria-label="Tìm người dùng theo tên hoặc email" placeholder="Tìm tên, email..."
+            aria-label="Tìm người dùng theo tên hoặc email" placeholder="Tìm tên, email…"
             className="field pl-9 pr-3 text-[12px]" />
         </div>
         {[
@@ -210,22 +210,22 @@ export default function AdminUsersPage() {
         <table className="w-full min-w-[820px] text-[13px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
-              <th className="px-4 py-2.5 w-8">
+              <th className="px-3 py-2.5 w-8">
                 <input type="checkbox"
                   checked={users.length > 0 && selected.size === users.length}
                   onChange={toggleAll} aria-label="Chọn tất cả người dùng trên trang" className="w-4 h-4 accent-accent" />
               </th>
               {['Người dùng','Vai trò','Khóa học','Tổng chi','Tham gia','Trạng thái',''].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {isLoading && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải…</td></tr>
             )}
             {!isLoading && users.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Không có kết quả</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center text-[13px] text-ink-3">{search || role || status ? 'Không có người dùng nào khớp bộ lọc. Thử đổi từ khóa hoặc bỏ bớt bộ lọc.' : 'Chưa có người dùng nào.'}</td></tr>
             )}
             {users.map(u => (
               <Fragment key={u.id}>
@@ -241,7 +241,7 @@ export default function AdminUsersPage() {
                 />
                 {expandedId === u.id && (
                   <tr className="bg-bg-2">
-                    <td colSpan={8} className="px-4 py-3">
+                    <td colSpan={8} className="px-3 py-3">
                       <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3 mb-2">Khóa học đã đăng ký</p>
                       <UserEnrollmentsPanel userId={u.id} />
                       <UserVideoAccessPanel userId={u.id} />
@@ -280,12 +280,12 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
 
   return (
     <tr className={cn('hover:bg-bg-2 transition-colors', selected && 'bg-accent/5')}>
-      <td className="px-4 py-3 w-8">
+      <td className="px-3 py-3 w-8">
         <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Chọn ${u.full_name}`} className="w-4 h-4 accent-accent" />
       </td>
 
       {/* User */}
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <div className="flex items-center gap-2.5">
           {u.avatar_url ? (
             <img src={u.avatar_url} alt="" width="32" height="32" loading="lazy" className="w-8 h-8 rounded-full object-cover shrink-0 border border-edge" />
@@ -303,7 +303,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
       </td>
 
       {/* Role — click to change */}
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         {u.role === 'ADMIN' ? (
           <RoleBadge role={u.role} />
         ) : (
@@ -340,7 +340,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
       </td>
 
       {/* Enrollments expand */}
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         <button
           onClick={onToggleExpand}
           aria-expanded={expanded} aria-label={`${u.enrollments ?? 0} khóa học — ${expanded ? 'ẩn' : 'xem'} chi tiết của ${u.full_name}`}
@@ -351,33 +351,34 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
       </td>
 
       {/* Total spent */}
-      <td className="px-4 py-3 font-mono text-[12px] text-ink-3">
+      <td className="px-3 py-3 font-mono text-[12px] text-ink-3">
         {u.totalSpent > 0 ? formatVND(u.totalSpent) : '—'}
       </td>
 
       {/* Join date */}
-      <td className="px-4 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
-        {u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN', { month: '2-digit', year: 'numeric' }) : '—'}
+      <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
+        {u.created_at ? (() => { const d = new Date(u.created_at); return `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`; })() : '—'}
       </td>
 
       {/* Status badge */}
-      <td className="px-4 py-3"><StatusBadge status={u.status?.toLowerCase()} /></td>
+      <td className="px-3 py-3"><StatusBadge status={u.status?.toLowerCase()} /></td>
 
       {/* Actions */}
-      <td className="px-4 py-3">
+      <td className="px-3 py-3">
         {u.role !== 'ADMIN' && (
           <button
             onClick={onToggleStatus}
             disabled={isUpdating}
+            aria-label={u.status === 'ACTIVE' ? `Khóa tài khoản ${u.full_name}` : `Mở khóa tài khoản ${u.full_name}`}
             className={cn(
-              'flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-edge bg-bg-1 text-[11px] font-mono font-semibold transition-colors',
+              'flex items-center gap-1.5 px-2.5 py-1 rounded-sm border border-edge bg-bg-1 text-[12px] font-medium whitespace-nowrap transition-colors',
               u.status === 'ACTIVE'
                 ? 'text-danger hover:bg-danger hover:text-danger-ink'
                 : 'text-success hover:bg-success hover:text-success-ink',
             )}>
             {u.status === 'ACTIVE'
-              ? <><Lock className="w-3 h-3" /> Khóa</>
-              : <><Unlock className="w-3 h-3" /> Mở</>}
+              ? <><Lock className="w-3 h-3" aria-hidden="true" /> Khóa tài khoản</>
+              : <><Unlock className="w-3 h-3" aria-hidden="true" /> Mở khóa</>}
           </button>
         )}
       </td>
@@ -481,7 +482,7 @@ function UserEnrollmentsPanel({ userId }) {
   const { data, isLoading } = useUserEnrollments(userId);
   const enrollments = data?.enrollments ?? [];
 
-  if (isLoading) return <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải...</p>;
+  if (isLoading) return <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>;
   if (!enrollments.length) return <p className="font-mono text-[12px] text-ink-3 py-2">Chưa đăng ký khóa học nào</p>;
 
   return (
@@ -540,7 +541,7 @@ function UserVideoAccessPanel({ userId }) {
         )}
       </div>
 
-      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải...</p>}
+      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>}
       {isError && <p className="text-[12.5px] text-danger py-2">Không tải được nhật ký xem video.</p>}
       {!isLoading && !isError && !logs.length && (
         <p className="font-mono text-[12px] text-ink-3 py-2">Chưa xem video nào</p>

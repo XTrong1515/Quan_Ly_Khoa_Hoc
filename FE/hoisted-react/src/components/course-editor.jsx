@@ -189,7 +189,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
         />
       )}
 
-      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải...</p>}
+      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>}
 
       {/* Sections */}
       <div className="border border-edge rounded-lg overflow-hidden bg-bg">
@@ -284,7 +284,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
               </div>
             ))}
             {section.items.length === 0 && section.title && (
-              <p className="px-4 py-3 font-mono text-[11px] text-ink-3">Chưa có bài học trong section này</p>
+              <p className="px-4 py-3 font-mono text-[11px] text-ink-3">Chưa có bài học trong phần này</p>
             )}
           </div>
         ))}
@@ -386,7 +386,7 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
         <div className="w-[140px]">
           <label htmlFor="lesson-section" className="field-label">Phần</label>
           <select id="lesson-section" value={sectionId} onChange={e => setSectionId(e.target.value)} className={inputCls()}>
-            <option value="">-- Không --</option>
+            <option value="">Không thuộc phần nào</option>
             {sections.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select>
         </div>
@@ -676,7 +676,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
         <form onSubmit={handleSubmit(onSubmit)} className="p-5">
           {/* ── Thumbnail section ── */}
           <div className="mb-6 p-4 bg-bg-2 rounded-xl">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-3">Thumbnail</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-3">Ảnh bìa</p>
 
             {/* Mode tabs */}
             <div className="flex gap-1 mb-4">
@@ -757,7 +757,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
                           : 'press bg-bg-1 text-ink hover:bg-bg-2',
                       )}>
                       <Upload className="w-4 h-4" />
-                      {uploading ? 'Đang upload...' : uploadPreview ? 'Chọn ảnh khác' : 'Chọn ảnh từ thiết bị'}
+                      {uploading ? 'Đang tải lên…' : uploadPreview ? 'Chọn ảnh khác' : 'Chọn ảnh từ thiết bị'}
                     </button>
                     <p className="font-mono text-[11px] text-ink-3 mt-2">JPG, PNG, WebP — tối đa 5 MB</p>
                   </div>
@@ -835,7 +835,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
           <div className="flex justify-end gap-2 pt-4 mt-4 border-t border-line">
             <Button type="button" variant="ghost" onClick={onClose}>Hủy</Button>
             <Button type="submit" disabled={isSubmitting || uploading}>
-              {isSubmitting ? 'Đang lưu...' : mode === 'create' ? 'Tạo khóa học' : 'Lưu thay đổi'}
+              {isSubmitting ? 'Đang lưu…' : mode === 'create' ? 'Tạo khóa học' : 'Lưu thay đổi'}
             </Button>
           </div>
         </form>
@@ -995,7 +995,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
         </div>
 
         <div className="overflow-y-auto flex-1 px-5 py-4 space-y-5">
-          {isLoading && <p className="font-mono text-[12px] text-ink-3">Đang tải...</p>}
+          {isLoading && <p className="font-mono text-[12px] text-ink-3">Đang tải…</p>}
 
           {!isLoading && (
             <AiQuizGenerator apiBase={apiBase} lesson={lesson} quizId={quiz?.id ?? null} onAdded={refresh} />
@@ -1007,7 +1007,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               <p className="font-mono text-[11px] text-ink-3">Bài học này chưa có quiz</p>
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label htmlFor="quiz-new-title" className="field-label">Tiêu đề (tuỳ chọn)</label>
+                  <label htmlFor="quiz-new-title" className="field-label">Tiêu đề (tùy chọn)</label>
                   <input id="quiz-new-title" value={title} onChange={e => setTitle(e.target.value)}
                     placeholder="VD: Kiểm tra cuối bài" className={inputCls()} />
                 </div>
@@ -1034,7 +1034,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
                   <input id="quiz-pass" type="number" min="1" max="100" value={passScore}
                     onChange={e => setPassScore(+e.target.value)} className={inputCls()} />
                 </div>
-                <Button size="sm" onClick={handleSaveSettings} disabled={savingSettings}>Lưu</Button>
+                <Button size="sm" onClick={handleSaveSettings} disabled={savingSettings}>Lưu cài đặt</Button>
                 <button onClick={handleDeleteQuiz}
                   className="p-1.5 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors" title="Xóa quiz">
                   <Trash2 className="w-4 h-4" />

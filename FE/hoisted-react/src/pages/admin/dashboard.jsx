@@ -132,7 +132,7 @@ export default function AdminDashboardPage() {
               to="/admin/courses"
               className="flex items-center gap-1.5 h-9 px-3.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Khóa mới
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tạo khóa học
             </Link>
           </>
         }

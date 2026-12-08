@@ -183,14 +183,14 @@ export default function AdminCategoriesPage() {
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => openEdit(cat)}
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors" title="Chỉnh sửa">
+                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors" title="Chỉnh sửa" aria-label={`Chỉnh sửa danh mục "${cat.name}"`}>
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => { if (window.confirm(`Xóa danh mục "${cat.name}"?
 
 Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu trữ) thuộc danh mục này.`)) deleteMutation.mutate(cat.id); }}
-                    className="p-1.5 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors" title="Xóa">
+                    className="p-1.5 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors" title="Xóa" aria-label={`Xóa danh mục "${cat.name}"`}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>

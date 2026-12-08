@@ -121,12 +121,12 @@ export default function AdminCoursesPage() {
               .then(() => toast.success('Đã xuất file CSV'))
               .catch(() => toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'))}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
-            <Download className="w-3.5 h-3.5" /> Export
+            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
           </button>
           <button
             onClick={() => setModal({ mode: 'create' })}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
-            <Plus className="w-3.5 h-3.5" /> Tạo khóa mới
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tạo khóa học
           </button>
         </div>
       </div>
@@ -155,7 +155,7 @@ export default function AdminCoursesPage() {
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             aria-label="Tìm khóa học theo tên hoặc giảng viên"
-            placeholder="Tìm theo tên, instructor..."
+            placeholder="Tìm theo tên khóa học, giảng viên…"
             className="field pl-9 pr-3 text-[12px]"
           />
         </div>
@@ -194,10 +194,10 @@ export default function AdminCoursesPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {isLoading && (
-              <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
+              <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải…</td></tr>
             )}
             {!isLoading && courses.length === 0 && (
-              <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Không có kết quả</td></tr>
+              <tr><td colSpan={9} className="px-4 py-8 text-center text-[13px] text-ink-3">{search || catFilter || level || status ? 'Không có khóa học nào khớp bộ lọc. Thử đổi từ khóa hoặc bỏ bớt bộ lọc.' : 'Chưa có khóa học nào. Bấm "Tạo khóa học" để bắt đầu.'}</td></tr>
             )}
             {courses.map((c, cIdx) => (
               <Fragment key={c.id}>
@@ -299,7 +299,7 @@ export default function AdminCoursesPage() {
                       <button
                         onClick={() => setModal({ mode: 'edit', data: c })}
                         className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors"
-                        title="Chỉnh sửa">
+                        title="Chỉnh sửa" aria-label={`Chỉnh sửa khóa học "${c.title}"`}>
                         <Edit2 className="w-4 h-4" />
                       </button>
                       {c.status !== 'ARCHIVED' && (
@@ -468,7 +468,7 @@ function RejectModal({ course, onClose, onDone }) {
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
             <Button size="sm" onClick={() => mutation.mutate()} disabled={!reason.trim() || mutation.isPending}>
-              {mutation.isPending ? 'Đang gửi...' : 'Từ chối'}
+              {mutation.isPending ? 'Đang gửi…' : 'Từ chối'}
             </Button>
           </div>
         </div>
