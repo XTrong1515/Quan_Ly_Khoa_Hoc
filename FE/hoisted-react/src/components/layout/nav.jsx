@@ -308,7 +308,7 @@ function NotificationsBell() {
           <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
               <p className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">
-                // Chưa có thông báo nào. Kết quả duyệt đơn, đơn hàng… sẽ hiện ở đây.
+                Chưa có thông báo nào. Kết quả duyệt đơn, đơn hàng… sẽ hiện ở đây.
               </p>
             ) : (
               notifications.map(n => (
@@ -475,7 +475,7 @@ function SearchBox({ className }) {
           )}
           {!isFetching && courses.length === 0 && (
             <p className="px-4 py-3 font-mono text-[12px] text-ink-3">
-              // Không có khóa học nào khớp "{debounced}"
+              Không có khóa học nào khớp "{debounced}"
             </p>
           )}
           {courses.map((c, i) => (

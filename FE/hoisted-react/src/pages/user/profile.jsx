@@ -379,7 +379,7 @@ function PasswordSection() {
         {/* Password requirements */}
         {newPw && (
           <div className="mt-3">
-            <p className="eyebrow mb-2">// Yêu cầu</p>
+            <p className="eyebrow mb-2">Yêu cầu</p>
             <PwReqs password={newPw} />
           </div>
         )}

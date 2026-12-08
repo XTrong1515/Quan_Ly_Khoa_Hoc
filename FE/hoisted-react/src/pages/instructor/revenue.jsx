@@ -107,7 +107,7 @@ export default function InstructorRevenuePage() {
             </thead>
             <tbody className="divide-y divide-line">
               {(data?.courses ?? []).length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">// Chưa có lượt mua trong khoảng này</td></tr>
+                <tr><td colSpan={5} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có lượt mua trong khoảng này</td></tr>
               )}
               {(data?.courses ?? []).map((c) => (
                 <tr key={c.id}>
@@ -134,7 +134,7 @@ export default function InstructorRevenuePage() {
             </thead>
             <tbody className="divide-y divide-line">
               {(data?.payouts ?? []).length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">// Chưa có khoản chi trả</td></tr>
+                <tr><td colSpan={4} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
               )}
               {(data?.payouts ?? []).map((p) => (
                 <tr key={p.id}>
@@ -150,7 +150,7 @@ export default function InstructorRevenuePage() {
       </div>
 
       <p className="mt-5 font-mono text-[11px] text-ink-3">
-        // Doanh thu chỉ tính đơn đã thanh toán. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? 0}%) trước khi chia hoa hồng;
+        Doanh thu chỉ tính đơn đã thanh toán. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? 0}%) trước khi chia hoa hồng;
         phí và tỷ lệ hoa hồng được chốt tại thời điểm bán — thay đổi sau này không ảnh hưởng đơn cũ.
       </p>
     </div>

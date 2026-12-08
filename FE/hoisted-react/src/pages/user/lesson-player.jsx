@@ -744,7 +744,7 @@ function LessonDetails({
         {tab === 'overview' ? (
           lesson.content
             ? <RichContent content={lesson.content} className="max-w-3xl" />
-            : <p className="font-mono text-[13px] text-ink-3">// Bài học này chưa có nội dung văn bản</p>
+            : <p className="font-mono text-[13px] text-ink-3">Bài học này chưa có nội dung văn bản</p>
         ) : (
           <div className="max-w-3xl">
             <DiscussionPanel lessonId={lessonId} canModerate={isStaffView} />
@@ -854,7 +854,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
   }, [retryAt]);
 
   if (!quiz) {
-    return <p className="font-mono text-[13px] text-ink-3">// Bài học này chưa có quiz</p>;
+    return <p className="font-mono text-[13px] text-ink-3">Bài học này chưa có quiz</p>;
   }
 
   const waitSeconds = retryAt ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
@@ -1075,7 +1075,7 @@ function DiscussionPanel({ lessonId, canModerate }) {
   return (
     <div className="space-y-5">
       <p className="font-mono text-[11px] text-ink-3">
-        // {total} bình luận
+        {total} bình luận
       </p>
 
       {/* New comment form */}
@@ -1095,7 +1095,7 @@ function DiscussionPanel({ lessonId, canModerate }) {
 
       {!isLoading && discussions.length === 0 && (
         <p className="font-mono text-[12px] text-ink-3 text-center py-6">
-          // Chưa có bình luận nào. Hãy là người đầu tiên!
+          Chưa có bình luận nào. Hãy là người đầu tiên!
         </p>
       )}
 

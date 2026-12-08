@@ -35,7 +35,7 @@ export function AiStatsCard() {
   if (isError) {
     return (
       <div className="card p-5">
-        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">// Trợ lý AI · 30 ngày</p>
+        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">Trợ lý AI · 30 ngày</p>
         <p className="mt-3 text-[13px] text-ink-2">Chưa tải được thống kê trợ lý AI.</p>
         <button type="button" onClick={() => refetch()}
           className="mt-2 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
@@ -50,9 +50,9 @@ export function AiStatsCard() {
 
   return (
     <div className="card p-5">
-      <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-5">// Trợ lý AI · {days} ngày</p>
+      <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-5">Trợ lý AI · {days} ngày</p>
       {!questions ? (
-        <p className="font-mono text-[12px] text-ink-3">// Chưa có câu hỏi nào cho trợ lý trong {days} ngày qua</p>
+        <p className="font-mono text-[12px] text-ink-3">Chưa có câu hỏi nào cho trợ lý trong {days} ngày qua</p>
       ) : (
         <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
           <div>
@@ -101,7 +101,7 @@ export function AiStatsCard() {
                 ))}
               </ul>
             ) : (
-              <p className="font-mono text-[12px] text-ink-3">// Chưa có câu trả lời nào bị chê</p>
+              <p className="font-mono text-[12px] text-ink-3">Chưa có câu trả lời nào bị chê</p>
             )}
           </div>
         </div>

@@ -187,8 +187,8 @@ export default function AdminCoursesPage() {
           <thead>
             <tr className="border-b border-line bg-bg-2">
               <th className="px-4 py-2.5 w-10" />
-              {['Khóa học', 'Danh mục', 'Giá', 'Học viên', 'Rating', 'Status', 'Cấp độ', ''].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+              {['Khóa học', 'Danh mục', 'Giá', 'Học viên', 'Đánh giá', 'Trạng thái', 'Cấp độ', ''].map(h => (
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -197,7 +197,7 @@ export default function AdminCoursesPage() {
               <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
             )}
             {!isLoading && courses.length === 0 && (
-              <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">// Không có kết quả</td></tr>
+              <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Không có kết quả</td></tr>
             )}
             {courses.map((c, cIdx) => (
               <Fragment key={c.id}>
@@ -227,23 +227,23 @@ export default function AdminCoursesPage() {
                     </span>
                   </td>
 
-                  {/* Course thumb + title */}
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
+                  {/* Course thumb + title — cột này nhận phần rộng dư của bảng */}
+                  <td className="px-4 py-3 w-full">
+                    <div className="flex items-center gap-3 min-w-[220px]">
                       <CourseBadge glyph={c.glyph} thumb={c.thumb} tag={c.tag} />
-                      <div>
-                        <p className="font-medium text-ink line-clamp-1 max-w-[200px]">{c.title}</p>
-                        <p className="font-mono text-[11px] text-ink-3 mt-0.5">{c.instructor_name}</p>
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink line-clamp-2" title={c.title}>{c.title}</p>
+                        <p className="font-mono text-[11px] text-ink-3 mt-0.5 whitespace-nowrap">{c.instructor_name}</p>
                       </div>
                     </div>
                   </td>
 
                   <td className="px-4 py-3">
                     {c.category && (
-                      <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-bg-3 text-ink-3">{c.category}</span>
+                      <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-bg-3 text-ink-3 whitespace-nowrap">{c.category}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 font-mono text-[12px]">{formatPrice(c.price)}</td>
+                  <td className="px-4 py-3 font-mono text-[12px] whitespace-nowrap">{formatPrice(c.price)}</td>
                   <td className="px-4 py-3 font-mono text-[12px] text-ink-3">
                     {c.student_count?.toLocaleString() ?? '—'}
                   </td>
@@ -410,7 +410,8 @@ function StatusDropdown({ course }) {
       <button
         onClick={() => setOpen(v => !v)}
         disabled={mutation.isPending}
-        className="flex items-center gap-1 hover:opacity-75 transition-opacity disabled:opacity-50">
+        aria-haspopup="menu" aria-expanded={open} aria-label={`Trạng thái: ${STATUS_LABELS[course.status] ?? course.status}. Đổi trạng thái`}
+        className="flex items-center gap-1 min-h-6 -mx-1 px-1 rounded-full hover:bg-bg-3 transition-colors disabled:opacity-50">
         <StatusBadge status={course.status?.toLowerCase()} />
         <ChevronDown className={cn('w-3 h-3 text-ink-3 transition-transform', open && 'rotate-180')} />
       </button>
@@ -430,7 +431,7 @@ function StatusDropdown({ course }) {
                 )}>
                 <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', opt.dot)} />
                 <span className="text-ink flex-1">{opt.label}</span>
-                {active && <span className="text-accent text-[11px]">✓</span>}
+                {active && <Check className="w-3.5 h-3.5 text-accent" aria-hidden="true" />}
               </button>
             );
           })}
@@ -453,7 +454,7 @@ function RejectModal({ course, onClose, onDone }) {
   return (
     <Dialog onClose={onClose} onCancel={confirmDiscard(reason.trim() !== '')} aria-labelledby="reject-course-title" className="max-w-md">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <h2 id="reject-course-title" className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">// Từ chối khóa học</h2>
+          <h2 id="reject-course-title" className="font-display font-semibold text-[16px] text-ink">Từ chối khóa học</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-5 space-y-3">

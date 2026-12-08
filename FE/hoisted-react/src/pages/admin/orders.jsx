@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Download, X } from 'lucide-react';
+import { Search, Download, X, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
@@ -75,8 +75,8 @@ export default function AdminOrdersPage() {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-danger animate-pulse" />
-            cập nhật real-time · cách 30s
+            <RefreshCw className="w-3 h-3" aria-hidden="true" />
+            Tự làm mới mỗi 30 giây
           </div>
           <button
             onClick={() => downloadCsv('/api/admin/orders/export', { search, status: activeTab }, `orders_${Date.now()}.csv`)
@@ -92,14 +92,14 @@ export default function AdminOrdersPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {[
           { label: 'Đơn hôm nay',       value: stats ? stats.todayOrders : '—',                  dot: false },
-          { label: 'Đang chờ TT',       value: stats ? stats.pendingCount : '—',                 dot: true  },
+          { label: 'Chờ thanh toán',    value: stats ? stats.pendingCount : '—',                 dot: true  },
           { label: 'Doanh thu hôm nay', value: stats ? formatVND(stats.todayRevenue) : '—',      dot: false },
-          { label: 'Tỉ lệ failed',      value: stats ? `${stats.failRate}%` : '—',               dot: false },
+          { label: 'Tỉ lệ thất bại',    value: stats ? `${stats.failRate}%` : '—',               dot: false },
         ].map(({ label, value, dot }) => (
           <div key={label} className="card p-5">
             <div className="flex items-center gap-1.5 mb-1">
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">{label}</p>
-              {dot && <span className="w-1.5 h-1.5 rounded-full bg-danger animate-pulse" />}
+              {dot && <span className="w-1.5 h-1.5 rounded-full bg-warn" aria-hidden="true" />}
             </div>
             <p className="font-mono font-semibold tracking-tight text-[24px] text-ink leading-none">{value}</p>
           </div>
@@ -146,33 +146,33 @@ export default function AdminOrdersPage() {
 
       {/* Table */}
       <div className="card overflow-x-auto mb-5">
-        <table className="w-full min-w-[1040px] text-[13px]">
+        <table className="w-full min-w-[920px] text-[13px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
-              {['Mã đơn', 'Khách hàng', 'Items', 'Tổng', 'Phương thức', 'Thời gian', 'Status', ''].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+              {['Mã đơn', 'Khách hàng', 'Số khóa', 'Tổng', 'Cổng', 'Thời gian', 'Trạng thái', ''].map(h => (
+                <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {isLoading && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
             )}
             {isError && (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-[13px] text-ink-2">
+                <td colSpan={8} className="px-3 py-8 text-center text-[13px] text-ink-2">
                   Không tải được danh sách đơn hàng.
                   <Button size="sm" variant="ghost" className="ml-3" onClick={() => refetch()}>Thử lại</Button>
                 </td>
               </tr>
             )}
             {!isLoading && !isError && orders.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">// Không có đơn hàng</td></tr>
+              <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Không có đơn hàng</td></tr>
             )}
             {orders.map(o => (
               <tr key={o.id} className="hover:bg-bg-2 transition-colors">
-                <td className="px-4 py-3 font-mono text-[12px] text-accent">{o.order_code}</td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3 font-mono text-[12px] text-accent whitespace-nowrap">{o.order_code}</td>
+                <td className="px-3 py-3">
                   <div className="flex items-center gap-2.5">
                     <div className="w-7 h-7 rounded-full shrink-0 grid place-items-center font-mono font-semibold text-[11px] text-navy"
                       style={{ background: avatarColor(o.userName) }}>
@@ -180,46 +180,46 @@ export default function AdminOrdersPage() {
                     </div>
                     <div>
                       <p className="text-ink font-medium leading-none mb-0.5">{o.userName}</p>
-                      <p className="font-mono text-[11px] text-ink-3">{o.email}</p>
+                      <p className="font-mono text-[12px] text-ink-3">{o.email}</p>
                     </div>
                   </div>
                 </td>
-                <td className="px-4 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">{o.itemCount} khóa</td>
-                <td className="px-4 py-3 font-mono font-semibold text-[12px]">{formatVND(o.total_amount)}</td>
-                <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{o.payment_method}</td>
-                <td className="px-4 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
+                <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">{o.itemCount} khóa</td>
+                <td className="px-3 py-3 font-mono font-semibold text-[12px] whitespace-nowrap">{formatVND(o.total_amount)}</td>
+                <td className="px-3 py-3 font-mono text-[12px] text-ink-2">{o.payment_method}</td>
+                <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
                   {new Date(o.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <StatusBadge status={o.status?.toLowerCase()} />
                   {o.status === 'PENDING' && o.expires_at && (
-                    <p className="font-mono text-[11px] text-ink-3 mt-1">
+                    <p className="font-mono text-[12px] text-ink-3 mt-1">
                       Hết hạn: {new Date(o.expires_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
                     </p>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <div className="flex items-center gap-1.5 justify-end">
                     {o.status === 'PENDING' && (
                       <>
                         <button
                           onClick={() => confirmMutation.mutate(o.id)}
                           disabled={confirmMutation.isPending}
-                          className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-[11px] font-mono font-medium hover:bg-success/20 transition-colors whitespace-nowrap">
+                          className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-[12px] font-mono font-medium hover:bg-success/20 transition-colors whitespace-nowrap">
                           Xác nhận
                         </button>
                         <button
                           onClick={() => { if (window.confirm(`Hủy đơn ${o.order_code}?
 
 Học viên không thanh toán đơn này được nữa và phải đặt đơn mới.`)) cancelMutation.mutate(o.id); }}
-                          className="px-2.5 py-1 rounded-lg bg-danger/10 text-danger text-[11px] font-mono font-medium hover:bg-danger/20 transition-colors">
+                          className="px-2.5 py-1 rounded-lg bg-danger/10 text-danger text-[12px] font-mono font-medium hover:bg-danger/20 transition-colors">
                           Hủy
                         </button>
                       </>
                     )}
                     <button
                       onClick={() => setDetailOrder(o.id)}
-                      className="px-2.5 py-1 rounded-lg border border-edge text-[11px] font-mono text-ink-2 hover:bg-bg-2 transition-colors whitespace-nowrap">
+                      className="px-2.5 py-1 rounded-lg border border-edge text-[12px] font-mono text-ink-2 hover:bg-bg-2 transition-colors whitespace-nowrap">
                       Chi tiết →
                     </button>
                   </div>
@@ -255,7 +255,7 @@ function OrderDetailModal({ orderId, onClose }) {
   return (
     <Dialog onClose={onClose} aria-labelledby="order-detail-title" className="max-w-[520px]">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <h2 id="order-detail-title" className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">// Chi tiết đơn hàng</h2>
+          <h2 id="order-detail-title" className="font-display font-semibold text-[16px] text-ink">Chi tiết đơn hàng</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3 transition-colors">
             <X className="w-4 h-4" />
           </button>
@@ -269,7 +269,7 @@ function OrderDetailModal({ orderId, onClose }) {
                   ['Mã đơn', <span key="c" className="font-mono text-accent">{data.order.order_code}</span>],
                   ['Trạng thái', <StatusBadge key="s" status={data.order.status?.toLowerCase()} />],
                   ['Khách hàng', data.order.userName],
-                  ['Email', <span key="e" className="font-mono text-[11px] text-ink-3">{data.order.email}</span>],
+                  ['Email', <span key="e" className="font-mono text-[12px] text-ink-3">{data.order.email}</span>],
                   ['Phương thức', data.order.payment_method],
                   ['Tổng tiền', <span key="p" className="font-mono font-semibold">{formatVND(data.order.total_amount)}</span>],
                   ['Ngày tạo', new Date(data.order.created_at).toLocaleString('vi-VN')],

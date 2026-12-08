@@ -44,7 +44,7 @@ export default function AdminInstructorApplicationsPage() {
       </div>
 
       {isLoading && <p className="font-mono text-[12px] text-ink-3">Đang tải…</p>}
-      {!isLoading && (data?.applications ?? []).length === 0 && <p className="font-mono text-[12px] text-ink-3 py-6">// Không có đơn nào</p>}
+      {!isLoading && (data?.applications ?? []).length === 0 && <p className="font-mono text-[12px] text-ink-3 py-6">Không có đơn nào</p>}
 
       <div className="space-y-3">
         {(data?.applications ?? []).map((a) => (
@@ -92,7 +92,7 @@ function RejectModal({ application, onClose, onDone }) {
   return (
     <Dialog onClose={onClose} onCancel={confirmDiscard(note.trim() !== '')} aria-labelledby="reject-application-title" className="max-w-md">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <h2 id="reject-application-title" className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">// Từ chối đơn của {application.name}</h2>
+          <h2 id="reject-application-title" className="font-display font-semibold text-[16px] text-ink">Từ chối đơn của {application.name}</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-5 space-y-3">

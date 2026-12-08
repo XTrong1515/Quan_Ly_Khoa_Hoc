@@ -22,9 +22,9 @@ const initials    = (name) => (name||'?').split(' ').map(w=>w[0]).join('').slice
 const ROLE_CFG = {
   ADMIN:      { label: 'Admin',      color: 'text-accent-ink bg-accent' },
   INSTRUCTOR: { label: 'Giảng viên', color: 'text-accent bg-accent/10' },
-  USER:       { label: 'Student',    color: 'text-ink-2 bg-bg-2' },
+  USER:       { label: 'Học viên',   color: 'text-ink-2 bg-bg-2' },
 };
-const ROLE_OPTIONS = [['USER', 'Student'], ['INSTRUCTOR', 'Giảng viên'], ['ADMIN', 'Admin']];
+const ROLE_OPTIONS = [['USER', 'Học viên'], ['INSTRUCTOR', 'Giảng viên'], ['ADMIN', 'Admin']];
 function RoleBadge({ role }) {
   const cfg = ROLE_CFG[role] ?? ROLE_CFG.USER;
   return <span className={cn('inline-flex font-mono text-[11px] font-medium px-1.5 py-0.5 rounded-sm border border-edge uppercase', cfg.color)}>{cfg.label}</span>;
@@ -133,7 +133,7 @@ export default function AdminUsersPage() {
           <button
             onClick={() => setShowCreate(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge">
-            <Plus className="w-3.5 h-3.5" /> Mới người dùng
+            <Plus className="w-3.5 h-3.5" /> Thêm người dùng
           </button>
         </div>
       </div>
@@ -213,10 +213,10 @@ export default function AdminUsersPage() {
               <th className="px-4 py-2.5 w-8">
                 <input type="checkbox"
                   checked={users.length > 0 && selected.size === users.length}
-                  onChange={toggleAll} className="accent-accent" />
+                  onChange={toggleAll} aria-label="Chọn tất cả người dùng trên trang" className="w-4 h-4 accent-accent" />
               </th>
-              {['Người dùng','Vai trò','Khóa học','Tổng chi','Tham gia','Status',''].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+              {['Người dùng','Vai trò','Khóa học','Tổng chi','Tham gia','Trạng thái',''].map(h => (
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -225,7 +225,7 @@ export default function AdminUsersPage() {
               <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải...</td></tr>
             )}
             {!isLoading && users.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">// Không có kết quả</td></tr>
+              <tr><td colSpan={8} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Không có kết quả</td></tr>
             )}
             {users.map(u => (
               <Fragment key={u.id}>
@@ -281,7 +281,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
   return (
     <tr className={cn('hover:bg-bg-2 transition-colors', selected && 'bg-accent/5')}>
       <td className="px-4 py-3 w-8">
-        <input type="checkbox" checked={selected} onChange={onSelect} className="accent-accent" />
+        <input type="checkbox" checked={selected} onChange={onSelect} aria-label={`Chọn ${u.full_name}`} className="w-4 h-4 accent-accent" />
       </td>
 
       {/* User */}
@@ -297,7 +297,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
           )}
           <div>
             <p className="font-medium text-ink leading-none mb-0.5">{u.full_name}</p>
-            <p className="font-mono text-[11px] text-ink-3">{u.email}</p>
+            <p className="font-mono text-[12px] text-ink-3">{u.email}</p>
           </div>
         </div>
       </td>
@@ -311,7 +311,9 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
             <button
               onClick={() => setShowRoleMenu(v => !v)}
               disabled={isUpdating}
-              className="flex items-center gap-1 group"
+              aria-haspopup="menu" aria-expanded={showRoleMenu}
+              aria-label={`Vai trò: ${ROLE_CFG[u.role]?.label ?? u.role}. Đổi vai trò của ${u.full_name}`}
+              className="flex items-center gap-1 min-h-6 group"
               title="Nhấn để đổi vai trò">
               <RoleBadge role={u.role} />
               <ChevronDown className="w-3 h-3 text-ink-3 group-hover:text-ink transition-colors" />
@@ -341,7 +343,8 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
       <td className="px-4 py-3">
         <button
           onClick={onToggleExpand}
-          className="flex items-center gap-1 font-mono text-[12px] text-ink-3 hover:text-accent transition-colors">
+          aria-expanded={expanded} aria-label={`${u.enrollments ?? 0} khóa học — ${expanded ? 'ẩn' : 'xem'} chi tiết của ${u.full_name}`}
+          className="flex items-center gap-1 min-h-6 min-w-6 font-mono text-[12px] text-ink-3 hover:text-accent transition-colors">
           {u.enrollments ?? 0}
           {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </button>
@@ -353,7 +356,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
       </td>
 
       {/* Join date */}
-      <td className="px-4 py-3 font-mono text-[11px] text-ink-3">
+      <td className="px-4 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
         {u.created_at ? new Date(u.created_at).toLocaleDateString('vi-VN', { month: '2-digit', year: 'numeric' }) : '—'}
       </td>
 
@@ -425,7 +428,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <input id="user-name" value={form.full_name} onChange={set('full_name')}
               placeholder="Nguyễn Văn A"
               className={cn('input w-full', errors.full_name && 'border-danger')} />
-            {errors.full_name && <p className="font-mono text-[11px] text-danger mt-1">{errors.full_name}</p>}
+            {errors.full_name && <p className="font-mono text-[12px] text-danger mt-1">{errors.full_name}</p>}
           </div>
 
           {/* Email */}
@@ -434,7 +437,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <input id="user-email" value={form.email} onChange={set('email')} type="email"
               placeholder="user@example.com"
               className={cn('input w-full', errors.email && 'border-danger')} />
-            {errors.email && <p className="font-mono text-[11px] text-danger mt-1">{errors.email}</p>}
+            {errors.email && <p className="font-mono text-[12px] text-danger mt-1">{errors.email}</p>}
           </div>
 
           {/* Password */}
@@ -450,7 +453,7 @@ function CreateUserModal({ onClose, onCreated }) {
                 {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {errors.password && <p className="font-mono text-[11px] text-danger mt-1">{errors.password}</p>}
+            {errors.password && <p className="font-mono text-[12px] text-danger mt-1">{errors.password}</p>}
           </div>
 
           {/* Role */}
@@ -479,7 +482,7 @@ function UserEnrollmentsPanel({ userId }) {
   const enrollments = data?.enrollments ?? [];
 
   if (isLoading) return <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải...</p>;
-  if (!enrollments.length) return <p className="font-mono text-[12px] text-ink-3 py-2">// Chưa đăng ký khóa học nào</p>;
+  if (!enrollments.length) return <p className="font-mono text-[12px] text-ink-3 py-2">Chưa đăng ký khóa học nào</p>;
 
   return (
     <div className="space-y-2">
@@ -491,11 +494,11 @@ function UserEnrollmentsPanel({ userId }) {
             <div className="flex-1 h-1.5 rounded-full bg-bg-3 overflow-hidden">
               <div className="h-full bg-accent" style={{ width: `${Math.min(100, e.progress_percent ?? 0)}%` }} />
             </div>
-            <span className="font-mono text-[11px] text-ink-3 w-9 text-right">
+            <span className="font-mono text-[12px] text-ink-3 w-9 text-right">
               {Number(e.progress_percent ?? 0).toFixed(0)}%
             </span>
           </div>
-          <span className="font-mono text-[11px] text-ink-3 shrink-0 w-24 text-right">
+          <span className="font-mono text-[12px] text-ink-3 shrink-0 w-24 text-right">
             {new Date(e.enrolled_at).toLocaleDateString('vi-VN')}
           </span>
         </div>
@@ -525,7 +528,7 @@ function UserVideoAccessPanel({ userId }) {
       <div className="flex flex-wrap items-center gap-2 mb-2">
         <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3">Lịch sử xem video</p>
         {data && (
-          <span className="font-mono text-[11px] text-ink-3">
+          <span className="font-mono text-[12px] text-ink-3">
             {data.total} lượt · {data.distinctIps} IP{data.total > logs.length ? ` · hiện ${logs.length} gần nhất` : ''}
           </span>
         )}
@@ -540,7 +543,7 @@ function UserVideoAccessPanel({ userId }) {
       {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải...</p>}
       {isError && <p className="text-[12.5px] text-danger py-2">Không tải được nhật ký xem video.</p>}
       {!isLoading && !isError && !logs.length && (
-        <p className="font-mono text-[12px] text-ink-3 py-2">// Chưa xem video nào</p>
+        <p className="font-mono text-[12px] text-ink-3 py-2">Chưa xem video nào</p>
       )}
 
       {logs.length > 0 && (

@@ -160,7 +160,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
       {/* Curriculum header */}
       <div className="flex items-center justify-between mb-3">
         <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
-          // Nội dung bài học · {courseTitle}
+          Nội dung bài học · {courseTitle}
         </p>
         <div className="flex items-center gap-2">
           <button
@@ -284,13 +284,13 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
               </div>
             ))}
             {section.items.length === 0 && section.title && (
-              <p className="px-4 py-3 font-mono text-[11px] text-ink-3">// Chưa có bài học trong section này</p>
+              <p className="px-4 py-3 font-mono text-[11px] text-ink-3">Chưa có bài học trong section này</p>
             )}
           </div>
         ))}
 
         {!isLoading && lessons.length === 0 && !grouped[0]?.title && (
-          <p className="px-4 py-4 font-mono text-[12px] text-ink-3">// Chưa có bài học</p>
+          <p className="px-4 py-4 font-mono text-[12px] text-ink-3">Chưa có bài học</p>
         )}
       </div>
 
@@ -409,7 +409,7 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
         <MediaField apiBase={apiBase} courseId={courseId} lesson={initial} kind="attachment" />
       </div>
     ) : (
-      <p className="mt-2 font-mono text-[11px] text-ink-3">// Lưu bài học trước, sau đó mở "Sửa" để tải video / tài liệu PDF lên.</p>
+      <p className="mt-2 font-mono text-[11px] text-ink-3">Lưu bài học trước, sau đó mở "Sửa" để tải video / tài liệu PDF lên.</p>
     )}
     </div>
   );
@@ -665,8 +665,8 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
     <Dialog onClose={onClose} dismiss="none" onCancel={confirmDiscard(isDirty)} aria-labelledby="course-modal-title"
       className="max-w-[660px] max-h-[90dvh]">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line sticky top-0 bg-bg z-10">
-          <h2 id="course-modal-title" className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
-            {mode === 'create' ? '// Tạo khóa học mới' : '// Chỉnh sửa khóa học'}
+          <h2 id="course-modal-title" className="font-display font-semibold text-[16px] text-ink">
+            {mode === 'create' ? 'Tạo khóa học mới' : 'Chỉnh sửa khóa học'}
           </h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3 transition-colors">
             <X className="w-4 h-4" />
@@ -1004,7 +1004,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
           {!isLoading && !quiz && (
             /* ── Create quiz ── */
             <div className="space-y-3">
-              <p className="font-mono text-[11px] text-ink-3">// Bài học này chưa có quiz</p>
+              <p className="font-mono text-[11px] text-ink-3">Bài học này chưa có quiz</p>
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
                   <label htmlFor="quiz-new-title" className="field-label">Tiêu đề (tuỳ chọn)</label>
@@ -1044,7 +1044,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               {/* ── Questions list ── */}
               <div className="space-y-2">
                 <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
-                  // {quiz.questions.length} câu hỏi
+                  {quiz.questions.length} câu hỏi
                 </p>
 
                 {quiz.questions.map((q, qi) => (
@@ -1094,7 +1094,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               {qForm && (
                 <div className="border border-accent/40 rounded-lg p-4 space-y-3 bg-bg">
                   <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
-                    // {qForm.id ? 'Sửa câu hỏi' : 'Câu hỏi mới'}
+                    {qForm.id ? 'Sửa câu hỏi' : 'Câu hỏi mới'}
                   </p>
 
                   <textarea aria-label="Nội dung câu hỏi" value={qForm.question} onChange={e => setQForm(f => ({ ...f, question: e.target.value }))}

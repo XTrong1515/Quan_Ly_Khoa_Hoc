@@ -74,7 +74,7 @@ export default function AdminPayoutsPage() {
           <thead>
             <tr className="border-b border-line bg-bg-2">
               {['Giảng viên', 'Hoa hồng', 'Thu nhập', 'Đã trả', 'Đang chờ', 'Số dư', 'Tài khoản', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -83,11 +83,12 @@ export default function AdminPayoutsPage() {
               <tr key={i.id} className="hover:bg-bg-2">
                 <td className="px-4 py-3">
                   <p className="font-medium text-ink">{i.name}</p>
-                  <p className="font-mono text-[11px] text-ink-3">{i.email}</p>
+                  <p className="font-mono text-[12px] text-ink-3">{i.email}</p>
                 </td>
                 <td className="px-4 py-3">
                   <button onClick={() => setRating(i)} title="Đổi tỷ lệ riêng"
-                    className={cn('flex items-center gap-1 font-mono text-[12px] hover:text-accent', i.customRate ? 'text-accent' : 'text-ink-2')}>
+                    aria-label={`Hoa hồng ${i.commissionRate}% — đổi tỷ lệ riêng cho ${i.name}`}
+                    className={cn('flex items-center gap-1 min-h-6 font-mono text-[12px] hover:text-accent', i.customRate ? 'text-accent' : 'text-ink-2')}>
                     {i.commissionRate}% <Percent className="w-3 h-3 opacity-50" />
                   </button>
                 </td>
@@ -123,13 +124,13 @@ export default function AdminPayoutsPage() {
           <thead>
             <tr className="border-b border-line bg-bg-2">
               {['Ngày tạo', 'Giảng viên', 'Số tiền', 'Tài khoản', 'Ghi chú', 'Trạng thái', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {(list ?? []).length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">// Chưa có khoản chi trả</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
             )}
             {(list ?? []).map((p) => (
               <tr key={p.id}>
@@ -140,7 +141,7 @@ export default function AdminPayoutsPage() {
                 <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[160px] truncate">{p.note ?? '—'}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={p.status === 'PAID' ? 'paid' : 'pending'} />
-                  {p.bankRef && <p className="font-mono text-[11px] text-ink-3 mt-0.5">{p.bankRef} · {fmtDate(p.paidAt)}</p>}
+                  {p.bankRef && <p className="font-mono text-[12px] text-ink-3 mt-0.5">{p.bankRef} · {fmtDate(p.paidAt)}</p>}
                 </td>
                 <td className="px-4 py-3">
                   {p.status === 'PENDING' && (
@@ -169,7 +170,7 @@ function Modal({ title, onClose, children }) {
   return (
     <Dialog onClose={onClose} aria-labelledby={titleId} className="max-w-md">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-          <h2 id={titleId} className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">{title}</h2>
+          <h2 id={titleId} className="font-display font-semibold text-[16px] text-ink">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-5 space-y-3">{children}</div>
@@ -186,7 +187,7 @@ function CreatePayoutModal({ instructor, onClose, onDone }) {
     onError: (err) => toast.error(apiMessage(err, 'Chưa tạo được khoản chi trả. Thử lại sau giây lát.')),
   });
   return (
-    <Modal title="// Tạo khoản chi trả" onClose={onClose}>
+    <Modal title="Tạo khoản chi trả" onClose={onClose}>
       <p className="text-[13px] text-ink"><b>{instructor.name}</b> · số dư <b>{formatVND(instructor.balance)}</b></p>
       <p className="text-[12px] text-ink-3">{instructor.bank}</p>
       <input aria-label="Số tiền chi trả (đ)" type="number" min="1" max={instructor.balance} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
@@ -207,7 +208,7 @@ function MarkPaidModal({ payout, onClose, onDone }) {
     onError: (err) => toast.error(apiMessage(err, 'Chưa ghi nhận được chi trả. Thử lại sau giây lát.')),
   });
   return (
-    <Modal title="// Xác nhận đã chuyển khoản" onClose={onClose}>
+    <Modal title="Xác nhận đã chuyển khoản" onClose={onClose}>
       <p className="text-[13px] text-ink"><b>{formatVND(payout.amount)}</b> → {payout.instructorName}</p>
       <p className="text-[12px] text-ink-3">{payout.bank}</p>
       <input aria-label="Mã giao dịch ngân hàng" value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Mã giao dịch ngân hàng (vd: FT26300123456)" maxLength={100} className={inputCls} autoFocus />
@@ -227,7 +228,7 @@ function CommissionModal({ instructor, defaultRate, onClose, onDone }) {
     onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được tỷ lệ hoa hồng. Thử lại sau giây lát.')),
   });
   return (
-    <Modal title="// Tỷ lệ hoa hồng riêng" onClose={onClose}>
+    <Modal title="Tỷ lệ hoa hồng riêng" onClose={onClose}>
       <p className="text-[13px] text-ink"><b>{instructor.name}</b></p>
       <input aria-label="Tỷ lệ hoa hồng (%)" type="number" min="0" max="100" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)}
         placeholder={`Để trống = mặc định ${defaultRate}%`} className={inputCls} />

@@ -28,7 +28,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
 
   return (
     <div className="p-5 sm:p-8">
-      <Link to={backTo} className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-3 hover:text-ink mb-3">
+      <Link to={backTo} className="inline-flex items-center gap-1.5 min-h-6 text-[12.5px] text-ink-3 hover:text-ink mb-3">
         <ArrowLeft className="w-3.5 h-3.5" /> Danh sách khóa học
       </Link>
       <h1 className="display text-[28px] sm:text-[32px]">{data?.course.title ?? 'Phân tích học tập'}</h1>
@@ -100,7 +100,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
                         <td className="px-4 py-2.5">
                           <span className="font-mono text-[11px] text-ink-3 mr-2 tabular-nums">{i + 1}</span>
                           <span className="text-ink">{l.title}</span>
-                          {l.section && <span className="block font-mono text-[11px] text-ink-3 ml-5">{l.section}</span>}
+                          {l.section && <span className="block font-mono text-[12px] text-ink-3 ml-5">{l.section}</span>}
                         </td>
                         <td className="px-4 py-2.5 w-[200px]">
                           <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
                   </thead>
                   <tbody className="divide-y divide-line">
                     {data.hardQuestions.length === 0 && (
-                      <tr><td colSpan={4} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">// Chưa có lượt làm quiz sai</td></tr>
+                      <tr><td colSpan={4} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có lượt làm quiz sai</td></tr>
                     )}
                     {data.hardQuestions.map((q) => (
                       <tr key={q.questionId}>

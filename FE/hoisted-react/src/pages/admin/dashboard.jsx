@@ -182,7 +182,7 @@ export default function AdminDashboardPage() {
         <div className="card p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
-              // Doanh thu · {rangeLabel}
+              Doanh thu · {rangeLabel}
             </p>
             <div className="flex gap-0.5 border border-edge rounded-sm bg-bg-1 p-0.5" role="group" aria-label="Khoảng thời gian">
               {RANGE_TABS.map((t) => (
@@ -214,13 +214,13 @@ export default function AdminDashboardPage() {
         {/* Top courses */}
         <div className="card p-5">
           <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-5">
-            // Top courses · Revenue
+            Khóa học doanh thu cao nhất
           </p>
           <div className="space-y-5">
             {topList.map(c => (
               <TopCourseRow key={c.title} course={c} max={topMax} />
             ))}
-            {!topList.length && <p className="font-mono text-[12px] text-ink-3">// Chưa có khóa học xuất bản</p>}
+            {!topList.length && <p className="font-mono text-[12px] text-ink-3">Chưa có khóa học xuất bản</p>}
           </div>
         </div>
       </div>
@@ -231,9 +231,9 @@ export default function AdminDashboardPage() {
         <div className="card overflow-hidden lg:col-span-2">
           <div className="px-5 py-3 border-b border-line flex items-center justify-between">
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
-              // Recent orders · Last 10
+              10 đơn hàng gần nhất
             </p>
-            <Link to="/admin/orders" className="font-mono text-[11px] text-accent hover:underline">
+            <Link to="/admin/orders" className="inline-flex items-center min-h-6 font-mono text-[11px] text-accent hover:underline">
               Xem tất cả →
             </Link>
           </div>
@@ -241,8 +241,8 @@ export default function AdminDashboardPage() {
           <table className="w-full min-w-[560px] text-[13px]">
             <thead>
               <tr className="border-b border-line bg-bg-2">
-                {['Order', 'Khách hàng', 'Khóa', 'Tổng', 'Status'].map(h => (
-                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                {['Mã đơn', 'Khách hàng', 'Khóa', 'Tổng', 'Trạng thái'].map(h => (
+                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -259,7 +259,7 @@ export default function AdminDashboardPage() {
               {!(recentOrders?.length) && (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">
-                    // Chưa có đơn hàng
+                    Chưa có đơn hàng
                   </td>
                 </tr>
               )}
@@ -271,13 +271,13 @@ export default function AdminDashboardPage() {
         {/* Funnel */}
         <div className="card p-5">
           <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-5">
-            // Đơn hàng · 30 ngày
+            Đơn hàng · 30 ngày
           </p>
           <div className="space-y-4">
             {statusRows.map(row => (
               <OrderStatusRow key={row.status} row={row} total={statusTotal} />
             ))}
-            {!statusTotal && <p className="font-mono text-[12px] text-ink-3">// Chưa có đơn trong 30 ngày</p>}
+            {!statusTotal && <p className="font-mono text-[12px] text-ink-3">Chưa có đơn trong 30 ngày</p>}
           </div>
         </div>
       </div>

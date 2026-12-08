@@ -89,7 +89,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
               </div>
             </div>
           )}
-          <p className="font-mono text-[11px] text-ink-3">// AI có thể sai — hãy kiểm tra kiến thức và ví dụ code trước khi xuất bản.</p>
+          <p className="font-mono text-[11px] text-ink-3">AI có thể sai — hãy kiểm tra kiến thức và ví dụ code trước khi xuất bản.</p>
         </div>
       )}
 
@@ -99,7 +99,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
           className={cn(inputCls, 'font-mono resize-y')} />
       ) : (
         <div className="min-h-[120px] max-h-96 overflow-y-auto p-4 rounded-lg border border-edge bg-bg">
-          {value.trim() ? <RichContent content={value} /> : <p className="font-mono text-[12px] text-ink-3">// Chưa có nội dung</p>}
+          {value.trim() ? <RichContent content={value} /> : <p className="font-mono text-[12px] text-ink-3">Chưa có nội dung</p>}
         </div>
       )}
     </div>
