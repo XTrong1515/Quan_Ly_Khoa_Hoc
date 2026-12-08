@@ -67,7 +67,7 @@ function SectionHead({ icon: Icon, title, desc, aside }) {
         </div>
         <div>
           <h2 className="font-display font-semibold text-[15px] leading-tight">{title}</h2>
-          {desc && <p className="text-[12.5px] text-ink-3 mt-0.5">{desc}</p>}
+          {desc && <p className="text-[13px] text-ink-3 mt-0.5">{desc}</p>}
         </div>
       </div>
       {aside}
@@ -135,7 +135,7 @@ function AvatarSection() {
 
         <div>
           <p className="font-semibold text-ink text-[15px]">Ảnh đại diện</p>
-          <p className="text-[12.5px] text-ink-3 mt-0.5">PNG / JPG / WebP, tối đa 2MB. Đề xuất 400×400.</p>
+          <p className="text-[13px] text-ink-3 mt-0.5">PNG / JPG / WebP, tối đa 2MB. Đề xuất 400×400.</p>
           <div className="flex gap-2 mt-3">
             <input
               ref={fileRef}
@@ -222,7 +222,7 @@ function InfoSection() {
           title="Thông tin cá nhân"
           desc="Hồ sơ public của bạn"
           aside={dirtyCount > 0 && (
-            <span className="font-mono text-[11.5px] text-warn whitespace-nowrap">
+            <span className="font-mono text-[12px] text-warn whitespace-nowrap">
               ● {dirtyCount} thay đổi chưa lưu
             </span>
           )}
@@ -421,8 +421,8 @@ function Field({ label, hint, error, children }) {
   return (
     <div>
       <div className="flex justify-between mb-1.5">
-        <label htmlFor={id} className="font-mono text-[12.5px] font-medium text-ink-2">{label}</label>
-        {hint && <span className="font-mono text-[11.5px] text-ink-3">{hint}</span>}
+        <label htmlFor={id} className="font-mono text-[13px] font-medium text-ink-2">{label}</label>
+        {hint && <span className="font-mono text-[12px] text-ink-3">{hint}</span>}
       </div>
       {control}
       {error && <p id={errorId} className="mt-1 text-xs text-danger font-mono">{error}</p>}

@@ -85,7 +85,7 @@ export default function AdminReviewsPage() {
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2 mb-1">
                 <div>
-                  <span className="font-semibold text-[13.5px] text-ink">{r.userName}</span>
+                  <span className="font-semibold text-[14px] text-ink">{r.userName}</span>
                   <span className="font-mono text-[11px] text-ink-3 ml-2">{r.email}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -115,7 +115,7 @@ export default function AdminReviewsPage() {
 
               {/* Course link */}
               {r.courseTitle && (
-                <p className="font-mono text-[11.5px] text-accent mb-1">
+                <p className="font-mono text-[12px] text-accent mb-1">
                   {r.courseTitle}
                 </p>
               )}

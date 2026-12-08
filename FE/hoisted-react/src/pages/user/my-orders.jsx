@@ -54,7 +54,7 @@ export default function MyOrdersPage() {
             onClick={() => handleStatusChange(s.value)}
             aria-pressed={status === s.value}
             className={cn(
-              'h-8 px-3.5 rounded-sm font-mono text-[12.5px] border transition-colors cursor-pointer',
+              'h-8 px-3.5 rounded-sm font-mono text-[13px] border transition-colors cursor-pointer',
               status === s.value
                 ? 'bg-accent text-accent-ink border-edge font-semibold'
                 : 'border-edge bg-bg-1 text-ink-2 hover:bg-accent/10 hover:text-accent',
@@ -89,7 +89,7 @@ export default function MyOrdersPage() {
           <div className="relative">
             <BookOpen className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h3 className="font-display font-semibold text-[17px] mb-1.5">Chưa có đơn hàng nào</h3>
-            <p className="text-ink-2 text-[13.5px] mb-6">Mỗi lần thanh toán giỏ hàng sẽ tạo một đơn hàng ở đây.</p>
+            <p className="text-ink-2 text-[14px] mb-6">Mỗi lần thanh toán giỏ hàng sẽ tạo một đơn hàng ở đây.</p>
             <Link to="/courses"><Button variant="ghost">Xem khóa học</Button></Link>
           </div>
         </div>
@@ -190,7 +190,7 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
       >
         <div className="flex-1 min-w-[200px]">
           <div className="flex items-center gap-3 mb-1">
-            <span className="font-mono font-semibold text-[13.5px] text-ink">{order.order_code}</span>
+            <span className="font-mono font-semibold text-[14px] text-ink">{order.order_code}</span>
             <StatusBadge status={isExpired ? 'cancelled' : order.status} />
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-3 font-mono">
@@ -231,7 +231,7 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
             </div>
           ))}
           {order.paid_at && (
-            <p className="font-mono text-[11.5px] text-ink-3 pt-2 border-t border-line">
+            <p className="font-mono text-[12px] text-ink-3 pt-2 border-t border-line">
               Thanh toán lúc: {new Date(order.paid_at).toLocaleString('vi-VN')}
               {order.transaction_id && ` · TxnID: ${order.transaction_id}`}
             </p>

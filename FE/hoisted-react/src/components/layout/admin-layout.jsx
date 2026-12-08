@@ -68,7 +68,7 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
       <nav className="flex-1 px-3 py-5 overflow-y-auto space-y-6" aria-label={`Điều hướng ${roleLabel}`}>
         {navGroups.map((group) => (
           <div key={group.label}>
-            <p className="font-mono text-[11px] font-medium text-ink-3 uppercase tracking-[0.1em] px-3 mb-1.5">
+            <p className="font-mono text-[11px] font-medium text-ink-3 uppercase tracking-[0.08em] px-3 mb-1.5">
               {group.label}
             </p>
             <div className="space-y-0.5">
@@ -81,7 +81,7 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'group flex items-center gap-2.5 px-3 py-[7px] rounded-md text-[13.5px] font-medium transition-colors',
+                      'group flex items-center gap-2.5 px-3 py-[7px] rounded-md text-[14px] font-medium transition-colors',
                       active
                         ? 'bg-bg-2 text-ink'
                         : 'text-ink-2 hover:bg-bg-2 hover:text-ink',
@@ -100,14 +100,14 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
       {/* User footer */}
       <div className="px-3 pb-4 border-t border-edge pt-3 space-y-1">
         <div className="flex items-center gap-2.5 px-2 py-1.5">
-          <div className="w-8 h-8 shrink-0 rounded-full bg-accent/15 text-accent grid place-items-center text-[11.5px] font-semibold select-none">
+          <div className="w-8 h-8 shrink-0 rounded-full bg-accent/15 text-accent grid place-items-center text-[12px] font-semibold select-none">
             {getInitials(user?.name ?? user?.email ?? 'A')}
           </div>
           <div className="min-w-0">
             <p className="font-medium text-[13px] text-ink truncate">
               {user?.name ?? user?.email}
             </p>
-            <p className="text-[11.5px] text-ink-3">{roleLabel}</p>
+            <p className="text-[12px] text-ink-3">{roleLabel}</p>
           </div>
         </div>
         <Link

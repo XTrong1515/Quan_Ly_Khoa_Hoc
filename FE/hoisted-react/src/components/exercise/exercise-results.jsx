@@ -46,7 +46,7 @@ export function ExerciseResults({ result, title }) {
               <span className="ml-auto font-mono text-[11px] text-ink-3">{r.timeMs} ms</span>
             </div>
             {r.input !== undefined && (
-              <dl className="mt-1.5 grid grid-cols-[72px_1fr] gap-x-2 gap-y-0.5 font-mono text-[11.5px]">
+              <dl className="mt-1.5 grid grid-cols-[72px_1fr] gap-x-2 gap-y-0.5 font-mono text-[12px]">
                 <dt className="text-ink-3">input</dt><dd className="text-ink-2 break-all">{r.input}</dd>
                 <dt className="text-ink-3">mong đợi</dt><dd className="text-ink-2 break-all">{r.expected}</dd>
                 {r.actual !== null && r.actual !== undefined && (

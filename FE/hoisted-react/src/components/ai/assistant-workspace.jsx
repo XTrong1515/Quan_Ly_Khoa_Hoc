@@ -38,9 +38,9 @@ function ConversationList({ query, activeId, onOpen, onDelete, deletingId, searc
   if (query.isError) {
     return (
       <div className="px-4 py-3">
-        <p className="text-[12.5px] text-ink-2">Chưa tải được lịch sử.</p>
+        <p className="text-[13px] text-ink-2">Chưa tải được lịch sử.</p>
         <button type="button" onClick={() => query.refetch()}
-          className="mt-2 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
+          className="mt-2 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge text-[13px] font-semibold text-ink hover:bg-bg-2">
           <RotateCcw className="w-3.5 h-3.5" /> Tải lại
         </button>
       </div>
@@ -48,18 +48,18 @@ function ConversationList({ query, activeId, onOpen, onDelete, deletingId, searc
   }
   const all = query.data?.conversations ?? [];
   if (!all.length) {
-    return <p className="px-4 py-2 text-[12.5px] leading-relaxed text-ink-3">Chưa có hội thoại nào. Câu hỏi đầu tiên sẽ tự lưu ở đây.</p>;
+    return <p className="px-4 py-2 text-[13px] leading-relaxed text-ink-3">Chưa có hội thoại nào. Câu hỏi đầu tiên sẽ tự lưu ở đây.</p>;
   }
   const q = fold(search.trim());
   const conversations = q ? all.filter((c) => fold(c.title).includes(q) || fold(c.lessonTitle).includes(q)) : all;
   if (!conversations.length) {
-    return <p className="px-4 py-2 text-[12.5px] leading-relaxed text-ink-3">Không có hội thoại nào khớp “{search.trim()}”.</p>;
+    return <p className="px-4 py-2 text-[13px] leading-relaxed text-ink-3">Không có hội thoại nào khớp “{search.trim()}”.</p>;
   }
   return (
     <nav aria-label="Lịch sử hội thoại" className="px-2 space-y-4">
       {groupByDate(conversations).map(([label, items]) => (
         <div key={label}>
-          <p className="px-2.5 mb-1 font-mono text-[11px] tracking-[0.1em] uppercase text-ink-3">{label}</p>
+          <p className="px-2.5 mb-1 font-mono text-[11px] tracking-[0.08em] uppercase text-ink-3">{label}</p>
           <ul className="space-y-px">
             {items.map((c) => {
               const active = c.id === activeId;
@@ -71,7 +71,7 @@ function ConversationList({ query, activeId, onOpen, onDelete, deletingId, searc
                       active ? 'text-ink font-medium' : 'text-ink-2 group-hover:text-ink')}>
                     <span className="block truncate">{c.title}</span>
                     {c.lessonTitle && (
-                      <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-ink-3 font-normal">
+                      <span className="mt-0.5 flex items-center gap-1 text-[12px] text-ink-3 font-normal">
                         <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
                         <span className="truncate"><span className="sr-only">Hỏi về bài </span>{c.lessonTitle}</span>
                       </span>
@@ -187,17 +187,17 @@ export function AssistantWorkspace({ assistant, className }) {
               <input ref={renameRef} value={renaming} onChange={(e) => setRenaming(e.target.value.slice(0, 120))}
                 onBlur={submitRename} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); setRenaming(null); } }}
                 aria-label="Tên hội thoại" disabled={rename.isPending}
-                className="w-full h-8 px-2.5 rounded-md border border-accent/60 bg-bg-3 text-[13.5px] font-medium text-ink outline-none" />
+                className="w-full h-8 px-2.5 rounded-md border border-accent/60 bg-bg-3 text-[14px] font-medium text-ink outline-none" />
             </form>
           ) : (
             <div className="flex-1 min-w-0 flex items-center gap-2">
-              <p className="min-w-0 truncate text-[13.5px] font-medium text-ink">
+              <p className="min-w-0 truncate text-[14px] font-medium text-ink">
                 <span className="md:hidden sr-only">{assistant.name}: </span>
                 {current?.title ?? (conversationId ? '' : 'Hội thoại mới')}
               </p>
               {current?.lessonId && current.lessonCourseId && (
                 <Link to={`/learn/${current.lessonCourseId}/${current.lessonId}`} title={`Mở bài: ${current.lessonTitle}`}
-                  className="hidden sm:inline-flex items-center gap-1 h-6 px-2 rounded-sm border border-edge text-[11.5px] text-ink-2 hover:text-ink hover:border-accent max-w-[220px] shrink-0">
+                  className="hidden sm:inline-flex items-center gap-1 h-6 px-2 rounded-sm border border-edge text-[12px] text-ink-2 hover:text-ink hover:border-accent max-w-[220px] shrink-0">
                   <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span className="truncate">{current.lessonTitle}</span>
                 </Link>

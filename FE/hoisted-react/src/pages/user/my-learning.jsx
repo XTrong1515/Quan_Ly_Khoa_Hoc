@@ -68,7 +68,7 @@ export default function MyLearningPage() {
                 </div>
                 <div className="min-w-0">
                   <div className="font-display font-semibold text-[20px] leading-none tabular-nums">{n}</div>
-                  <div className="text-[11.5px] text-ink-3 mt-1">{l}</div>
+                  <div className="text-[12px] text-ink-3 mt-1">{l}</div>
                 </div>
               </div>
             ))}
@@ -189,11 +189,11 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
       <div className="p-4 flex flex-col flex-1">
         <Link
           to={`/courses/${e.slug}`}
-          className="font-display font-semibold text-[14.5px] text-ink leading-[1.375] sm:min-h-[2.75em] hover:text-accent transition-colors line-clamp-2 mb-1.5 block"
+          className="font-display font-semibold text-[15px] text-ink leading-[1.375] sm:min-h-[2.75em] hover:text-accent transition-colors line-clamp-2 mb-1.5 block"
         >
           {e.title}
         </Link>
-        <p className="font-mono text-[11.5px] text-ink-3 mb-4">{e.instructor_name}</p>
+        <p className="font-mono text-[12px] text-ink-3 mb-4">{e.instructor_name}</p>
 
         <div className="mb-3">
           <div className="flex justify-between mb-1.5">
@@ -205,7 +205,7 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
           <Progress value={e.progress_percent} />
         </div>
 
-        <div className="flex items-center gap-3 text-[11.5px] text-ink-3 font-mono mb-4">
+        <div className="flex items-center gap-3 text-[12px] text-ink-3 font-mono mb-4">
           <span className="flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
             {formatHours(e.total_duration_minutes / 60)}
@@ -241,7 +241,7 @@ function EmptyState({ tab, onShowAll }) {
     return (
       <div className="card py-16 px-6 text-center">
         <h3 className="font-display font-semibold text-[17px] mb-1.5">{filtered.title}</h3>
-        <p className="text-ink-2 text-[13.5px] mb-6">{filtered.desc}</p>
+        <p className="text-ink-2 text-[14px] mb-6">{filtered.desc}</p>
         <Button variant="ghost" onClick={onShowAll}>Xem tất cả khóa học của tôi</Button>
       </div>
     );
@@ -252,7 +252,7 @@ function EmptyState({ tab, onShowAll }) {
       <div className="relative">
         <BookOpen className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
         <h3 className="font-display font-semibold text-[17px] mb-1.5">Bạn chưa đăng ký khóa học nào</h3>
-        <p className="text-ink-2 text-[13.5px] mb-6">Khóa học bạn mua hoặc đăng ký miễn phí sẽ hiện ở đây.</p>
+        <p className="text-ink-2 text-[14px] mb-6">Khóa học bạn mua hoặc đăng ký miễn phí sẽ hiện ở đây.</p>
         <Link to="/courses"><Button>Xem khóa học</Button></Link>
       </div>
     </div>

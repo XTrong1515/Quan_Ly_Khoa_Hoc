@@ -63,7 +63,7 @@ export default function AdminPayoutsPage() {
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         {cards.map(([label, value]) => (
           <div key={label} className="card p-4">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.1em] mb-2">{label}</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">{label}</p>
             <p className="font-mono font-semibold text-[18px] text-ink tabular-nums">{value === undefined ? '…' : formatVND(value)}</p>
           </div>
         ))}
@@ -74,7 +74,7 @@ export default function AdminPayoutsPage() {
           <thead>
             <tr className="border-b border-line bg-bg-2">
               {['Giảng viên', 'Hoa hồng', 'Thu nhập', 'Đã trả', 'Đang chờ', 'Số dư', 'Tài khoản', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -95,8 +95,8 @@ export default function AdminPayoutsPage() {
                 <td className="px-4 py-3 font-mono text-[12px]">{formatVND(i.earned)}</td>
                 <td className="px-4 py-3 font-mono text-[12px] text-ink-3">{formatVND(i.paidOut)}</td>
                 <td className="px-4 py-3 font-mono text-[12px] text-accent">{i.pending ? formatVND(i.pending) : '—'}</td>
-                <td className="px-4 py-3 font-mono text-[12.5px] font-semibold text-ink">{formatVND(i.balance)}</td>
-                <td className="px-4 py-3 text-[11.5px] text-ink-3 max-w-[200px] truncate" title={i.bank ?? ''}>
+                <td className="px-4 py-3 font-mono text-[13px] font-semibold text-ink">{formatVND(i.balance)}</td>
+                <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[200px] truncate" title={i.bank ?? ''}>
                   {i.bank ?? <span className="text-danger">Chưa có</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -124,20 +124,20 @@ export default function AdminPayoutsPage() {
           <thead>
             <tr className="border-b border-line bg-bg-2">
               {['Ngày tạo', 'Giảng viên', 'Số tiền', 'Tài khoản', 'Ghi chú', 'Trạng thái', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
             {(list ?? []).length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
             )}
             {(list ?? []).map((p) => (
               <tr key={p.id}>
                 <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
                 <td className="px-4 py-3 text-ink">{p.instructorName}</td>
-                <td className="px-4 py-3 font-mono text-[12.5px] font-semibold">{formatVND(p.amount)}</td>
-                <td className="px-4 py-3 text-[11.5px] text-ink-3 max-w-[220px] truncate" title={p.bank}>{p.bank}</td>
+                <td className="px-4 py-3 font-mono text-[13px] font-semibold">{formatVND(p.amount)}</td>
+                <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[220px] truncate" title={p.bank}>{p.bank}</td>
                 <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[160px] truncate">{p.note ?? '—'}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={p.status === 'PAID' ? 'paid' : 'pending'} />
@@ -232,7 +232,7 @@ function CommissionModal({ instructor, defaultRate, onClose, onDone }) {
       <p className="text-[13px] text-ink"><b>{instructor.name}</b></p>
       <input aria-label="Tỷ lệ hoa hồng (%)" type="number" min="0" max="100" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)}
         placeholder={`Để trống = mặc định ${defaultRate}%`} className={inputCls} />
-      <p className="text-[11.5px] text-ink-3">% nền tảng giữ lại. Đơn đã bán giữ nguyên tỷ lệ cũ.</p>
+      <p className="text-[12px] text-ink-3">% nền tảng giữ lại. Đơn đã bán giữ nguyên tỷ lệ cũ.</p>
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
         <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending}>Lưu tỷ lệ</Button>

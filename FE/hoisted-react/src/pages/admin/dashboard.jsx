@@ -181,7 +181,7 @@ export default function AdminDashboardPage() {
         {/* Revenue area chart */}
         <div className="card p-5 lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-1">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
               Doanh thu · {rangeLabel}
             </p>
             <div className="flex gap-0.5 border border-edge rounded-sm bg-bg-1 p-0.5" role="group" aria-label="Khoảng thời gian">
@@ -191,7 +191,7 @@ export default function AdminDashboardPage() {
                   onClick={() => setRange(t.value)}
                   aria-pressed={range === t.value}
                   className={cn(
-                    'px-2.5 py-1 rounded-sm font-mono text-[11.5px] transition-colors cursor-pointer',
+                    'px-2.5 py-1 rounded-sm font-mono text-[12px] transition-colors cursor-pointer',
                     range === t.value ? 'bg-accent text-accent-ink font-semibold' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
                   )}
                 >
@@ -213,14 +213,14 @@ export default function AdminDashboardPage() {
 
         {/* Top courses */}
         <div className="card p-5">
-          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-5">
+          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-5">
             Khóa học doanh thu cao nhất
           </p>
           <div className="space-y-5">
             {topList.map(c => (
               <TopCourseRow key={c.title} course={c} max={topMax} />
             ))}
-            {!topList.length && <p className="font-mono text-[12px] text-ink-3">Chưa có khóa học xuất bản</p>}
+            {!topList.length && <p className="text-[12px] text-ink-3">Chưa có khóa học xuất bản</p>}
           </div>
         </div>
       </div>
@@ -230,7 +230,7 @@ export default function AdminDashboardPage() {
         {/* Recent orders */}
         <div className="card overflow-hidden lg:col-span-2">
           <div className="px-5 py-3 border-b border-line flex items-center justify-between">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
               10 đơn hàng gần nhất
             </p>
             <Link to="/admin/orders" className="inline-flex items-center min-h-6 font-mono text-[11px] text-accent hover:underline">
@@ -242,7 +242,7 @@ export default function AdminDashboardPage() {
             <thead>
               <tr className="border-b border-line bg-bg-2">
                 {['Mã đơn', 'Khách hàng', 'Khóa', 'Tổng', 'Trạng thái'].map(h => (
-                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -258,7 +258,7 @@ export default function AdminDashboardPage() {
               ))}
               {!(recentOrders?.length) && (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">
+                  <td colSpan={5} className="px-4 py-8 text-center text-[12px] text-ink-3">
                     Chưa có đơn hàng
                   </td>
                 </tr>
@@ -270,7 +270,7 @@ export default function AdminDashboardPage() {
 
         {/* Funnel */}
         <div className="card p-5">
-          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-5">
+          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-5">
             Đơn hàng · 30 ngày
           </p>
           <div className="space-y-4">
@@ -297,7 +297,7 @@ function StatCard({ icon: Icon, label, value, delta, positive, sparkData, color 
   return (
     <div className="card p-5 transition-colors">
       <div className="flex items-center justify-between mb-3">
-        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
+        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</p>
         <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent grid place-items-center" aria-hidden="true">
           <Icon className="w-4 h-4" />
         </div>
@@ -320,7 +320,7 @@ function TopCourseRow({ course, max }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[12.5px] text-ink truncate flex-1 mr-2">{course.title}</span>
+        <span className="text-[13px] text-ink truncate flex-1 mr-2">{course.title}</span>
         <span className="font-mono text-[11px] text-ink-3 shrink-0" title={formatVND(course.revenue)}>
           {compactVND(course.revenue)}
         </span>
@@ -339,7 +339,7 @@ function OrderStatusRow({ row, total }) {
   return (
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-[12.5px] text-ink">{row.label}</span>
+        <span className="text-[13px] text-ink">{row.label}</span>
         <div className="flex items-center gap-2">
           <span className="font-mono text-[12px] font-semibold text-ink" title={row.amount ? formatVND(row.amount) : undefined}>
             {count.toLocaleString()}

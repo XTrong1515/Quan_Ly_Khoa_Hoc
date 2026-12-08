@@ -132,7 +132,7 @@ export default function InstructorCoursesPage() {
         {courses.map((c) => (
           <div key={c.id} className="card overflow-hidden">
             {c.status === 'REJECTED' && c.reject_reason && (
-              <div className="flex items-start gap-2 px-4 py-2.5 bg-danger border-b border-edge text-[12.5px] font-medium text-danger-ink">
+              <div className="flex items-start gap-2 px-4 py-2.5 bg-danger border-b border-edge text-[13px] font-medium text-danger-ink">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <p><span className="font-semibold">Bị từ chối:</span> {c.reject_reason} — chỉnh sửa rồi gửi duyệt lại.</p>
               </div>

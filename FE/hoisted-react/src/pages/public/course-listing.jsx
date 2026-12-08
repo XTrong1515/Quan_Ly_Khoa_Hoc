@@ -148,7 +148,7 @@ export default function CourseListingPage() {
           )}
         </span>
         {hasFilters && (
-          <button onClick={clearAll} className="font-mono text-[11.5px] text-accent hover:underline cursor-pointer">
+          <button onClick={clearAll} className="font-mono text-[12px] text-accent hover:underline cursor-pointer">
             Xóa tất cả
           </button>
         )}
@@ -185,7 +185,7 @@ export default function CourseListingPage() {
               onClick={() => { setMinRating(minRating === String(r.value) ? '' : String(r.value)); setPage(1); }}
               aria-pressed={minRating === String(r.value)}
               className={cn(
-                'h-8 px-3 rounded-sm border border-edge text-[12.5px] font-medium transition-colors cursor-pointer',
+                'h-8 px-3 rounded-sm border border-edge text-[13px] font-medium transition-colors cursor-pointer',
                 minRating === String(r.value)
                   ? 'bg-accent/10 text-accent border-accent/30 font-medium'
                   : 'bg-bg-1 text-ink-2 hover:bg-accent/10 hover:text-accent',
@@ -252,7 +252,7 @@ export default function CourseListingPage() {
                 onClick={() => { setCategory([]); setPage(1); }}
                 aria-pressed={category.length === 0}
                 className={cn(
-                  'h-8 px-3.5 rounded-sm border text-[12.5px] font-medium whitespace-nowrap transition-colors cursor-pointer flex-shrink-0',
+                  'h-8 px-3.5 rounded-sm border text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer flex-shrink-0',
                   category.length === 0
                     ? 'bg-accent text-accent-ink font-semibold'
                     : 'bg-bg-1 text-ink-2 hover:bg-accent/10 hover:text-accent',
@@ -266,7 +266,7 @@ export default function CourseListingPage() {
                   onClick={() => toggleFilter(setCategory)(c.slug)}
                   aria-pressed={category.includes(c.slug)}
                   className={cn(
-                    'h-8 px-3.5 rounded-sm border border-edge text-[12.5px] font-medium whitespace-nowrap transition-colors cursor-pointer flex-shrink-0',
+                    'h-8 px-3.5 rounded-sm border border-edge text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer flex-shrink-0',
                     category.includes(c.slug)
                       ? 'bg-accent text-accent-ink font-semibold'
                       : 'bg-bg-1 text-ink-2 hover:bg-accent/10 hover:text-accent',
@@ -313,7 +313,7 @@ export default function CourseListingPage() {
             <h2 className="sr-only">Danh sách khóa học</h2>
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-              <p className="flex items-center gap-2 font-mono text-[12.5px] text-ink-3" aria-live="polite">
+              <p className="flex items-center gap-2 font-mono text-[13px] text-ink-3" aria-live="polite">
                 {isFetching && !isLoading && (
                   <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
                 )}

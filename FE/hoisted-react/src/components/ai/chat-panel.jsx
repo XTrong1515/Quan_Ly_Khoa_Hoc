@@ -67,14 +67,14 @@ function CodeBlock({ node, children }) {
   return (
     <div className="my-3 rounded overflow-hidden border border-white/10 bg-[#0d1117]">
       <div className="flex items-center justify-between h-8 pl-3 pr-1 border-b border-white/10">
-        <span className="font-mono text-[11px] tracking-[0.06em] uppercase text-slate-400">{lang || 'code'}</span>
+        <span className="font-mono text-[11px] tracking-[0.08em] uppercase text-slate-400">{lang || 'code'}</span>
         <button type="button" onClick={() => copy(source)} aria-label={copied ? 'Đã sao chép code' : 'Sao chép code'}
           className="inline-flex items-center gap-1 h-6 px-2 rounded-md font-mono text-[11px] text-slate-400 hover:text-slate-100 hover:bg-white/10 transition-colors">
           {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
           {copied ? 'Đã chép' : 'Chép'}
         </button>
       </div>
-      <pre className="px-3.5 py-3 overflow-x-auto text-[12.5px] leading-[1.6] text-slate-200 font-mono">
+      <pre className="px-3.5 py-3 overflow-x-auto text-[13px] leading-[1.6] text-slate-200 font-mono">
         {highlighted ? <code className="code-hl">{highlighted}</code> : children}
       </pre>
     </div>
@@ -87,11 +87,11 @@ const MD_CLS = cn(
   '[&_li]:my-1 [&_li]:pl-0.5 [&_li::marker]:text-ink-3 [&_strong]:font-semibold [&_em]:text-ink-2',
   '[&_h1]:text-[15px] [&_h2]:text-[15px] [&_h3]:text-[14px] [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold',
   '[&_h1]:mt-4 [&_h2]:mt-4 [&_h3]:mt-3 [&_h1]:mb-1.5 [&_h2]:mb-1.5 [&_h3]:mb-1 [&>:first-child]:mt-0',
-  '[&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[12.5px] [&_:not(pre)>code]:bg-bg-2 [&_:not(pre)>code]:border [&_:not(pre)>code]:border-line',
+  '[&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[13px] [&_:not(pre)>code]:bg-bg-2 [&_:not(pre)>code]:border [&_:not(pre)>code]:border-line',
   '[&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:rounded',
   '[&_blockquote]:border-l [&_blockquote]:border-line [&_blockquote]:pl-3 [&_blockquote]:text-ink-2',
   '[&_hr]:my-3 [&_hr]:border-line [&_del]:text-ink-3',
-  '[&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:align-bottom [&_th]:font-semibold [&_th]:text-[12.5px] [&_th]:bg-bg-2 [&_th]:border-b [&_th]:border-line',
+  '[&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:align-bottom [&_th]:font-semibold [&_th]:text-[13px] [&_th]:bg-bg-2 [&_th]:border-b [&_th]:border-line',
   '[&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_td]:text-[13px] [&_tr:not(:last-child)>td]:border-b [&_tr:not(:last-child)>td]:border-line',
   '[&_.contains-task-list]:list-none [&_.contains-task-list]:pl-1 [&_input]:mr-2 [&_input]:accent-[rgb(var(--accent))]',
 );
@@ -138,7 +138,7 @@ function SourceLink({ source }) {
       className="group flex min-w-0 items-center gap-2 px-2.5 py-1.5 rounded border border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
       <BookOpen className="w-3.5 h-3.5 shrink-0 text-ink-3 group-hover:text-accent" aria-hidden="true" />
       <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] font-semibold text-ink truncate group-hover:text-accent transition-colors">{source.lessonTitle}</span>
+        <span className="block text-[13px] font-semibold text-ink truncate group-hover:text-accent transition-colors">{source.lessonTitle}</span>
         <span className="block font-mono text-[11px] text-ink-3 truncate">{source.courseTitle}</span>
       </span>
     </Link>
@@ -218,14 +218,14 @@ function Message({ m, onRetry, onFeedback, wide }) {
             <ReactMarkdown remarkPlugins={remarkPlugins} components={markdownComponents}>{renderTokens(m.content, m.courses, m.streaming)}</ReactMarkdown>
           </div>
         )}
-        {m.stopped && !m.error && <p className="mt-2 text-[12.5px] text-ink-3">Đã dừng câu trả lời.</p>}
+        {m.stopped && !m.error && <p className="mt-2 text-[13px] text-ink-3">Đã dừng câu trả lời.</p>}
         {m.error && (
           <p className="mt-2 flex items-start gap-1.5 text-[13px] text-danger" role="alert">
             <AlertCircle className="w-4 h-4 shrink-0 mt-px" /> {m.error}
           </p>
         )}
         {m.limit && (
-          <Link to="/login" className="mt-2 inline-flex items-center h-[30px] px-3 rounded-sm bg-accent text-accent-ink text-[12.5px] font-semibold press border border-edge">
+          <Link to="/login" className="mt-2 inline-flex items-center h-[30px] px-3 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge">
             Đăng nhập để hỏi tiếp
           </Link>
         )}
@@ -254,7 +254,7 @@ function EmptyState({ assistant, onPick, wide }) {
         <Sparkles className="w-5 h-5 text-accent mb-3" aria-hidden="true" />
       )}
       <h2 className="font-display font-semibold text-[17px] leading-snug text-ink">{assistant.emptyTitle}</h2>
-      <p className="mt-1 text-[13.5px] leading-[1.6] text-ink-2 max-w-[440px]">{assistant.intro}</p>
+      <p className="mt-1 text-[14px] leading-[1.6] text-ink-2 max-w-[440px]">{assistant.intro}</p>
       <div className={cn('mt-5 grid gap-1.5', wide && 'sm:grid-cols-2')}>
         {assistant.suggestions.map(({ icon: Icon, text }) => (
           <button key={text} type="button" onClick={() => onPick(text)}
@@ -441,7 +441,7 @@ export function ChatPanel({
           <p className="text-[14px] font-semibold text-ink">Không tìm thấy hội thoại này</p>
           <p className="mt-1 text-[13px] text-ink-3">Có thể nó đã bị xóa. Bạn có thể bắt đầu hội thoại mới.</p>
           <button type="button" onClick={() => onConversationChange?.(null)}
-            className="mt-4 h-[30px] px-3 rounded-md border border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
+            className="mt-4 h-[30px] px-3 rounded-md border border-edge text-[13px] font-semibold text-ink hover:bg-bg-2">
             Hội thoại mới
           </button>
         </div>
@@ -454,7 +454,7 @@ export function ChatPanel({
           <p className="text-[14px] font-semibold text-ink">Chưa tải được hội thoại</p>
           <p className="mt-1 text-[13px] text-ink-3">Kiểm tra kết nối rồi thử lại.</p>
           <button type="button" onClick={() => history.refetch()}
-            className="mt-4 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge text-[12.5px] font-semibold text-ink hover:bg-bg-2">
+            className="mt-4 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge text-[13px] font-semibold text-ink hover:bg-bg-2">
             <RotateCcw className="w-3.5 h-3.5" /> Tải lại
           </button>
         </div>

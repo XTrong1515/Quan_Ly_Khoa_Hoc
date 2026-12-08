@@ -215,7 +215,7 @@ export default function CourseDetailPage() {
 
             {/* Meta strip */}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mb-6">
-              <span className="flex items-center gap-1.5 text-[13.5px]">
+              <span className="flex items-center gap-1.5 text-[14px]">
                 <Star className={cn('w-4 h-4', hasRating(course) ? 'fill-accent text-accent' : 'text-ink-3')} aria-hidden="true" />
                 {hasRating(course) ? (
                   <>
@@ -226,17 +226,17 @@ export default function CourseDetailPage() {
                   <span className="text-ink-3">Chưa có đánh giá</span>
                 )}
               </span>
-              <span className="flex items-center gap-1.5 text-[13.5px] text-ink-2">
+              <span className="flex items-center gap-1.5 text-[14px] text-ink-2">
                 <Users className="w-4 h-4 text-ink-3" aria-hidden="true" />
                 {course.students?.toLocaleString('vi-VN')} học viên
               </span>
               {Number(course.hours) > 0 && (
-                <span className="flex items-center gap-1.5 text-[13.5px] text-ink-2">
+                <span className="flex items-center gap-1.5 text-[14px] text-ink-2">
                   <Clock className="w-4 h-4 text-ink-3" aria-hidden="true" />
                   {formatHours(course.hours)}
                 </span>
               )}
-              <span className="flex items-center gap-1.5 text-[13.5px] text-ink-2">
+              <span className="flex items-center gap-1.5 text-[14px] text-ink-2">
                 <BookOpen className="w-4 h-4 text-ink-3" aria-hidden="true" />
                 {course.lessons} bài học
               </span>
@@ -264,7 +264,7 @@ export default function CourseDetailPage() {
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
                   className={cn(
-                    'px-4 py-2.5 text-[13.5px] font-medium border-b-2 -mb-px whitespace-nowrap transition-colors cursor-pointer',
+                    'px-4 py-2.5 text-[14px] font-medium border-b-2 -mb-px whitespace-nowrap transition-colors cursor-pointer',
                     tab === t.id
                       ? 'border-accent text-ink'
                       : 'border-transparent text-ink-3 hover:text-ink-2',
@@ -286,7 +286,7 @@ export default function CourseDetailPage() {
             {tab === 'curriculum' && (
               <div className="space-y-3">
                 {previewCount > 0 && (
-                  <p className="flex items-center gap-2 text-[12.5px] text-ink-3 font-mono mb-4">
+                  <p className="flex items-center gap-2 text-[13px] text-ink-3 font-mono mb-4">
                     <MonitorPlay className="w-4 h-4 text-accent" aria-hidden="true" />
                     {previewCount} bài học xem thử miễn phí — bấm "Xem thử" để mở
                   </p>
@@ -332,7 +332,7 @@ export default function CourseDetailPage() {
                 <div className="min-w-0">
                   <p className="font-display font-semibold text-[18px] mb-1">{instructorName}</p>
                   {instructor?.headline && <p className="text-ink-3 text-[13px] mb-3">{instructor.headline}</p>}
-                  <div className="flex flex-wrap gap-4 text-[12.5px] text-ink-2">
+                  <div className="flex flex-wrap gap-4 text-[13px] text-ink-2">
                     {hasRating(course) && (
                       <span className="flex items-center gap-1.5">
                         <Star className="w-3.5 h-3.5 fill-accent text-accent" aria-hidden="true" />
@@ -351,7 +351,7 @@ export default function CourseDetailPage() {
                     )}
                   </div>
                   {instructor?.bio && (
-                    <p className="mt-4 text-[13.5px] text-ink-2 leading-[1.7] whitespace-pre-line">{instructor.bio}</p>
+                    <p className="mt-4 text-[14px] text-ink-2 leading-[1.7] whitespace-pre-line">{instructor.bio}</p>
                   )}
                 </div>
               </div>
@@ -364,7 +364,7 @@ export default function CourseDetailPage() {
               <div className="relative">
                 <CourseThumb course={course} className="rounded-none border-0 border-b" priority />
                 {discount > 0 && (
-                  <span className="absolute top-3 right-3 h-6 px-2.5 rounded-sm bg-[#0B0F19] text-white font-mono text-[11.5px] font-semibold grid place-items-center">
+                  <span className="absolute top-3 right-3 h-6 px-2.5 rounded-sm bg-[#0B0F19] text-white font-mono text-[12px] font-semibold grid place-items-center">
                     -{discount}%
                   </span>
                 )}
@@ -440,7 +440,7 @@ export default function CourseDetailPage() {
                   </button>
                 )}
 
-                <ul className="mt-5 pt-5 border-t border-line space-y-2.5 text-[12.5px] text-ink-2">
+                <ul className="mt-5 pt-5 border-t border-line space-y-2.5 text-[13px] text-ink-2">
                   <li className="flex items-center gap-2.5">
                     <BookOpen className="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
                     {course.lessons} bài học
@@ -481,7 +481,7 @@ function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
           {String(index).padStart(2, '0')}
         </span>
         <span className="flex-1 font-display font-semibold text-[14px] text-ink">{title}</span>
-        <span className="flex items-center gap-3 text-ink-3 font-mono text-[11.5px] flex-shrink-0">
+        <span className="flex items-center gap-3 text-ink-3 font-mono text-[12px] flex-shrink-0">
           <span className="hidden sm:inline">{lessons.length} bài · {Math.round(totalMin / 60 * 10) / 10}h</span>
           <ChevronDown className={cn('w-4 h-4 transition-transform duration-200', open && 'rotate-180')} aria-hidden="true" />
         </span>
@@ -497,7 +497,7 @@ function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
                 {l.title}
               </span>
               {l.duration_minutes > 0 && (
-                <span className="font-mono text-[11.5px] text-ink-3 flex-shrink-0">{l.duration_minutes}m</span>
+                <span className="font-mono text-[12px] text-ink-3 flex-shrink-0">{l.duration_minutes}m</span>
               )}
               {l.is_preview ? (
                 <button
@@ -551,14 +551,14 @@ function ReviewsList({ reviews, course }) {
         <div className="space-y-1.5" aria-hidden="true">
           {dist.map(({ star, n }) => (
             <div key={star} className="flex items-center gap-3">
-              <span className="font-mono text-[11.5px] text-ink-3 w-6 text-right">{star}★</span>
+              <span className="font-mono text-[12px] text-ink-3 w-6 text-right">{star}★</span>
               <div className="flex-1 h-2 rounded-full bg-bg-2 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-accent"
                   style={{ width: `${(n / reviews.length) * 100}%` }}
                 />
               </div>
-              <span className="font-mono text-[11.5px] text-ink-3 w-6">{n}</span>
+              <span className="font-mono text-[12px] text-ink-3 w-6">{n}</span>
             </div>
           ))}
         </div>
@@ -577,7 +577,7 @@ function ReviewsList({ reviews, course }) {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-1.5">
-                <span className="font-display font-semibold text-[13.5px]">{r.userName}</span>
+                <span className="font-display font-semibold text-[14px]">{r.userName}</span>
                 <span className="flex gap-0.5" aria-label={`${r.rating} trên 5 sao`}>
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star key={s} className={cn('w-3 h-3', s <= r.rating ? 'fill-accent text-accent' : 'text-line')} aria-hidden="true" />
@@ -587,7 +587,7 @@ function ReviewsList({ reviews, course }) {
                   {new Date(r.created_at).toLocaleDateString('vi-VN')}
                 </span>
               </div>
-              {r.comment && <p className="text-[13.5px] text-ink-2 leading-[1.7]">{r.comment}</p>}
+              {r.comment && <p className="text-[14px] text-ink-2 leading-[1.7]">{r.comment}</p>}
             </div>
           </div>
         ))}
@@ -678,7 +678,7 @@ function WriteReviewSection({ courseId }) {
           maxLength={1000}
           rows={3}
           placeholder="Chia sẻ trải nghiệm của bạn về khóa học…"
-          className="w-full px-3.5 py-3 text-[13.5px] bg-bg border border-edge rounded-xl text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none transition-colors mb-3"
+          className="w-full px-3.5 py-3 text-[14px] bg-bg border border-edge rounded-xl text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none transition-colors mb-3"
         />
 
         <div className="flex items-center justify-between">
@@ -717,7 +717,7 @@ function PreviewModal({ lesson, onClose }) {
     <Dialog onClose={onClose} aria-label={`Xem thử: ${lesson.title}`} className="max-w-[760px] rounded-2xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
           <div>
-            <p className="font-mono text-[11px] text-accent uppercase tracking-wide mb-0.5">● Xem thử miễn phí</p>
+            <p className="font-mono text-[11px] text-accent uppercase tracking-[0.08em] mb-0.5">● Xem thử miễn phí</p>
             <p className="font-display font-semibold text-[14px] text-ink">{lesson.title}</p>
           </div>
           <button
@@ -748,7 +748,7 @@ function PreviewModal({ lesson, onClose }) {
           <span className="font-mono text-[12px] text-ink-3">
             {lesson.duration_minutes ? `${lesson.duration_minutes} phút` : ''}
           </span>
-          <span className="font-mono text-[11.5px] text-ink-3">Mua khóa học để mở toàn bộ bài học</span>
+          <span className="text-[12px] text-ink-3">Mua khóa học để mở toàn bộ bài học</span>
         </div>
     </Dialog>
   );

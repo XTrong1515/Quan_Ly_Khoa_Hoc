@@ -98,7 +98,7 @@ export default function AdminOrdersPage() {
         ].map(({ label, value, dot }) => (
           <div key={label} className="card p-5">
             <div className="flex items-center gap-1.5 mb-1">
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">{label}</p>
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</p>
               {dot && <span className="w-1.5 h-1.5 rounded-full bg-warn" aria-hidden="true" />}
             </div>
             <p className="font-mono font-semibold tracking-tight text-[24px] text-ink leading-none">{value}</p>
@@ -150,7 +150,7 @@ export default function AdminOrdersPage() {
           <thead>
             <tr className="border-b border-line bg-bg-2">
               {['Mã đơn', 'Khách hàng', 'Số khóa', 'Tổng', 'Cổng', 'Thời gian', 'Trạng thái', ''].map(h => (
-                <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -278,12 +278,12 @@ function OrderDetailModal({ orderId, onClose }) {
                   data.order.paid_at && ['Thanh toán lúc', new Date(data.order.paid_at).toLocaleString('vi-VN')],
                 ].filter(Boolean).map(([label, value]) => (
                   <div key={label}>
-                    <p className="font-mono text-[11px] text-ink-3 uppercase tracking-wide mb-1">{label}</p>
+                    <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-1">{label}</p>
                     <div className="text-ink">{value}</div>
                   </div>
                 ))}
               </div>
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-wide mb-2">Sản phẩm</p>
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">Sản phẩm</p>
               <div className="border border-edge rounded-lg divide-y divide-line">
                 {data.items?.map(item => (
                   <div key={item.id} className="flex items-center justify-between px-4 py-2.5 text-[13px]">

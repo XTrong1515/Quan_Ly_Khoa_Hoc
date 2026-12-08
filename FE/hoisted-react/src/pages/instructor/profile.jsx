@@ -36,7 +36,7 @@ export default function InstructorProfilePage() {
       {!form ? <p className="font-mono text-[12px] text-ink-3">Đang tải…</p> : (
         <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-6">
           <section className="card p-5 space-y-4">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Hiển thị trên trang khóa học</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Hiển thị trên trang khóa học</p>
             <div>
               <label htmlFor="ins-name" className={labelCls}>Họ tên</label>
               <input id="ins-name" value={form.name ?? ''} disabled className={`${inputCls} opacity-60`} />
@@ -52,7 +52,7 @@ export default function InstructorProfilePage() {
           </section>
 
           <section className="card p-5 space-y-4">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Tài khoản nhận doanh thu</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Tài khoản nhận doanh thu</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="ins-bank" className={labelCls}>Ngân hàng</label>
@@ -67,7 +67,7 @@ export default function InstructorProfilePage() {
               <label htmlFor="ins-holder" className={labelCls}>Chủ tài khoản (không dấu)</label>
               <input id="ins-holder" {...field('bankAccountName')} maxLength={100} placeholder="NGUYEN VAN A" className={`${inputCls} uppercase`} />
             </div>
-            <p className="font-mono text-[11px] text-ink-3">LearningJS chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.</p>
+            <p className="text-[11px] text-ink-3">LearningJS chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.</p>
           </section>
 
           <div className="flex justify-end">

@@ -9,7 +9,7 @@ import { api, apiMessage, setToken } from '@/lib/api';
 import { useAuth } from '@/store/auth';
 import { cn } from '@/lib/utils';
 
-const inputCls = 'field py-2.5 text-[13.5px]';
+const inputCls = 'field py-2.5 text-[14px]';
 const labelCls = 'field-label';
 
 const BENEFITS = [
@@ -110,7 +110,7 @@ export default function BecomeInstructorPage() {
       </div>
     );
   } else if (isLoading) {
-    body = <p className="font-mono text-[12px] text-ink-3">Đang tải trạng thái đơn…</p>;
+    body = <p className="text-[12px] text-ink-3">Đang tải trạng thái đơn…</p>;
   } else if (application?.status === 'APPROVED') {
     body = (
       <div className="card p-6 flex flex-wrap items-center gap-3">
@@ -155,7 +155,7 @@ export default function BecomeInstructorPage() {
           {BENEFITS.map(({ icon: Icon, title, text }) => (
             <div key={title} className="card p-5">
               <Icon className="w-5 h-5 text-accent mb-3" />
-              <p className="font-display font-semibold text-[14.5px] text-ink mb-1">{title}</p>
+              <p className="font-display font-semibold text-[15px] text-ink mb-1">{title}</p>
               <p className="text-[13px] text-ink-3 leading-relaxed">{text}</p>
             </div>
           ))}

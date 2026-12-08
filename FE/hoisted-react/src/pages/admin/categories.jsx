@@ -131,7 +131,7 @@ export default function AdminCategoriesPage() {
       <div className={cn('flex gap-6', editingId ? 'items-start' : '')}>
         {/* Left: drag list */}
         <div className={cn('min-w-0', editingId ? 'flex-1' : 'w-full')}>
-          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-3">
+          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-3">
             Kéo để sắp xếp lại thứ tự hiển thị
           </p>
 
@@ -143,7 +143,7 @@ export default function AdminCategoriesPage() {
 
           {!isLoading && categories.length === 0 && (
             <div className="card py-16 text-center">
-              <p className="font-mono text-ink-3 text-[13px]">Chưa có danh mục nào</p>
+              <p className="text-ink-3 text-[13px]">Chưa có danh mục nào</p>
             </div>
           )}
 
@@ -204,7 +204,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
           <div className="w-[340px] shrink-0 card overflow-hidden">
             {/* Panel header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
                 {editingId === 'new' ? 'Thêm mới' : 'Đang sửa'}
               </p>
               <button onClick={closePanel} className="p-1 rounded hover:bg-bg-2 text-ink-3 transition-colors">

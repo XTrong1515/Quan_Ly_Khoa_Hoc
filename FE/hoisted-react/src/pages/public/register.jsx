@@ -115,13 +115,13 @@ export default function RegisterPage() {
             Khởi tạo tài khoản,<br />
             <span className="text-[#6EA8FE]">hoist</span> sự nghiệp lên.
           </p>
-          <p className="text-white/65 text-[14.5px] leading-[1.6] mb-8">
+          <p className="text-white/65 text-[15px] leading-[1.6] mb-8">
             Tạo tài khoản miễn phí để xem thử bài học và hỏi trợ lý AI.
             Khóa trả phí mua lẻ từng khóa — không có gói thuê bao.
           </p>
 
           {/* Terminal: account scaffold */}
-          <div className="rounded-xl border border-white/10 bg-[#16181D] font-mono text-[12.5px] leading-[2] overflow-hidden mb-8">
+          <div className="rounded-xl border border-white/10 bg-[#16181D] font-mono text-[13px] leading-[2] overflow-hidden mb-8">
             <div className="flex items-center gap-2 px-4 h-9 bg-white/[0.03] border-b border-white/10">
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
@@ -148,7 +148,7 @@ export default function RegisterPage() {
                 {Number(platformStats.newUsersThisWeek).toLocaleString('vi-VN')} tài khoản mới trong 7 ngày qua
               </div>
               {platformStats.totalReviews > 0 && (
-              <div className="flex items-center gap-1.5 font-mono text-[11.5px] text-slate-400 mt-0.5">
+              <div className="flex items-center gap-1.5 font-mono text-[12px] text-slate-400 mt-0.5">
                 <span className="flex gap-0.5" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <Star
@@ -165,7 +165,7 @@ export default function RegisterPage() {
           )}
         </div>
 
-        <p className="relative flex items-center gap-2 font-mono text-[11.5px] text-slate-400">
+        <p className="relative flex items-center gap-2 font-mono text-[12px] text-slate-400">
           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
           Mật khẩu được lưu dạng băm (bcrypt) · không gửi email quảng cáo
         </p>
@@ -189,8 +189,8 @@ export default function RegisterPage() {
           onSubmit={handleSubmit(onSubmit)}
           className="relative flex-1 flex flex-col justify-center max-w-[400px] self-center w-full py-8"
         >
-          <h1 className="display text-[30px] mb-2">Tạo tài khoản</h1>
-          <p className="text-ink-3 text-[13.5px] mb-7">Miễn phí, không cần thẻ thanh toán.</p>
+          <h1 className="display text-[28px] mb-2">Tạo tài khoản</h1>
+          <p className="text-ink-3 text-[14px] mb-7">Miễn phí, không cần thẻ thanh toán.</p>
 
           <div className="flex flex-col gap-4">
             {/* Name */}
@@ -222,7 +222,7 @@ export default function RegisterPage() {
 
             {/* Password + strength */}
             <FormField label="Mật khẩu" htmlFor="reg-password" error={errors.password?.message}
-              hint={pw && <span className={cn('font-mono text-[11.5px]', STRENGTH_COLOR[score])}>{STRENGTH_LABEL[score]}</span>}>
+              hint={pw && <span className={cn('font-mono text-[12px]', STRENGTH_COLOR[score])}>{STRENGTH_LABEL[score]}</span>}>
               <div className="relative">
                 <input
                   id="reg-password"
@@ -289,7 +289,7 @@ export default function RegisterPage() {
             {isSubmitting ? 'Đang tạo tài khoản…' : 'Tạo tài khoản →'}
           </Button>
 
-          <p className="mt-6 font-mono text-[11.5px] text-ink-3 text-center">
+          <p className="mt-6 font-mono text-[12px] text-ink-3 text-center">
             Đã có tài khoản?{' '}
             <Link to="/login" className="text-accent underline underline-offset-2">Đăng nhập →</Link>
           </p>
@@ -304,7 +304,7 @@ function FormField({ label, htmlFor, hint, error, children }) {
   return (
     <div>
       <div className="flex justify-between mb-1.5">
-        <label htmlFor={htmlFor} className="font-mono text-[12.5px] font-medium text-ink-2">{label}</label>
+        <label htmlFor={htmlFor} className="font-mono text-[13px] font-medium text-ink-2">{label}</label>
         {hint}
       </div>
       {children}
@@ -315,7 +315,7 @@ function FormField({ label, htmlFor, hint, error, children }) {
 
 function ValidHint({ children }) {
   return (
-    <span className="font-mono text-[11.5px] text-success flex items-center gap-1">
+    <span className="font-mono text-[12px] text-success flex items-center gap-1">
       <Check className="w-2.5 h-2.5" strokeWidth={3} aria-hidden="true" />
       {children}
     </span>

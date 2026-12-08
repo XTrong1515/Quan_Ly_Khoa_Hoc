@@ -40,7 +40,7 @@ export function AccountShell({ title, desc, action, children }) {
 
             <div className="min-w-0 flex-1">
               <h1 className="display text-[26px] sm:text-[32px] truncate">{title}</h1>
-              {desc && <p className="text-[13.5px] text-ink-2 mt-1">{desc}</p>}
+              {desc && <p className="text-[14px] text-ink-2 mt-1">{desc}</p>}
             </div>
 
             {action}
@@ -57,7 +57,7 @@ export function AccountShell({ title, desc, action, children }) {
                 to={to}
                 end={end}
                 className={({ isActive }) => cn(
-                  'flex items-center gap-2 px-4 py-3 text-[13.5px] font-medium border-b-2 whitespace-nowrap transition-colors',
+                  'flex items-center gap-2 px-4 py-3 text-[14px] font-medium border-b-2 whitespace-nowrap transition-colors',
                   isActive
                     ? 'border-accent text-ink'
                     : 'border-transparent text-ink-3 hover:text-ink-2',

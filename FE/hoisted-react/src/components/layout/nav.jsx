@@ -56,7 +56,7 @@ export function Nav() {
         {LINKS.map((l) => (
           <NavLink key={l.to} to={l.to}
             className={({ isActive }) =>
-              cn('h-[32px] px-2.5 inline-flex items-center rounded-sm border text-[13.5px] font-semibold whitespace-nowrap transition-colors',
+              cn('h-[32px] px-2.5 inline-flex items-center rounded-sm border text-[14px] font-semibold whitespace-nowrap transition-colors',
                 isActive ? 'bg-bg-2 text-ink border-transparent' : 'border-transparent text-ink-2 hover:text-ink hover:bg-bg-2')}>
             {l.label}
           </NavLink>
@@ -84,10 +84,10 @@ export function Nav() {
 
         {role === 'guest' ? (
           <div className="hidden sm:flex items-center gap-1.5">
-            <Link to="/login" className="press h-[32px] px-3 inline-flex items-center text-[12.5px] font-semibold rounded-sm border border-edge bg-bg-1 text-ink hover:bg-bg-2 whitespace-nowrap">
+            <Link to="/login" className="press h-[32px] px-3 inline-flex items-center text-[13px] font-semibold rounded-sm border border-edge bg-bg-1 text-ink hover:bg-bg-2 whitespace-nowrap">
               Đăng nhập
             </Link>
-            <Link to="/register" className="press h-[32px] px-3 inline-flex items-center text-[12.5px] font-semibold rounded-md bg-accent text-accent-ink hover:bg-accent/90 whitespace-nowrap">
+            <Link to="/register" className="press h-[32px] px-3 inline-flex items-center text-[13px] font-semibold rounded-md bg-accent text-accent-ink hover:bg-accent/90 whitespace-nowrap">
               Đăng ký
             </Link>
           </div>
@@ -307,7 +307,7 @@ function NotificationsBell() {
           {/* List */}
           <div className="max-h-80 overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">
+              <p className="px-4 py-6 text-center text-[12px] text-ink-3">
                 Chưa có thông báo nào. Kết quả duyệt đơn, đơn hàng… sẽ hiện ở đây.
               </p>
             ) : (
@@ -325,7 +325,7 @@ function NotificationsBell() {
                       <span className="mt-1.5 w-2 h-2 bg-accent shrink-0" />
                     )}
                     <div className={cn('flex-1 min-w-0', n.isRead && 'pl-4')}>
-                      <p className="text-[12.5px] font-medium text-ink leading-snug line-clamp-1">
+                      <p className="text-[13px] font-medium text-ink leading-snug line-clamp-1">
                         {n.title}
                       </p>
                       {n.body && (
@@ -501,7 +501,7 @@ function SearchBox({ className }) {
           ))}
           <button
             onMouseDown={commitSearch}
-            className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 text-[12.5px] text-accent font-medium hover:bg-bg-2 transition-colors border-t border-line">
+            className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 text-[13px] text-accent font-medium hover:bg-bg-2 transition-colors border-t border-line">
             <Search className="w-3.5 h-3.5" />
             {total > courses.length
               ? `Xem tất cả ${total} kết quả cho "${debounced}"`

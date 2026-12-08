@@ -13,8 +13,8 @@ const LEVELS = [
 function FooterColumn({ title, children }) {
   return (
     <nav aria-label={title}>
-      <h2 className="font-mono font-medium uppercase tracking-[0.1em] text-[11px] text-ink mb-3.5">{title}</h2>
-      <ul className="space-y-0.5 text-[13.5px] text-ink-2">{children}</ul>
+      <h2 className="font-mono font-medium uppercase tracking-[0.08em] text-[11px] text-ink mb-3.5">{title}</h2>
+      <ul className="space-y-0.5 text-[14px] text-ink-2">{children}</ul>
     </nav>
   );
 }
@@ -42,7 +42,7 @@ export function Footer() {
       <div className="px-5 sm:px-8 lg:px-16 py-12 grid gap-10 grid-cols-2 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1 max-w-xs">
           <Logo />
-          <p className="text-[13.5px] text-ink-2 leading-[1.7] mt-4">
+          <p className="text-[14px] text-ink-2 leading-[1.7] mt-4">
             Học JavaScript từ bản chất: xem bài giảng, tự viết code và được chấm bằng test ngay trên trình duyệt.
           </p>
         </div>
@@ -80,7 +80,7 @@ export function Footer() {
       </div>
 
       {/* pr-24: chừa chỗ cho nút trợ lý AI nổi ở góc phải */}
-      <div className="pl-5 sm:pl-8 lg:pl-16 pr-24 py-5 border-t border-line flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[12.5px] text-ink-3">
+      <div className="pl-5 sm:pl-8 lg:pl-16 pr-24 py-5 border-t border-line flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[13px] text-ink-3">
         <p>© {new Date().getFullYear()} LearningJS · Đồ án tốt nghiệp, Khoa CNTT — ĐH Tài nguyên và Môi trường TP.HCM</p>
         <p>Thanh toán qua ZaloPay</p>
       </div>

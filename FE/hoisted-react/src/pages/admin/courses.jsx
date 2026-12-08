@@ -188,7 +188,7 @@ export default function AdminCoursesPage() {
             <tr className="border-b border-line bg-bg-2">
               <th className="px-4 py-2.5 w-10" />
               {['Khóa học', 'Danh mục', 'Giá', 'Học viên', 'Đánh giá', 'Trạng thái', 'Cấp độ', ''].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>

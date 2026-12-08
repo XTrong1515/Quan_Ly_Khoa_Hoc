@@ -54,7 +54,7 @@ export function CourseCard({ course }) {
           <Chip variant="line">{course.category}</Chip>
           <Chip variant="line">{levelLabel(course.level)}</Chip>
         </div>
-        <h3 className="font-display font-semibold text-[15.5px] leading-[1.4] sm:min-h-[2.8em] tracking-tight2 mb-1 line-clamp-2">
+        <h3 className="font-display font-semibold text-[16px] leading-[1.4] sm:min-h-[2.8em] tracking-tight2 mb-1 line-clamp-2">
           {course.title}
         </h3>
         <p className="text-ink-3 text-xs mb-3 truncate">bởi {course.instructor}</p>
@@ -72,7 +72,7 @@ export function CourseCard({ course }) {
             <span className="text-ink-3 whitespace-nowrap">· {compactCount(course.students)} học viên</span>
           </div>
           {/* Cùng một khối (viền 2px, cao 24px) cho cả giá và "Miễn phí" để hàng không nhảy chiều cao */}
-          <div className={cn('font-mono font-semibold text-[13.5px] leading-5 tabular-nums shrink-0 border rounded-sm px-1.5',
+          <div className={cn('font-mono font-semibold text-[14px] leading-5 tabular-nums shrink-0 border rounded-sm px-1.5',
             Number(course.price) === 0 ? 'bg-success/10 text-success border-success/25' : 'bg-bg-2 text-ink border-edge')}>
             {formatPrice(course.price)}
           </div>

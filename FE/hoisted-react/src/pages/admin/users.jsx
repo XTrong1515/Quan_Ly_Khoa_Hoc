@@ -150,7 +150,7 @@ export default function AdminUsersPage() {
           <div key={label} className="card p-5 transition-colors">
             <div className="flex items-center gap-1.5 mb-2">
               <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', positive ? 'bg-success' : 'bg-danger')} aria-hidden="true" />
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</p>
             </div>
             <p className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none tabular-nums">
               {value != null ? Number(value).toLocaleString() : '—'}
@@ -216,7 +216,7 @@ export default function AdminUsersPage() {
                   onChange={toggleAll} aria-label="Chọn tất cả người dùng trên trang" className="w-4 h-4 accent-accent" />
               </th>
               {['Người dùng','Vai trò','Khóa học','Tổng chi','Tham gia','Trạng thái',''].map(h => (
-                <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide whitespace-nowrap">{h}</th>
+                <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
           </thead>
@@ -242,7 +242,7 @@ export default function AdminUsersPage() {
                 {expandedId === u.id && (
                   <tr className="bg-bg-2">
                     <td colSpan={8} className="px-3 py-3">
-                      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3 mb-2">Khóa học đã đăng ký</p>
+                      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 mb-2">Khóa học đã đăng ký</p>
                       <UserEnrollmentsPanel userId={u.id} />
                       <UserVideoAccessPanel userId={u.id} />
                     </td>
@@ -483,7 +483,7 @@ function UserEnrollmentsPanel({ userId }) {
   const enrollments = data?.enrollments ?? [];
 
   if (isLoading) return <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>;
-  if (!enrollments.length) return <p className="font-mono text-[12px] text-ink-3 py-2">Chưa đăng ký khóa học nào</p>;
+  if (!enrollments.length) return <p className="text-[12px] text-ink-3 py-2">Chưa đăng ký khóa học nào</p>;
 
   return (
     <div className="space-y-2">
@@ -527,7 +527,7 @@ function UserVideoAccessPanel({ userId }) {
   return (
     <div className="mt-4">
       <div className="flex flex-wrap items-center gap-2 mb-2">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3">Lịch sử xem video</p>
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">Lịch sử xem video</p>
         {data && (
           <span className="font-mono text-[12px] text-ink-3">
             {data.total} lượt · {data.distinctIps} IP{data.total > logs.length ? ` · hiện ${logs.length} gần nhất` : ''}
@@ -542,14 +542,14 @@ function UserVideoAccessPanel({ userId }) {
       </div>
 
       {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>}
-      {isError && <p className="text-[12.5px] text-danger py-2">Không tải được nhật ký xem video.</p>}
+      {isError && <p className="text-[13px] text-danger py-2">Không tải được nhật ký xem video.</p>}
       {!isLoading && !isError && !logs.length && (
-        <p className="font-mono text-[12px] text-ink-3 py-2">Chưa xem video nào</p>
+        <p className="text-[12px] text-ink-3 py-2">Chưa xem video nào</p>
       )}
 
       {logs.length > 0 && (
         <div className="border border-edge rounded-sm bg-bg overflow-x-auto max-h-72 overflow-y-auto">
-          <table className="w-full text-[12.5px]">
+          <table className="w-full text-[13px]">
             <thead className="sticky top-0 bg-bg-2">
               <tr className="text-left font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3">
                 <th className="px-3 py-1.5 font-semibold">Thời điểm</th>
@@ -562,7 +562,7 @@ function UserVideoAccessPanel({ userId }) {
             <tbody>
               {logs.map((l) => (
                 <tr key={l.id} className="border-t border-line">
-                  <td className="px-3 py-1.5 font-mono text-[11.5px] text-ink-2 whitespace-nowrap">
+                  <td className="px-3 py-1.5 font-mono text-[12px] text-ink-2 whitespace-nowrap">
                     {new Date(l.createdAt).toLocaleString('vi-VN')}
                   </td>
                   <td className="px-3 py-1.5 min-w-[220px]">
@@ -570,7 +570,7 @@ function UserVideoAccessPanel({ userId }) {
                       <PlayCircle className="w-3.5 h-3.5 text-ink-3 shrink-0" aria-hidden="true" />
                       <span className="truncate">{l.lessonTitle}</span>
                     </span>
-                    <span className="block text-[11.5px] text-ink-3 truncate">{l.courseTitle}</span>
+                    <span className="block text-[12px] text-ink-3 truncate">{l.courseTitle}</span>
                   </td>
                   <td className="px-3 py-1.5">
                     <span className="font-mono text-[11px] font-semibold px-1.5 rounded-sm border border-edge bg-bg-1 text-ink-2"
@@ -578,7 +578,7 @@ function UserVideoAccessPanel({ userId }) {
                       {l.source}
                     </span>
                   </td>
-                  <td className="px-3 py-1.5 font-mono text-[11.5px] text-ink-2 whitespace-nowrap">{l.ip ?? '—'}</td>
+                  <td className="px-3 py-1.5 font-mono text-[12px] text-ink-2 whitespace-nowrap">{l.ip ?? '—'}</td>
                   <td className="px-3 py-1.5 text-ink-2 whitespace-nowrap" title={l.userAgent ?? ''}>{shortUa(l.userAgent)}</td>
                 </tr>
               ))}

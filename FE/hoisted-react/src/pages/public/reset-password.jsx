@@ -67,8 +67,8 @@ export default function ResetPasswordPage() {
         <div className="mb-8"><Logo size={18} onDark /></div>
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
           <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-danger" aria-hidden="true" />
-          <h1 className="display text-[24px] mb-2">Link không hợp lệ</h1>
-          <p className="text-ink-2 text-[13.5px] leading-relaxed mb-6">
+          <h1 className="display text-[28px] mb-2">Link không hợp lệ</h1>
+          <p className="text-ink-2 text-[14px] leading-relaxed mb-6">
             Đường dẫn đặt lại mật khẩu bị thiếu mã xác thực. Mở lại link trong email, hoặc yêu cầu link mới.
           </p>
           <Link to="/forgot-password">
@@ -87,8 +87,8 @@ export default function ResetPasswordPage() {
       {done ? (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
           <ShieldCheck className="w-10 h-10 mx-auto mb-4 text-success" aria-hidden="true" />
-          <h1 className="display text-[24px] mb-2">Mật khẩu đã được đặt lại</h1>
-          <p className="text-ink-3 text-[13.5px] mb-6">Bạn có thể đăng nhập bằng mật khẩu mới.</p>
+          <h1 className="display text-[28px] mb-2">Mật khẩu đã được đặt lại</h1>
+          <p className="text-ink-3 text-[14px] mb-6">Bạn có thể đăng nhập bằng mật khẩu mới.</p>
           <Button
             size="lg"
             className="w-full justify-center shadow"
@@ -99,13 +99,13 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8">
-          <h1 className="display text-[24px] mb-1.5">Đặt lại mật khẩu</h1>
-          <p className="text-ink-3 text-[13.5px] mb-6">Tạo mật khẩu mới cho tài khoản của bạn.</p>
+          <h1 className="display text-[28px] mb-1.5">Đặt lại mật khẩu</h1>
+          <p className="text-ink-3 text-[14px] mb-6">Tạo mật khẩu mới cho tài khoản của bạn.</p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             {/* New password */}
             <div>
-              <label htmlFor="rp-password" className="font-mono text-[12.5px] font-medium text-ink-2 mb-1.5 block">
+              <label htmlFor="rp-password" className="font-mono text-[13px] font-medium text-ink-2 mb-1.5 block">
                 Mật khẩu mới
               </label>
               <div className="relative">
@@ -155,7 +155,7 @@ export default function ResetPasswordPage() {
 
             {/* Confirm */}
             <div>
-              <label htmlFor="rp-confirm" className="font-mono text-[12.5px] font-medium text-ink-2 mb-1.5 block">
+              <label htmlFor="rp-confirm" className="font-mono text-[13px] font-medium text-ink-2 mb-1.5 block">
                 Xác nhận mật khẩu
               </label>
               <input

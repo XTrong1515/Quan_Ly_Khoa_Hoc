@@ -74,7 +74,7 @@ export function LearningPathCard() {
       {data && (
         <>
           {isAi && data.summary && (
-            <p className="text-[13.5px] text-ink-2 leading-relaxed mb-3 border-l-2 border-accent pl-3">{data.summary}</p>
+            <p className="text-[14px] text-ink-2 leading-relaxed mb-3 border-l-2 border-accent pl-3">{data.summary}</p>
           )}
           {steps.length === 0 ? (
             <p className="text-[13px] text-ink-2">
@@ -96,9 +96,9 @@ export function LearningPathCard() {
                           <span className={cn('inline-flex items-center gap-1 h-5 px-1.5 rounded-sm font-mono text-[11px] font-semibold', kind.cls)}>
                             <Icon className="w-3 h-3" aria-hidden="true" /> {kind.label}
                           </span>
-                          <span className="text-[13.5px] font-semibold text-ink group-hover:text-accent transition-colors">{s.title}</span>
+                          <span className="text-[14px] font-semibold text-ink group-hover:text-accent transition-colors">{s.title}</span>
                         </span>
-                        <span className="block text-[12.5px] text-ink-2 mt-1 leading-relaxed">{s.reason}</span>
+                        <span className="block text-[13px] text-ink-2 mt-1 leading-relaxed">{s.reason}</span>
                       </span>
                       <ArrowRight className="w-4 h-4 text-ink-3 group-hover:text-accent shrink-0 mt-0.5" aria-hidden="true" />
                     </Link>

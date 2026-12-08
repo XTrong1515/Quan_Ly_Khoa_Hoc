@@ -323,7 +323,7 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delay={120}>
-                <p className="text-[15.5px] text-ink-2 max-w-[480px] leading-[1.7] mb-7">
+                <p className="text-[16px] text-ink-2 max-w-[480px] leading-[1.7] mb-7">
                   Execution context, closure, event loop, async — xem bài giảng, rồi
                   <strong className="text-ink"> tự viết code và được chấm bằng test</strong>{' '}
                   ngay trên trình duyệt. Bí chỗ nào thì hỏi trợ lý AI.
@@ -463,7 +463,7 @@ export default function HomePage() {
             {heroStats.map(({ n, l }) => (
               <div key={l} className="flex items-baseline gap-2.5">
                 <dd className="font-display font-semibold tracking-[-0.03em] text-[30px] tabular-nums leading-none text-ink">{n}</dd>
-                <dt className="text-[13.5px] text-ink-2">{l}</dt>
+                <dt className="text-[14px] text-ink-2">{l}</dt>
               </div>
             ))}
           </dl>
@@ -501,7 +501,7 @@ export default function HomePage() {
               </div>
 
               {/* Luôn tối như hero — một cửa sổ console, không phải panel trang trí */}
-              <figure className="rounded-lg border border-white/10 bg-[#111318] overflow-hidden font-mono text-[11.5px] sm:text-[12.5px] leading-[1.85] [font-variant-ligatures:none]">
+              <figure className="rounded-lg border border-white/10 bg-[#111318] overflow-hidden font-mono text-[12px] sm:text-[13px] leading-[1.85] [font-variant-ligatures:none]">
                 <div className="flex items-center gap-2 px-3 h-9 bg-[#16181D] border-b border-white/10">
                   <span className="w-2 h-2 rounded-full bg-[#74E0B4]" aria-hidden="true" />
                   <span className="text-[11px] text-white/70">console</span>
@@ -520,7 +520,7 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ol>
-                <figcaption className="px-4 py-2.5 border-t border-white/10 bg-[#16181D] font-sans text-[12.5px] text-slate-300">
+                <figcaption className="px-4 py-2.5 border-t border-white/10 bg-[#16181D] font-sans text-[13px] text-slate-300">
                   Sau khóa học, bạn đoán đúng thứ tự này và giải thích được vì sao.
                 </figcaption>
               </figure>
@@ -530,7 +530,7 @@ export default function HomePage() {
           {/* Một bảng thông số thay vì 4 thẻ giống hệt nhau */}
           <Reveal className="xl:col-span-2 h-full" delay={80}>
             <div className="card h-full flex flex-col overflow-hidden">
-              <p className="px-6 h-10 flex items-center bg-bg-2 border-b border-edge font-mono text-[11px] font-medium uppercase tracking-[0.1em] text-ink-3">
+              <p className="px-6 h-10 flex items-center bg-bg-2 border-b border-edge font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
                 Có sẵn trong mọi khóa học
               </p>
               <ul className="flex-1 flex flex-col">
@@ -574,7 +574,7 @@ export default function HomePage() {
                   <div className="w-11 h-11 rounded-lg bg-accent/10 text-accent grid place-items-center font-mono font-semibold text-[16px] mb-4 group-hover:bg-accent/15 transition-colors duration-200">
                     {c.icon}
                   </div>
-                  <h3 className="font-display font-semibold text-[13.5px] leading-snug mb-1">{c.name}</h3>
+                  <h3 className="font-display font-semibold text-[14px] leading-snug mb-1">{c.name}</h3>
                   <p className="text-[11px] text-ink-3 mt-auto">{c.count} khóa học</p>
                 </Link>
               </Reveal>
@@ -650,12 +650,12 @@ export default function HomePage() {
                   <div className={cn('h-1', bar)} aria-hidden="true" />
                   <div className="p-6 flex flex-col gap-4 flex-1">
                     <div className="flex items-start justify-between">
-                      <span className={cn('text-[11px] font-mono font-medium uppercase tracking-[0.1em]', color)}>
+                      <span className={cn('text-[11px] font-mono font-medium uppercase tracking-[0.08em]', color)}>
                         {tag}
                       </span>
                     </div>
                     <div>
-                      <h3 className="font-display font-semibold text-[16.5px] mb-2">{title}</h3>
+                      <h3 className="font-display font-semibold text-[17px] mb-2">{title}</h3>
                       <p className="text-sm text-ink-2 leading-[1.65]">{desc}</p>
                     </div>
                     <ol className="space-y-0">
@@ -745,7 +745,7 @@ export default function HomePage() {
                       <Star key={si} className="w-4 h-4 fill-accent text-accent" aria-hidden="true" />
                     ))}
                   </div>
-                  <blockquote className="text-[14.5px] text-ink-2 leading-[1.8] flex-1">
+                  <blockquote className="text-[15px] text-ink-2 leading-[1.8] flex-1">
                     “{r.comment.trim()}”
                   </blockquote>
                   <figcaption className="pt-4 border-t border-line">
@@ -765,7 +765,7 @@ export default function HomePage() {
                         </div>
                       )}
                       <div className="min-w-0">
-                        <div className="font-display font-semibold text-[13.5px]">{r.name}</div>
+                        <div className="font-display font-semibold text-[14px]">{r.name}</div>
                         <div className="text-[11px] text-ink-3 truncate">
                           {r.bio || <>Học viên · {r.course}</>}
                         </div>
@@ -791,7 +791,7 @@ export default function HomePage() {
             {FAQS.map(({ q, a }, i) => (
               <Reveal key={q} delay={i * 50}>
                 <details className="card group">
-                  <summary className="flex items-center justify-between gap-4 p-5 cursor-pointer list-none font-display font-semibold text-[14.5px] [&::-webkit-details-marker]:hidden">
+                  <summary className="flex items-center justify-between gap-4 p-5 cursor-pointer list-none font-display font-semibold text-[15px] [&::-webkit-details-marker]:hidden">
                     {q}
                     <span className="w-7 h-7 rounded-md grid place-items-center flex-shrink-0 text-ink-3" aria-hidden="true">
                       <ChevronRight className="w-4 h-4 transition-transform duration-200 group-open:rotate-90" />

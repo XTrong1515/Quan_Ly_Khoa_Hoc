@@ -80,12 +80,12 @@ export default function LoginPage() {
             Tiếp tục hành trình,<br />
             <span className="text-[#6EA8FE]">nơi bạn dừng lại.</span>
           </p>
-          <p className="text-white/65 text-[14.5px] leading-[1.6] mb-8">
+          <p className="text-white/65 text-[15px] leading-[1.6] mb-8">
             Tiến độ, bài tập đã nộp và khóa học của bạn vẫn ở nguyên chỗ cũ.
           </p>
 
           {/* Terminal: session restore */}
-          <div className="rounded-xl border border-white/10 bg-[#16181D] font-mono text-[12.5px] leading-[2] overflow-hidden mb-8">
+          <div className="rounded-xl border border-white/10 bg-[#16181D] font-mono text-[13px] leading-[2] overflow-hidden mb-8">
             <div className="flex items-center gap-2 px-4 h-9 bg-white/[0.03] border-b border-white/10">
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
               <span className="w-2.5 h-2.5 rounded-full bg-white/15" aria-hidden="true" />
@@ -122,7 +122,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="relative flex items-center gap-2 font-mono text-[11.5px] text-slate-400">
+        <p className="relative flex items-center gap-2 font-mono text-[12px] text-slate-400">
           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
           Mật khẩu được lưu dạng băm (bcrypt) · không gửi email quảng cáo
         </p>
@@ -146,8 +146,8 @@ export default function LoginPage() {
           onSubmit={handleSubmit(onSubmit)}
           className="relative flex-1 flex flex-col justify-center max-w-[400px] self-center w-full py-8"
         >
-          <h1 className="display text-[30px] mb-2">Đăng nhập</h1>
-          <p className="text-ink-3 text-[13.5px] mb-7">Vào ngay — khóa học đang chờ bạn.</p>
+          <h1 className="display text-[28px] mb-2">Đăng nhập</h1>
+          <p className="text-ink-3 text-[14px] mb-7">Vào ngay — khóa học đang chờ bạn.</p>
 
           <div className="flex flex-col gap-4">
             <FormField label="Email" error={errors.email?.message} htmlFor="login-email">
@@ -204,7 +204,7 @@ export default function LoginPage() {
             {isSubmitting ? 'Đang đăng nhập…' : 'Đăng nhập →'}
           </Button>
 
-          <p className="mt-6 font-mono text-[11.5px] text-ink-3 text-center">
+          <p className="mt-6 font-mono text-[12px] text-ink-3 text-center">
             Chưa có tài khoản?{' '}
             <Link to="/register" className="text-accent underline underline-offset-2">
               Tạo miễn phí →
@@ -221,7 +221,7 @@ function FormField({ label, htmlFor, trailing, error, children }) {
   return (
     <div>
       <div className="flex justify-between mb-1.5">
-        <label htmlFor={htmlFor} className="font-mono text-[12.5px] font-medium text-ink-2">{label}</label>
+        <label htmlFor={htmlFor} className="font-mono text-[13px] font-medium text-ink-2">{label}</label>
         {trailing}
       </div>
       {children}

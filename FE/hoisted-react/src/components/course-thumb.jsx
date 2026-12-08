@@ -10,7 +10,7 @@ export const THUMB_SWATCHES = {
   violet: { bg: '#1B1729', ink: '#C3B4FD' },
   sky:    { bg: '#10202A', ink: '#82D4FA' },
 };
-const TAG = 'absolute top-2.5 left-2.5 bg-black/55 backdrop-blur-sm font-mono font-medium text-[11px] uppercase tracking-[0.06em] px-1.5 py-0.5 rounded';
+const TAG = 'absolute top-2.5 left-2.5 bg-black/55 backdrop-blur-sm font-mono font-medium text-[11px] uppercase tracking-[0.08em] px-1.5 py-0.5 rounded';
 
 /**
  * priority: ảnh là ứng viên LCP (ảnh bìa đầu trang chi tiết khóa học) → tải ngay với

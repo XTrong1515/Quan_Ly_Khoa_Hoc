@@ -20,7 +20,7 @@ export function Logo({ size = 17, onDark = false, to = '/', sub }) {
           Learning<span className={onDark ? 'text-[#6EA8FE]' : 'text-accent'}>JS</span>
         </span>
         {sub && (
-          <span className={`block mt-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] ${onDark ? 'text-white/55' : 'text-ink-3'}`}>
+          <span className={`block mt-1 font-mono text-[11px] font-medium uppercase tracking-[0.08em] ${onDark ? 'text-white/55' : 'text-ink-3'}`}>
             {sub}
           </span>
         )}

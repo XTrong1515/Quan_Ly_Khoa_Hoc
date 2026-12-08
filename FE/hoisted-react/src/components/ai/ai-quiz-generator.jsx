@@ -6,7 +6,7 @@ import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AI_GENERATE_TIMEOUT_MS } from './assistants.js';
 
-const inputCls = 'field px-2.5 py-1.5 text-[12.5px]';
+const inputCls = 'field px-2.5 py-1.5 text-[13px]';
 const DIFFICULTIES = [['easy', 'Dễ'], ['medium', 'Trung bình'], ['hard', 'Khó']];
 
 /**
@@ -65,7 +65,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
   if (!open) {
     return (
       <button onClick={() => setOpen(true)}
-        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-sm border border-edge text-ink text-[12.5px] font-semibold hover:bg-accent/10 hover:text-accent hover:border-solid transition-colors">
+        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-sm border border-edge text-ink text-[13px] font-semibold hover:bg-accent/10 hover:text-accent hover:border-solid transition-colors">
         <Sparkles className="w-4 h-4" /> Tạo câu hỏi bằng AI
       </button>
     );
@@ -75,8 +75,8 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
     <div className="border border-edge rounded-sm p-3 space-y-3 bg-bg-2">
       <div className="flex items-center gap-2">
         <Sparkles className="w-4 h-4 text-accent" />
-        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest flex-1">AI soạn bản nháp — bạn duyệt trước khi lưu</p>
-        <button onClick={() => { setOpen(false); setDrafts([]); }} className="text-[11.5px] text-ink-3 hover:text-ink">Đóng</button>
+        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] flex-1">AI soạn bản nháp — bạn duyệt trước khi lưu</p>
+        <button onClick={() => { setOpen(false); setDrafts([]); }} className="text-[12px] text-ink-3 hover:text-ink">Đóng</button>
       </div>
 
       <div className="grid grid-cols-[80px_140px_1fr_auto] gap-2 items-end">
@@ -113,7 +113,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
               </div>
             ))}
           </div>
-          {d.explanation && <p className="pl-6 text-[11.5px] text-ink-3">💡 {d.explanation}</p>}
+          {d.explanation && <p className="pl-6 text-[12px] text-ink-3">💡 {d.explanation}</p>}
         </div>
       ))}
 

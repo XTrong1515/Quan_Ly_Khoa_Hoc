@@ -117,7 +117,7 @@ export default function PaymentResultPage() {
         <div className="relative overflow-hidden">
           <div className="relative flex flex-col items-center justify-center py-36 gap-5">
             <Loader2 className="w-8 h-8 text-accent animate-spin motion-reduce:animate-none" aria-hidden="true" />
-            <p className="font-mono text-ink-3 text-sm" aria-live="polite">Đang xác thực thanh toán với ZaloPay…</p>
+            <p className="text-ink-3 text-sm" aria-live="polite">Đang xác thực thanh toán với ZaloPay…</p>
           </div>
         </div>
       </>

@@ -19,7 +19,7 @@ const draftKey = (userId, exerciseId) => `hoisted.exercise.${userId ?? 'anon'}.$
 const readDraft = (userId, id) => { try { return localStorage.getItem(draftKey(userId, id)); } catch { return null; } };
 const writeDraft = (userId, id, code) => { try { localStorage.setItem(draftKey(userId, id), code); } catch { /* bỏ qua */ } };
 
-const MARKDOWN_CLS = 'text-[13.5px] text-ink-2 leading-[1.7] [&_p]:mb-3 [&_h1]:text-ink [&_h2]:text-ink [&_h3]:text-ink [&_h1]:font-display [&_h2]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_code]:font-mono [&_code]:text-[12.5px] [&_code]:bg-bg-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-bg-2 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:text-[12.5px] [&_pre_code]:bg-transparent [&_pre_code]:p-0';
+const MARKDOWN_CLS = 'text-[14px] text-ink-2 leading-[1.7] [&_p]:mb-3 [&_h1]:text-ink [&_h2]:text-ink [&_h3]:text-ink [&_h1]:font-display [&_h2]:font-display [&_h1]:font-semibold [&_h2]:font-semibold [&_h2]:mt-4 [&_h2]:mb-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_code]:font-mono [&_code]:text-[13px] [&_code]:bg-bg-2 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-bg-2 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:whitespace-pre-wrap [&_pre]:break-words [&_pre]:text-[13px] [&_pre_code]:bg-transparent [&_pre_code]:p-0';
 
 /** Khung làm bài tập lập trình của học viên: đề bài | editor | kết quả chấm. */
 export function ExerciseWorkspace({ lessonId, onSolved }) {
@@ -81,7 +81,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
 
   const busy = runMutation.isPending || submitMutation.isPending || reviewMutation.isPending;
 
-  if (isLoading) return <p className="p-6 font-mono text-[12px] text-ink-3">Đang tải bài tập…</p>;
+  if (isLoading) return <p className="p-6 text-[12px] text-ink-3">Đang tải bài tập…</p>;
   if (isError) {
     return (
       <div className="p-6 text-center">
@@ -133,7 +133,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
             <button
               type="button"
               onClick={() => { if (window.confirm('Thay code hiện tại bằng code mẫu ban đầu? Phần bạn đã viết sẽ bị xóa khỏi editor.')) handleChange(exercise.starterCode ?? ''); }}
-              className="flex items-center gap-1 px-2 py-1 rounded text-[11.5px] text-ink-3 hover:text-ink hover:bg-bg-2"
+              className="flex items-center gap-1 px-2 py-1 rounded text-[12px] text-ink-3 hover:text-ink hover:bg-bg-2"
               title="Khôi phục code mẫu">
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -162,7 +162,7 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
           {review && <CodeReviewPanel key={review.reviewId} lessonId={lessonId} data={review} />}
           {result
             ? <ExerciseResults result={result} title={label} />
-            : <p className="font-mono text-[11.5px] text-ink-3">// "Chạy thử" chạy các ví dụ · "Nộp bài" chấm cả test ẩn</p>}
+            : <p className="text-[12px] text-ink-3">"Chạy thử" chạy các ví dụ · "Nộp bài" chấm cả test ẩn</p>}
         </div>
       </section>
     </div>

@@ -34,7 +34,7 @@ export default function TransactionsPage() {
                 <Wallet className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-mono text-[11px] text-ink-3 uppercase tracking-wide mb-1">Tổng đã thanh toán</p>
+                <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-1">Tổng đã thanh toán</p>
                 <p className="font-mono font-semibold tracking-tight text-[24px] text-ink leading-none tabular-nums">{formatVND(total)}</p>
               </div>
             </div>
@@ -43,7 +43,7 @@ export default function TransactionsPage() {
                 <Hash className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <p className="font-mono text-[11px] text-ink-3 uppercase tracking-wide mb-1">Số giao dịch</p>
+                <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-1">Số giao dịch</p>
                 <p className="font-mono font-semibold tracking-tight text-[24px] text-ink leading-none tabular-nums">{transactions.length}</p>
               </div>
             </div>
@@ -68,7 +68,7 @@ export default function TransactionsPage() {
           <div className="relative">
             <Receipt className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h3 className="font-display font-semibold text-[17px] mb-1.5">Chưa có giao dịch nào</h3>
-            <p className="text-ink-2 text-[13.5px] mb-6">Mỗi lần thanh toán qua ZaloPay, thành công hay thất bại, đều được ghi lại ở đây.</p>
+            <p className="text-ink-2 text-[14px] mb-6">Mỗi lần thanh toán qua ZaloPay, thành công hay thất bại, đều được ghi lại ở đây.</p>
             <Link to="/courses"><Button variant="ghost">Xem khóa học</Button></Link>
           </div>
         </div>
@@ -95,10 +95,10 @@ export default function TransactionsPage() {
                           <p className="font-mono text-[11px] text-ink-3 mt-0.5">TxnID: {t.transaction_id}</p>
                         )}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-[12.5px] text-ink-2 whitespace-nowrap">
+                      <td className="px-5 py-3.5 font-mono text-[13px] text-ink-2 whitespace-nowrap">
                         {new Date(t.paid_at ?? t.created_at).toLocaleDateString('vi-VN')}
                       </td>
-                      <td className="px-5 py-3.5 font-mono text-[12.5px] text-ink-2">
+                      <td className="px-5 py-3.5 font-mono text-[13px] text-ink-2">
                         {t.payment_method ?? 'VNPay'}
                       </td>
                       <td className="px-5 py-3.5 font-mono font-semibold text-[14px] text-ink text-right tabular-nums whitespace-nowrap">

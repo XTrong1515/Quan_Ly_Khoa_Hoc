@@ -41,7 +41,7 @@ export function LessonAssistant({ lessonId, lessonTitle }) {
     <>
       <button ref={btnRef} type="button" onClick={() => (open ? close() : setOpen(true))} aria-expanded={open}
         aria-label={open ? 'Đóng trợ lý AI của bài học' : 'Hỏi AI về bài này'} title="Hỏi AI về bài này"
-        className={cn('press h-8 px-2 md:px-2.5 rounded-md border inline-flex items-center gap-1.5 text-[12.5px] font-medium ml-1',
+        className={cn('press h-8 px-2 md:px-2.5 rounded-md border inline-flex items-center gap-1.5 text-[13px] font-medium ml-1',
           open ? 'bg-accent text-accent-ink border-transparent' : 'bg-accent/10 text-accent border-accent/20 hover:bg-accent/15')}>
         <Sparkles className="w-4 h-4" />
         <span className="hidden md:inline">Hỏi AI</span>
@@ -56,7 +56,7 @@ export function LessonAssistant({ lessonId, lessonTitle }) {
             </span>
             <div className="flex-1 min-w-0">
               <h2 className="font-display font-semibold text-[14px] leading-tight text-ink">{assistant.name}</h2>
-              {lessonTitle && <p className="text-[11.5px] text-ink-3 truncate">{lessonTitle}</p>}
+              {lessonTitle && <p className="text-[12px] text-ink-3 truncate">{lessonTitle}</p>}
             </div>
             <button type="button" onClick={() => { setConversationId(null); setPanelKey((k) => k + 1); }}
               title="Hội thoại mới" aria-label="Bắt đầu hội thoại mới" className={iconBtn}>

@@ -24,7 +24,7 @@ export function StatusBadge({ status, className }) {
   const cfg = MAP[key] || { color: 'text-ink-2 bg-bg-2 border-edge', label: status ?? '—' };
   return (
     <span className={cn(
-      'inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2 py-0.5 rounded-full border whitespace-nowrap before:w-1.5 before:h-1.5 before:rounded-full before:bg-current',
+      'inline-flex items-center gap-1.5 text-[12px] font-medium px-2 py-0.5 rounded-full border whitespace-nowrap before:w-1.5 before:h-1.5 before:rounded-full before:bg-current',
       cfg.color, className,
     )}>
       {cfg.label}

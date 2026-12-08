@@ -7,7 +7,7 @@ import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AI_GENERATE_TIMEOUT_MS } from './assistants.js';
 
-const inputCls = 'field text-[12.5px]';
+const inputCls = 'field text-[13px]';
 const LENGTHS = [['short', 'Ngắn (~400 từ)'], ['medium', 'Vừa (~750 từ)'], ['long', 'Dài (~1.200 từ)']];
 
 /**
@@ -46,7 +46,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
   return (
     <div className="mt-3 pt-3 border-t border-line">
       <div className="flex items-center gap-1 mb-2">
-        <p id={labelId} className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mr-2">Nội dung bài học (Markdown)</p>
+        <p id={labelId} className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mr-2">Nội dung bài học (Markdown)</p>
         {[['edit', 'Soạn'], ['preview', 'Xem trước']].map(([k, l]) => (
           <button key={k} type="button" onClick={() => setTab(k)}
             className={cn('px-2 py-0.5 rounded text-[11px]', tab === k ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-3 hover:text-ink')}>
@@ -89,7 +89,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
               </div>
             </div>
           )}
-          <p className="font-mono text-[11px] text-ink-3">AI có thể sai — hãy kiểm tra kiến thức và ví dụ code trước khi xuất bản.</p>
+          <p className="text-[11px] text-ink-3">AI có thể sai — hãy kiểm tra kiến thức và ví dụ code trước khi xuất bản.</p>
         </div>
       )}
 
@@ -99,7 +99,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
           className={cn(inputCls, 'font-mono resize-y')} />
       ) : (
         <div className="min-h-[120px] max-h-96 overflow-y-auto p-4 rounded-lg border border-edge bg-bg">
-          {value.trim() ? <RichContent content={value} /> : <p className="font-mono text-[12px] text-ink-3">Chưa có nội dung</p>}
+          {value.trim() ? <RichContent content={value} /> : <p className="text-[12px] text-ink-3">Chưa có nội dung</p>}
         </div>
       )}
     </div>

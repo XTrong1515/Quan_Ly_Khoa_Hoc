@@ -28,7 +28,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
 
   return (
     <div className="p-5 sm:p-8">
-      <Link to={backTo} className="inline-flex items-center gap-1.5 min-h-6 text-[12.5px] text-ink-3 hover:text-ink mb-3">
+      <Link to={backTo} className="inline-flex items-center gap-1.5 min-h-6 text-[13px] text-ink-3 hover:text-ink mb-3">
         <ArrowLeft className="w-3.5 h-3.5" /> Danh sách khóa học
       </Link>
       <h1 className="display text-[28px] sm:text-[32px]">{data?.course.title ?? 'Phân tích học tập'}</h1>
@@ -48,7 +48,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
               <div key={label} className="card p-5">
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
-                  <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
+                  <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</p>
                 </div>
                 <p className="font-mono font-semibold tracking-tight text-[22px] text-ink leading-none tabular-nums">
                   {isLoading || value === undefined ? '…' : value}
@@ -58,7 +58,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
           </div>
 
           {data && data.overview.students === 0 && (
-            <div className="card p-6 mb-6 text-[13.5px] text-ink-2">
+            <div className="card p-6 mb-6 text-[14px] text-ink-2">
               Khóa học chưa có học viên ghi danh — số liệu sẽ xuất hiện khi có người học.
             </div>
           )}
@@ -85,12 +85,12 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
               </div>
 
               <section className="card overflow-x-auto mb-6" aria-labelledby="funnel-title">
-                <p id="funnel-title" className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Tỷ lệ hoàn thành theo bài</p>
+                <p id="funnel-title" className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Tỷ lệ hoàn thành theo bài</p>
                 <table className="w-full min-w-[760px] text-[13px]">
                   <thead>
                     <tr className="border-y border-line bg-bg-2">
                       {['Bài học', 'Hoàn thành', 'Đã bắt đầu', 'Bỏ dở', 'Quiz', 'Bài tập code'].map((h) => (
-                        <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                        <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -125,19 +125,19 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
               </section>
 
               <section className="card overflow-x-auto" aria-labelledby="hard-title">
-                <p id="hard-title" className="px-5 pt-4 pb-1 font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Câu quiz hay sai</p>
+                <p id="hard-title" className="px-5 pt-4 pb-1 font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Câu quiz hay sai</p>
                 <p className="px-5 pb-3 text-[12px] text-ink-3">Phương án sai được chọn nhiều nhất cho thấy hiểu lầm phổ biến — cân nhắc giải thích thêm trong bài.</p>
                 <table className="w-full min-w-[720px] text-[13px]">
                   <thead>
                     <tr className="border-y border-line bg-bg-2">
                       {['Câu hỏi', 'Bài', 'Sai', 'Phương án sai hay chọn'].map((h) => (
-                        <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                        <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {data.hardQuestions.length === 0 && (
-                      <tr><td colSpan={4} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có lượt làm quiz sai</td></tr>
+                      <tr><td colSpan={4} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có lượt làm quiz sai</td></tr>
                     )}
                     {data.hardQuestions.map((q) => (
                       <tr key={q.questionId}>
@@ -165,7 +165,7 @@ function Insight({ icon: Icon, title, children }) {
     <div className="card p-5">
       <div className="flex items-center gap-2 mb-2">
         <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
-        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{title}</p>
+        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{title}</p>
       </div>
       <div className="text-[13px] text-ink-2 leading-relaxed">{children}</div>
     </div>

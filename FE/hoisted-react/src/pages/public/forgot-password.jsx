@@ -68,14 +68,14 @@ export default function ForgotPasswordPage() {
 
       {!sent ? (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8">
-          <h1 className="display text-[24px] mb-1.5">Quên mật khẩu?</h1>
-          <p className="text-ink-3 text-[13.5px] leading-relaxed mb-6">
+          <h1 className="display text-[28px] mb-1.5">Quên mật khẩu?</h1>
+          <p className="text-ink-3 text-[14px] leading-relaxed mb-6">
             Nhập email tài khoản — chúng tôi sẽ gửi link đặt lại mật khẩu cho bạn.
           </p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <div>
-              <label htmlFor="fp-email" className="font-mono text-[12.5px] font-medium text-ink-2 mb-1.5 block">
+              <label htmlFor="fp-email" className="font-mono text-[13px] font-medium text-ink-2 mb-1.5 block">
                 Email
               </label>
               <input
@@ -104,7 +104,7 @@ export default function ForgotPasswordPage() {
 
           <Link
             to="/login"
-            className="inline-flex items-center gap-1.5 mt-6 text-[12.5px] text-ink-3 hover:text-ink font-mono transition-colors"
+            className="inline-flex items-center gap-1.5 mt-6 text-[13px] text-ink-3 hover:text-ink font-mono transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Quay lại đăng nhập
           </Link>
@@ -112,12 +112,12 @@ export default function ForgotPasswordPage() {
       ) : (
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
           <MailCheck className="w-10 h-10 mx-auto mb-4 text-success" aria-hidden="true" />
-          <h1 className="display text-[24px] mb-3">Kiểm tra hộp thư</h1>
-          <p className="text-ink-2 text-[13.5px] leading-relaxed mb-5">
+          <h1 className="display text-[28px] mb-3">Kiểm tra hộp thư</h1>
+          <p className="text-ink-2 text-[14px] leading-relaxed mb-5">
             Nếu <span className="text-ink font-semibold">{getValues('email')}</span> tồn tại trong hệ thống,
             bạn sẽ nhận được email hướng dẫn trong vài phút. Link trong email có hiệu lực 1 giờ.
           </p>
-          <p className="font-mono text-[11.5px] text-ink-3 bg-bg-2 border border-edge rounded-xl px-4 py-2.5 mb-6">
+          <p className="text-[12px] text-ink-3 bg-bg-2 border border-edge rounded-xl px-4 py-2.5 mb-6">
             Không thấy email? Kiểm tra thư mục Spam hoặc gửi lại.
           </p>
           <button
@@ -129,7 +129,7 @@ export default function ForgotPasswordPage() {
           <div className="mt-5">
             <Link
               to="/login"
-              className="text-[12.5px] text-ink-3 hover:text-ink font-mono inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="text-[13px] text-ink-3 hover:text-ink font-mono inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Quay lại đăng nhập
             </Link>

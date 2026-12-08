@@ -268,7 +268,7 @@ export default function PaymentPendingPage() {
             <div className="flex items-center justify-center gap-1.5 mb-5">
               <Clock className={cn('w-4 h-4', urgency ? 'text-danger' : 'text-accent')} aria-hidden="true" />
               <p className={cn(
-                'font-mono text-[11.5px] font-semibold uppercase tracking-[0.08em]',
+                'font-mono text-[12px] font-semibold uppercase tracking-[0.08em]',
                 urgency ? 'text-danger' : 'text-accent',
               )}>
                 Thời gian còn lại để thanh toán
@@ -299,7 +299,7 @@ export default function PaymentPendingPage() {
                         urgency ? 'text-danger' : 'text-ink',
                       )}>{val}</span>
                     </div>
-                    <span className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.1em]">{label}</span>
+                    <span className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</span>
                   </div>
                 </div>
               ))}
@@ -321,7 +321,7 @@ export default function PaymentPendingPage() {
           </div>
           <div className="space-y-2.5">
             {(data.items ?? []).map((item) => (
-              <div key={item.course_id} className="flex items-center justify-between gap-3 text-[13.5px]">
+              <div key={item.course_id} className="flex items-center justify-between gap-3 text-[14px]">
                 <span className="text-ink-2 flex-1 leading-snug">{item.course_title}</span>
                 <span className="font-mono font-semibold text-ink shrink-0 tabular-nums">{formatVND(item.price)}</span>
               </div>

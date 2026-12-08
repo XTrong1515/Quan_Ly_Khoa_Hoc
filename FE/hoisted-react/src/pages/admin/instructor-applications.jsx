@@ -56,17 +56,17 @@ export default function AdminInstructorApplicationsPage() {
               </div>
               <StatusBadge status={BADGE[a.status]} />
             </div>
-            <p className="mt-3 text-[13.5px] text-ink font-medium">{a.headline}</p>
-            <p className="text-[12.5px] text-accent mt-0.5">{a.expertise}</p>
+            <p className="mt-3 text-[14px] text-ink font-medium">{a.headline}</p>
+            <p className="text-[13px] text-accent mt-0.5">{a.expertise}</p>
             <p className="mt-2 text-[13px] text-ink-2 whitespace-pre-line leading-relaxed">{a.bio}</p>
-            {a.courseIdea && <p className="mt-2 text-[12.5px] text-ink-3"><b className="text-ink-2">Ý tưởng khóa học:</b> {a.courseIdea}</p>}
+            {a.courseIdea && <p className="mt-2 text-[13px] text-ink-3"><b className="text-ink-2">Ý tưởng khóa học:</b> {a.courseIdea}</p>}
             {a.portfolioUrl && (
               <a href={a.portfolioUrl} target="_blank" rel="noopener noreferrer nofollow"
-                className="mt-2 inline-flex items-center gap-1 text-[12.5px] text-accent hover:underline">
+                className="mt-2 inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
                 <ExternalLink className="w-3.5 h-3.5" /> {a.portfolioUrl}
               </a>
             )}
-            {a.adminNote && <p className="mt-2 text-[12.5px] text-danger">Lý do từ chối: {a.adminNote}</p>}
+            {a.adminNote && <p className="mt-2 text-[13px] text-danger">Lý do từ chối: {a.adminNote}</p>}
             {a.status === 'PENDING' && (
               <div className="flex justify-end gap-2 mt-4">
                 <Button size="sm" variant="ghost" onClick={() => setRejecting(a)}><Ban className="w-3.5 h-3.5" /> Từ chối</Button>

@@ -85,7 +85,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
       className="max-w-4xl max-h-[92dvh] overflow-hidden open:flex open:flex-col">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line shrink-0">
           <div>
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-0.5">Bài tập lập trình</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-0.5">Bài tập lập trình</p>
             <h2 id="exercise-editor-title" className="font-semibold text-[14px] text-ink truncate max-w-[560px]">{lesson.title}</h2>
           </div>
           <button type="button" onClick={() => { if (!dirty || window.confirm('Đóng mà không lưu? Các thay đổi chưa lưu sẽ mất.')) onClose(); }}
@@ -113,7 +113,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
 
             <div><label htmlFor="exercise-desc" className={labelCls}>Đề bài (Markdown) *</label>
               <textarea id="exercise-desc" value={form.descriptionMd} onChange={(e) => set('descriptionMd')(e.target.value)} rows={6}
-                className={cn(inputCls, 'font-mono text-[12.5px] resize-y')} /></div>
+                className={cn(inputCls, 'font-mono text-[13px] resize-y')} /></div>
 
             <Suspense fallback={<p className="font-mono text-[12px] text-ink-3">Đang tải editor…</p>}>
               <div className="grid lg:grid-cols-2 gap-3">
@@ -140,7 +140,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
                     <span className="font-mono text-[11px] text-ink-3 text-right">#{i + 1}</span>
                     <input aria-label={`Test ${i + 1}: input (mảng tham số JSON)`} value={t.input} onChange={(e) => setTest(i, 'input', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="[1, 2]" />
                     <input aria-label={`Test ${i + 1}: expected (JSON)`} value={t.expected} onChange={(e) => setTest(i, 'expected', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="3" />
-                    <label className="flex items-center gap-1 text-[11.5px] text-ink-2 cursor-pointer whitespace-nowrap">
+                    <label className="flex items-center gap-1 text-[12px] text-ink-2 cursor-pointer whitespace-nowrap">
                       <input type="checkbox" checked={!!t.hidden} onChange={(e) => setTest(i, 'hidden', e.target.checked)} className="accent-accent" /> Ẩn
                     </label>
                     <button type="button" disabled={form.tests.length === 1}

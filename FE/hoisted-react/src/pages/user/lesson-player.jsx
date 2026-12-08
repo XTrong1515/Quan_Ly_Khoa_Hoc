@@ -533,7 +533,7 @@ export default function LessonPlayerPage() {
           {mainView === 'exercise' && (
             // Desktop: khung làm bài lấp đầy màn hình, chừa dải tiêu đề bài học ở đáy để biết còn nội dung bên dưới
             <div className="border-b border-line lg:h-[calc(100vh-50px-76px)] lg:min-h-[520px]">
-              <Suspense fallback={<p className="p-6 font-mono text-[12px] text-ink-3">Đang tải bài tập…</p>}>
+              <Suspense fallback={<p className="p-6 text-[12px] text-ink-3">Đang tải bài tập…</p>}>
                 <ExerciseWorkspace
                   lessonId={lessonId}
                   onSolved={() => {
@@ -605,7 +605,7 @@ export default function LessonPlayerPage() {
           <div className="px-4 py-3 border-b border-line shrink-0">
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-semibold text-[13px] text-ink whitespace-nowrap">Nội dung khóa học</h2>
-              <span className="font-mono text-[11.5px] text-ink-3 tabular-nums whitespace-nowrap">
+              <span className="font-mono text-[12px] text-ink-3 tabular-nums whitespace-nowrap">
                 {doneCount}/{allLessons.length} bài · {coursePct}%
               </span>
             </div>
@@ -675,7 +675,7 @@ function LessonDetails({
   } else if (isCompleted) {
     completion = (
       <>
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-success">
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-success">
           <CheckCircle className="w-4 h-4" aria-hidden="true" /> Đã hoàn thành
         </span>
         {nextLesson && (
@@ -708,7 +708,7 @@ function LessonDetails({
           <h1 id="lesson-title" className="font-display font-semibold text-[18px] leading-snug text-ink text-balance">
             {lesson.title}
           </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-ink-3">
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-ink-3">
             {sectionTitle && <><span>{sectionTitle}</span><span aria-hidden="true">·</span></>}
             <span className="tabular-nums">Bài {position}/{total}</span>
             {lesson.durationMinutes > 0 && (
@@ -743,8 +743,8 @@ function LessonDetails({
       <div className="px-4 sm:px-6 py-5 pb-10">
         {tab === 'overview' ? (
           lesson.content
-            ? <RichContent content={lesson.content} className="max-w-3xl" />
-            : <p className="font-mono text-[13px] text-ink-3">Bài học này chưa có nội dung văn bản</p>
+            ? <RichContent content={lesson.content} className="max-w-[68ch] text-[16px] leading-[1.7]" />
+            : <p className="text-[13px] text-ink-3">Bài học này chưa có nội dung văn bản</p>
         ) : (
           <div className="max-w-3xl">
             <DiscussionPanel lessonId={lessonId} canModerate={isStaffView} />
@@ -770,7 +770,7 @@ function SidebarSection({ section, currentLessonId, onSelect }) {
         onClick={() => setOpen(v => !v)}
         aria-expanded={open}
         className="w-full flex items-center gap-2 px-4 py-2.5 bg-bg-1 hover:bg-bg-2 transition-colors text-left">
-        <span className="flex-1 min-w-0 font-semibold text-[12.5px] text-ink line-clamp-2">{section.title}</span>
+        <span className="flex-1 min-w-0 font-semibold text-[13px] text-ink line-clamp-2">{section.title}</span>
         <span className="font-mono text-[11px] text-ink-3 tabular-nums shrink-0">{done}/{section.lessons.length}</span>
         <ChevronDown className={cn('w-4 h-4 text-ink-3 shrink-0 transition-transform', open && 'rotate-180')} />
       </button>
@@ -799,7 +799,7 @@ function SidebarSection({ section, currentLessonId, onSelect }) {
                     <span className="w-3.5 h-3.5 mt-[2px] rounded-full border border-ink-3 shrink-0" aria-hidden="true" />
                   )}
                   <span className={cn(
-                    'flex-1 min-w-0 text-[12.5px] leading-snug',
+                    'flex-1 min-w-0 text-[13px] leading-snug',
                     isCurrent ? 'text-ink font-semibold' : 'text-ink-2',
                   )}>
                     {l.title}
@@ -854,7 +854,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
   }, [retryAt]);
 
   if (!quiz) {
-    return <p className="font-mono text-[13px] text-ink-3">Bài học này chưa có quiz</p>;
+    return <p className="text-[13px] text-ink-3">Bài học này chưa có quiz</p>;
   }
 
   const waitSeconds = retryAt ? Math.max(0, Math.ceil((retryAt - now) / 1000)) : 0;
@@ -897,11 +897,11 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
     <div className="max-w-5xl flex flex-wrap items-start justify-between gap-x-4 gap-y-2 mb-4">
       <div className="min-w-0">
         <h2 className="font-display font-semibold text-[17px] leading-snug text-ink">{quiz.title || 'Quiz'}</h2>
-        <p className="mt-0.5 text-[12.5px] text-ink-3">
+        <p className="mt-0.5 text-[13px] text-ink-3">
           {quiz.questions.length} câu · cần đạt {quiz.passScore}% để hoàn thành bài học
         </p>
       </div>
-      <span className={cn('shrink-0 rounded-sm px-2.5 py-1 text-[11.5px] font-medium', modeInfo.cls)}>
+      <span className={cn('shrink-0 rounded-sm px-2.5 py-1 text-[12px] font-medium', modeInfo.cls)}>
         {modeInfo.text}
       </span>
     </div>
@@ -957,7 +957,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
               <div id={labelId} className="flex gap-1.5">
                 <span className="font-mono text-[14px] text-ink-3 leading-snug shrink-0">{qi + 1}.</span>
                 <div className="min-w-0 flex-1">
-                  <RichContent content={q.question} className="text-[14px] font-medium text-ink leading-snug [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_pre]:my-2 [&_pre]:text-[12.5px] [&_pre]:leading-[1.6]" />
+                  <RichContent content={q.question} className="text-[14px] font-medium text-ink leading-snug [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_pre]:my-2 [&_pre]:text-[13px] [&_pre]:leading-[1.6]" />
                   {multiple && <span className="text-[12px] font-normal text-accent">(chọn tất cả đáp án đúng)</span>}
                 </div>
               </div>
@@ -996,7 +996,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
       {/* Thanh nộp bài dính đáy khi cuộn — luôn thấy số câu đã trả lời */}
       <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 mt-5 px-4 sm:px-6 py-3 border-t border-line bg-bg">
         <div className="max-w-5xl flex items-center justify-between gap-3">
-          <p className="text-[12.5px] text-ink-3 tabular-nums">
+          <p className="text-[13px] text-ink-3 tabular-nums">
             Đã trả lời <span className="text-ink font-semibold">{answeredCount}/{quiz.questions.length}</span> câu
           </p>
           <Button onClick={handleSubmit} disabled={submitting}>
@@ -1094,7 +1094,7 @@ function DiscussionPanel({ lessonId, canModerate }) {
       )}
 
       {!isLoading && discussions.length === 0 && (
-        <p className="font-mono text-[12px] text-ink-3 text-center py-6">
+        <p className="text-[12px] text-ink-3 text-center py-6">
           Chưa có bình luận nào. Hãy là người đầu tiên!
         </p>
       )}
@@ -1137,7 +1137,7 @@ function CommentItem({ comment, currentUserId, canModerate, onReply, onDelete, o
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <span className="font-medium text-[12.5px] text-ink">{comment.author.name}</span>
+            <span className="font-medium text-[13px] text-ink">{comment.author.name}</span>
             <span className="font-mono text-[11px] text-ink-3">
               {new Date(comment.createdAt).toLocaleDateString('vi-VN')}
             </span>
@@ -1199,7 +1199,7 @@ function CommentItem({ comment, currentUserId, canModerate, onReply, onDelete, o
                       {new Date(r.createdAt).toLocaleDateString('vi-VN')}
                     </span>
                   </div>
-                  <p className="text-[12.5px] text-ink-2 leading-relaxed">{r.content}</p>
+                  <p className="text-[13px] text-ink-2 leading-relaxed">{r.content}</p>
                 </div>
               </div>
             );

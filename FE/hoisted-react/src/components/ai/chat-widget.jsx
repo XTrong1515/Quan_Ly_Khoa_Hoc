@@ -53,7 +53,7 @@ export function ChatWidget({ assistant: signedIn = ASSISTANTS.learner }) {
             <span className="w-7 h-7 rounded-md bg-accent/10 text-accent grid place-items-center" aria-hidden="true">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
-            <h2 className="flex-1 min-w-0 truncate font-display font-semibold text-[14.5px] text-ink">{assistant.name}</h2>
+            <h2 className="flex-1 min-w-0 truncate font-display font-semibold text-[15px] text-ink">{assistant.name}</h2>
             <button type="button" onClick={() => { setConversationId(null); setPanelKey((k) => k + 1); }}
               title="Hội thoại mới" aria-label="Bắt đầu hội thoại mới" className={iconBtn}>
               <Plus className="w-4 h-4" />

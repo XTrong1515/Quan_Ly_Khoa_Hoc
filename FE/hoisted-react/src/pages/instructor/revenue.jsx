@@ -62,7 +62,7 @@ export default function InstructorRevenuePage() {
           <div key={label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
               <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</p>
             </div>
             <p className="font-mono font-semibold tracking-tight text-[22px] text-ink leading-none tabular-nums">
               {isLoading || value === undefined ? '…' : formatVND(value)}
@@ -75,7 +75,7 @@ export default function InstructorRevenuePage() {
       <div className="card p-5 mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Thu nhập theo ngày</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Thu nhập theo ngày</p>
             <p className="font-mono font-semibold text-[18px] text-ink mt-1">{formatVND(rangeEarned)}</p>
           </div>
           <div className="flex gap-1">
@@ -96,18 +96,18 @@ export default function InstructorRevenuePage() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="card overflow-x-auto">
-          <p className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Theo khóa học ({RANGES.find(([v]) => v === days)?.[1]})</p>
+          <p className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Theo khóa học ({RANGES.find(([v]) => v === days)?.[1]})</p>
           <table className="w-full min-w-[540px] text-[13px]">
             <thead>
               <tr className="border-y border-line bg-bg-2">
                 {['Khóa học', 'Lượt mua', 'Doanh số', 'Phí cổng', 'Thu nhập'].map((h) => (
-                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {(data?.courses ?? []).length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có lượt mua trong khoảng này</td></tr>
+                <tr><td colSpan={5} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có lượt mua trong khoảng này</td></tr>
               )}
               {(data?.courses ?? []).map((c) => (
                 <tr key={c.id}>
@@ -123,25 +123,25 @@ export default function InstructorRevenuePage() {
         </div>
 
         <div className="card overflow-x-auto">
-          <p className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Lịch sử chi trả</p>
+          <p className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Lịch sử chi trả</p>
           <table className="w-full min-w-[480px] text-[13px]">
             <thead>
               <tr className="border-y border-line bg-bg-2">
                 {['Ngày tạo', 'Số tiền', 'Trạng thái', 'Mã GD'].map((h) => (
-                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-wide">{h}</th>
+                  <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {(data?.payouts ?? []).length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-6 text-center font-mono text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
+                <tr><td colSpan={4} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
               )}
               {(data?.payouts ?? []).map((p) => (
                 <tr key={p.id}>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink">{formatVND(p.amount)}</td>
                   <td className="px-4 py-2.5"><StatusBadge status={p.status === 'PAID' ? 'paid' : 'pending'} /></td>
-                  <td className="px-4 py-2.5 font-mono text-[11.5px] text-ink-3">{p.bankRef ?? '—'}</td>
+                  <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3">{p.bankRef ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -149,7 +149,7 @@ export default function InstructorRevenuePage() {
         </div>
       </div>
 
-      <p className="mt-5 font-mono text-[11px] text-ink-3">
+      <p className="mt-5 text-[12px] leading-relaxed text-ink-3 max-w-[80ch]">
         Doanh thu chỉ tính đơn đã thanh toán. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? 0}%) trước khi chia hoa hồng;
         phí và tỷ lệ hoa hồng được chốt tại thời điểm bán — thay đổi sau này không ảnh hưởng đơn cũ.
       </p>

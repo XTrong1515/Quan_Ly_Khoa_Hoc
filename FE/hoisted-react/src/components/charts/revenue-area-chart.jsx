@@ -58,7 +58,7 @@ export function RevenueAreaChart({ data, chart, range, label = 'Doanh thu' }) {
   if (yMax === 0) {
     return (
       <div className="h-[220px] grid place-items-center">
-        <p className="font-mono text-[12px] text-ink-3">Chưa có doanh thu trong khoảng thời gian này</p>
+        <p className="text-[12px] text-ink-3">Chưa có doanh thu trong khoảng thời gian này</p>
       </div>
     );
   }

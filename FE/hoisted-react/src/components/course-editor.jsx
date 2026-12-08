@@ -159,7 +159,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
     <div className="mt-4">
       {/* Curriculum header */}
       <div className="flex items-center justify-between mb-3">
-        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
+        <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
           Nội dung bài học · {courseTitle}
         </p>
         <div className="flex items-center gap-2">
@@ -284,13 +284,13 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
               </div>
             ))}
             {section.items.length === 0 && section.title && (
-              <p className="px-4 py-3 font-mono text-[11px] text-ink-3">Chưa có bài học trong phần này</p>
+              <p className="px-4 py-3 text-[11px] text-ink-3">Chưa có bài học trong phần này</p>
             )}
           </div>
         ))}
 
         {!isLoading && lessons.length === 0 && !grouped[0]?.title && (
-          <p className="px-4 py-4 font-mono text-[12px] text-ink-3">Chưa có bài học</p>
+          <p className="px-4 py-4 text-[12px] text-ink-3">Chưa có bài học</p>
         )}
       </div>
 
@@ -409,7 +409,7 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
         <MediaField apiBase={apiBase} courseId={courseId} lesson={initial} kind="attachment" />
       </div>
     ) : (
-      <p className="mt-2 font-mono text-[11px] text-ink-3">Lưu bài học trước, sau đó mở "Sửa" để tải video / tài liệu PDF lên.</p>
+      <p className="mt-2 text-[11px] text-ink-3">Lưu bài học trước, sau đó mở "Sửa" để tải video / tài liệu PDF lên.</p>
     )}
     </div>
   );
@@ -476,7 +476,7 @@ function MediaField({ apiBase, courseId, lesson, kind }) {
 
   return (
     <div className="p-3 rounded-lg border border-edge bg-bg">
-      <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">{cfg.label}</p>
+      <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-1.5">{cfg.label}</p>
       {current ? (
         <p className="text-[12px] text-success truncate mb-2" title={name ?? current}>
           ✓ {name ?? current.split('/').pop()}
@@ -676,7 +676,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
         <form onSubmit={handleSubmit(onSubmit)} className="p-5">
           {/* ── Thumbnail section ── */}
           <div className="mb-6 p-4 bg-bg-2 rounded-xl">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-3">Ảnh bìa</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-3">Ảnh bìa</p>
 
             {/* Mode tabs */}
             <div className="flex gap-1 mb-4">
@@ -759,7 +759,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
                       <Upload className="w-4 h-4" />
                       {uploading ? 'Đang tải lên…' : uploadPreview ? 'Chọn ảnh khác' : 'Chọn ảnh từ thiết bị'}
                     </button>
-                    <p className="font-mono text-[11px] text-ink-3 mt-2">JPG, PNG, WebP — tối đa 5 MB</p>
+                    <p className="text-[11px] text-ink-3 mt-2">JPG, PNG, WebP — tối đa 5 MB</p>
                   </div>
                 )}
               </div>
@@ -768,7 +768,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
 
           <div className="grid grid-cols-2 gap-4">
             {locked && (
-              <p className="col-span-2 font-mono text-[11px] text-accent ring-1 ring-inset ring-accent/25 bg-accent/10 rounded-lg px-3 py-2">
+              <p className="col-span-2 text-[11px] text-accent ring-1 ring-inset ring-accent/25 bg-accent/10 rounded-lg px-3 py-2">
                 Khóa học đã xuất bản — không thể đổi tên, slug, giá, danh mục. Liên hệ quản trị viên nếu cần.
               </p>
             )}
@@ -986,7 +986,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line shrink-0">
           <div>
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-0.5">Quiz</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-0.5">Quiz</p>
             <h2 id="quiz-editor-title" className="font-semibold text-[14px] text-ink truncate max-w-[480px]">{lesson.title}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3 transition-colors">
@@ -1004,7 +1004,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
           {!isLoading && !quiz && (
             /* ── Create quiz ── */
             <div className="space-y-3">
-              <p className="font-mono text-[11px] text-ink-3">Bài học này chưa có quiz</p>
+              <p className="text-[11px] text-ink-3">Bài học này chưa có quiz</p>
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
                   <label htmlFor="quiz-new-title" className="field-label">Tiêu đề (tùy chọn)</label>
@@ -1043,7 +1043,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
 
               {/* ── Questions list ── */}
               <div className="space-y-2">
-                <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
+                <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
                   {quiz.questions.length} câu hỏi
                 </p>
 
@@ -1093,7 +1093,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               {/* ── Question form ── */}
               {qForm && (
                 <div className="border border-accent/40 rounded-lg p-4 space-y-3 bg-bg">
-                  <p className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">
+                  <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
                     {qForm.id ? 'Sửa câu hỏi' : 'Câu hỏi mới'}
                   </p>
 
@@ -1102,7 +1102,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
                     className={cn(inputCls(), 'resize-none w-full')} />
 
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-[11px] text-ink-3 uppercase tracking-widest">Loại:</span>
+                    <span className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Loại:</span>
                     {['single', 'multiple'].map(t => (
                       <label key={t} className="flex items-center gap-1.5 text-[12px] text-ink-2 cursor-pointer">
                         <input type="radio" name="qtype" checked={qForm.type === t}

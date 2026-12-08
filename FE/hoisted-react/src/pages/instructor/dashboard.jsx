@@ -73,7 +73,7 @@ export default function InstructorDashboardPage() {
           <div key={label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
               <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" />
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">{label}</p>
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">{label}</p>
             </div>
             <p className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none tabular-nums">
               {isLoading ? '…' : value}
@@ -86,20 +86,20 @@ export default function InstructorDashboardPage() {
       {/* Thu nhập — cùng nguồn services/revenue với trang Doanh thu nên luôn khớp */}
       <section className="card p-5 mb-6" aria-labelledby="earnings-heading">
         <div className="flex items-center justify-between gap-3 mb-4">
-          <p id="earnings-heading" className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em]">Thu nhập</p>
-          <Link to="/instructor/revenue" className="flex items-center gap-1 text-[12.5px] font-medium text-ink-2 hover:text-accent transition-colors">
+          <p id="earnings-heading" className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Thu nhập</p>
+          <Link to="/instructor/revenue" className="flex items-center gap-1 text-[13px] font-medium text-ink-2 hover:text-accent transition-colors">
             Xem doanh thu <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
         {isLoading ? (
-          <p className="font-mono text-[12px] text-ink-3">Đang tải số liệu thu nhập…</p>
+          <p className="text-[12px] text-ink-3">Đang tải số liệu thu nhập…</p>
         ) : !earn ? (
           <p className="text-[13px] text-ink-3">Chưa có số liệu thu nhập.</p>
         ) : (
           <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x sm:divide-line">
             {money.map(({ label, value, hint, icon: Icon }) => (
               <div key={label} className="sm:px-5 first:sm:pl-0 last:sm:pr-0">
-                <dt className="flex items-center gap-2 mb-1.5 text-[12.5px] text-ink-2">
+                <dt className="flex items-center gap-2 mb-1.5 text-[13px] text-ink-2">
                   <Icon className="w-3.5 h-3.5 text-ink-3" aria-hidden="true" /> {label}
                 </dt>
                 <dd className="font-mono font-semibold tracking-tight text-[22px] text-ink leading-none tabular-nums">{formatVND(value)}</dd>
@@ -112,7 +112,7 @@ export default function InstructorDashboardPage() {
 
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="card p-5">
-          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em] mb-4">Trạng thái khóa học</p>
+          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-4">Trạng thái khóa học</p>
           <div className="space-y-2.5">
             {/* Lưu trữ chỉ hiện khi có — để các dòng cộng lại đúng bằng "Khóa học" ở trên */}
             {STATUS_ORDER.filter((s) => s !== 'ARCHIVED' || counts[s]).map((s) => (
@@ -125,7 +125,7 @@ export default function InstructorDashboardPage() {
         </div>
 
         <div className="card p-5">
-          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.12em] mb-4">Cần xử lý</p>
+          <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-4">Cần xử lý</p>
           {attention.length === 0 ? (
             <p className="text-[13px] text-ink-3">Không có khóa học nháp hay bị từ chối nào cần xử lý.</p>
           ) : (

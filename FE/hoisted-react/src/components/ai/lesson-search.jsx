@@ -70,7 +70,7 @@ export function LessonSearch() {
                     to={r.accessible ? `/learn/${r.courseId}/${r.lessonId}` : `/courses/${r.courseSlug}`}
                     className="group block p-3 rounded border border-line hover:border-accent bg-bg hover:bg-bg-2 transition-colors"
                   >
-                    <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ink group-hover:text-accent transition-colors">
+                    <span className="flex items-center gap-1.5 text-[14px] font-semibold text-ink group-hover:text-accent transition-colors">
                       {r.accessible
                         ? <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         : <Lock className="w-3.5 h-3.5 shrink-0 text-ink-3" aria-label="Khóa chưa sở hữu" />}
@@ -80,14 +80,14 @@ export function LessonSearch() {
                       {r.courseTitle}{r.heading ? ` › ${r.heading}` : ''}
                     </span>
                     {r.snippet
-                      ? <span className="block text-[12.5px] text-ink-2 mt-1 line-clamp-2">{r.snippet}</span>
+                      ? <span className="block text-[13px] text-ink-2 mt-1 line-clamp-2">{r.snippet}</span>
                       : <span className="block text-[12px] text-ink-3 mt-1">Bài của khóa bạn chưa sở hữu — xem khóa học</span>}
                   </Link>
                 </li>
               ))}
             </ul>
             {data.mode === 'keyword' && (
-              <p className="mt-2 text-[11.5px] text-ink-3">Tìm kiếm theo nghĩa tạm thời không khả dụng — đang hiển thị kết quả theo từ khóa.</p>
+              <p className="mt-2 text-[12px] text-ink-3">Tìm kiếm theo nghĩa tạm thời không khả dụng — đang hiển thị kết quả theo từ khóa.</p>
             )}
           </>
         )}
