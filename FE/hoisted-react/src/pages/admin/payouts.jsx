@@ -9,7 +9,7 @@ import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const inputCls = 'w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
+const inputCls = 'field';
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '—');
 
 function invalidate(qc) {

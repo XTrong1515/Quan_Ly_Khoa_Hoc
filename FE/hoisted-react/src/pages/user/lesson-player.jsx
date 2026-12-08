@@ -1239,7 +1239,7 @@ function CommentForm({ placeholder, initialValue = '', onSubmit, onCancel, submi
         onChange={e => setValue(e.target.value)}
         placeholder={placeholder}
         rows={2}
-        className="w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent resize-none"
+        className="field resize-none"
         onKeyDown={e => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmit();
         }}

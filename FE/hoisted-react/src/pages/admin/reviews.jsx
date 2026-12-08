@@ -53,7 +53,7 @@ export default function AdminReviewsPage() {
           ))}
         </div>
         <select aria-label="Lọc theo trạng thái" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
-          className="px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
+          className="field w-auto">
           <option value="">Tất cả</option>
           <option value="VISIBLE">Hiển thị</option>
           <option value="HIDDEN">Đã ẩn</option>
@@ -78,8 +78,8 @@ export default function AdminReviewsPage() {
             r.status === 'HIDDEN' && 'opacity-60',
           )}>
             {/* Avatar */}
-            <div className="w-9 h-9 rounded-sm border border-edge grid place-items-center font-mono font-semibold text-sm shrink-0"
-              style={{ background: 'rgb(var(--accent) / 0.12)', color: '#0B0F19' }}>
+            <div className="w-9 h-9 rounded-full grid place-items-center font-mono font-semibold text-sm text-accent bg-accent/[0.12] shrink-0"
+              aria-hidden="true">
               {r.userName?.[0]?.toUpperCase() ?? '?'}
             </div>
 

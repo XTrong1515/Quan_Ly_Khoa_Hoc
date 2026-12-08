@@ -37,8 +37,8 @@ function autoSlug(name) {
 }
 
 const inputCls = (err) => cn(
-  'w-full px-3 py-2 text-[13px] bg-bg-3 border rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:shadow-sm transition-[border-color,box-shadow]',
-  err ? 'border-danger' : 'border-edge focus:border-accent',
+  'field',
+  err && 'border-danger focus:border-danger focus:ring-danger/15',
 );
 
 /* ── Page ───────────────────────────────────────────────────────── */
@@ -222,7 +222,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
             <div className="p-5 space-y-4">
               {/* Name */}
               <div>
-                <label htmlFor="category-name" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <label htmlFor="category-name" className="field-label">
                   Tên danh mục
                 </label>
                 <input id="category-name"
@@ -240,7 +240,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
 
               {/* Slug */}
               <div>
-                <label htmlFor="category-slug" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <label htmlFor="category-slug" className="field-label">
                   Slug (URL)
                 </label>
                 <input id="category-slug"
@@ -254,7 +254,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
 
               {/* Description */}
               <div>
-                <label htmlFor="category-desc" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <label htmlFor="category-desc" className="field-label">
                   Mô tả
                 </label>
                 <textarea id="category-desc"
@@ -268,7 +268,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
 
               {/* Color swatches */}
               <div role="group" aria-labelledby="category-color-label">
-                <p id="category-color-label" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <p id="category-color-label" className="field-label">
                   Màu đại diện
                 </p>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -296,7 +296,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
 
               {/* Glyph picker */}
               <div role="group" aria-labelledby="category-glyph-label">
-                <p id="category-glyph-label" className="block font-mono text-[11px] text-ink-3 uppercase tracking-widest mb-1.5">
+                <p id="category-glyph-label" className="field-label">
                   Glyph / Icon
                 </p>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -315,7 +315,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                   <input
                     value={form.icon}
                     onChange={set('icon')}
-                    className="w-16 px-2 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+                    className="field w-16 px-2 text-[12px]"
                     aria-label="Glyph tự nhập"
                     placeholder="Tự nhập"
                   />

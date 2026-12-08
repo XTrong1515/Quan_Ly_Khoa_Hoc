@@ -157,7 +157,7 @@ export default function AdminCoursesPage() {
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             aria-label="Tìm khóa học theo tên hoặc giảng viên"
             placeholder="Tìm theo tên, instructor..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+            className="field pl-9 pr-3 text-[12px]"
           />
         </div>
         {[
@@ -171,7 +171,7 @@ export default function AdminCoursesPage() {
             opts: [['manual', 'Thủ công'], ['newest', 'Mới nhất'], ['oldest', 'Cũ nhất'], ['students', 'Học viên']] },
         ].map(({ label, value, set, opts }, i) => (
           <select key={i} aria-label={label} value={value} onChange={e => set(e.target.value)}
-            className="px-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent">
+            className="field w-auto text-[12px]">
             {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </select>
         ))}

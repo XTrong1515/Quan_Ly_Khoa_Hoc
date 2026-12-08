@@ -140,7 +140,7 @@ export default function AdminOrdersPage() {
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             aria-label="Tìm đơn theo mã đơn hoặc email" placeholder="Tìm theo mã đơn / email..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent"
+            className="field pl-9 pr-3 text-[12px]"
           />
         </div>
       </div>

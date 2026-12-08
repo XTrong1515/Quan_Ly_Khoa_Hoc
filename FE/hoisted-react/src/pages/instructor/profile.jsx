@@ -4,8 +4,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { api, apiMessage } from '@/lib/api';
 
-const inputCls = 'w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
-const labelCls = 'block font-mono text-[11px] text-ink-3 mb-1.5 uppercase tracking-widest';
+const inputCls = 'field';
+const labelCls = 'field-label';
 
 /** Hồ sơ giảng viên: thông tin hiển thị trên trang khóa học + tài khoản nhận doanh thu. */
 export default function InstructorProfilePage() {

@@ -100,7 +100,7 @@ export default function InstructorCoursesPage() {
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input value={search} onChange={e => setSearch(e.target.value)} aria-label="Tìm khóa học theo tên" placeholder="Tìm theo tên khóa học..."
-            className="w-full pl-9 pr-3 py-2 text-[12px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent" />
+            className="field pl-9 pr-3 text-[12px]" />
         </div>
         <div className="flex gap-1 flex-wrap">
           {FILTERS.map(([value, label]) => (

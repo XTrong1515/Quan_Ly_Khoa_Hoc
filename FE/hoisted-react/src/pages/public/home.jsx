@@ -505,7 +505,7 @@ export default function HomePage() {
                 <div className="flex items-center gap-2 px-3 h-9 bg-[#16181D] border-b border-white/10">
                   <span className="w-2 h-2 rounded-full bg-[#74E0B4]" aria-hidden="true" />
                   <span className="text-[11px] text-white/70">console</span>
-                  <span className="ml-auto text-[11px] text-white/45">event-loop.js</span>
+                  <span className="ml-auto text-[11px] text-white/60">event-loop.js</span>
                 </div>
                 <pre className="px-4 pt-3.5 pb-2 text-slate-200 overflow-x-auto"><code>
                   <span className="text-[#6EA8FE]">{'>'}</span> Promise.resolve().then(() =&gt; log(<span className="text-emerald-300">'A'</span>)){'\n'}

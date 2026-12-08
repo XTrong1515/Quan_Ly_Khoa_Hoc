@@ -122,8 +122,8 @@ html:not(.dark) {
   --ink:   24 24 27;         /* #18181B */
   --ink-2: 63 63 70;
   --ink-3: 102 102 110;      /* ≥ 4.5:1 trên bg, bg-1, bg-2 */
-  --success: 4 120 74;
-  --danger:  196 43 28;
+  --success: 3 110 68;       /* #036E44 — nhãn success/10 trên bg-2 vẫn ≥ 4.9:1 */
+  --danger:  185 38 24;      /* #B92618 — ≥ 4.8:1 trên danger/10 + bg-2 */
   --warn:    160 74 0;
   --success-ink: 255 255 255;
   --danger-ink:  255 255 255;
@@ -163,6 +163,9 @@ html:not(.dark) {
   .soft          { @apply bg-bg-2 border border-edge/60 rounded-lg; }
   .chip          { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-accent/20 text-[11.5px] font-medium bg-accent/10 text-accent; }
   .chip-line     { @apply inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-edge text-[11.5px] font-medium bg-bg-1 text-ink-2; }
+  /* Ô nhập dày của console (admin / giảng viên / form dài): cùng vòng focus với .input */
+  .field         { @apply w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 outline-none transition-[border-color,box-shadow] focus:border-accent focus:ring-[3px] focus:ring-accent/15 disabled:opacity-60 disabled:cursor-not-allowed; }
+  .field-label   { @apply block mb-1.5 font-mono text-[11px] text-ink-3 uppercase tracking-widest; }
   .input         { @apply h-[40px] w-full bg-bg-1 border border-edge rounded-md px-3 text-sm text-ink outline-none transition-[border-color,box-shadow] focus:border-accent focus:ring-[3px] focus:ring-accent/15; }
   .ide           { @apply border border-edge rounded-lg overflow-hidden bg-bg-1; }
   .ide-bar       { @apply flex items-center gap-3 h-9 px-3 bg-bg-2 border-b border-edge; }

@@ -28,6 +28,7 @@ import { LessonContentEditor } from '@/components/ai/lesson-content-editor.jsx';
 /* ── Config ─────────────────────────────────────────────────────── */
 // Nền ảnh bìa tự sinh — cùng bảng màu với CourseThumb (nền tối ánh màu, ký hiệu sáng)
 export const THUMB_COLORS = Object.fromEntries(Object.entries(THUMB_SWATCHES).map(([k, v]) => [k, v.bg]));
+const THUMB_LABELS = { yellow: 'Vàng', indigo: 'Chàm', rose: 'Hồng', green: 'Xanh lá', violet: 'Tím', sky: 'Xanh trời' };
 export const LEVELS       = ['BEGINNER','INTERMEDIATE','ADVANCED'];
 export const STATUSES     = ['DRAFT','PENDING_REVIEW','PUBLISHED','REJECTED','ARCHIVED'];
 export const LEVEL_LABELS = { BEGINNER: 'Cơ bản', INTERMEDIATE: 'Trung cấp', ADVANCED: 'Nâng cao' };
@@ -372,18 +373,18 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
     <div className="mb-3 px-4 py-3 bg-bg-2 border border-edge rounded-lg">
     <div className="flex flex-wrap gap-3 items-end">
       <div className="flex-1 min-w-[180px]">
-        <label htmlFor="lesson-title" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tên bài học *</label>
+        <label htmlFor="lesson-title" className="field-label">Tên bài học *</label>
         <input id="lesson-title" value={title} onChange={e => setTitle(e.target.value)}
           className={inputCls()} placeholder="Tên bài học" />
       </div>
       <div className="w-[70px]">
-        <label htmlFor="lesson-minutes" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Phút</label>
+        <label htmlFor="lesson-minutes" className="field-label">Phút</label>
         <input id="lesson-minutes" type="number" value={duration} onChange={e => setDuration(e.target.value)}
           className={inputCls()} />
       </div>
       {sections.length > 0 && (
         <div className="w-[140px]">
-          <label htmlFor="lesson-section" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Phần</label>
+          <label htmlFor="lesson-section" className="field-label">Phần</label>
           <select id="lesson-section" value={sectionId} onChange={e => setSectionId(e.target.value)} className={inputCls()}>
             <option value="">-- Không --</option>
             {sections.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
@@ -720,7 +721,7 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
                     </Field>
                     <Field label="Màu nền">
                       <select {...register('thumb')} className={inputCls()}>
-                        {Object.keys(THUMB_COLORS).map(t => <option key={t} value={t}>{t}</option>)}
+                        {Object.keys(THUMB_COLORS).map(t => <option key={t} value={t}>{THUMB_LABELS[t] ?? t}</option>)}
                       </select>
                     </Field>
                   </div>
@@ -846,8 +847,8 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
 const LOCKED_CLS = 'opacity-60 cursor-not-allowed';
 
 export const inputCls = (err) => cn(
-  'w-full px-3 py-2 text-[13px] bg-bg-3 border rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:shadow-sm transition-[border-color,box-shadow]',
-  err ? 'border-danger focus:border-danger' : 'border-edge focus:border-accent',
+  'field',
+  err && 'border-danger focus:border-danger focus:ring-danger/15',
 );
 
 /** Nhãn gắn với ô nhập (htmlFor/id) khi Field chỉ bọc một ô — trình đọc màn hình đọc đúng tên trường, bấm nhãn thì focus ô. */
@@ -858,7 +859,7 @@ export function Field({ label, error, children, className }) {
   const id = single ? (single.props.id ?? autoId) : undefined;
   return (
     <div className={className}>
-      <label htmlFor={id} className="block font-mono text-[11px] text-ink-3 mb-1.5 uppercase tracking-widest">{label}</label>
+      <label htmlFor={id} className="field-label">{label}</label>
       {single && !single.props.id ? cloneElement(single, { id }) : children}
       {error && <p className="mt-1 font-mono text-[11px] text-danger">{error}</p>}
     </div>
@@ -1006,12 +1007,12 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               <p className="font-mono text-[11px] text-ink-3">// Bài học này chưa có quiz</p>
               <div className="flex gap-3 items-end">
                 <div className="flex-1">
-                  <label htmlFor="quiz-new-title" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tiêu đề (tuỳ chọn)</label>
+                  <label htmlFor="quiz-new-title" className="field-label">Tiêu đề (tuỳ chọn)</label>
                   <input id="quiz-new-title" value={title} onChange={e => setTitle(e.target.value)}
                     placeholder="VD: Kiểm tra cuối bài" className={inputCls()} />
                 </div>
                 <div className="w-28">
-                  <label htmlFor="quiz-new-pass" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Điểm đạt %</label>
+                  <label htmlFor="quiz-new-pass" className="field-label">Điểm đạt %</label>
                   <input id="quiz-new-pass" type="number" min="1" max="100" value={passScore}
                     onChange={e => setPassScore(+e.target.value)} className={inputCls()} />
                 </div>
@@ -1025,11 +1026,11 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
               {/* ── Settings ── */}
               <div className="flex gap-3 items-end p-3 bg-bg-2 rounded-lg border border-edge">
                 <div className="flex-1">
-                  <label htmlFor="quiz-title" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Tiêu đề</label>
+                  <label htmlFor="quiz-title" className="field-label">Tiêu đề</label>
                   <input id="quiz-title" value={title} onChange={e => setTitle(e.target.value)} className={inputCls()} />
                 </div>
                 <div className="w-24">
-                  <label htmlFor="quiz-pass" className="block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest">Điểm đạt %</label>
+                  <label htmlFor="quiz-pass" className="field-label">Điểm đạt %</label>
                   <input id="quiz-pass" type="number" min="1" max="100" value={passScore}
                     onChange={e => setPassScore(+e.target.value)} className={inputCls()} />
                 </div>

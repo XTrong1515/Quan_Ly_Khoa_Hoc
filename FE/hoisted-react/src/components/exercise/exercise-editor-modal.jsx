@@ -10,8 +10,8 @@ import { ExerciseResults } from './exercise-results.jsx';
 
 const CodeEditor = lazy(() => import('./code-editor.jsx'));
 
-const inputCls = 'w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink placeholder:text-ink-3 focus:outline-none focus:border-accent';
-const labelCls = 'block font-mono text-[11px] text-ink-3 mb-1 uppercase tracking-widest';
+const inputCls = 'field';
+const labelCls = 'field-label';
 
 const EMPTY = {
   title: '', functionName: 'solve', timeLimitMs: 1000, language: 'javascript',

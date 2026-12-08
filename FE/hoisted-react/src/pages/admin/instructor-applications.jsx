@@ -99,7 +99,7 @@ function RejectModal({ application, onClose, onDone }) {
         <div className="p-5 space-y-3">
           <textarea aria-label="Lý do từ chối" value={note} onChange={(e) => setNote(e.target.value)} rows={4} maxLength={500} autoFocus
             placeholder="Lý do — người nộp sẽ thấy để bổ sung và gửi lại"
-            className="w-full px-3 py-2 text-[13px] bg-bg-3 border border-edge rounded-sm text-ink focus:outline-none focus:border-accent resize-none" />
+            className="field resize-none" />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
             <Button size="sm" onClick={() => m.mutate()} disabled={!note.trim() || m.isPending}>Từ chối</Button>
