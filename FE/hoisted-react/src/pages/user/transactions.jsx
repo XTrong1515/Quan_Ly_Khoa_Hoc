@@ -7,7 +7,7 @@ import { Seo } from '@/components/seo.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
-import { formatVND, paymentMethodLabel } from '@/lib/format';
+import { formatVND } from '@/lib/format';
 
 function useTransactions() {
   return useQuery({
@@ -23,7 +23,7 @@ export default function TransactionsPage() {
   const total = transactions.reduce((sum, t) => (t.status === 'PAID' ? sum + Number(t.amount) : sum), 0);
 
   return (
-    <AccountShell title="Giao dịch" desc="Lịch sử thanh toán khóa học">
+    <AccountShell title="Giao dịch" desc="Lịch sử thanh toán qua ZaloPay">
       <Seo title="Lịch sử giao dịch — LearningJS" />
 
       {!isLoading && transactions.length > 0 && (
@@ -68,7 +68,7 @@ export default function TransactionsPage() {
           <div className="relative">
             <Receipt className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h3 className="font-display font-semibold text-[17px] mb-1.5">Chưa có giao dịch nào</h3>
-            <p className="text-ink-2 text-[14px] mb-6">Mỗi lần bạn trả tiền cho khóa học đều được ghi lại ở đây.</p>
+            <p className="text-ink-2 text-[14px] mb-6">Mỗi lần thanh toán qua ZaloPay, thành công hay thất bại, đều được ghi lại ở đây.</p>
             <Link to="/courses"><Button variant="ghost">Xem khóa học</Button></Link>
           </div>
         </div>
@@ -99,7 +99,7 @@ export default function TransactionsPage() {
                         {new Date(t.paid_at ?? t.created_at).toLocaleDateString('vi-VN')}
                       </td>
                       <td className="px-5 py-3.5 font-mono text-[13px] text-ink-2">
-                        {paymentMethodLabel(t.payment_method)}
+                        {t.payment_method ?? 'VNPay'}
                       </td>
                       <td className="px-5 py-3.5 font-mono font-semibold text-[14px] text-ink text-right tabular-nums whitespace-nowrap">
                         {formatVND(t.amount)}

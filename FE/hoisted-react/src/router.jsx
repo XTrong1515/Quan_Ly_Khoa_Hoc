@@ -50,7 +50,6 @@ const InstructorDashboardPage = lazy(() => import('./pages/instructor/dashboard.
 const InstructorCoursesPage = lazy(() => import('./pages/instructor/courses.jsx'));
 const InstructorQuestionsPage = lazy(() => import('./pages/instructor/questions.jsx'));
 const InstructorReviewsPage = lazy(() => import('./pages/instructor/reviews.jsx'));
-const InstructorPaymentsPage = lazy(() => import('./pages/instructor/payments.jsx'));
 const InstructorRevenuePage = lazy(() => import('./pages/instructor/revenue.jsx'));
 const InstructorProfilePage = lazy(() => import('./pages/instructor/profile.jsx'));
 const InstructorAssistantPage = lazy(() => import('./pages/instructor/assistant.jsx'));
@@ -218,7 +217,6 @@ export function Router() {
         <Route path="/instructor/courses/:id/analytics" element={<CourseAnalyticsPage />} />
         <Route path="/instructor/questions" element={<InstructorQuestionsPage />} />
         <Route path="/instructor/reviews" element={<InstructorReviewsPage />} />
-        <Route path="/instructor/payments" element={<InstructorPaymentsPage />} />
         <Route path="/instructor/revenue" element={<InstructorRevenuePage />} />
         <Route path="/instructor/profile" element={<InstructorProfilePage />} />
         <Route path="/instructor/assistant" element={<InstructorAssistantPage />} />

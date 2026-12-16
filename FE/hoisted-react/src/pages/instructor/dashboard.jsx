@@ -53,7 +53,7 @@ export default function InstructorDashboardPage() {
     { label: 'Thu nhập của bạn', value: earn.earned, icon: Wallet, hint: `${fmtNum(earn.sales)} lượt mua đã thanh toán` },
     { label: 'Số dư chờ chi trả', value: earn.balance + earn.pending, icon: Hourglass,
       hint: earn.pending ? `${formatVND(earn.pending)} đang được xử lý` : 'chuyển khoản khi quản trị viên đối soát' },
-    { label: 'Đã nhận', value: earn.direct + earn.paidOut, icon: BadgeCheck, hint: 'học viên chuyển thẳng và nền tảng chi trả' },
+    { label: 'Đã nhận', value: earn.paidOut, icon: BadgeCheck },
   ] : [];
 
   return (

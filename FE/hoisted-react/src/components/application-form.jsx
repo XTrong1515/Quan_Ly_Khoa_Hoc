@@ -184,7 +184,7 @@ export function ApplicationForm({ previous, onSubmitted }) {
       </Section>
 
       <div className="flex flex-wrap items-center justify-end gap-4 border-t border-line pt-5">
-        <p className="min-w-[200px] flex-1 text-[13px] text-ink-3">Tài khoản ngân hàng nhận học phí được khai báo sau khi đơn được duyệt.</p>
+        <p className="min-w-[200px] flex-1 text-[13px] text-ink-3">Tài khoản ngân hàng nhận doanh thu được khai báo sau khi đơn được duyệt.</p>
         <Button type="submit" disabled={submit.isPending}>{submit.isPending ? 'Đang gửi…' : 'Gửi đơn đăng ký'}</Button>
       </div>
     </form>

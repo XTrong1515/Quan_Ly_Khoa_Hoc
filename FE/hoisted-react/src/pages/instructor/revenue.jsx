@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { Wallet, TrendingUp, BadgeCheck, HandCoins, Hourglass, AlertTriangle } from 'lucide-react';
+import { Wallet, TrendingUp, BadgeCheck, Hourglass, AlertTriangle } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { RevenueAreaChart, useChartColors } from '@/components/charts/revenue-area-chart.jsx';
 import { api } from '@/lib/api';
@@ -35,9 +35,8 @@ export default function InstructorRevenuePage() {
     { label: 'Tổng bán (đã thanh toán)', value: s?.gross, icon: TrendingUp,
       hint: `${s?.sales ?? 0} lượt mua${s?.fees ? ` · phí cổng ${formatVND(s.fees)}` : ''}` },
     { label: 'Thu nhập của bạn',          value: s?.earned, icon: Wallet,
-      hint: data?.directPayment ? 'đơn chuyển thẳng: 100% giá bán' : `sau phí cổng & hoa hồng ${data?.commissionRate ?? '—'}%` },
-    { label: 'Học viên chuyển thẳng',    value: s?.direct, icon: HandCoins, hint: 'đã vào tài khoản của bạn' },
-    { label: 'Nền tảng đã chi trả',       value: s?.paidOut, icon: BadgeCheck },
+      hint: `sau phí cổng & hoa hồng ${data?.commissionRate ?? '—'}%` },
+    { label: 'Đã nhận',                   value: s?.paidOut, icon: BadgeCheck },
     { label: 'Số dư chờ chi trả',          value: s ? s.balance + s.pending : undefined, icon: Hourglass,
       hint: s?.pending ? `${formatVND(s.pending)} đang được xử lý` : 'chuyển khoản khi quản trị viên đối soát' },
   ];
@@ -50,15 +49,15 @@ export default function InstructorRevenuePage() {
         </div>
       </div>
 
-      {data && !data.directPayment && (
+      {data && !data.bankReady && (
         <div className="flex items-center gap-2 mb-5 px-4 py-3 rounded-lg bg-accent/10 text-accent font-medium shadow-sm text-[13px]">
           <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span className="flex-1">Khai báo tài khoản ngân hàng để học viên chuyển học phí thẳng cho bạn, không qua phí cổng và hoa hồng.</span>
+          <span className="flex-1">Bạn chưa cập nhật tài khoản ngân hàng — LearningJS chưa thể chi trả doanh thu.</span>
           <Link to="/instructor/profile" className="font-semibold underline">Cập nhật ngay</Link>
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {cards.map(({ label, value, icon: Icon, hint }) => (
           <div key={label} className="card p-5">
             <div className="flex items-center gap-2 mb-2">
@@ -151,7 +150,7 @@ export default function InstructorRevenuePage() {
       </div>
 
       <p className="mt-5 text-[12px] leading-relaxed text-ink-3 max-w-[80ch]">
-        Doanh thu chỉ tính đơn đã thanh toán. Đơn học viên chuyển thẳng cho bạn không bị trừ gì. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? 0}%) trước khi chia hoa hồng;
+        Doanh thu chỉ tính đơn đã thanh toán. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? 0}%) trước khi chia hoa hồng;
         phí và tỷ lệ hoa hồng được chốt tại thời điểm bán — thay đổi sau này không ảnh hưởng đơn cũ.
       </p>
     </div>

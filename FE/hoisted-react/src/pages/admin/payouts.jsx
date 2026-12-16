@@ -45,8 +45,7 @@ export default function AdminPayoutsPage() {
     ['Doanh thu khóa của giảng viên', t?.gross],
     ['Phí cổng thanh toán', t?.fees],
     ['Phần nền tảng (hoa hồng)', t?.platformShare],
-    ['Thu nhập giảng viên', t?.earned],
-    ['Học viên chuyển thẳng', t?.direct],
+    ['Phải trả giảng viên', t?.earned],
     ['Đã chi trả', t?.paidOut],
     ['Còn nợ (chưa chi)', t ? t.balance + t.pending : undefined],
   ];
@@ -56,12 +55,12 @@ export default function AdminPayoutsPage() {
       <div className="mb-6">
         <h1 className="display text-[32px]">Đối soát & chi trả giảng viên</h1>
         <p className="text-[13px] text-ink-3 mt-1">
-          Tiền học viên chuyển thẳng cho giảng viên không nằm trong số phải chi trả. Với đơn thu qua nền tảng: phí cổng {summary?.paymentFeePercent ?? '—'}% trừ trước khi chia · hoa hồng mặc định {summary?.defaultCommission ?? '—'}%
+          Phí cổng {summary?.paymentFeePercent ?? '—'}% trừ trước khi chia · hoa hồng mặc định {summary?.defaultCommission ?? '—'}%
           · số liệu chốt theo từng đơn tại thời điểm thanh toán.
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
         {cards.map(([label, value]) => (
           <div key={label} className="card p-4">
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">{label}</p>
@@ -74,7 +73,7 @@ export default function AdminPayoutsPage() {
         <table className="w-full text-[13px] min-w-[860px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
-              {['Giảng viên', 'Hoa hồng', 'Thu nhập', 'Nhận thẳng', 'Đã trả', 'Đang chờ', 'Số dư', 'Tài khoản', ''].map((h) => (
+              {['Giảng viên', 'Hoa hồng', 'Thu nhập', 'Đã trả', 'Đang chờ', 'Số dư', 'Tài khoản', ''].map((h) => (
                 <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -94,7 +93,6 @@ export default function AdminPayoutsPage() {
                   </button>
                 </td>
                 <td className="px-4 py-3 font-mono text-[12px]">{formatVND(i.earned)}</td>
-                <td className="px-4 py-3 font-mono text-[12px] text-ink-3">{formatVND(i.direct)}</td>
                 <td className="px-4 py-3 font-mono text-[12px] text-ink-3">{formatVND(i.paidOut)}</td>
                 <td className="px-4 py-3 font-mono text-[12px] text-accent">{i.pending ? formatVND(i.pending) : '—'}</td>
                 <td className="px-4 py-3 font-mono text-[13px] font-semibold text-ink">{formatVND(i.balance)}</td>

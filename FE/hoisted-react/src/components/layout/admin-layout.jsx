@@ -3,7 +3,7 @@ import { Link, useLocation, Outlet } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, BookOpen, Tag, Users,
-  ShoppingCart, Star, LogOut, ArrowLeft, Menu, X, GraduationCap, Wallet, UserCircle, Banknote, UserPlus, Sparkles, MessageCircleQuestion, HandCoins,
+  ShoppingCart, Star, LogOut, ArrowLeft, Menu, X, GraduationCap, Wallet, UserCircle, Banknote, UserPlus, Sparkles, MessageCircleQuestion,
 } from 'lucide-react';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -50,7 +50,6 @@ const INSTRUCTOR_NAV = [
       { to: '/instructor/questions', label: 'Câu hỏi học viên', icon: MessageCircleQuestion },
       { to: '/instructor/reviews', label: 'Đánh giá', icon: Star },
       { to: '/instructor/assistant', label: 'Trợ lý AI', icon: Sparkles },
-      { to: '/instructor/payments', label: 'Thanh toán', icon: HandCoins },
       { to: '/instructor/revenue', label: 'Doanh thu', icon: Wallet },
       { to: '/instructor/profile', label: 'Hồ sơ & nhận tiền', icon: UserCircle },
     ],
@@ -213,10 +212,5 @@ export function InstructorLayout() {
     queryFn: () => api.get('/api/instructor/questions/summary').then((r) => r.data),
     refetchInterval: 60_000,
   });
-  const { data: payments } = useQuery({
-    queryKey: ['instructor-payment-summary'],
-    queryFn: () => api.get('/api/instructor/payments/summary').then((r) => r.data),
-    refetchInterval: 60_000,
-  });
-  return <ConsoleLayout badges={{ '/instructor/questions': data?.open, '/instructor/payments': payments?.reported }} navGroups={INSTRUCTOR_NAV} home="/instructor" consoleLabel="Giảng viên" roleLabel="giảng viên" assistant={ASSISTANTS.instructor} />;
+  return <ConsoleLayout badges={{ '/instructor/questions': data?.open }} navGroups={INSTRUCTOR_NAV} home="/instructor" consoleLabel="Giảng viên" roleLabel="giảng viên" assistant={ASSISTANTS.instructor} />;
 }

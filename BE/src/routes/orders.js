@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { authMiddleware } = require('../middleware/auth');
 const {
-  createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, cancelMyOrder, reportTransfer,
+  createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, cancelMyOrder,
   myOrders, getOrder,
   myTransactions,
 } = require('../controllers/orderController');
@@ -21,6 +21,5 @@ router.post('/verify',    verifyPayment);
 router.get('/:id',        getOrder);
 router.post('/:id/pay',   payOrder);
 router.post('/:id/cancel', cancelMyOrder);
-router.put('/:id/transfer', reportTransfer); // chuyển khoản thẳng cho giảng viên: báo đã chuyển / báo nhầm
 
 module.exports = router;

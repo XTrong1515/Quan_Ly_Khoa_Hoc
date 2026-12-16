@@ -2,7 +2,6 @@ const pool = require('../config/db');
 const revenue = require('../services/revenue');
 const { defaultCommission, paymentFeePercent } = require('../services/orders');
 const { createNotification } = require('./notificationController');
-const { BANKS, findBank, isEnabled, directPayees } = require('../services/payments/bank-transfer');
 
 /* ══════════════════════ Giảng viên ══════════════════════ */
 
@@ -31,7 +30,6 @@ async function myRevenue(req, res) {
       courses,
       payouts: payouts.map((p) => ({ ...p, amount: revenue.money(p.amount) })),
       bankReady: Boolean(me.bank_name && me.bank_account_number && me.bank_account_name),
-      directPayment: (await directPayees([req.user.id])).size > 0, // học viên chuyển thẳng vào tài khoản của giảng viên
     });
   } catch (err) {
     console.error('[instructor/revenue]', err);
@@ -48,12 +46,7 @@ async function getProfile(req, res) {
        FROM users WHERE id = ?`,
       [req.user.id],
     );
-    return res.json({
-      profile: { ...u, bankName: findBank(u.bankName)?.name ?? '' }, // tên cũ gõ tay không nhận ra → bắt chọn lại
-      banks: BANKS.map((b) => b.name),
-      directPayment: isEnabled(),
-      receiving: (await directPayees([req.user.id])).size > 0,
-    });
+    return res.json({ profile: u });
   } catch (err) {
     console.error('[instructor/profile]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -66,18 +59,13 @@ async function updateProfile(req, res) {
   const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : null);
   const headline = str(b.headline, 255);
   const bio = str(b.bio, 3000);
-  const bankInput = str(b.bankName, 100);
+  const bankName = str(b.bankName, 100);
   const bankAccountNumber = typeof b.bankAccountNumber === 'string' ? b.bankAccountNumber.replace(/\s+/g, '') : null;
   const bankAccountName = str(b.bankAccountName, 100);
 
   if (bankAccountNumber && !/^\d{6,20}$/.test(bankAccountNumber)) {
     return res.status(400).json({ message: 'Số tài khoản chỉ gồm 6–20 chữ số' });
   }
-  // Học viên chuyển tiền thẳng vào đây → thiếu một ô hoặc sai ngân hàng là tiền đi lạc
-  const given = [bankInput, bankAccountNumber, bankAccountName].filter(Boolean).length;
-  if (given > 0 && given < 3) return res.status(400).json({ message: 'Điền đủ ngân hàng, số tài khoản và tên chủ tài khoản' });
-  const bankName = bankInput ? findBank(bankInput)?.name : null;
-  if (bankInput && !bankName) return res.status(400).json({ message: 'Chọn ngân hàng trong danh sách' });
   try {
     await pool.query(
       `UPDATE users SET headline = ?, bio = ?, bank_name = ?, bank_account_number = ?, bank_account_name = ? WHERE id = ?`,
@@ -112,9 +100,9 @@ async function payoutSummary(req, res) {
     })).sort((a, b) => b.balance - a.balance);
 
     const totals = rows.reduce((t, r) => ({
-      gross: t.gross + r.gross, fees: t.fees + r.fees, earned: t.earned + r.earned, direct: t.direct + r.direct, paidOut: t.paidOut + r.paidOut,
+      gross: t.gross + r.gross, fees: t.fees + r.fees, earned: t.earned + r.earned, paidOut: t.paidOut + r.paidOut,
       pending: t.pending + r.pending, balance: t.balance + r.balance,
-    }), { gross: 0, fees: 0, earned: 0, direct: 0, paidOut: 0, pending: 0, balance: 0 });
+    }), { gross: 0, fees: 0, earned: 0, paidOut: 0, pending: 0, balance: 0 });
     // Phần nền tảng thực giữ = giá bán − phí cổng − phần giảng viên
     totals.platformShare = totals.gross - totals.fees - totals.earned;
 

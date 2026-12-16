@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T21:20:06.246Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T21:31:28.450Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -484,20 +484,11 @@ CREATE TABLE `orders` (
   `paid_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `expires_at` timestamp NULL DEFAULT NULL,
-  `payee_id` int DEFAULT NULL COMMENT 'giảng viên nhận tiền trực tiếp; NULL = thu qua nền tảng',
-  `payee_bank_name` varchar(100) DEFAULT NULL,
-  `payee_account_number` varchar(30) DEFAULT NULL,
-  `payee_account_name` varchar(100) DEFAULT NULL,
-  `transfer_reported_at` datetime DEFAULT NULL COMMENT 'học viên báo đã chuyển khoản',
-  `transfer_escalated_at` datetime DEFAULT NULL COMMENT 'đã báo admin vì giảng viên chưa xác nhận',
-  `cancelled_by` enum('EXPIRED','USER','ADMIN') DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `order_code` (`order_code`),
   KEY `idx_user_status` (`user_id`,`status`),
   KEY `idx_order_code` (`order_code`),
   KEY `idx_status_expires` (`status`,`expires_at`),
-  KEY `idx_payee_status` (`payee_id`,`status`),
-  CONSTRAINT `fk_orders_payee` FOREIGN KEY (`payee_id`) REFERENCES `users` (`id`),
   CONSTRAINT `orders_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;

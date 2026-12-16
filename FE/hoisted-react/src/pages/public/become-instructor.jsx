@@ -12,7 +12,7 @@ import { ApplicationForm } from '@/components/application-form.jsx';
 const BENEFITS = [
   { icon: GraduationCap, title: 'Công cụ soạn khóa học', text: 'Video bảo mật, tài liệu PDF, quiz và bài tập code chấm tự động.' },
   { icon: Sparkles, title: 'Trợ lý AI cho giảng viên', text: 'AI soạn nháp nội dung bài học và câu hỏi trắc nghiệm — bạn duyệt trước khi đăng.' },
-  { icon: Wallet, title: 'Nhận thẳng học phí', text: 'Học viên chuyển khoản vào tài khoản ngân hàng của bạn. Bạn nhận trọn giá bán và tự xác nhận để mở khóa học.' },
+  { icon: Wallet, title: 'Chia sẻ doanh thu', text: 'Theo dõi doanh thu từng khóa; quản trị viên đối soát và chuyển khoản vào tài khoản ngân hàng bạn khai báo.' },
 ];
 
 export default function BecomeInstructorPage() {
@@ -97,10 +97,10 @@ export default function BecomeInstructorPage() {
 
   return (
     <>
-      <Seo title="Trở thành giảng viên — LearningJS" description="Chia sẻ kiến thức JavaScript, xây khóa học và nhận học phí trực tiếp từ học viên trên LearningJS." />
+      <Seo title="Trở thành giảng viên — LearningJS" description="Chia sẻ kiến thức JavaScript, xây khóa học và nhận doanh thu cùng LearningJS." />
       <div className="max-w-[880px] mx-auto px-5 sm:px-8 py-10">
         <h1 className="display text-[30px] sm:text-[36px] leading-tight mb-3">Dạy JavaScript cùng LearningJS</h1>
-        <p className="text-ink-2 text-[15px] mb-8 max-w-[620px]">Chia sẻ kinh nghiệm thực chiến, xây khóa học của riêng bạn và nhận học phí trực tiếp từ học viên.</p>
+        <p className="text-ink-2 text-[15px] mb-8 max-w-[620px]">Chia sẻ kinh nghiệm thực chiến, xây khóa học của riêng bạn và nhận phần doanh thu từ mỗi lượt mua.</p>
 
         <div className="grid sm:grid-cols-3 gap-4 mb-10">
           {BENEFITS.map(({ icon: Icon, title, text }) => (

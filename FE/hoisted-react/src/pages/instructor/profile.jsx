@@ -12,10 +12,10 @@ export default function InstructorProfilePage() {
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ['instructor-profile'],
-    queryFn: () => api.get('/api/instructor/profile').then((r) => r.data),
+    queryFn: () => api.get('/api/instructor/profile').then((r) => r.data.profile),
   });
   const [form, setForm] = useState(null);
-  useEffect(() => { if (data && !form) setForm({ ...data.profile }); }, [data, form]);
+  useEffect(() => { if (data && !form) setForm({ ...data }); }, [data, form]);
 
   const save = useMutation({
     mutationFn: () => api.put('/api/instructor/profile', form),
@@ -52,14 +52,11 @@ export default function InstructorProfilePage() {
           </section>
 
           <section className="card p-5 space-y-4">
-            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Tài khoản nhận tiền</p>
+            <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Tài khoản nhận doanh thu</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="ins-bank" className={labelCls}>Ngân hàng</label>
-                <select id="ins-bank" {...field('bankName')} className={inputCls}>
-                  <option value="">Chọn ngân hàng</option>
-                  {data?.banks.map((b) => <option key={b} value={b}>{b}</option>)}
-                </select>
+                <input id="ins-bank" {...field('bankName')} maxLength={100} placeholder="vd: Vietcombank" className={inputCls} />
               </div>
               <div>
                 <label htmlFor="ins-account" className={labelCls}>Số tài khoản</label>
@@ -70,11 +67,7 @@ export default function InstructorProfilePage() {
               <label htmlFor="ins-holder" className={labelCls}>Chủ tài khoản (không dấu)</label>
               <input id="ins-holder" {...field('bankAccountName')} maxLength={100} placeholder="NGUYEN VAN A" className={`${inputCls} uppercase`} />
             </div>
-            <p className="text-[13px] leading-relaxed text-ink-2">
-              {data?.directPayment
-                ? 'Học viên chuyển học phí thẳng vào tài khoản này và bạn nhận trọn giá bán, nên hãy kiểm tra kỹ số tài khoản. Học viên đang thanh toán sẽ thấy tên và số tài khoản của bạn. Để trống cả ba ô nếu muốn thu qua nền tảng (có phí cổng và hoa hồng).'
-                : 'LearningJS chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.'}
-            </p>
+            <p className="text-[11px] text-ink-3">LearningJS chuyển khoản định kỳ phần doanh thu của bạn vào tài khoản này.</p>
           </section>
 
           <div className="flex justify-end">

@@ -44,7 +44,3 @@ export function timeAgo(date) {
   if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))} ngày trước`;
   return then.toLocaleDateString('vi-VN');
 }
-
-const PAYMENT_METHODS = { BANK_DIRECT: 'Chuyển khoản', ZALOPAY: 'ZaloPay', VNPAY: 'VNPay' };
-/** Nhãn cách thanh toán; giá trị lạ thì giữ nguyên. */
-export const paymentMethodLabel = (method) => PAYMENT_METHODS[String(method ?? '').toUpperCase()] ?? method ?? '—';

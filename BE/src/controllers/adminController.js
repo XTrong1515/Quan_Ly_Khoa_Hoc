@@ -1039,10 +1039,10 @@ async function adminListOrders(req, res) {
     );
     const [rows] = await pool.query(
       `SELECT o.id, o.order_code, o.total_amount, o.status, o.payment_method,
-              o.transaction_id, o.created_at, o.paid_at, o.expires_at, o.transfer_reported_at, p.full_name AS payeeName,
+              o.transaction_id, o.created_at, o.paid_at, o.expires_at,
               (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) AS itemCount,
               u.full_name AS userName, u.email
-       FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN users p ON p.id = o.payee_id
+       FROM orders o JOIN users u ON u.id = o.user_id
        ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`,
       [...params, lim, offset],
     );
@@ -1085,8 +1085,8 @@ async function adminGetOrder(req, res) {
   const id = parseInt(req.params.id, 10);
   try {
     const [orderRows] = await pool.query(
-      `SELECT o.*, u.full_name AS userName, u.email, p.full_name AS payeeName
-       FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN users p ON p.id = o.payee_id WHERE o.id = ?`, [id],
+      `SELECT o.*, u.full_name AS userName, u.email
+       FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?`, [id],
     );
     if (!orderRows.length) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
     const [items] = await pool.query(
@@ -1116,7 +1116,7 @@ async function adminCancelOrder(req, res) {
       return res.status(409).json({ message: 'Đơn hàng này đã kết thúc, không thể hủy' });
     }
 
-    await conn.query("UPDATE orders SET status = 'CANCELLED', cancelled_by = 'ADMIN' WHERE id = ?", [id]);
+    await conn.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [id]);
 
     if (order.status === 'PAID') {
       const [items] = await conn.query('SELECT course_id FROM order_items WHERE order_id = ?', [id]);

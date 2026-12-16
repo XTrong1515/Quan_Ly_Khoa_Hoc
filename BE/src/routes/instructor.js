@@ -6,7 +6,6 @@ const admin = require('../controllers/adminController');
 const quiz  = require('../controllers/quizController');
 const media = require('../controllers/mediaController');
 const payout = require('../controllers/payoutController');
-const payment = require('../controllers/directPaymentController');
 const exercise = require('../controllers/exerciseController');
 const discussion = require('../controllers/discussionController');
 const review = require('../controllers/reviewController');
@@ -29,12 +28,6 @@ router.get('/categories', admin.adminListCategories);
 router.get('/revenue', payout.myRevenue);
 router.get('/profile', payout.getProfile);
 router.put('/profile', payout.updateProfile);
-
-// Tiền học viên chuyển thẳng vào tài khoản giảng viên
-router.get('/payments',                  payment.listPayments);
-router.get('/payments/summary',          payment.paymentSummary);
-router.put('/payments/:id/confirm',      payment.confirmPayment);
-router.put('/payments/:id/not-received', payment.rejectPayment);
 
 // Hộp thư câu hỏi của học viên (trả lời qua POST /api/lessons/:id/discussions như mọi người)
 router.get('/questions',         discussion.instructorQuestions);
