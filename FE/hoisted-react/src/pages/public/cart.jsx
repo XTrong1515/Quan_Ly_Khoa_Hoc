@@ -18,7 +18,9 @@ function useCartCourses(ids) {
     queryKey: ['cart-courses', ids],
     queryFn: () =>
       ids.length > 0
-        ? api.get('/api/courses/cart-items', { params: { ids: ids.join(',') } }).then((r) => r.data.courses)
+        // Giá từ API là chuỗi DECIMAL ("399000.00") → đổi sang số, nếu không cộng tổng sẽ thành nối chuỗi
+        ? api.get('/api/courses/cart-items', { params: { ids: ids.join(',') } })
+          .then((r) => r.data.courses.map((c) => ({ ...c, price: Number(c.price), originalPrice: Number(c.originalPrice) || 0 })))
         : Promise.resolve([]),
     enabled: ids.length > 0,
     staleTime: 60_000,
@@ -58,6 +60,11 @@ export default function CartPage() {
   const savings = Math.max(0, originalTotal - total);
   // Giá chỉ biết khi đã tải xong — lúc đang tải / lỗi không hiện "Miễn phí" / "0đ" gây hiểu nhầm
   const pricesKnown = !isLoading && !isError;
+
+  // Mỗi giảng viên nhận tiền trực tiếp là một lần chuyển khoản riêng → cho biết trước khi đặt đơn
+  const directTeachers = [...new Map(payableIds.map((id) => courseMap[id]).filter((c) => c?.direct).map((c) => [c.instructorId, c.instructor])).values()];
+  const viaGateway = payableIds.some((id) => courseMap[id]?.price > 0 && !courseMap[id].direct);
+  const paymentCount = directTeachers.length + (viaGateway ? 1 : 0);
 
   const checkoutMutation = useMutation({
     mutationFn: () =>
@@ -246,6 +253,16 @@ export default function CartPage() {
                 </span>
               </div>
 
+              {paymentCount > 1 && (
+                <div className="mb-5 rounded-sm bg-bg-2 px-4 py-3 text-[13px] leading-relaxed text-ink-2">
+                  <p className="font-semibold text-ink">Giỏ này thanh toán {paymentCount} lần</p>
+                  <p className="mt-1">
+                    Tiền đi thẳng tới từng giảng viên: {directTeachers.join(', ')}.
+                    {viaGateway && ' Các khóa còn lại trả qua ZaloPay.'}
+                  </p>
+                </div>
+              )}
+
               <Button
                 size="lg"
                 className={cn(
@@ -266,7 +283,9 @@ export default function CartPage() {
               <ul className="mt-5 pt-4 border-t border-line space-y-2 text-[12px] text-ink-3">
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="w-3.5 h-3.5 text-accent flex-shrink-0" aria-hidden="true" />
-                  Thanh toán trên cổng ZaloPay — LearningJS không lưu thông tin thẻ
+                  {directTeachers.length > 0
+                    ? 'Chuyển khoản VietQR thẳng cho giảng viên'
+                    : 'Thanh toán trên cổng ZaloPay — LearningJS không lưu thông tin thẻ'}
                 </li>
                 <li className="flex items-center gap-2">
                   <InfinityIcon className="w-3.5 h-3.5 text-accent flex-shrink-0" aria-hidden="true" />

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage, downloadCsv } from '@/lib/api';
-import { formatVND } from '@/lib/format';
+import { formatVND, paymentMethodLabel, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /* ── Avatar helpers ─────────────────────────────────────────────── */
@@ -186,13 +186,19 @@ export default function AdminOrdersPage() {
                 </td>
                 <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">{o.itemCount} khóa</td>
                 <td className="px-3 py-3 font-mono font-semibold text-[12px] whitespace-nowrap">{formatVND(o.total_amount)}</td>
-                <td className="px-3 py-3 font-mono text-[12px] text-ink-2">{o.payment_method}</td>
+                <td className="px-3 py-3 font-mono text-[12px] text-ink-2 whitespace-nowrap">
+                  {paymentMethodLabel(o.payment_method)}
+                  {o.payeeName && <p className="text-ink-3 mt-0.5 max-w-[130px] truncate" title={`Trả thẳng cho ${o.payeeName}`}>cho {o.payeeName}</p>}
+                </td>
                 <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
                   {new Date(o.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
                 </td>
                 <td className="px-3 py-3">
                   <StatusBadge status={o.status?.toLowerCase()} />
-                  {o.status === 'PENDING' && o.expires_at && (
+                  {o.status === 'PENDING' && o.transfer_reported_at && (
+                    <p className="font-mono text-[12px] text-warn mt-1">Báo đã chuyển {timeAgo(o.transfer_reported_at)}</p>
+                  )}
+                  {o.status === 'PENDING' && !o.transfer_reported_at && o.expires_at && (
                     <p className="font-mono text-[12px] text-ink-3 mt-1">
                       Hết hạn: {new Date(o.expires_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
                     </p>
@@ -203,7 +209,10 @@ export default function AdminOrdersPage() {
                     {o.status === 'PENDING' && (
                       <>
                         <button
-                          onClick={() => confirmMutation.mutate(o.id)}
+                          onClick={() => {
+                            // Tiền nằm ở tài khoản giảng viên: admin chỉ xác nhận thay khi xử lý tranh chấp
+                            if (!o.payeeName || window.confirm(`Đơn ${o.order_code} được chuyển thẳng cho ${o.payeeName}.\n\nChỉ xác nhận khi đã kiểm tra rằng giảng viên nhận được tiền. Khóa học sẽ mở ngay.`)) confirmMutation.mutate(o.id);
+                          }}
                           disabled={confirmMutation.isPending}
                           className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-[12px] font-mono font-medium hover:bg-success/20 transition-colors whitespace-nowrap">
                           Xác nhận
@@ -270,10 +279,12 @@ function OrderDetailModal({ orderId, onClose }) {
                   ['Trạng thái', <StatusBadge key="s" status={data.order.status?.toLowerCase()} />],
                   ['Khách hàng', data.order.userName],
                   ['Email', <span key="e" className="font-mono text-[12px] text-ink-3">{data.order.email}</span>],
-                  ['Phương thức', data.order.payment_method],
+                  ['Phương thức', paymentMethodLabel(data.order.payment_method)],
+                  data.order.payeeName && ['Người nhận tiền', `${data.order.payeeName} · ${data.order.payee_bank_name} ${data.order.payee_account_number}`],
+                  data.order.transfer_reported_at && ['Báo đã chuyển lúc', new Date(data.order.transfer_reported_at).toLocaleString('vi-VN')],
                   ['Tổng tiền', <span key="p" className="font-mono font-semibold">{formatVND(data.order.total_amount)}</span>],
                   ['Ngày tạo', new Date(data.order.created_at).toLocaleString('vi-VN')],
-                  data.order.status === 'PENDING' && data.order.expires_at &&
+                  data.order.status === 'PENDING' && !data.order.transfer_reported_at && data.order.expires_at &&
                     ['Hết hạn thanh toán', <span key="x" className="font-mono text-warn">{new Date(data.order.expires_at).toLocaleString('vi-VN')}</span>],
                   data.order.paid_at && ['Thanh toán lúc', new Date(data.order.paid_at).toLocaleString('vi-VN')],
                 ].filter(Boolean).map(([label, value]) => (

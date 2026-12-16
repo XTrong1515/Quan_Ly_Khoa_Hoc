@@ -1,8 +1,10 @@
 const crypto = require('crypto');
 const pool   = require('../config/db');
 const { createNotification } = require('./notificationController');
+const { notifyLatest } = require('../services/notify');
 const { markOrderPaid, paymentFeePercent } = require('../services/orders');
 const zalopay = require('../services/payments/zalopay');
+const bank = require('../services/payments/bank-transfer');
 
 const VNPAY_URL  = process.env.VNPAY_URL  || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
 const TMN_CODE   = process.env.VNPAY_TMN_CODE   || '';
@@ -88,6 +90,7 @@ function activeGateway() {
 }
 
 class GatewayError extends Error {}
+const DIRECT_ONLY = 'Đơn này được chuyển khoản thẳng cho giảng viên, không thanh toán qua cổng';
 
 /** URL để học viên trả tiền cho đơn. ZaloPay phải gọi API tạo giao dịch → async; lỗi cổng ném GatewayError. */
 async function resolvePaymentUrl(order, req) {
@@ -222,6 +225,72 @@ async function checkPurchasable(db, userId, ids) {
   return { courses };
 }
 
+/** Các đơn đang chờ của học viên có chứa khóa trong `ids` (đơn đã báo chuyển khoản thì không tính hạn 24h). */
+async function pendingOrdersWith(db, userId, ids) {
+  const [rows] = await db.query(
+    `SELECT o.id, o.order_code, o.total_amount, o.expires_at, o.payee_id, o.payee_account_number, o.transfer_reported_at,
+            GROUP_CONCAT(oi.course_id) AS courseIds
+     FROM orders o JOIN order_items oi ON oi.order_id = o.id
+     WHERE o.user_id = ? AND o.status = 'PENDING' AND (o.expires_at > NOW() OR o.transfer_reported_at IS NOT NULL)
+     GROUP BY o.id`,
+    [userId],
+  );
+  return rows
+    .map((o) => ({ ...o, courseIds: o.courseIds.split(',').map(Number) }))
+    .filter((o) => o.courseIds.some((id) => ids.includes(id)));
+}
+
+/**
+ * Đặt một đơn cho một người nhận tiền, hoặc dùng lại đơn chờ giống hệt.
+ * Chạy trong transaction đã khóa dòng user. Trả { order } hoặc { reject } (nội dung lỗi 409).
+ */
+async function placeOrder(conn, userId, { payee, courses }) {
+  const ids = courses.map((c) => c.id);
+  const totalAmount = courses.reduce((sum, c) => sum + parseFloat(c.price), 0);
+
+  // Không cho 2 đơn chờ cùng chứa 1 khóa: trả cả 2 sẽ bị thu tiền 2 lần cho 1 khóa học
+  const overlapping = await pendingOrdersWith(conn, userId, ids);
+  const same = overlapping.find((o) => o.courseIds.length === ids.length && o.courseIds.every((id) => ids.includes(id)));
+  if (same) {
+    // Không tự hủy đơn cũ (học viên có thể đang trả tiền cho nó) — để học viên hủy rồi đặt lại
+    const stale = (what) => ({
+      reject: {
+        message: `${what} đã thay đổi kể từ khi bạn đặt đơn #${same.order_code}. Hãy hủy đơn đó rồi đặt lại để thanh toán theo thông tin hiện tại.`,
+        pendingOrderId: same.id,
+      },
+    });
+    if (!same.transfer_reported_at) {
+      if (Math.abs(Number(same.total_amount) - totalAmount) > 0.001) return stale('Giá khóa học');
+      if (same.payee_id !== (payee?.id ?? null) || same.payee_account_number !== (payee?.accountNumber ?? null)) {
+        return stale('Nơi nhận tiền');
+      }
+    }
+    return { order: { ...same, total_amount: Number(same.total_amount), payee, reused: true } };
+  }
+  if (overlapping.length) {
+    return {
+      reject: {
+        message: 'Bạn đang có đơn chờ thanh toán chứa khóa học này. Hãy thanh toán hoặc hủy đơn đó trước.',
+        pendingOrderId: overlapping[0].id,
+      },
+    };
+  }
+
+  const orderCode = genOrderCode();
+  const [{ insertId }] = await conn.query(
+    `INSERT INTO orders (user_id, order_code, total_amount, status, expires_at,
+                         payee_id, payee_bank_name, payee_account_number, payee_account_name)
+     VALUES (?, ?, ?, 'PENDING', DATE_ADD(NOW(), INTERVAL 24 HOUR), ?, ?, ?, ?)`,
+    [userId, orderCode, totalAmount, payee?.id ?? null, payee?.bankName ?? null, payee?.accountNumber ?? null, payee?.accountName ?? null],
+  );
+  if (payee) await conn.query('UPDATE orders SET payment_method = ? WHERE id = ?', [bank.METHOD, insertId]);
+  await conn.query('INSERT INTO order_items (order_id, course_id, course_title, price) VALUES ?', [
+    courses.map((c) => [insertId, c.id, c.title, c.price]),
+  ]);
+  const [[{ expires_at: expiresAt }]] = await conn.query('SELECT expires_at FROM orders WHERE id = ?', [insertId]);
+  return { order: { id: insertId, order_code: orderCode, total_amount: totalAmount, expires_at: expiresAt, payee, courseIds: ids } };
+}
+
 /* ── POST /api/orders ─────────────────────────────────────────── */
 async function createOrder(req, res) {
   const { courseIds } = req.body;
@@ -249,73 +318,49 @@ async function createOrder(req, res) {
       return res.status(reject.status).json({ message: reject.message });
     }
 
-    // Không cho 2 đơn chờ cùng chứa 1 khóa: trả cả 2 sẽ bị thu tiền 2 lần cho 1 khóa học
-    const [pending] = await conn.query(
-      `SELECT o.id, o.order_code, o.total_amount, o.expires_at, GROUP_CONCAT(oi.course_id) AS courseIds
-       FROM orders o JOIN order_items oi ON oi.order_id = o.id
-       WHERE o.user_id = ? AND o.status = 'PENDING' AND o.expires_at > NOW()
-       GROUP BY o.id`,
-      [userId],
-    );
-    const overlapping = pending
-      .map((o) => ({ ...o, courses: o.courseIds.split(',').map(Number) }))
-      .filter((o) => o.courses.some((id) => ids.includes(id)));
-
-    const totalAmount = courses.reduce((sum, c) => sum + parseFloat(c.price), 0);
-    const same = overlapping.find((o) => o.courses.length === ids.length && o.courses.every((id) => ids.includes(id)));
-    // Giá đã đổi từ lúc đặt đơn chờ: giỏ hàng đang hiện giá mới, trả lại đơn cũ sẽ thu theo giá cũ.
-    // Không tự hủy đơn cũ (học viên có thể đang mở trang VNPay của nó) — để học viên hủy rồi đặt lại.
-    if (same && Math.abs(Number(same.total_amount) - totalAmount) > 0.001) {
-      await conn.rollback();
-      return res.status(409).json({
-        message: `Giá khóa học đã thay đổi kể từ khi bạn đặt đơn #${same.order_code}. Hãy hủy đơn đó rồi đặt lại để thanh toán theo giá hiện tại.`,
-        pendingOrderId: same.id,
-      });
-    }
-    if (same) {
-      await conn.commit();
-      return res.json({
-        orderId: same.id,
-        orderCode: same.order_code,
-        paymentUrl: await checkoutPaymentUrl(same, req),
-        expiresAt: same.expires_at,
-        reused: true,
-      });
-    }
-    if (overlapping.length) {
-      await conn.rollback();
-      return res.status(409).json({
-        message: 'Bạn đang có đơn chờ thanh toán chứa khóa học này. Hãy thanh toán hoặc hủy đơn đó trước.',
-        pendingOrderId: overlapping[0].id,
-      });
+    // Một lần chuyển khoản chỉ tới được một người → mỗi giảng viên nhận tiền trực tiếp là một đơn riêng.
+    // Khóa 0đ và khóa của giảng viên chưa khai báo tài khoản gom vào đơn thu qua nền tảng.
+    const payees = await bank.directPayees(courses.map((c) => c.instructor_id), conn);
+    const groups = new Map();
+    for (const c of courses) {
+      const payee = Number(c.price) > 0 ? payees.get(c.instructor_id) ?? null : null;
+      const key = payee?.id ?? 0;
+      if (!groups.has(key)) groups.set(key, { payee, courses: [] });
+      groups.get(key).courses.push(c);
     }
 
-    const orderCode   = genOrderCode();
-
-    const [orderResult] = await conn.query(
-      `INSERT INTO orders (user_id, order_code, total_amount, status, expires_at)
-       VALUES (?, ?, ?, 'PENDING', DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
-      [userId, orderCode, totalAmount],
-    );
-    const orderId = orderResult.insertId;
-
-    const itemValues = courses.map((c) => [orderId, c.id, c.title, c.price]);
-    await conn.query('INSERT INTO order_items (order_id, course_id, course_title, price) VALUES ?', [itemValues]);
-
-    const [[{ expires_at: expiresAt }]] = await conn.query('SELECT expires_at FROM orders WHERE id = ?', [orderId]);
-
+    const placed = [];
+    for (const group of groups.values()) {
+      const result = await placeOrder(conn, userId, group);
+      if (result.reject) {
+        await conn.rollback();
+        return res.status(409).json(result.reject);
+      }
+      placed.push(result.order);
+    }
     await conn.commit();
 
-    // Toàn khóa 0đ: VNPay không nhận giao dịch 0đ → hoàn tất luôn, vẫn đi qua markOrderPaid như mọi đơn
-    if (totalAmount === 0) {
-      await markOrderPaid(orderId, { transactionId: 'FREE' });
-      return res.status(201).json({ orderId, orderCode, paymentUrl: null, expiresAt, free: true });
+    // Toàn khóa 0đ: cổng không nhận giao dịch 0đ → hoàn tất luôn, vẫn đi qua markOrderPaid như mọi đơn
+    for (const o of placed) {
+      if (o.total_amount === 0) await markOrderPaid(o.id, { transactionId: 'FREE' });
     }
 
-    const paymentUrl = await checkoutPaymentUrl(
-      { id: orderId, order_code: orderCode, total_amount: totalAmount, expires_at: expiresAt }, req,
-    );
-    return res.status(201).json({ orderId, orderCode, paymentUrl, expiresAt });
+    // Trường cấp ngoài là đơn đầu tiên cần trả tiền; `orders` là tất cả đơn vừa đặt
+    const main = placed.find((o) => o.total_amount > 0) ?? placed[0];
+    const free = main.total_amount === 0;
+    const reused = placed.every((o) => o.reused);
+    return res.status(reused ? 200 : 201).json({
+      orderId: main.id,
+      orderCode: main.order_code,
+      paymentUrl: free || main.payee ? null : await checkoutPaymentUrl(main, req),
+      expiresAt: main.expires_at,
+      ...(free ? { free: true } : {}),
+      ...(reused ? { reused: true } : {}),
+      orders: placed.map((o) => ({
+        orderId: o.id, orderCode: o.order_code, amount: o.total_amount, courseIds: o.courseIds,
+        free: o.total_amount === 0, payeeName: o.payee?.name ?? null,
+      })),
+    });
   } catch (err) {
     if (conn) await conn.rollback().catch(() => {});
     console.error('[orders/create]', err);
@@ -442,11 +487,14 @@ async function cancelMyOrder(req, res) {
   const userId  = req.user.id;
   try {
     const [r] = await pool.query(
-      "UPDATE orders SET status = 'CANCELLED' WHERE id = ? AND user_id = ? AND status = 'PENDING'",
+      "UPDATE orders SET status = 'CANCELLED', cancelled_by = 'USER' WHERE id = ? AND user_id = ? AND status = 'PENDING' AND transfer_reported_at IS NULL",
       [orderId, userId],
     );
     if (r.affectedRows) return res.json({ ok: true });
-    const [[order]] = await pool.query('SELECT id FROM orders WHERE id = ? AND user_id = ?', [orderId, userId]);
+    const [[order]] = await pool.query('SELECT id, status FROM orders WHERE id = ? AND user_id = ?', [orderId, userId]);
+    if (order?.status === 'PENDING') {
+      return res.status(409).json({ message: 'Bạn đã báo chuyển khoản cho đơn này. Nếu báo nhầm, hãy bỏ báo chuyển khoản trước khi hủy.' });
+    }
     return order
       ? res.status(409).json({ message: 'Chỉ hủy được đơn đang chờ thanh toán' })
       : res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
@@ -482,13 +530,14 @@ async function verifyPayment(req, res) {
     }
 
     const [orders] = await pool.query(
-      'SELECT id, user_id, order_code, status, total_amount FROM orders WHERE order_code = ?',
+      'SELECT id, user_id, order_code, status, total_amount, payee_id FROM orders WHERE order_code = ?',
       [orderCode],
     );
     if (orders.length === 0) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
 
     const order = orders[0];
     if (order.user_id !== userId) return res.status(403).json({ message: 'Không có quyền' });
+    if (order.payee_id) return res.status(400).json({ message: DIRECT_ONLY });
     if (vnpayConfigured() && !vnpayAmountMatches(order, params)) {
       return res.status(400).json({ message: 'Số tiền thanh toán không khớp đơn hàng' });
     }
@@ -510,7 +559,7 @@ async function payOrder(req, res) {
 
   try {
     const [orders] = await pool.query(
-      'SELECT id, order_code, status, total_amount, expires_at FROM orders WHERE id = ? AND user_id = ?',
+      'SELECT id, order_code, status, total_amount, expires_at, payee_id FROM orders WHERE id = ? AND user_id = ?',
       [orderId, userId],
     );
     if (orders.length === 0) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
@@ -520,8 +569,10 @@ async function payOrder(req, res) {
       return res.status(400).json({ message: 'Đơn hàng không còn ở trạng thái chờ thanh toán' });
     }
 
+    if (order.payee_id) return res.status(400).json({ message: DIRECT_ONLY });
+
     if (order.expires_at && new Date(order.expires_at).getTime() <= Date.now()) {
-      await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ? AND status = 'PENDING'", [orderId]);
+      await pool.query("UPDATE orders SET status = 'CANCELLED', cancelled_by = 'EXPIRED' WHERE id = ? AND status = 'PENDING'", [orderId]);
       return res.status(410).json({ message: 'Đơn hàng đã hết hạn thanh toán (quá 24h) và đã bị hủy' });
     }
 
@@ -566,7 +617,8 @@ async function myOrders(req, res) {
       pool.query(`SELECT COUNT(*) AS total FROM orders o WHERE ${where}`, params),
       pool.query(
         `SELECT o.id, o.order_code, o.total_amount, o.status,
-                o.payment_method, o.transaction_id, o.paid_at, o.created_at, o.expires_at
+                o.payment_method, o.transaction_id, o.paid_at, o.created_at, o.expires_at,
+                o.transfer_reported_at
          FROM orders o
          WHERE ${where}
          ORDER BY o.created_at DESC
@@ -599,6 +651,76 @@ async function myOrders(req, res) {
   }
 }
 
+const LATE_REPORT_DAYS = 7;
+
+/** Báo "đã chuyển khoản" được: đơn đang chờ, hoặc đơn vừa bị hủy / hết hạn mà học viên đã lỡ chuyển tiền. */
+function canReportTransfer(order) {
+  if (!order.payee_id || order.transfer_reported_at) return false;
+  if (order.status === 'PENDING') return true;
+  return order.status === 'CANCELLED' && !order.paid_at && ['EXPIRED', 'USER'].includes(order.cancelled_by)
+    && Date.now() - new Date(order.created_at).getTime() < LATE_REPORT_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/* ── PUT /api/orders/:id/transfer  { reported: true | false } ──── */
+// Học viên báo đã chuyển khoản → đơn không bị tự hủy sau 24h, giảng viên được nhắc kiểm tra tài khoản.
+async function reportTransfer(req, res) {
+  const orderId = parseInt(req.params.id, 10);
+  const userId  = req.user.id;
+  const reported = req.body?.reported !== false;
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]); // cùng khóa với createOrder
+    const [[order]] = await conn.query('SELECT * FROM orders WHERE id = ? AND user_id = ? FOR UPDATE', [orderId, userId]);
+    const fail = async (status, message) => { await conn.rollback(); return res.status(status).json({ message }); };
+    if (!order) return await fail(404, 'Không tìm thấy đơn hàng');
+
+    if (!reported) {
+      if (order.status !== 'PENDING') return await fail(409, 'Đơn hàng không còn chờ thanh toán');
+      await conn.query(
+        `UPDATE orders SET transfer_reported_at = NULL, transfer_escalated_at = NULL,
+                expires_at = GREATEST(expires_at, DATE_ADD(NOW(), INTERVAL 1 HOUR)) WHERE id = ?`,
+        [orderId],
+      );
+      await conn.commit();
+      return res.json({ ok: true, reported: false });
+    }
+
+    if (order.status === 'PENDING' && order.transfer_reported_at) { await conn.rollback(); return res.json({ ok: true, reported: true }); }
+    if (!canReportTransfer(order)) return await fail(409, 'Đơn hàng này không nhận báo chuyển khoản');
+    if (order.status === 'CANCELLED') {
+      // Mở lại đơn đã hủy: không được tạo ra đơn chờ thứ hai cho cùng khóa, hoặc mua lại khóa đã có
+      const [items] = await conn.query('SELECT course_id FROM order_items WHERE order_id = ?', [orderId]);
+      const ids = items.map((i) => i.course_id);
+      const [owned] = await conn.query('SELECT course_id FROM enrollments WHERE user_id = ? AND course_id IN (?)', [userId, ids]);
+      const overlapping = await pendingOrdersWith(conn, userId, ids);
+      if (owned.length || overlapping.length) {
+        return await fail(409, 'Bạn đã có khóa học này hoặc có đơn khác đang chờ. Liên hệ giảng viên để được hoàn tiền nếu đã chuyển hai lần.');
+      }
+    }
+    await conn.query(
+      "UPDATE orders SET status = 'PENDING', cancelled_by = NULL, transfer_reported_at = NOW(), transfer_escalated_at = NULL WHERE id = ?",
+      [orderId],
+    );
+    await conn.commit();
+
+    await notifyLatest(order.payee_id, {
+      type:  'transfer_reported',
+      title: 'Học viên báo đã chuyển khoản',
+      body:  `Đơn #${order.order_code}: ${Math.round(Number(order.total_amount)).toLocaleString('vi-VN')}đ. Kiểm tra tài khoản rồi xác nhận để mở khóa học.`,
+      link:  `/instructor/payments?order=${orderId}`,
+    });
+    return res.json({ ok: true, reported: true });
+  } catch (err) {
+    await conn.rollback();
+    console.error('[orders/transfer]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  } finally {
+    conn.release();
+  }
+}
+
 /* ── GET /api/orders/:id ──────────────────────────────────────── */
 async function getOrder(req, res) {
   const orderId = parseInt(req.params.id, 10);
@@ -606,14 +728,21 @@ async function getOrder(req, res) {
 
   try {
     const [orders] = await pool.query(
-      `SELECT id, order_code, total_amount, status, payment_method,
-              transaction_id, paid_at, created_at, expires_at
-       FROM orders WHERE id = ? AND user_id = ?`,
+      `SELECT o.id, o.order_code, o.total_amount, o.status, o.payment_method,
+              o.transaction_id, o.paid_at, o.created_at, o.expires_at, o.transfer_reported_at, o.cancelled_by,
+              o.payee_id, o.payee_bank_name, o.payee_account_number, o.payee_account_name, u.full_name AS payee_name
+       FROM orders o LEFT JOIN users u ON u.id = o.payee_id
+       WHERE o.id = ? AND o.user_id = ?`,
       [orderId, userId],
     );
     if (orders.length === 0) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
 
-    const order  = orders[0];
+    const {
+      payee_bank_name: _b, payee_account_number: _n, payee_account_name: _a, ...order
+    } = orders[0];
+    // Số tài khoản của giảng viên chỉ đưa ra khi còn cần chuyển tiền
+    if (order.payee_id && order.status === 'PENDING') order.transfer = bank.transferOf(orders[0]);
+    order.canReportTransfer = canReportTransfer(orders[0]);
     const [items] = await pool.query(
       'SELECT course_id, course_title, price FROM order_items WHERE order_id = ?',
       [orderId],
@@ -647,4 +776,4 @@ async function myTransactions(req, res) {
   }
 }
 
-module.exports = { createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, cancelMyOrder, myOrders, getOrder, myTransactions };
+module.exports = { reportTransfer, createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, cancelMyOrder, myOrders, getOrder, myTransactions };

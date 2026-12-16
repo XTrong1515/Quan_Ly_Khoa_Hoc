@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { levelLabel } from '@/lib/format';
+import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 
 function useHomeData() {
   return useQuery({
@@ -44,7 +45,7 @@ const COURSE_TABS = ['Phổ biến nhất', 'Mới nhất', 'Miễn phí'];
 const BENTO_SMALL = [
   { icon: InfinityIcon, title: 'Truy cập trọn đời', desc: 'Mua một lần, khóa học ở lại trong tài khoản của bạn — không gia hạn, không hết hạn.' },
   { icon: MessageSquareText, title: 'Hỏi đáp trong bài học', desc: 'Đặt câu hỏi ngay dưới bài học; giảng viên và học viên khác cùng trả lời.' },
-  { icon: ShieldCheck, title: 'Thanh toán ZaloPay', desc: 'Ví ZaloPay, QR, thẻ ATM hoặc thẻ quốc tế. Thanh toán xong là khóa học mở ngay.' },
+  { icon: ShieldCheck, title: 'Trả thẳng cho giảng viên', desc: 'Quét VietQR, tiền vào tài khoản người soạn khóa học. Giảng viên chưa có tài khoản thì trả qua ZaloPay.' },
   { icon: Sparkles, title: 'Trợ lý AI chọn khóa', desc: 'Hỏi bằng tiếng Việt về JavaScript hay nên học gì tiếp — trợ lý chỉ gợi ý khóa học có thật trên LearningJS.' },
 ];
 
@@ -84,7 +85,7 @@ const FAQS = [
   },
   {
     q: 'Thanh toán như thế nào?',
-    a: 'Qua ZaloPay: ví ZaloPay, quét QR, thẻ ATM nội địa hoặc thẻ quốc tế. Thanh toán thành công thì khóa học mở ngay trong mục "Khóa học của tôi".',
+    a: 'Bạn quét mã VietQR để chuyển khoản thẳng cho giảng viên soạn khóa học, rồi bấm "Tôi đã chuyển khoản". Khóa học mở khi giảng viên xác nhận đã nhận tiền. Giảng viên nào chưa khai báo tài khoản ngân hàng thì bạn trả qua ZaloPay và khóa học mở ngay.',
   },
   {
     q: 'Bài tập code được chấm thế nào?',
@@ -216,18 +217,7 @@ export default function HomePage() {
     return allCourses.slice(0, 8);
   })();
 
-  // Real instructors aggregated from the featured-courses payload
-  const instructors = useMemo(() => {
-    const map = new Map();
-    for (const c of allCourses) {
-      if (!c.instructor) continue;
-      const cur = map.get(c.instructor) ?? { name: c.instructor, courses: 0, students: 0 };
-      cur.courses += 1;
-      cur.students += Number(c.students) || 0;
-      map.set(c.instructor, cur);
-    }
-    return [...map.values()].sort((a, b) => b.students - a.students).slice(0, 6);
-  }, [allCourses]);
+  const instructors = data?.instructors ?? EMPTY;
 
   // Điểm trung bình chỉ đáng tin khi đủ lượt — 5/5 từ 2 người không phải là "xuất sắc"
   const ratingIsMeaningful = Number(stats?.totalReviews) >= MIN_REVIEWS_FOR_RATING;
@@ -641,32 +631,31 @@ export default function HomePage() {
             title="Giảng viên các khóa nổi bật"
             id="instructors-heading"
             action={
-              <Link to="/courses" className="flex items-center gap-1 text-[13px] font-medium text-ink-2 hover:text-accent transition-colors">
+              <Link to="/instructors" className="flex items-center gap-1 text-[13px] font-medium text-ink-2 hover:text-accent transition-colors">
                 Xem tất cả <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             }
           />
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            {instructors.map(({ name, courses, students }, i) => (
-              <Reveal key={name} delay={i * 50}>
-                <div className="card p-5 h-full flex flex-col items-center text-center gap-3.5">
-                  <div className="rounded-full bg-accent/10 overflow-hidden">
-                    <div className="w-14 h-14 text-accent font-semibold text-[16px] grid place-items-center" aria-hidden="true">
-                      {getInitials(name)}
-                    </div>
+            {instructors.map((instructor, i) => (
+              <Reveal key={instructor.id} delay={i * 50}>
+                <Link to={`/instructors/${instructor.id}`} className="group card p-5 h-full flex flex-col items-center text-center gap-3 transition-colors hover:border-accent">
+                  <InstructorAvatar instructor={instructor} className="w-14 h-14 text-[18px]" />
+                  <div>
+                    <h3 className="font-display font-semibold text-[14px] leading-snug transition-colors group-hover:text-accent">{instructor.name}</h3>
+                    {instructor.headline && <p className="mt-1 text-[12px] text-ink-3 leading-snug line-clamp-2">{instructor.headline}</p>}
                   </div>
-                  <h3 className="font-display font-semibold text-[13px] leading-snug">{name}</h3>
                   <div className="flex gap-3 text-[11px] text-ink-3 mt-auto">
                     <span className="flex items-center gap-1">
                       <BookOpen className="w-3 h-3" aria-hidden="true" />
-                      <b className="text-ink">{courses}</b> khóa
+                      <b className="text-ink">{instructor.courses}</b> khóa
                     </span>
                     <span className="flex items-center gap-1">
                       <Users className="w-3 h-3" aria-hidden="true" />
-                      <b className="text-ink">{formatCount(students)}</b> học viên
+                      <b className="text-ink">{formatCount(instructor.students)}</b> học viên
                     </span>
                   </div>
-                </div>
+                </Link>
               </Reveal>
             ))}
           </div>

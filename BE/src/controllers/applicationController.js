@@ -1,10 +1,27 @@
+const crypto = require('crypto');
 const pool = require('../config/db');
+const storage = require('../utils/storage');
 const { createNotification } = require('./notificationController');
 
 /*
  * Đơn đăng ký làm giảng viên: USER nộp đơn → admin duyệt (role → INSTRUCTOR) hoặc từ chối kèm lý do.
- * Mỗi người chỉ có tối đa 1 đơn đang chờ.
+ * Mỗi người chỉ có tối đa 1 đơn đang chờ. CV (PDF, không bắt buộc) nằm trong bucket riêng tư,
+ * chỉ người nộp và admin mở được qua link ngắn hạn; API không bao giờ trả object key.
  */
+
+const CV_MAX_BYTES = 5 * 1024 * 1024;
+
+/** multer đọc tên file theo latin1 → tên tiếng Việt bị vỡ dấu. Bỏ đường dẫn và ký tự điều khiển. */
+function cleanFileName(raw) {
+  const name = Buffer.from(String(raw ?? ''), 'latin1').toString('utf8').normalize('NFC')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '').split(/[\\/]/).pop().trim();
+  const base = name.replace(/\.pdf$/i, '').slice(0, 150) || 'CV';
+  return `${base}.pdf`;
+}
+
+/** Nhận diện PDF bằng nội dung, không tin đuôi file / Content-Type trình duyệt gửi. */
+const isPdf = (buffer) => buffer.subarray(0, 1024).includes('%PDF-');
 
 const FIELDS = {
   headline:  { min: 10, max: 255,  label: 'Chức danh / giới thiệu ngắn' },
@@ -34,7 +51,7 @@ function parseApplication(body = {}) {
   return { data };
 }
 
-const COLUMNS = `a.id, a.headline, a.expertise, a.bio, a.portfolio_url AS portfolioUrl, a.course_idea AS courseIdea,
+const COLUMNS = `a.id, a.headline, a.expertise, a.bio, a.portfolio_url AS portfolioUrl, a.course_idea AS courseIdea, a.cv_name AS cvName,
   a.status, a.admin_note AS adminNote, a.reviewed_at AS reviewedAt, a.created_at AS createdAt`;
 
 /* ══════════════════════ Người dùng ══════════════════════ */
@@ -62,6 +79,9 @@ async function myApplication(req, res) {
 async function submitApplication(req, res) {
   const { data, error } = parseApplication(req.body);
   if (error) return res.status(400).json({ message: error });
+  if (req.file && !isPdf(req.file.buffer)) return res.status(400).json({ message: 'CV phải là file PDF' });
+
+  let uploadedKey = null;
 
   try {
     const [[user]] = await pool.query('SELECT role, full_name FROM users WHERE id = ?', [req.user.id]);
@@ -71,11 +91,31 @@ async function submitApplication(req, res) {
     );
     if (pending) return res.status(409).json({ message: 'Bạn đã có đơn đang chờ duyệt' });
 
+    let cv = { cv_key: null, cv_name: null };
+    if (req.file) {
+      const key = `applications/${req.user.id}/${crypto.randomUUID()}.pdf`;
+      try {
+        await storage.putObject(key, req.file.buffer, 'application/pdf');
+      } catch (err) {
+        console.error('[applications/cv]', err.message);
+        return res.status(503).json({ message: 'Chưa tải được CV lên. Thử lại sau giây lát, hoặc gửi đơn không kèm CV.' });
+      }
+      uploadedKey = key;
+      cv = { cv_key: key, cv_name: cleanFileName(req.file.originalname) };
+    } else if (String(req.body?.keepCv) === 'true') {
+      // Nộp lại sau khi bị từ chối: dùng CV của đơn trước
+      const [[prev]] = await pool.query(
+        'SELECT cv_key, cv_name FROM instructor_applications WHERE user_id = ? AND cv_key IS NOT NULL ORDER BY id DESC LIMIT 1', [req.user.id],
+      );
+      if (prev) cv = prev;
+    }
+
     const [r] = await pool.query(
-      `INSERT INTO instructor_applications (user_id, headline, expertise, bio, portfolio_url, course_idea)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [req.user.id, data.headline, data.expertise, data.bio, data.portfolioUrl, data.courseIdea],
+      `INSERT INTO instructor_applications (user_id, headline, expertise, bio, portfolio_url, course_idea, cv_key, cv_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [req.user.id, data.headline, data.expertise, data.bio, data.portfolioUrl, data.courseIdea, cv.cv_key, cv.cv_name],
     );
+    uploadedKey = null;
     const [admins] = await pool.query("SELECT id FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE'");
     await Promise.all(admins.map(({ id }) => createNotification(id, {
       type: 'instructor_application',
@@ -85,12 +125,34 @@ async function submitApplication(req, res) {
     })));
     return res.status(201).json({ id: r.insertId });
   } catch (err) {
+    if (uploadedKey) await storage.deleteObject(uploadedKey);
     console.error('[applications/submit]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
 
+/** Link mở CV ngắn hạn cho một đơn (404 khi đơn không có CV). */
+async function sendCvLink(res, where, params) {
+  try {
+    const [[app]] = await pool.query(
+      `SELECT cv_key, cv_name FROM instructor_applications WHERE cv_key IS NOT NULL AND ${where} ORDER BY id DESC LIMIT 1`, params,
+    );
+    if (!app) return res.status(404).json({ message: 'Đơn này không kèm CV' });
+    const url = await storage.presignDownload(app.cv_key, { expiresIn: storage.FILE_URL_TTL, filename: app.cv_name });
+    return res.set('Cache-Control', 'no-store').json({ url, name: app.cv_name });
+  } catch (err) {
+    console.error('[applications/cv]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/* GET /api/instructor-applications/me/cv */
+const myCv = (req, res) => sendCvLink(res, 'user_id = ?', [req.user.id]);
+
 /* ══════════════════════ Admin ══════════════════════ */
+
+/* GET /api/admin/instructor-applications/:id/cv */
+const adminCv = (req, res) => sendCvLink(res, 'id = ?', [parseInt(req.params.id, 10) || 0]);
 
 /* GET /api/admin/instructor-applications?status=PENDING|APPROVED|REJECTED */
 async function listApplications(req, res) {
@@ -136,7 +198,7 @@ async function approveApplication(req, res) {
     await createNotification(app.user_id, {
       type: 'application_approved',
       title: 'Bạn đã trở thành giảng viên 🎉',
-      body: 'Đơn đăng ký được duyệt — vào Khu vực giảng viên để tạo khóa học đầu tiên.',
+      body: 'Đơn đăng ký được duyệt. Vào khu vực giảng viên, khai báo tài khoản nhận tiền và tạo khóa học đầu tiên.',
       link: '/become-instructor',
     });
     return res.json({ ok: true });
@@ -174,4 +236,4 @@ async function rejectApplication(req, res) {
   }
 }
 
-module.exports = { myApplication, submitApplication, listApplications, approveApplication, rejectApplication };
+module.exports = { CV_MAX_BYTES, myCv, adminCv, myApplication, submitApplication, listApplications, approveApplication, rejectApplication };

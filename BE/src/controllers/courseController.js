@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { directPayees } = require('../services/payments/bank-transfer');
 const { LESSON_ORDER, SECTION_JOIN } = require('../services/lesson-access');
 
 const COURSE_COLS = `
@@ -103,12 +104,14 @@ async function cartItems(req, res) {
               co.price, co.original_price AS originalPrice,
               ROUND(co.total_duration_minutes / 60.0, 1) AS hours,
               co.total_lessons AS lessons,
-              co.instructor_name AS instructor, co.rating, co.student_count AS students
+              co.instructor_name AS instructor, co.instructor_id AS instructorId, co.rating, co.student_count AS students
        FROM courses co
        WHERE co.id IN (${ids.map(() => '?').join(',')}) AND co.status = 'PUBLISHED'`,
       ids,
     );
-    return res.json({ courses: rows });
+    // Giỏ hàng cho biết trước: tiền đi thẳng tới giảng viên (mỗi người một lần chuyển) hay qua cổng
+    const payees = await directPayees(rows.map((c) => c.instructorId));
+    return res.json({ courses: rows.map((c) => ({ ...c, direct: c.price > 0 && payees.has(c.instructorId) })) });
   } catch (err) {
     console.error('[courses/cartItems]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });

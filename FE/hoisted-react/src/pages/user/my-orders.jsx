@@ -175,7 +175,8 @@ function formatCountdown(ms) {
 
 function OrderRow({ order, expanded, onToggle, onPay }) {
   const isPending = order.status === 'PENDING';
-  const remainingMs = useCountdown(isPending ? order.expires_at : null);
+  const reported = isPending && Boolean(order.transfer_reported_at); // đã báo chuyển khoản → không còn hạn 24 giờ
+  const remainingMs = useCountdown(isPending && !reported ? order.expires_at : null);
   const isExpired = isPending && remainingMs <= 0;
 
   return (
@@ -196,6 +197,7 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-3 font-mono">
             <span>{new Date(order.created_at).toLocaleDateString('vi-VN')}</span>
             <span>{order.items?.length ?? 0} khóa học</span>
+            {reported && <span className="text-warn">Chờ giảng viên xác nhận đã nhận tiền</span>}
             {isPending && !isExpired && remainingMs < Infinity && (
               <span className="flex items-center gap-1 text-warn">
                 <Clock className="w-3 h-3" aria-hidden="true" /> Còn {formatCountdown(remainingMs)} để thanh toán
@@ -212,8 +214,7 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
             onClick={(e) => { e.stopPropagation(); onPay(); }}
             className="shrink-0"
           >
-            <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
-            Thanh toán ngay
+            {reported ? 'Xem đơn' : <><CreditCard className="w-3.5 h-3.5" aria-hidden="true" /> Thanh toán ngay</>}
           </Button>
         )}
         <ChevronDown

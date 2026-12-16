@@ -1,10 +1,15 @@
 const router = require('express').Router();
+const multer = require('multer');
 const { authMiddleware } = require('../middleware/auth');
 const ctrl = require('../controllers/applicationController');
 
-// Đơn đăng ký làm giảng viên (người dùng đã đăng nhập)
+// CV giữ trong RAM để kiểm tra nội dung trước khi đưa lên bucket riêng tư (không ghi vào /uploads công khai)
+const cvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: ctrl.CV_MAX_BYTES, files: 1 } });
+
+// Đơn đăng ký làm giảng viên (người dùng đã đăng nhập). POST nhận JSON, hoặc multipart khi kèm file `cv`
 router.use(authMiddleware);
-router.get('/me', ctrl.myApplication);
-router.post('/',  ctrl.submitApplication);
+router.get('/me',    ctrl.myApplication);
+router.get('/me/cv', ctrl.myCv);
+router.post('/', cvUpload.single('cv'), ctrl.submitApplication);
 
 module.exports = router;

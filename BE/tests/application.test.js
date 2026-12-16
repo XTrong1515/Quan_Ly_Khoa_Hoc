@@ -1,4 +1,7 @@
+// putObject / deleteObject gọi storage thật → mock; presign chỉ là tính chữ ký tại chỗ
+jest.mock('../src/utils/storage', () => ({ ...jest.requireActual('../src/utils/storage'), putObject: jest.fn(), deleteObject: jest.fn() }));
 const request = require('supertest');
+const storage = require('../src/utils/storage');
 const app     = require('../src/app');
 const { pool, resetDb, createUser, authHeader } = require('./helpers');
 
@@ -104,5 +107,63 @@ describe('Admin duyệt đơn', () => {
     expect(res.body.applications.every((a) => a.status === 'PENDING')).toBe(true);
     expect(res.body.pending).toBe(res.body.applications.length);
     expect((await request(app).get('/api/admin/instructor-applications').set(authHeader(await createUser()))).status).toBe(403);
+  });
+});
+
+describe('CV đính kèm (PDF)', () => {
+  const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF');
+  const submitCv = (u, buffer, filename, extra = {}) => {
+    const r = request(app).post('/api/instructor-applications').set(authHeader(u));
+    for (const [k, v] of Object.entries({ ...VALID, ...extra })) r.field(k, v);
+    return buffer ? r.attach('cv', buffer, { filename, contentType: 'application/pdf' }) : r;
+  };
+  let admin;
+  beforeAll(async () => { admin = await createUser({ role: 'ADMIN' }); });
+  beforeEach(() => { storage.putObject.mockReset().mockResolvedValue(); storage.deleteObject.mockReset(); });
+
+  it('nộp kèm CV → lưu vào bucket riêng, giữ tên tiếng Việt, API không trả object key', async () => {
+    const user = await createUser();
+    expect((await submitCv(user, PDF, 'CV Nguyễn Văn Đạt.pdf')).status).toBe(201);
+    const [key, , type] = storage.putObject.mock.calls[0];
+    expect(key).toMatch(new RegExp(`^applications/${user.id}/[0-9a-f-]{36}\\.pdf$`));
+    expect(type).toBe('application/pdf');
+    const mine = await me(user);
+    expect(mine.body.application.cvName).toBe('CV Nguyễn Văn Đạt.pdf');
+    const list = await request(app).get('/api/admin/instructor-applications').set(authHeader(admin));
+    expect(mine.text + list.text).not.toContain(key);
+
+    const cv = `/api/admin/instructor-applications/${mine.body.application.id}/cv`;
+    expect((await request(app).get(cv).set(authHeader(admin))).body.url).toContain(key);
+    expect((await request(app).get(cv).set(authHeader(user))).status).toBe(403);
+    expect((await request(app).get('/api/instructor-applications/me/cv').set(authHeader(user))).status).toBe(200);
+    expect((await request(app).get('/api/instructor-applications/me/cv').set(authHeader(await createUser()))).status).toBe(404);
+  });
+
+  it('không phải PDF (đổi đuôi) → 400; quá 5 MB → 400; đều không tải lên', async () => {
+    const user = await createUser();
+    expect((await submitCv(user, Buffer.from('<html><script>1</script>'), 'cv.pdf')).status).toBe(400);
+    expect((await submitCv(user, Buffer.concat([PDF, Buffer.alloc(5 * 1024 * 1024)]), 'cv.pdf')).status).toBe(400);
+    expect(storage.putObject).not.toHaveBeenCalled();
+    expect((await me(user)).body.application).toBeNull();
+  });
+
+  it('storage hỏng → 503 và chưa tạo đơn', async () => {
+    const user = await createUser();
+    storage.putObject.mockRejectedValue(new Error('down'));
+    expect((await submitCv(user, PDF, 'cv.pdf')).status).toBe(503);
+    expect((await me(user)).body.canApply).toBe(true);
+  });
+
+  it('bị từ chối rồi nộp lại: keepCv giữ CV cũ, không gửi thì đơn mới không có CV', async () => {
+    const user = await createUser();
+    const reject = async () => request(app).put(`/api/admin/instructor-applications/${(await me(user)).body.application.id}/reject`)
+      .set(authHeader(admin)).send({ note: 'Bổ sung' });
+    await submitCv(user, PDF, 'cv-cu.pdf');
+    await reject();
+    expect((await submitCv(user, null, null, { keepCv: 'true' })).status).toBe(201);
+    expect((await me(user)).body.application.cvName).toBe('cv-cu.pdf');
+    await reject();
+    expect((await submit(user)).status).toBe(201);
+    expect((await me(user)).body.application.cvName).toBeNull();
   });
 });

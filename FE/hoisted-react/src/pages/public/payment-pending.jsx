@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Clock, CreditCard, ShoppingBag, AlertTriangle, ChevronLeft, CheckCircle2, Check, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Clock, CreditCard, ShoppingBag, AlertTriangle, ChevronLeft, CheckCircle2, Check, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
+import { BankTransferPanel } from '@/components/payment/bank-transfer-panel.jsx';
+import { useCart } from '@/store/cart';
 import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -89,6 +91,33 @@ function StatusScreen({ tone, icon: Icon, title, children, actions }) {
   );
 }
 
+/** Đơn khác cũng đang chờ trả (giỏ nhiều giảng viên tách thành nhiều đơn). */
+function OtherPendingOrders({ currentId }) {
+  const { data } = useQuery({
+    queryKey: ['my-orders', 'PENDING', 'others'],
+    queryFn: () => api.get('/api/orders/me', { params: { status: 'PENDING', limit: 20 } }).then((r) => r.data.orders),
+  });
+  const others = (data ?? []).filter((o) => String(o.id) !== String(currentId) && !o.transfer_reported_at
+    && new Date(o.expires_at).getTime() > Date.now());
+  if (!others.length) return null;
+  return (
+    <section className="card mb-6 p-5 text-left sm:p-6">
+      <h2 className="font-display text-[14px] font-semibold text-ink">Bạn còn {others.length} đơn chờ thanh toán</h2>
+      <ul className="mt-2 divide-y divide-line">
+        {others.map((o) => (
+          <li key={o.id}>
+            <Link to={`/payment/pending/${o.id}`} className="group flex items-center gap-3 py-2.5 text-[14px]">
+              <span className="min-w-0 flex-1 text-ink-2 group-hover:text-accent">{(o.items ?? []).map((i) => i.course_title).join(', ')}</span>
+              <span className="shrink-0 font-mono font-semibold tabular-nums text-ink">{formatVND(o.total_amount)}</span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-ink-3" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /* ── Page ────────────────────────────────────────────────────────── */
 export default function PaymentPendingPage() {
   const { orderId } = useParams();
@@ -100,6 +129,25 @@ export default function PaymentPendingPage() {
     queryFn: () => api.get(`/api/orders/${orderId}`).then((r) => r.data.order),
     staleTime: 0,
     refetchOnWindowFocus: false,
+    // Đơn chuyển khoản mở khi giảng viên xác nhận → tự kiểm tra để học viên không phải tải lại trang
+    refetchInterval: ({ state }) => (state.data?.status === 'PENDING' && state.data.payee_id ? 15_000 : false),
+  });
+
+  // Đã trả tiền (hoặc báo đã chuyển) → bỏ các khóa của đơn này khỏi giỏ, giữ lại khóa của đơn khác
+  const removeFromCart = useCart((s) => s.remove);
+  const settled = Boolean(data && (data.status === 'PAID' || (data.status === 'PENDING' && data.transfer_reported_at)));
+  useEffect(() => {
+    if (settled) data.items?.forEach((i) => removeFromCart(i.course_id));
+  }, [settled, data, removeFromCart]);
+
+  const transferMutation = useMutation({
+    mutationFn: (reported) => api.put(`/api/orders/${orderId}/transfer`, { reported }),
+    onSuccess: (_r, reported) => toast.success(reported ? 'Đã báo giảng viên kiểm tra tài khoản' : 'Đã bỏ báo chuyển khoản'),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa gửi được báo chuyển khoản. Thử lại sau giây lát.')),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['order', orderId] });
+      qc.invalidateQueries({ queryKey: ['my-orders'] });
+    },
   });
 
   const payMutation = useMutation({
@@ -159,7 +207,9 @@ export default function PaymentPendingPage() {
 
   const isPaid = data.status === 'PAID';
   const isCancelled = data.status === 'CANCELLED' || data.status === 'FAILED';
-  const isExpired = data.status === 'PENDING' && time.expired;
+  const isDirect = Boolean(data.payee_id);
+  const isReported = data.status === 'PENDING' && Boolean(data.transfer_reported_at);
+  const isExpired = data.status === 'PENDING' && !isReported && time.expired;
 
   /* ── Paid state ── */
   if (isPaid) {
@@ -180,6 +230,7 @@ export default function PaymentPendingPage() {
           Đơn hàng <span className="font-mono font-semibold text-ink">{data.order_code}</span> đã được xác nhận.
           Khóa học đã mở trong mục "Khóa học của tôi".
         </StatusScreen>
+        <div className="mx-auto max-w-xl px-5 pb-16 sm:px-6"><OtherPendingOrders currentId={orderId} /></div>
       </>
     );
   }
@@ -187,9 +238,10 @@ export default function PaymentPendingPage() {
   /* ── Cancelled / expired state ── */
   if (isCancelled || isExpired) {
     const failed = data.status === 'FAILED';
-    // CANCELLED đến từ job hết hạn 24h, từ học viên hoặc quản trị viên — DB không lưu ai hủy.
-    // Hạn chưa tới thì chắc chắn không phải do hết hạn → câu trung tính cho trường hợp đó
-    const cancelledEarly = data.status === 'CANCELLED' && data.expires_at && new Date(data.expires_at).getTime() > Date.now();
+    // Đơn cũ không lưu ai hủy (cancelled_by NULL): hạn chưa tới thì chắc chắn không phải do hết hạn
+    const cancelledEarly = data.status === 'CANCELLED' && (data.cancelled_by
+      ? data.cancelled_by !== 'EXPIRED'
+      : data.expires_at && new Date(data.expires_at).getTime() > Date.now());
     return (
       <>
         <Seo title={failed ? 'Thanh toán không thành công — LearningJS' : 'Đơn hàng đã hủy — LearningJS'} />
@@ -219,6 +271,17 @@ export default function PaymentPendingPage() {
               Đơn hàng <span className="font-mono font-semibold text-ink">{data.order_code}</span> đã bị hủy và không thanh toán
               được nữa (đơn chưa thanh toán sau 24 giờ sẽ tự động hủy). Thêm khóa học vào giỏ để đặt đơn mới.
             </>
+          )}
+          {data.canReportTransfer && (
+            <div className="mt-6 rounded-sm border border-edge bg-bg-1 p-4">
+              <p className="text-ink">Bạn đã chuyển khoản cho {data.payee_name} trước khi đơn bị hủy?</p>
+              <Button size="sm" variant="ghost" className="mt-3" disabled={transferMutation.isPending}
+                onClick={() => {
+                  if (window.confirm(`Bạn đã chuyển ${formatVND(data.total_amount)} cho ${data.payee_name}?\n\nĐơn sẽ được mở lại để giảng viên kiểm tra tài khoản.`)) transferMutation.mutate(true);
+                }}>
+                Tôi đã chuyển khoản cho đơn này
+              </Button>
+            </div>
           )}
         </StatusScreen>
       </>
@@ -259,8 +322,28 @@ export default function PaymentPendingPage() {
           <StatusBadge status={data.status} />
         </div>
 
+        {isReported && (
+          <div className="card mb-5 p-5 sm:p-6" role="status">
+            <h2 className="font-display text-[16px] font-semibold text-ink">Đang chờ {data.payee_name} xác nhận</h2>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">
+              Bạn báo đã chuyển khoản lúc {new Date(data.transfer_reported_at).toLocaleString('vi-VN')}. Khi giảng viên thấy tiền trong tài khoản,
+              khóa học sẽ mở và bạn nhận được thông báo. Nếu sau 24 giờ chưa có xác nhận, quản trị viên sẽ được báo để xử lý.
+            </p>
+            <p className="mt-2 text-[13px] text-ink-3">Giữ lại ảnh biên lai chuyển khoản để đối chiếu khi cần.</p>
+          </div>
+        )}
+
+        {!isReported && isDirect && (
+          <BankTransferPanel transfer={data.transfer} payeeName={data.payee_name} orderCode={data.order_code} />
+        )}
+        {!isReported && isDirect && expiryLabel && (
+          <p className={cn('mb-5 flex items-center gap-1.5 text-[13px]', urgency ? 'text-danger' : 'text-ink-2')}>
+            <Clock className="h-4 w-4 shrink-0" aria-hidden="true" /> Chuyển khoản và báo lại trước {expiryLabel}
+          </p>
+        )}
+
         {/* ── Countdown board ── */}
-        <div className={cn(
+        {!isDirect && <div className={cn(
           'card p-6 sm:p-7 mb-5 text-center border transition-colors relative overflow-hidden',
           urgency ? 'border-danger/40' : 'border-accent/30',
         )}>
@@ -311,7 +394,7 @@ export default function PaymentPendingPage() {
               </p>
             )}
           </div>
-        </div>
+        </div>}
 
         {/* ── Order items ── */}
         <div className="card p-5 sm:p-6 mb-6">
@@ -336,7 +419,18 @@ export default function PaymentPendingPage() {
         </div>
 
         {/* ── Actions ── */}
-        <Button
+        {isDirect && (
+          <Button
+            size="lg"
+            variant={isReported ? 'ghost' : 'primary'}
+            className="w-full justify-center mb-4"
+            disabled={transferMutation.isPending}
+            onClick={() => transferMutation.mutate(!isReported)}
+          >
+            {isReported ? 'Tôi báo nhầm, chưa chuyển khoản' : <><Check className="w-4 h-4" aria-hidden="true" /> Tôi đã chuyển khoản</>}
+          </Button>
+        )}
+        {!isDirect && <Button
           size="lg"
           className="w-full justify-center mb-4 shadow"
           disabled={payMutation.isPending}
@@ -344,9 +438,9 @@ export default function PaymentPendingPage() {
         >
           <CreditCard className="w-4 h-4" aria-hidden="true" />
           {payMutation.isPending ? 'Đang chuyển đến ZaloPay…' : 'Thanh toán qua ZaloPay'}
-        </Button>
+        </Button>}
 
-        <Button
+        {!isReported && <Button
           size="sm"
           variant="quiet"
           className="w-full justify-center mb-4"
@@ -356,12 +450,14 @@ export default function PaymentPendingPage() {
           }}
         >
           {cancelMutation.isPending ? 'Đang hủy…' : 'Hủy đơn hàng'}
-        </Button>
+        </Button>}
 
-        <p className="flex items-center justify-center gap-1.5 font-mono text-[11px] text-ink-3 text-center">
+        <OtherPendingOrders currentId={orderId} />
+
+        {!isDirect && <p className="flex items-center justify-center gap-1.5 font-mono text-[11px] text-ink-3 text-center">
           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
           Đơn hàng tự động hủy nếu chưa thanh toán sau 24 giờ
-        </p>
+        </p>}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 /**
  * Nghiệp vụ đơn hàng dùng chung — MỘT chỗ duy nhất chuyển đơn sang PAID
- * (callback VNPay, admin xác nhận chuyển khoản). Mô hình marketplace: tiền về tài khoản nền tảng,
- * hệ thống ghi nhận phần của giảng viên theo tỷ lệ hoa hồng, admin chi trả định kỳ.
+ * (callback cổng thanh toán, giảng viên / admin xác nhận chuyển khoản). Hai kiểu đơn:
+ *  - orders.payee_id có giá trị: học viên chuyển thẳng cho giảng viên → giảng viên nhận 100%, nền tảng không giữ gì
+ *  - payee_id NULL: tiền về tài khoản nền tảng, ghi nhận phần của giảng viên theo hoa hồng, admin chi trả định kỳ
  */
 const pool = require('../config/db');
 
@@ -49,7 +50,7 @@ async function markOrderPaid(orderId, { transactionId = null, paymentFeeRate = 0
       return { changed: false };
     }
 
-    const [[order]] = await conn.query('SELECT id, user_id, order_code, total_amount FROM orders WHERE id = ?', [orderId]);
+    const [[order]] = await conn.query('SELECT id, user_id, order_code, total_amount, payee_id FROM orders WHERE id = ?', [orderId]);
     const [items] = await conn.query(
       `SELECT oi.id, oi.course_id, oi.price, c.instructor_id, u.commission_rate
        FROM order_items oi
@@ -60,15 +61,17 @@ async function markOrderPaid(orderId, { transactionId = null, paymentFeeRate = 0
     );
 
     for (const item of items) {
-      const fee = paymentFeeOf(item.price, paymentFeeRate);
-      const split = splitRevenue(Number(item.price) - fee, {
-        instructorId: item.instructor_id,
-        commissionRate: item.commission_rate === null ? null : Number(item.commission_rate),
-      });
+      // Tiền đã vào tay người nhận trên đơn → họ hưởng trọn, kể cả khi khóa vừa đổi giảng viên
+      const direct = order.payee_id !== null;
+      const instructorId = direct ? order.payee_id : item.instructor_id;
+      const feeRate = direct ? 0 : paymentFeeRate;
+      const fee = paymentFeeOf(item.price, feeRate);
+      const customRate = item.commission_rate === null ? null : Number(item.commission_rate);
+      const split = splitRevenue(Number(item.price) - fee, { instructorId, commissionRate: direct ? 0 : customRate });
       await conn.query(
         `UPDATE order_items SET instructor_id = ?, commission_rate = ?, instructor_earning = ?,
                 payment_fee_rate = ?, payment_fee = ? WHERE id = ?`,
-        [item.instructor_id, split.commissionRate, split.instructorEarning, paymentFeeRate, fee, item.id],
+        [instructorId, split.commissionRate, split.instructorEarning, feeRate, fee, item.id],
       );
       const [enr] = await conn.query(
         'INSERT IGNORE INTO enrollments (user_id, course_id, order_id) VALUES (?, ?, ?)',

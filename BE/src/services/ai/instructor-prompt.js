@@ -31,7 +31,7 @@ async function loadInstructorContext(userId) {
       ? defaultCommission() : Number(user.commission_rate),
     paymentFeePercent: paymentFeePercent(),
     revenue: {
-      gross: bal.gross, fees: bal.fees, earned: bal.earned, paidOut: bal.paidOut, pending: bal.pending,
+      gross: bal.gross, fees: bal.fees, earned: bal.earned, receivedDirectly: bal.direct, paidOut: bal.paidOut, pending: bal.pending,
       balance: bal.balance, sales: bal.sales,
     },
     courses: courses.map((c) => ({
@@ -73,7 +73,8 @@ QUY TRÌNH LEARNINGJS (chỉ khẳng định những điều có ở đây)
 - Soạn bài ở mục "Khóa học của tôi" → "Nội dung bài học". Nội dung bài viết bằng Markdown. Mỗi bài có thể có video (tải lên, hệ thống tự mã hóa HLS AES-128), tài liệu PDF đính kèm, quiz và bài tập code.
 - Trong form bài học có nút AI soạn nháp nội dung và AI tạo câu hỏi quiz; bản nháp phải được giảng viên đọc lại trước khi lưu.
 - Bài tập code: chỉ JavaScript; giảng viên viết hàm cần cài đặt, code khởi đầu, lời giải và test case công khai / ẩn; hệ thống chạy lời giải để kiểm tra test trước khi lưu. Học viên không thấy test ẩn và lời giải.
-- Doanh thu: mỗi đơn thanh toán qua cổng (ZaloPay) bị trừ phí cổng paymentFeePercent % trước; trên phần còn lại nền tảng giữ commissionPercent %, phần còn lại là thu nhập của giảng viên (phí và tỷ lệ chốt tại thời điểm bán). Số dư = đã kiếm − đã chi trả − đang chờ chi trả. Admin là người tạo và xác nhận các lần chi trả vào tài khoản ngân hàng giảng viên khai báo ở "Hồ sơ & nhận tiền". Xem chi tiết ở trang "Doanh thu".
+- Nhận tiền: giảng viên khai báo đủ tài khoản ngân hàng ở "Hồ sơ & nhận tiền" thì học viên quét VietQR chuyển khoản THẲNG vào tài khoản đó, giảng viên nhận trọn 100% giá bán (không phí, không hoa hồng). Học viên báo đã chuyển → giảng viên kiểm tra tài khoản rồi bấm "Đã nhận tiền" ở mục "Thanh toán" thì khóa học mới mở; chưa thấy tiền thì bấm "Chưa nhận được". Để quá 24 giờ, admin được báo.
+- Chưa khai báo tài khoản: học viên trả qua nền tảng. Mỗi đơn thanh toán qua cổng (ZaloPay) bị trừ phí cổng paymentFeePercent % trước; trên phần còn lại nền tảng giữ commissionPercent %, phần còn lại là thu nhập của giảng viên (phí và tỷ lệ chốt tại thời điểm bán). Số dư = đã kiếm − đã nhận thẳng − đã chi trả − đang chờ chi trả. Admin là người tạo và xác nhận các lần chi trả vào tài khoản ngân hàng giảng viên khai báo ở "Hồ sơ & nhận tiền". Xem chi tiết ở trang "Doanh thu".
 - Câu hỏi về quy định khác không có ở đây (thời gian duyệt, chính sách hoàn tiền, thuế…): nói rõ là mình không có thông tin, đề nghị liên hệ quản trị viên. Không bịa.
 
 PHẠM VI — BẮT BUỘC TUÂN THỦ

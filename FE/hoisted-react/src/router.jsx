@@ -20,6 +20,7 @@ const CartPage = lazy(() => import('./pages/public/cart.jsx'));
 const PaymentPendingPage = lazy(() => import('./pages/public/payment-pending.jsx'));
 const PaymentResultPage = lazy(() => import('./pages/public/payment-result.jsx'));
 const BecomeInstructorPage = lazy(() => import('./pages/public/become-instructor.jsx'));
+const InstructorsPage = lazy(() => import('./pages/public/instructors.jsx'));
 const InstructorPublicPage = lazy(() => import('./pages/public/instructor-profile.jsx'));
 const NotFoundPage = lazy(() => import('./pages/public/not-found.jsx'));
 
@@ -49,6 +50,7 @@ const InstructorDashboardPage = lazy(() => import('./pages/instructor/dashboard.
 const InstructorCoursesPage = lazy(() => import('./pages/instructor/courses.jsx'));
 const InstructorQuestionsPage = lazy(() => import('./pages/instructor/questions.jsx'));
 const InstructorReviewsPage = lazy(() => import('./pages/instructor/reviews.jsx'));
+const InstructorPaymentsPage = lazy(() => import('./pages/instructor/payments.jsx'));
 const InstructorRevenuePage = lazy(() => import('./pages/instructor/revenue.jsx'));
 const InstructorProfilePage = lazy(() => import('./pages/instructor/profile.jsx'));
 const InstructorAssistantPage = lazy(() => import('./pages/instructor/assistant.jsx'));
@@ -60,7 +62,7 @@ const NOINDEX_PREFIXES = [
   '/admin', '/instructor', '/me', '/learn', '/cart', '/payment', '/assistant',
   '/login', '/register', '/forgot-password', '/reset-password',
 ];
-const PUBLIC_PATHS = [/^\/$/, /^\/courses$/, /^\/courses\/[^/]+$/, /^\/instructors\/\d+$/, /^\/become-instructor$/];
+const PUBLIC_PATHS = [/^\/$/, /^\/courses$/, /^\/courses\/[^/]+$/, /^\/instructors$/, /^\/instructors\/\d+$/, /^\/become-instructor$/];
 
 /** Đặt canonical + robots mỗi lần đổi trang, và đưa trang về đầu (trừ khi chỉ đổi query / hash). */
 function RouteMeta() {
@@ -169,6 +171,7 @@ export function Router() {
         <Route path="/"                   element={<HomePage />} />
         <Route path="/courses"            element={<CourseListingPage />} />
         <Route path="/courses/:slug"       element={<CourseDetailPage />} />
+        <Route path="/instructors"        element={<InstructorsPage />} />
         <Route path="/instructors/:id"    element={<InstructorPublicPage />} />
         <Route path="/cart"               element={<CartPage />} />
         <Route path="/payment/pending/:orderId" element={<RequireAuth><PaymentPendingPage /></RequireAuth>} />
@@ -215,6 +218,7 @@ export function Router() {
         <Route path="/instructor/courses/:id/analytics" element={<CourseAnalyticsPage />} />
         <Route path="/instructor/questions" element={<InstructorQuestionsPage />} />
         <Route path="/instructor/reviews" element={<InstructorReviewsPage />} />
+        <Route path="/instructor/payments" element={<InstructorPaymentsPage />} />
         <Route path="/instructor/revenue" element={<InstructorRevenuePage />} />
         <Route path="/instructor/profile" element={<InstructorProfilePage />} />
         <Route path="/instructor/assistant" element={<InstructorAssistantPage />} />

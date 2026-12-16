@@ -1,9 +1,10 @@
 const pool = require('../config/db');
+const { listInstructors } = require('./publicInstructorController');
 
 /* ── GET /api/home ────────────────────────────────────────────── */
 async function home(req, res) {
   try {
-    const [[categories], [featured], [newest], [reviews]] = await Promise.all([
+    const [[categories], [featured], [newest], [reviews], instructors] = await Promise.all([
       pool.query(`
         SELECT c.id, c.name, c.slug, c.icon, c.color,
                COUNT(co.id) AS count
@@ -58,9 +59,10 @@ async function home(req, res) {
         ORDER BY r.rating DESC, r.created_at DESC
         LIMIT 3
       `),
+      listInstructors({ limit: 6 }),
     ]);
 
-    return res.json({ categories, featured, newest, reviews });
+    return res.json({ categories, featured, newest, reviews, instructors });
   } catch (err) {
     console.error('[home]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });

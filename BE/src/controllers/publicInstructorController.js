@@ -1,6 +1,36 @@
 const pool = require('../config/db');
 const { LESSON_ORDER, SECTION_JOIN } = require('../services/lesson-access');
 
+/** Giảng viên đang có khóa xuất bản, đông học viên trước. Dùng cho GET /api/instructors và trang chủ. */
+async function listInstructors({ limit = 60 } = {}) {
+  const [rows] = await pool.query(
+    `SELECT u.id, u.full_name AS name, u.avatar_url AS avatar, u.headline,
+            COUNT(*) AS courses, SUM(co.total_lessons) AS lessons,
+            (SELECT COUNT(DISTINCT e.user_id) FROM enrollments e JOIN courses c2 ON c2.id = e.course_id
+             WHERE c2.instructor_id = u.id AND c2.status = 'PUBLISHED') AS students,
+            (SELECT GROUP_CONCAT(c3.title ORDER BY c3.student_count DESC, c3.id SEPARATOR '\\n') FROM courses c3
+             WHERE c3.instructor_id = u.id AND c3.status = 'PUBLISHED') AS titles
+     FROM users u JOIN courses co ON co.instructor_id = u.id AND co.status = 'PUBLISHED'
+     WHERE u.status = 'ACTIVE' AND u.role IN ('INSTRUCTOR', 'ADMIN')
+     GROUP BY u.id ORDER BY students DESC, courses DESC, u.id LIMIT ?`,
+    [limit],
+  );
+  return rows.map(({ titles, ...r }) => ({
+    ...r, courses: Number(r.courses), lessons: Number(r.lessons ?? 0), students: Number(r.students),
+    topCourses: (titles ?? '').split('\n').filter(Boolean).slice(0, 2),
+  }));
+}
+
+/* GET /api/instructors */
+async function list(_req, res) {
+  try {
+    return res.json({ instructors: await listInstructors() });
+  } catch (err) {
+    console.error('[instructors/list]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
 /**
  * GET /api/instructors/:id — trang công khai của giảng viên.
  * Chỉ dữ liệu vốn đã công khai ở trang khóa học: hồ sơ giới thiệu, khóa ĐÃ XUẤT BẢN, tên các bài đang hiển thị,
@@ -76,4 +106,4 @@ async function profile(req, res) {
   }
 }
 
-module.exports = { profile };
+module.exports = { profile, list, listInstructors };

@@ -49,6 +49,7 @@ router.get('/ai-stats', ai.adminAiStats); // thống kê trợ lý AI (30 ngày)
 // Đơn đăng ký làm giảng viên
 const applications = require('../controllers/applicationController');
 router.get('/instructor-applications',             applications.listApplications);
+router.get('/instructor-applications/:id/cv',      applications.adminCv);
 router.put('/instructor-applications/:id/approve', applications.approveApplication);
 router.put('/instructor-applications/:id/reject',  applications.rejectApplication);
 

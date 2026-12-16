@@ -5,7 +5,8 @@
  *   gross    = Σ giá bán   fees = Σ phí cổng thanh toán (trừ trước khi chia)
  *   earned   = Σ instructor_earning (đơn PAID) = (gross − fees) × (100 − hoa hồng)%
  *   paidOut  = Σ payout PAID       pending = Σ payout PENDING
- *   balance  = earned − paidOut − pending   (số còn có thể chi trả)
+ *   direct   = phần earned học viên đã chuyển THẲNG cho giảng viên (orders.payee_id) — nền tảng không còn nợ khoản này
+ *   balance  = earned − direct − paidOut − pending   (số còn có thể chi trả)
  */
 const pool = require('../config/db');
 
@@ -15,7 +16,8 @@ async function balances(instructorIds, conn = pool) {
   if (!instructorIds.length) return new Map();
   const [earned] = await conn.query(
     `SELECT oi.instructor_id AS id, SUM(oi.price) AS gross, SUM(oi.payment_fee) AS fees,
-            SUM(oi.instructor_earning) AS earned, COUNT(*) AS sales
+            SUM(oi.instructor_earning) AS earned, COUNT(*) AS sales,
+            SUM(CASE WHEN o.payee_id IS NOT NULL THEN oi.instructor_earning ELSE 0 END) AS direct
      FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'PAID'
      WHERE oi.instructor_id IN (?) GROUP BY oi.instructor_id`,
     [instructorIds],
@@ -32,10 +34,11 @@ async function balances(instructorIds, conn = pool) {
   return new Map(instructorIds.map((id) => {
     const row = {
       gross: money(e.get(id)?.gross), fees: money(e.get(id)?.fees), earned: money(e.get(id)?.earned),
+      direct: money(e.get(id)?.direct),
       sales: Number(e.get(id)?.sales ?? 0),
       paidOut: money(p.get(id)?.paidOut), pending: money(p.get(id)?.pending),
     };
-    row.balance = row.earned - row.paidOut - row.pending;
+    row.balance = row.earned - row.direct - row.paidOut - row.pending;
     return [id, row];
   }));
 }

@@ -29,7 +29,7 @@ const { myTransactions }   = require('./controllers/orderController');
 const { createSiteReview } = require('./controllers/reviewController');
 const homeController       = require('./controllers/homeController');
 const { platformStats }    = require('./controllers/statsController');
-const { profile: instructorProfile } = require('./controllers/publicInstructorController');
+const { profile: instructorProfile, list: instructorList } = require('./controllers/publicInstructorController');
 
 const app = express();
 
@@ -69,6 +69,7 @@ app.use('/api/auth',            authRoutes);
 app.use('/api/user',            userRoutes);
 app.use('/api/courses',         reviewRoutes);   // /:id/reviews* — before /:slug catch-all
 app.use('/api/courses',         courseRoutes);
+app.get('/api/instructors',     instructorList);
 app.get('/api/instructors/:id', instructorProfile);
 app.use('/api/lessons',         lessonRoutes);
 app.use('/api/lesson-progress', lessonProgressRoutes);
@@ -98,6 +99,7 @@ app.get('/sitemap.xml', async (_req, res) => {
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     entry('/', null, '1.0'),
     entry('/courses', null, '0.9'),
+    entry('/instructors', null, '0.6'),
     entry('/become-instructor', null, '0.5'),
     ...courses.map((c) => entry(`/courses/${encodeURIComponent(c.slug)}`, c.updated_at, '0.8')),
     '</urlset>',

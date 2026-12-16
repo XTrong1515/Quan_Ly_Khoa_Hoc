@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Check, Ban, X, ExternalLink } from 'lucide-react';
+import { Check, Ban, X, ExternalLink, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
@@ -26,6 +26,13 @@ export default function AdminInstructorApplicationsPage() {
     mutationFn: (id) => api.put(`/api/admin/instructor-applications/${id}/approve`),
     onSuccess: () => { toast.success('Đã duyệt — tài khoản đã được cấp quyền giảng viên'); refresh(); },
     onError: (err) => toast.error(apiMessage(err, 'Chưa duyệt được đơn. Thử lại sau giây lát.')),
+  });
+
+  // Link ký sẵn chỉ sống vài phút → xin mới mỗi lần bấm; server trả về dạng tải xuống nên trang này không bị rời đi
+  const openCv = useMutation({
+    mutationFn: (id) => api.get(`/api/admin/instructor-applications/${id}/cv`).then((r) => r.data),
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa mở được CV. Thử lại sau giây lát.')),
   });
 
   return (
@@ -60,6 +67,13 @@ export default function AdminInstructorApplicationsPage() {
             <p className="text-[13px] text-accent mt-0.5">{a.expertise}</p>
             <p className="mt-2 text-[13px] text-ink-2 whitespace-pre-line leading-relaxed">{a.bio}</p>
             {a.courseIdea && <p className="mt-2 text-[13px] text-ink-3"><b className="text-ink-2">Ý tưởng khóa học:</b> {a.courseIdea}</p>}
+            {a.cvName && (
+              <p className="mt-3">
+                <Button size="sm" variant="ghost" disabled={openCv.isPending} onClick={() => openCv.mutate(a.id)} aria-label={`Tải CV: ${a.cvName}`}>
+                  <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> <span className="max-w-[260px] truncate">{a.cvName}</span>
+                </Button>
+              </p>
+            )}
             {a.portfolioUrl && (
               <a href={a.portfolioUrl} target="_blank" rel="noopener noreferrer nofollow"
                 className="mt-2 inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
