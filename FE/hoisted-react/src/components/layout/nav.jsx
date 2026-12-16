@@ -1,15 +1,16 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Bell, ShoppingCart, Moon, Sun, LogOut, BookOpen, Settings, ChevronDown, X, Heart, Check, Sparkles, GraduationCap, Menu } from 'lucide-react';
+import { Search, ShoppingCart, Moon, Sun, LogOut, BookOpen, Settings, ChevronDown, X, Heart, Sparkles, GraduationCap, Menu } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Logo } from '../logo.jsx';
+import { NotificationsBell } from './notifications-bell.jsx';
+import { IconButton } from '@/components/ui/icon-button.jsx';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
 import { useTheme } from '@/store/theme';
-import { api, apiMessage } from '@/lib/api';
+import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
 
 // Chỉ trỏ tới route có thật (/paths, /blog, /business chưa tồn tại → từng bị đẩy về trang chủ)
@@ -66,15 +67,15 @@ export function Nav() {
       <SearchBox className="hidden md:block flex-1 max-w-sm ml-auto" />
 
       <div className="flex items-center gap-1.5 ml-auto md:ml-0">
-        <IconBtn onClick={toggle} className="hidden sm:grid" title={themeLabel} aria-label={themeLabel}>
+        <IconButton onClick={toggle} className="hidden sm:grid" title={themeLabel} aria-label={themeLabel}>
           {mode === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </IconBtn>
+        </IconButton>
 
         {/* Notifications Bell */}
         <NotificationsBell />
 
         <Link to="/cart" className="relative" aria-label={items.length ? `Giỏ hàng (${items.length} khóa học)` : 'Giỏ hàng'}>
-          <IconBtn title="Giỏ hàng" tabIndex={-1} aria-hidden="true"><ShoppingCart className="w-4 h-4" /></IconBtn>
+          <IconButton title="Giỏ hàng" tabIndex={-1} aria-hidden="true"><ShoppingCart className="w-4 h-4" /></IconButton>
           {items.length > 0 && (
             <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-ink font-mono font-medium text-[11px] grid place-items-center ring-2 ring-bg-1">
               {items.length}
@@ -181,7 +182,7 @@ export function Nav() {
           </div>
         )}
 
-        <IconBtn
+        <IconButton
           onClick={() => setMobileOpen((v) => !v)}
           className="md:hidden"
           aria-label={mobileOpen ? 'Đóng menu' : 'Mở menu'}
@@ -189,7 +190,7 @@ export function Nav() {
           aria-controls="mobile-nav"
         >
           {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-        </IconBtn>
+        </IconButton>
       </div>
 
       {mobileOpen && (
@@ -224,127 +225,6 @@ export function Nav() {
         </div>
       )}
     </nav>
-  );
-}
-
-/* ── Notifications Bell ─────────────────────────────────────────── */
-function NotificationsBell() {
-  const { role } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [open]);
-
-  const { data, refetch } = useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => api.get('/api/notifications').then(r => r.data),
-    enabled: role !== 'guest',
-    refetchInterval: 30_000,
-    staleTime: 15_000,
-  });
-
-  const notifications = data?.notifications ?? [];
-  const unreadCount = data?.unreadCount ?? 0;
-
-  const markRead = async (id, link) => {
-    try {
-      await api.put(`/api/notifications/${id}/read`);
-      refetch();
-      if (link) navigate(link);
-      setOpen(false);
-    } catch (err) {
-      toast.error(apiMessage(err, 'Không mở được thông báo. Thử lại sau giây lát.'));
-    }
-  };
-
-  const markAllRead = async () => {
-    try {
-      await api.put('/api/notifications/read-all');
-      refetch();
-    } catch (err) {
-      toast.error(apiMessage(err, 'Không đánh dấu được thông báo. Thử lại sau giây lát.'));
-    }
-  };
-
-  return (
-    <div ref={ref} className="relative">
-      <div className="relative">
-        <IconBtn
-          title={role === 'guest' ? 'Đăng nhập để xem thông báo' : 'Thông báo'}
-          aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
-          aria-expanded={open}
-          onClick={() => (role === 'guest' ? navigate('/login') : setOpen(v => !v))}>
-          <Bell className="w-4 h-4" />
-        </IconBtn>
-        {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-sm bg-danger text-danger-ink font-mono font-semibold text-[11px] grid place-items-center border border-edge pointer-events-none">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        )}
-      </div>
-
-      {open && (
-        <div className="fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-80 rounded-xl border border-edge bg-bg shadow-2xl z-50 overflow-hidden">
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-            <p className="font-semibold text-[13px] text-ink">Thông báo</p>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllRead}
-                className="font-mono text-[11px] text-accent hover:underline flex items-center gap-1"
-              >
-                <Check className="w-3 h-3" /> Đánh dấu tất cả đã đọc
-              </button>
-            )}
-          </div>
-
-          {/* List */}
-          <div className="max-h-80 overflow-y-auto">
-            {notifications.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[12px] text-ink-3">
-                Chưa có thông báo nào. Kết quả duyệt đơn, đơn hàng… sẽ hiện ở đây.
-              </p>
-            ) : (
-              notifications.map(n => (
-                <button
-                  key={n.id}
-                  onClick={() => markRead(n.id, n.link)}
-                  className={cn(
-                    'w-full text-left px-4 py-3 border-b border-line last:border-0 hover:bg-bg-2 transition-colors',
-                    !n.isRead && 'bg-accent/5',
-                  )}
-                >
-                  <div className="flex items-start gap-2.5">
-                    {!n.isRead && (
-                      <span className="mt-1.5 w-2 h-2 bg-accent shrink-0" />
-                    )}
-                    <div className={cn('flex-1 min-w-0', n.isRead && 'pl-4')}>
-                      <p className="text-[13px] font-medium text-ink leading-snug line-clamp-1">
-                        {n.title}
-                      </p>
-                      {n.body && (
-                        <p className="text-[12px] text-ink-2 mt-0.5 line-clamp-2 leading-snug">
-                          {n.body}
-                        </p>
-                      )}
-                      <p className="font-mono text-[11px] text-ink-3 mt-1">
-                        {new Date(n.createdAt).toLocaleDateString('vi-VN')}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -541,14 +421,5 @@ function MenuItem({ to, icon: Icon, onClick, accent, children }) {
       {Icon && <Icon className="w-3.5 h-3.5 shrink-0" />}
       {children}
     </Link>
-  );
-}
-
-function IconBtn({ children, className, ...props }) {
-  return (
-    <button className={cn('press w-[34px] h-[34px] rounded-sm border border-edge bg-bg-1 text-ink hover:bg-bg-2 grid place-items-center', className)}
-      {...props}>
-      {children}
-    </button>
   );
 }

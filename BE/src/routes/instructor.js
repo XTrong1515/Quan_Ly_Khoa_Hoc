@@ -7,6 +7,7 @@ const quiz  = require('../controllers/quizController');
 const media = require('../controllers/mediaController');
 const payout = require('../controllers/payoutController');
 const exercise = require('../controllers/exerciseController');
+const discussion = require('../controllers/discussionController');
 const { codeRunLimiter, aiGenerateLimiter, aiChatLimiter } = require('../middleware/rateLimit');
 const ai = require('../controllers/aiController');
 
@@ -25,6 +26,10 @@ router.get('/categories', admin.adminListCategories);
 router.get('/revenue', payout.myRevenue);
 router.get('/profile', payout.getProfile);
 router.put('/profile', payout.updateProfile);
+
+// Hộp thư câu hỏi của học viên (trả lời qua POST /api/lessons/:id/discussions như mọi người)
+router.get('/questions',         discussion.instructorQuestions);
+router.get('/questions/summary', discussion.instructorQuestionSummary);
 
 // Khóa học
 router.get('/courses',             ctrl.listMyCourses);

@@ -30,3 +30,4 @@ process.env.PAYMENT_FEE_PERCENT = '0'; // .env dev có thể đặt phí demo; t
 process.env.AI_INDEX_AUTO = 'false'; // không gọi embedding nền trong test (ai-search.test.js gọi indexLesson trực tiếp)
 process.env.AI_SEARCH_RATE_LIMIT = '1000';
 process.env.AI_REVIEW_RATE_LIMIT = '1000';
+process.env.DISCUSSION_RATE_LIMIT = '1000'; // discussion.test.js tự hạ để kiểm tra chặn spam

@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T16:26:18.672Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T17:03:05.947Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -328,6 +328,7 @@ CREATE TABLE `lesson_discussions` (
   `content` text NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `resolved_at` datetime DEFAULT NULL COMMENT 'Câu hỏi (bình luận gốc) đã được đánh dấu giải đáp lúc nào',
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   KEY `idx_lesson` (`lesson_id`),

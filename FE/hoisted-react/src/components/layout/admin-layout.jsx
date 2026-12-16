@@ -1,11 +1,14 @@
 import { useState, Suspense } from 'react';
 import { Link, useLocation, Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   LayoutDashboard, BookOpen, Tag, Users,
-  ShoppingCart, Star, LogOut, ArrowLeft, Menu, X, GraduationCap, Wallet, UserCircle, Banknote, UserPlus, Sparkles,
+  ShoppingCart, Star, LogOut, ArrowLeft, Menu, X, GraduationCap, Wallet, UserCircle, Banknote, UserPlus, Sparkles, MessageCircleQuestion,
 } from 'lucide-react';
+import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
+import { NotificationsBell } from './notifications-bell.jsx';
 import { PageFallback } from '@/components/page-fallback.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { Logo } from '@/components/logo.jsx';
@@ -44,6 +47,7 @@ const INSTRUCTOR_NAV = [
     items: [
       { to: '/instructor',         label: 'Tổng quan', icon: LayoutDashboard, exact: true },
       { to: '/instructor/courses', label: 'Khóa học của tôi', icon: GraduationCap },
+      { to: '/instructor/questions', label: 'Câu hỏi học viên', icon: MessageCircleQuestion },
       { to: '/instructor/assistant', label: 'Trợ lý AI', icon: Sparkles },
       { to: '/instructor/revenue', label: 'Doanh thu', icon: Wallet },
       { to: '/instructor/profile', label: 'Hồ sơ & nhận tiền', icon: UserCircle },
@@ -56,12 +60,13 @@ function getInitials(name) {
 }
 
 // Sidebar theo giao diện sáng / tối: nền bg-1, mục đang mở nền bg-2 + icon accent (kiểu sidebar tài liệu / IDE).
-function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleLabel, roleLabel }) {
+function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleLabel, roleLabel, badges, bell }) {
   return (
     <div className="flex flex-col h-full bg-bg-1 text-ink">
       {/* Brand */}
-      <div className="flex items-center px-5 h-16 border-b border-edge" onClickCapture={onNavigate}>
-        <Logo to={home} size={16} sub={consoleLabel} />
+      <div className="flex items-center justify-between gap-2 pl-5 pr-3 h-16 border-b border-edge">
+        <div onClickCapture={onNavigate}><Logo to={home} size={16} sub={consoleLabel} /></div>
+        {bell}
       </div>
 
       {/* Nav */}
@@ -89,6 +94,11 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
                   >
                     <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-accent' : 'text-ink-3 group-hover:text-ink-2')} aria-hidden="true" />
                     {label}
+                    {badges?.[to] > 0 && (
+                      <span className="ml-auto min-w-[20px] rounded-full bg-accent px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-accent-ink">
+                        {badges[to] > 99 ? '99+' : badges[to]}<span className="sr-only"> mục đang chờ</span>
+                      </span>
+                    )}
                   </Link>
                 );
               })}
@@ -127,17 +137,18 @@ function Sidebar({ pathname, user, logout, onNavigate, navGroups, home, consoleL
   );
 }
 
-function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) {
+function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant, badges }) {
   const { pathname } = useLocation();
   const { logout, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const shell = { navGroups, home, consoleLabel, roleLabel };
+  const shell = { navGroups, home, consoleLabel, roleLabel, badges };
 
   return (
     <div className="flex min-h-dvh">
       {/* ── Sidebar (desktop) ── */}
-      <aside className="w-[240px] shrink-0 border-r border-edge sticky top-0 h-dvh hidden lg:block">
-        <Sidebar pathname={pathname} user={user} logout={logout} {...shell} />
+      {/* z-30: bảng thông báo mở từ chuông tràn sang phần nội dung */}
+      <aside className="w-[240px] shrink-0 border-r border-edge sticky top-0 z-30 h-dvh hidden lg:block">
+        <Sidebar pathname={pathname} user={user} logout={logout} bell={<NotificationsBell align="left" />} {...shell} />
       </aside>
 
       {/* ── Sidebar (mobile drawer) ── */}
@@ -178,6 +189,7 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) 
             Learning<span className="text-accent">JS</span>
             <span className="font-mono font-medium uppercase tracking-[0.08em] text-ink-3 text-[11px] ml-2">{roleLabel}</span>
           </p>
+          <div className="ml-auto"><NotificationsBell /></div>
         </div>
 
         <main className="flex-1 min-w-0 overflow-auto">
@@ -190,9 +202,14 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant }) 
 }
 
 export function AdminLayout() {
-  return <ConsoleLayout navGroups={ADMIN_NAV} home="/admin" consoleLabel="Admin console" roleLabel="admin" />;
+  return <ConsoleLayout navGroups={ADMIN_NAV} home="/admin" consoleLabel="Quản trị" roleLabel="admin" />;
 }
 
 export function InstructorLayout() {
-  return <ConsoleLayout navGroups={INSTRUCTOR_NAV} home="/instructor" consoleLabel="Instructor studio" roleLabel="giảng viên" assistant={ASSISTANTS.instructor} />;
+  const { data } = useQuery({
+    queryKey: ['instructor-question-summary'],
+    queryFn: () => api.get('/api/instructor/questions/summary').then((r) => r.data),
+    refetchInterval: 60_000,
+  });
+  return <ConsoleLayout badges={{ '/instructor/questions': data?.open }} navGroups={INSTRUCTOR_NAV} home="/instructor" consoleLabel="Giảng viên" roleLabel="giảng viên" assistant={ASSISTANTS.instructor} />;
 }

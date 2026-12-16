@@ -33,3 +33,14 @@ export const hasRating = (course) => Number(course?.review_count) > 0 && Number(
 
 /** Phần trăm gọn, ép kẹp [0..100] và làm tròn. */
 export const clampPct = (n) => Math.max(0, Math.min(100, Math.round(n)));
+
+/** "vừa xong", "5 phút trước", "3 giờ trước", "2 ngày trước"; quá 7 ngày thì ghi ngày. */
+export function timeAgo(date) {
+  const then = new Date(date);
+  const minutes = Math.floor((Date.now() - then.getTime()) / 60_000);
+  if (minutes < 1) return 'vừa xong';
+  if (minutes < 60) return `${minutes} phút trước`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} giờ trước`;
+  if (minutes < 7 * 24 * 60) return `${Math.floor(minutes / (24 * 60))} ngày trước`;
+  return then.toLocaleDateString('vi-VN');
+}

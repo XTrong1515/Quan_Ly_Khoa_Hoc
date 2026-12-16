@@ -4,6 +4,7 @@ const { requireEnrollment } = require('../middleware/enrollment');
 const { preview, detail, attachment, hlsPlaylist, hlsKey } = require('../controllers/lessonController');
 const { getQuizForUser }    = require('../controllers/quizController');
 const { listDiscussions, createDiscussion } = require('../controllers/discussionController');
+const { codeRunLimiter, aiReviewLimiter, discussionLimiter } = require('../middleware/rateLimit');
 
 router.get('/:id/preview',      preview);
 router.get('/:id/quiz',         authMiddleware, requireEnrollment(), getQuizForUser);
@@ -14,10 +15,9 @@ router.get('/:id/attachment',   authMiddleware, requireEnrollment(), attachment)
 router.get('/:id/hls/index.m3u8', authMiddleware, requireEnrollment(), hlsPlaylist);
 router.get('/:id/hls/key',        authMiddleware, requireEnrollment(), hlsKey);
 router.get('/:id/discussions',  authMiddleware, requireEnrollment(), listDiscussions);
-router.post('/:id/discussions', authMiddleware, requireEnrollment(), createDiscussion);
+router.post('/:id/discussions', authMiddleware, requireEnrollment(), discussionLimiter, createDiscussion);
 // Bài tập lập trình
 const exercise = require('../controllers/exerciseController');
-const { codeRunLimiter, aiReviewLimiter } = require('../middleware/rateLimit');
 const learner = [authMiddleware, requireEnrollment()];
 router.get('/:id/exercise',              ...learner, exercise.getForLearner);
 router.post('/:id/exercise/run',         ...learner, codeRunLimiter, exercise.runForLearner);

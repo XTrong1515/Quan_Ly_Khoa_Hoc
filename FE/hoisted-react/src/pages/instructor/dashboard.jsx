@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Users, Star, Layers, ArrowRight, Wallet, Hourglass, BadgeCheck } from 'lucide-react';
+import { BookOpen, Users, Star, Layers, ArrowRight, Wallet, Hourglass, BadgeCheck, MessageCircleQuestion } from 'lucide-react';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
@@ -23,6 +23,12 @@ export default function InstructorDashboardPage() {
     queryFn: () => api.get('/api/instructor/courses').then(r => r.data),
     staleTime: 30_000,
   });
+
+  const { data: questions } = useQuery({
+    queryKey: ['instructor-question-summary'], // cùng số với nhãn ở menu bên trái
+    queryFn: () => api.get('/api/instructor/questions/summary').then(r => r.data),
+  });
+  const waiting = questions?.open ?? 0;
 
   const counts  = data?.statusCounts ?? {};
   const total   = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -126,10 +132,19 @@ export default function InstructorDashboardPage() {
 
         <div className="card p-5">
           <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-4">Cần xử lý</p>
-          {attention.length === 0 ? (
-            <p className="text-[13px] text-ink-3">Không có khóa học nháp hay bị từ chối nào cần xử lý.</p>
+          {attention.length === 0 && waiting === 0 ? (
+            <p className="text-[13px] text-ink-3">Không có câu hỏi chờ trả lời, khóa học nháp hay khóa bị từ chối.</p>
           ) : (
             <ul className="space-y-2">
+              {waiting > 0 && (
+                <li>
+                  <Link to="/instructor/questions" className="flex items-center gap-3 group rounded-md -mx-1.5 px-1.5 py-0.5 hover:bg-bg-2 transition-colors">
+                    <MessageCircleQuestion className="w-4 h-4 text-warn" aria-hidden="true" />
+                    <span className="flex-1 text-[13px] text-ink">{fmtNum(waiting)} câu hỏi của học viên chờ trả lời</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-ink-3 group-hover:text-accent" aria-hidden="true" />
+                  </Link>
+                </li>
+              )}
               {attention.map((c) => (
                 <li key={c.id}>
                   <Link to="/instructor/courses" className="flex items-center gap-3 group rounded-md -mx-1.5 px-1.5 py-0.5 hover:bg-bg-2 transition-colors">
