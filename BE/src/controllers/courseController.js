@@ -114,6 +114,22 @@ async function cartItems(req, res) {
   }
 }
 
+/** "Khóa học có gì": đếm từ nội dung thật của các bài đang hiển thị (quiz chưa có câu hỏi thì chưa tính). */
+async function countIncludes(courseId) {
+  const [[row]] = await pool.query(
+    `SELECT COUNT(*) AS lessons,
+            SUM(l.video_key IS NOT NULL) AS videos,
+            SUM(TRIM(COALESCE(l.content, '')) <> '') AS documents,
+            SUM(l.attachment_key IS NOT NULL OR l.attachment_url IS NOT NULL) AS attachments,
+            SUM(EXISTS (SELECT 1 FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id WHERE q.lesson_id = l.id)) AS quizzes,
+            SUM(EXISTS (SELECT 1 FROM coding_exercises e WHERE e.lesson_id = l.id)) AS exercises
+     FROM lessons l WHERE l.course_id = ? AND l.hidden_at IS NULL`,
+    [courseId],
+  );
+  // SUM() trả DECIMAL (chuỗi), hoặc NULL khi khóa chưa có bài
+  return Object.fromEntries(Object.entries(row).map(([key, n]) => [key, Number(n ?? 0)]));
+}
+
 /* ── GET /api/courses/:slug ───────────────────────────────────── */
 async function detail(req, res) {
   const { slug } = req.params;
@@ -131,7 +147,7 @@ async function detail(req, res) {
     if (!courseRows.length) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
     const course = courseRows[0];
 
-    const [[lessonRows], [reviews]] = await Promise.all([
+    const [[lessonRows], [reviews], includes] = await Promise.all([
       pool.query(
         // Không trả video_url: link video chỉ cấp qua /api/lessons/:id (đã mua) hoặc /:id/preview (bài xem thử)
         `SELECT l.id, cs.title AS section_title, l.title, l.order_index AS position,
@@ -150,6 +166,7 @@ async function detail(req, res) {
          ORDER BY r.created_at DESC LIMIT 10`,
         [course.id],
       ),
+      countIncludes(course.id),
     ]);
 
     let isEnrolled = false;
@@ -176,7 +193,7 @@ async function detail(req, res) {
     const isOwner = userId !== null && course.instructor_id === userId;
     delete course.instructor_id;
 
-    return res.json({ course, lessons: lessonRows, reviews, isEnrolled, isOwner, instructor });
+    return res.json({ course, lessons: lessonRows, includes, reviews, isEnrolled, isOwner, instructor });
   } catch (err) {
     console.error('[courses/detail]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });

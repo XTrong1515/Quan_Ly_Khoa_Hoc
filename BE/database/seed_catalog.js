@@ -94,16 +94,9 @@ function lessonMarkdown(lesson) {
 }
 
 function courseDescription(course) {
-  const lessons = course.sections.flatMap((s) => s.lessons);
-  const quizzes = lessons.filter((l) => l.quiz).length;
-  const exercises = lessons.filter((l) => l.exercise).length;
+  // "Khóa học có gì" không viết vào đây: trang khóa học tự đếm từ nội dung thật (courseController.countIncludes)
   return [
     course.short,
-    '',
-    '### Khóa học có gì',
-    `- ${lessons.length} bài học, mỗi bài có video và phần đọc tóm tắt`,
-    `- ${quizzes} quiz kiểm tra nhanh, đạt mới tính hoàn thành bài`,
-    `- ${exercises} bài tập code chấm tự động bằng test (có test ẩn)`,
     '',
     '_Video trong khóa là slide tóm tắt không có giọng đọc, dùng để thử nghiệm hệ thống._',
   ].join('\n');

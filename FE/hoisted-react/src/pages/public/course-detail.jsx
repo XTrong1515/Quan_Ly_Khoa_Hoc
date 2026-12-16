@@ -126,7 +126,7 @@ export default function CourseDetailPage() {
     );
   }
 
-  const { course, lessons = [], reviews = [], isEnrolled = false, isOwner = false, instructor } = data;
+  const { course, lessons = [], includes, reviews = [], isEnrolled = false, isOwner = false, instructor } = data;
   const instructorName = instructor?.name ?? course.instructor;
   const isFree       = parseFloat(course.price) === 0;
   const inCart       = items.some((i) => i.courseId === course.id);
@@ -440,16 +440,40 @@ export default function CourseDetailPage() {
                   </button>
                 )}
 
-                <p className="mt-5 pt-5 border-t border-line flex items-center gap-2.5 text-[13px] text-ink-2">
-                  <Check className="w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
-                  Truy cập trọn đời, không gia hạn
-                </p>
+                <CourseIncludes includes={includes} />
               </div>
             </div>
           </aside>
         </div>
       </div>
     </>
+  );
+}
+
+/* ── Khóa học có gì: số liệu đếm từ nội dung thật, mục nào không có thì không hiện ── */
+function CourseIncludes({ includes }) {
+  const { lessons = 0, videos = 0, documents = 0, attachments = 0, quizzes = 0, exercises = 0 } = includes ?? {};
+  const items = [
+    lessons > 0 && (videos === lessons ? `${lessons} bài học có video` : `${lessons} bài học${videos ? `, ${videos} bài có video` : ''}`),
+    documents > 0 && `${documents} bài có tài liệu đọc`,
+    attachments > 0 && `${attachments} tài liệu tải về`,
+    quizzes > 0 && `${quizzes} quiz, đạt mới tính hoàn thành bài`,
+    exercises > 0 && `${exercises} bài tập code chấm tự động`,
+    'Truy cập trọn đời, không gia hạn',
+  ].filter(Boolean);
+
+  return (
+    <section aria-labelledby="course-includes" className="mt-5 pt-5 border-t border-line">
+      <h2 id="course-includes" className="mb-3 text-[14px] font-semibold text-ink">Khóa học có gì</h2>
+      <ul className="space-y-2">
+        {items.map((text) => (
+          <li key={text} className="flex items-start gap-2.5 text-[13px] leading-5 text-ink-2">
+            <Check className="mt-0.5 w-4 h-4 text-accent flex-shrink-0" aria-hidden="true" />
+            {text}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
