@@ -99,7 +99,7 @@ async function removeMedia(req, res) {
     const [[current]] = await pool.query(`SELECT ${cols.key} AS oldKey, hls_prefix AS hlsPrefix FROM lessons WHERE id = ?`, [lessonId]);
     const sets = [`${cols.key} = NULL`];
     if (cols.name) sets.push(`${cols.name} = NULL`);
-    if (req.params.kind === 'video') sets.push("hls_status = 'NONE'", 'hls_prefix = NULL', 'hls_key = NULL', 'hls_error = NULL');
+    if (req.params.kind === 'video') sets.push("hls_status = 'NONE'", 'hls_prefix = NULL', 'hls_key = NULL', 'hls_error = NULL', 'video_seconds = NULL');
     await pool.query(`UPDATE lessons SET ${sets.join(', ')} WHERE id = ?`, [lessonId]);
     await storage.deleteObject(current?.oldKey);
     if (req.params.kind === 'video') await storage.deletePrefix(current?.hlsPrefix);

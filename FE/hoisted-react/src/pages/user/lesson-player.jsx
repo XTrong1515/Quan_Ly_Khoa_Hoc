@@ -13,6 +13,8 @@ import { HlsPlayer, Mp4Player } from '@/components/video/hls-player.jsx';
 import { LessonAssistant } from '@/components/ai/lesson-assistant.jsx';
 import { LessonCurriculum } from '@/components/lesson/lesson-curriculum.jsx';
 import { LessonDocument } from '@/components/lesson/lesson-document.jsx';
+import { WatchMeter } from '@/components/lesson/watch-meter.jsx';
+import { useWatchProgress } from '@/lib/use-watch-progress.js';
 import { LessonNextBar } from '@/components/lesson/lesson-next-bar.jsx';
 import { LessonSteps } from '@/components/lesson/lesson-steps.jsx';
 import { VideoProcessing } from '@/components/video/video-processing.jsx';
@@ -27,7 +29,7 @@ import { useWishlistIds, useWishlistToggle } from '@/hooks/useWishlist';
 const DESKTOP_MIN_WIDTH = 1024;
 // Chiều cao ngoài video: thanh trên + thanh việc tiếp theo + tên bài → video không chiếm trọn màn hình,
 // người học luôn thấy tên bài và lối sang tài liệu bên dưới
-const BELOW_VIDEO_PX = 290;
+const BELOW_VIDEO_PX = 334;
 
 // Khung làm bài tập (kèm editor) chỉ tải khi bài học có bài tập
 const ExerciseWorkspace = lazy(() =>
@@ -152,6 +154,8 @@ export default function LessonPlayerPage() {
   const frameFullscreen = useFrameFullscreen(videoFrameRef);
   const mainRef = useRef(null);  // cột nội dung cuộn được
   const nextBarRef = useRef(null); // nhận biến CSS --read (tiến độ đọc) mà không render lại trang
+  const lessonIdRef = useRef(lessonId);
+  lessonIdRef.current = lessonId;
   const secondsRef = useRef(0);   // current playback position for auto-save
   const resumeAtRef = useRef(null); // vị trí phát tiếp sau khi xin lại link video hết hạn
   const lastRefreshRef = useRef(0);
@@ -164,7 +168,7 @@ export default function LessonPlayerPage() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= DESKTOP_MIN_WIDTH);
   const sidebarToggleRef = useRef(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
-  const [quizBlockedModal, setQuizBlockedModal] = useState(false);
+  const [blockedBy, setBlockedBy] = useState(null); // 'quiz' | 'video' — hộp thoại vì sao chưa sang bài được
   const [assistantOpen, setAssistantOpen] = useState(false);
   const isDesktop = useMinWidth(DESKTOP_MIN_WIDTH);
   // Màn hình rộng: mở trợ lý AI thì nhường chỗ của danh sách bài cho khung chat, không đè lên nội dung
@@ -223,10 +227,21 @@ export default function LessonPlayerPage() {
   const isCompleted = !!data?.progress?.isCompleted;
   const [marks, updateMarks] = useLessonMarks(user?.id, lessonId, !isStaffView);
 
+  // Xem tối thiểu: máy chủ tính từ các đoạn đã phát thật. Bài đã hoàn thành từ trước thì không đòi xem lại.
+  const watch = isStaffView ? null : data?.progress?.watch ?? null;
+  const videoRequired = !!watch?.required && !isCompleted;
+  const videoDone = watch?.required ? watch.met || (isCompleted && marks.video) : marks.video;
+  // Trình duyệt / máy chủ không phát được video thì không giữ chân người học ở bài này
+  const videoLocked = videoRequired && !videoDone && !hlsUnsupported && hlsFailedFor !== lessonId;
+  const { track: trackWatch, flush: flushWatch } = useWatchProgress(lessonId, !!data?.enrollmentId);
+
   // Lộ trình của bài, theo thứ tự nên học. Tài liệu là một phần riêng (trước đây nằm khuất dưới video nên dễ bỏ sót).
   // Video / tài liệu chỉ được tick khi đã thật sự xem / đọc, kể cả khi bài đã hoàn thành nhờ qua quiz.
   const steps = [
-    !!data?.lesson?.hasVideo && { id: 'video', label: 'Video', go: 'Xem video', verb: 'xem hết video', done: marks.video },
+    !!data?.lesson?.hasVideo && {
+      id: 'video', label: 'Video', go: 'Xem video', verb: 'xem hết video', done: videoDone, required: videoRequired,
+      waitHint: `Xem ít nhất ${watch?.requiredPercent}% video để hoàn thành bài (đã xem ${watch?.percent}%).`,
+    },
     !!data?.lesson?.content?.trim() && { id: 'doc', label: 'Tài liệu', go: 'Đọc tài liệu', verb: 'đọc hết tài liệu', done: marks.doc },
     hasExercise && {
       id: 'exercise', label: 'Bài tập', go: 'Làm bài tập', required: true, done: !exerciseUnsolved,
@@ -274,22 +289,10 @@ export default function LessonPlayerPage() {
     }
   }, [isError, error, navigate]);
 
-  const enrollmentRef = useRef(null);
-  enrollmentRef.current = data?.enrollmentId ?? null;
-
-  /* ── Auto-save progress every 10 s ── */
   useEffect(() => {
     didSeekRef.current = false;
     secondsRef.current = 0;
     resumeAtRef.current = null;
-    const id = setInterval(() => {
-      if (secondsRef.current > 0 && enrollmentRef.current) {
-        api.put(`/api/lesson-progress/${lessonId}`, {
-          lastWatchedSeconds: Math.floor(secondsRef.current),
-        }).catch(() => { });
-      }
-    }, 10_000);
-    return () => clearInterval(id);
   }, [lessonId]);
 
   /* ── Mark complete mutation ── */
@@ -334,7 +337,7 @@ export default function LessonPlayerPage() {
       didSeekRef.current = true;
       return;
     }
-    if (!didSeekRef.current && !marks.video && data?.progress?.lastWatchedSeconds > 5) {
+    if (!didSeekRef.current && !videoDone && data?.progress?.lastWatchedSeconds > 5) {
       playerRef.current?.seekTo(data.progress.lastWatchedSeconds, 'seconds');
       didSeekRef.current = true;
     }
@@ -354,10 +357,21 @@ export default function LessonPlayerPage() {
 
   // Xem hết video KHÔNG còn tự tính hoàn thành khi bài còn tài liệu / bài tập / quiz — đó là lý do người học bỏ sót.
   // Thanh dưới chuyển nút sang phần kế tiếp. Bài chỉ có video thì vẫn tự hoàn thành.
-  const handleEnded = () => {
+  // Tua tới cuối cũng là "hết video" → phải đủ mức xem tối thiểu mới được tính.
+  const handleEnded = async () => {
     secondsRef.current = 0; // mở lại thì xem từ đầu, không nhảy tới giây cuối
+    const latest = await flushWatch({ position: 0 });
+    if (lessonIdRef.current !== lessonId) return; // đã sang bài khác trong lúc chờ
+    if (videoRequired && !(latest?.met ?? videoDone)) return;
     updateMarks({ video: true });
     if (steps.length === 1 && gatesKnown && data?.enrollmentId && !isCompleted) completeMutation.mutate(null);
+  };
+  const handleProgress = (state) => { secondsRef.current = state.playedSeconds; trackWatch(state); };
+  const handlePlay = (e) => flushWatch({ anchor: true, position: Math.floor(e.currentTarget.currentTime) });
+  const handlePause = () => flushWatch();
+  const handleSeekTo = (seconds) => {
+    playerRef.current?.seekTo(seconds, 'seconds');
+    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Điện thoại / tablet: danh sách bài là lớp phủ → Esc đóng và trả focus về nút mở
@@ -374,8 +388,9 @@ export default function LessonPlayerPage() {
 
   const handleSelectLesson = (id) => {
     const target = allLessons.findIndex(l => l.id === id);
-    if (quizLocked && target > currentIdx && !allLessons[target]?.isCompleted) {
-      setQuizBlockedModal(true);
+    const lock = quizLocked ? 'quiz' : videoLocked ? 'video' : null;
+    if (lock && target > currentIdx && !allLessons[target]?.isCompleted) {
+      setBlockedBy(lock);
       return;
     }
     navigate(`/learn/${courseId}/${id}`);
@@ -383,9 +398,7 @@ export default function LessonPlayerPage() {
   };
 
   const goNext = () => {
-    if (!nextLesson) return;
-    if (quizLocked) { setQuizBlockedModal(true); return; }
-    navigate(`/learn/${courseId}/${nextLesson.id}`);
+    if (nextLesson) handleSelectLesson(nextLesson.id);
   };
 
   const handleReadProgress = useCallback((ratio) => { nextBarRef.current?.style.setProperty('--read', String(ratio)); }, []);
@@ -535,7 +548,9 @@ export default function LessonPlayerPage() {
                     onReady={handleReady}
                     onError={() => setHlsFailedFor(lessonId)}
                     onUnsupported={() => setHlsUnsupported(true)}
-                    onProgress={({ playedSeconds }) => { secondsRef.current = playedSeconds; }}
+                    onProgress={handleProgress}
+                    onPlay={handlePlay}
+                    onPause={handlePause}
                     onEnded={handleEnded}
                   />
                 ) : !lesson.videoUrl ? (
@@ -549,7 +564,9 @@ export default function LessonPlayerPage() {
                     src={lesson.videoUrl}
                     onReady={handleReady}
                     onError={handleVideoError}
-                    onProgress={({ playedSeconds }) => { secondsRef.current = playedSeconds; }}
+                    onProgress={handleProgress}
+                    onPlay={handlePlay}
+                    onPause={handlePause}
                     onEnded={handleEnded}
                   />
                 )}
@@ -566,6 +583,7 @@ export default function LessonPlayerPage() {
 
           {mainView === 'video' && (
             <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
+              <WatchMeter watch={watch} onSeek={handleSeekTo} />
               <VideoIntro lesson={lesson} sectionTitle={currentSection?.title} position={currentIdx + 1} total={allLessons.length}
                 onDownload={handleDownload} onRead={() => setView('doc')} docDone={steps.find(s => s.id === 'doc')?.done} />
               <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
@@ -677,13 +695,25 @@ export default function LessonPlayerPage() {
         </aside>
       </div>
 
-      {/* ── Quiz blocked modal ── */}
-      {quizBlockedModal && (
+      {/* ── Vì sao chưa sang bài sau được ── */}
+      {blockedBy === 'video' && (
+        <WarningModal
+          title="Bạn chưa xem đủ video"
+          onClose={() => setBlockedBy(null)}
+          actions={<Button onClick={() => { setBlockedBy(null); setView('video'); }}>Xem tiếp video</Button>}
+        >
+          <p className="text-sm text-ink-2 leading-[1.65]">
+            Xem ít nhất <strong className="text-ink">{watch?.requiredPercent}%</strong> video để mở bài tiếp theo.
+            Bạn đã xem <strong className="text-ink">{watch?.percent}%</strong>. Đoạn tua qua không được tính.
+          </p>
+        </WarningModal>
+      )}
+      {blockedBy === 'quiz' && (
         <WarningModal
           title="Cần hoàn thành quiz trước"
-          onClose={() => setQuizBlockedModal(false)}
+          onClose={() => setBlockedBy(null)}
           actions={
-            <Button onClick={() => { setQuizBlockedModal(false); setView('quiz'); }}>
+            <Button onClick={() => { setBlockedBy(null); setView('quiz'); }}>
               Quay lại làm quiz
             </Button>
           }

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 /*
  * Lộ trình trong một bài học: Video → Tài liệu → Bài tập → Quiz.
- * - Bài tập / quiz là phần BẮT BUỘC, trạng thái lấy từ máy chủ.
- * - Video / tài liệu không bắt buộc; "đã xem / đã đọc" chỉ là ghi nhớ trên máy này để nhắc người học
- *   phần còn bỏ dở, không ảnh hưởng tiến độ khóa học (máy chủ không lưu và không dựa vào nó).
+ * - Video (xem tối thiểu, use-watch-progress.js) / bài tập / quiz là phần BẮT BUỘC, trạng thái lấy từ máy chủ.
+ * - Tài liệu không bắt buộc; "đã đọc" chỉ là ghi nhớ trên máy này để nhắc người học phần còn bỏ dở,
+ *   không ảnh hưởng tiến độ khóa học (máy chủ không lưu và không dựa vào nó). "Đã xem video" trên máy
+ *   chỉ dùng khi máy chủ không đòi mức xem tối thiểu.
  */
 
 const marksKey = (userId, lessonId) => `hoisted.lesson.${userId ?? 'anon'}.${lessonId}`;

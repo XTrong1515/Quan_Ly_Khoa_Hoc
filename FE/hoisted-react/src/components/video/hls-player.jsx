@@ -8,6 +8,7 @@ import { api, BASE_URL } from '@/lib/api';
  * - Lỗi mạng nghiêm trọng (link đoạn hết hạn / token hết hạn) → refresh token nếu cần, tải lại playlist
  *   và phát tiếp tại chỗ cũ; tối đa 1 lần / 10 s, quá thì báo onError.
  * - Trình duyệt không hỗ trợ MSE → onUnsupported (trang cha báo không phát được; không còn MP4 dự phòng).
+ * onProgress: { playedSeconds, played } — played = TimeRanges các đoạn đã phát thật (không gồm đoạn tua qua).
  * API ref: seekTo(seconds).
  */
 
@@ -31,7 +32,7 @@ const controlsListFor = (nativeFullscreen) =>
  * Link hết hạn giữa chừng → onError để trang cha xin link mới.
  */
 export const Mp4Player = forwardRef(function Mp4Player(
-  { src, autoPlay = false, nativeFullscreen = true, onReady, onProgress, onEnded, onError }, ref,
+  { src, autoPlay = false, nativeFullscreen = true, onReady, onPlay, onPause, onProgress, onEnded, onError }, ref,
 ) {
   const videoRef = useRef(null);
   useImperativeHandle(ref, () => ({
@@ -46,7 +47,9 @@ export const Mp4Player = forwardRef(function Mp4Player(
       {...PROTECTED_VIDEO}
       controlsList={controlsListFor(nativeFullscreen)}
       onLoadedMetadata={onReady}
-      onTimeUpdate={(e) => onProgress?.({ playedSeconds: e.currentTarget.currentTime })}
+      onTimeUpdate={(e) => onProgress?.({ playedSeconds: e.currentTarget.currentTime, played: e.currentTarget.played })}
+      onPlay={onPlay}
+      onPause={onPause}
       onEnded={onEnded}
       onError={onError}
     />
@@ -61,7 +64,7 @@ function currentToken() {
 }
 
 export const HlsPlayer = forwardRef(function HlsPlayer(
-  { src, nativeFullscreen = true, onReady, onProgress, onEnded, onError, onUnsupported }, ref,
+  { src, nativeFullscreen = true, onReady, onPlay, onPause, onProgress, onEnded, onError, onUnsupported }, ref,
 ) {
   const videoRef = useRef(null);
   const callbacks = useRef({});
@@ -119,7 +122,9 @@ export const HlsPlayer = forwardRef(function HlsPlayer(
       {...PROTECTED_VIDEO}
       controlsList={controlsListFor(nativeFullscreen)}
       onLoadedMetadata={onReady}
-      onTimeUpdate={(e) => onProgress?.({ playedSeconds: e.currentTarget.currentTime })}
+      onTimeUpdate={(e) => onProgress?.({ playedSeconds: e.currentTarget.currentTime, played: e.currentTarget.played })}
+      onPlay={onPlay}
+      onPause={onPause}
       onEnded={onEnded}
     />
   );

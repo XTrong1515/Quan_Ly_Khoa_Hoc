@@ -21,6 +21,7 @@ const { spawn } = require('child_process');
 const pool = require('../../config/db');
 const storage = require('../../utils/storage');
 const jobs = require('./jobs');
+const { playlistSeconds } = require('../watch-progress');
 
 const SEGMENT_SECONDS = 6;
 const TIMEOUT_MS = Number(process.env.HLS_TIMEOUT_MS) || 30 * 60_000;
@@ -149,6 +150,7 @@ async function processLesson(lessonId) {
 
     const mode = await encodeToHls(input, outDir, keyInfo);
     const files = fs.readdirSync(outDir);
+    const seconds = playlistSeconds(fs.readFileSync(path.join(outDir, 'index.m3u8'), 'utf8'));
     for (const f of files) {
       await storage.putObject(`${prefix}${f}`, fs.readFileSync(path.join(outDir, f)),
         f.endsWith('.m3u8') ? 'application/vnd.apple.mpegurl' : 'video/mp2t');
@@ -156,8 +158,8 @@ async function processLesson(lessonId) {
 
     // Video bị thay trong lúc mã hóa → bỏ kết quả này (bản mới sẽ được mã hóa lại)
     const [upd] = await pool.query(
-      "UPDATE lessons SET hls_status = 'READY', hls_prefix = ?, hls_key = ?, hls_error = NULL WHERE id = ? AND video_key = ?",
-      [prefix, sealKey(key), lessonId, lesson.video_key],
+      "UPDATE lessons SET hls_status = 'READY', hls_prefix = ?, hls_key = ?, hls_error = NULL, video_seconds = ? WHERE id = ? AND video_key = ?",
+      [prefix, sealKey(key), seconds, lessonId, lesson.video_key],
     );
     if (!upd.affectedRows) { await storage.deletePrefix(prefix); return; }
     if (lesson.hls_prefix && lesson.hls_prefix !== prefix) await storage.deletePrefix(lesson.hls_prefix);

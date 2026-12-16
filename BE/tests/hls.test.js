@@ -88,8 +88,9 @@ describe('processLesson — ffmpeg thật', () => {
   let prefix; let key;
   beforeAll(async () => {
     await hls.processLesson(lesson.id);
-    const [[row]] = await pool.query('SELECT hls_status, hls_prefix, hls_key, hls_error FROM lessons WHERE id = ?', [lesson.id]);
+    const [[row]] = await pool.query('SELECT hls_status, hls_prefix, hls_key, hls_error, video_seconds FROM lessons WHERE id = ?', [lesson.id]);
     expect(row.hls_error).toBeNull();
+    expect(row.video_seconds).toBe(8); // video mẫu 8 giây
     expect(row.hls_status).toBe('READY');
     prefix = row.hls_prefix;
     key = hls.openKey(row.hls_key);

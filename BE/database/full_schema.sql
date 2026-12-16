@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-04T09:19:38.639Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T16:26:18.672Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -366,6 +366,9 @@ CREATE TABLE `lesson_progress` (
   `last_watched_seconds` int DEFAULT '0',
   `completed_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `watched_ranges` json DEFAULT NULL COMMENT 'Đoạn đã phát thật [[từ, đến), …]',
+  `watch_credit_ms` int NOT NULL DEFAULT '0',
+  `watch_reported_at` datetime(3) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_enroll_lesson` (`enrollment_id`,`lesson_id`),
   KEY `lesson_id` (`lesson_id`),
@@ -396,6 +399,7 @@ CREATE TABLE `lessons` (
   `attachment_name` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `hidden_at` datetime DEFAULT NULL COMMENT 'NULL = hiển thị; có giá trị = đã ẩn với học viên (xóa mềm)',
+  `video_seconds` int DEFAULT NULL COMMENT 'Độ dài video (giây); NULL = chưa đo',
   PRIMARY KEY (`id`),
   KEY `section_id` (`section_id`),
   KEY `idx_course` (`course_id`,`order_index`),

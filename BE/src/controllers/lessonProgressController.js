@@ -1,14 +1,17 @@
 const pool = require('../config/db');
+const { summarize, recordWatch, minPercent } = require('../services/watch-progress');
 
-/* ── PUT /api/lesson-progress/:lessonId ─────────────────────── */
+/* ── PUT /api/lesson-progress/:lessonId ───────────────────────
+ * { lastWatchedSeconds, watched: [[từ, đến], …] } — vị trí đang xem + các đoạn vừa phát.
+ * Trả `watch`: phần máy chủ đã chấp nhận (FE gửi lại phần chưa được nhận ở lần sau). */
 async function updateProgress(req, res) {
   const userId = req.user.id;
   const lessonId = parseInt(req.params.lessonId, 10);
-  const { lastWatchedSeconds = 0 } = req.body;
+  const { lastWatchedSeconds = 0, watched } = req.body ?? {};
 
   try {
     const [rows] = await pool.query(
-      `SELECT e.id FROM enrollments e
+      `SELECT e.id AS enrollmentId, l.id, l.video_key, l.hls_status, l.video_seconds FROM enrollments e
        JOIN lessons l ON l.course_id = e.course_id
        WHERE e.user_id = ? AND l.id = ? AND l.hidden_at IS NULL
        LIMIT 1`,
@@ -16,17 +19,12 @@ async function updateProgress(req, res) {
     );
     if (!rows.length) return res.status(403).json({ message: 'Chưa đăng ký khóa học' });
 
-    const enrollmentId = rows[0].id;
-    await pool.query(
-      `INSERT INTO lesson_progress (enrollment_id, lesson_id, last_watched_seconds, is_completed)
-       VALUES (?, ?, ?, 0)
-       ON DUPLICATE KEY UPDATE
-         last_watched_seconds = VALUES(last_watched_seconds),
-         updated_at = NOW()`,
-      [enrollmentId, lessonId, Math.max(0, Math.floor(Number(lastWatchedSeconds)) || 0)],
-    );
-
-    return res.json({ ok: true });
+    const { enrollmentId, ...lesson } = rows[0];
+    const watch = await recordWatch({
+      enrollmentId, lesson, reported: watched,
+      position: Math.max(0, Math.floor(Number(lastWatchedSeconds)) || 0),
+    });
+    return res.json({ ok: true, watch });
   } catch (err) {
     console.error('[lesson-progress/update]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -34,8 +32,9 @@ async function updateProgress(req, res) {
 }
 
 /**
- * Bài học có quiz / bài tập thì phải làm đạt mới được tính hoàn thành.
- * Trả 'quiz' | 'exercise' nếu còn thiếu, null nếu đủ điều kiện. Quiz chưa có câu hỏi không tính là yêu cầu.
+ * Bài học có quiz / bài tập thì phải làm đạt, có video thì phải xem đủ % tối thiểu mới được tính hoàn thành.
+ * Trả 'quiz' | 'exercise' | 'video' nếu còn thiếu, null nếu đủ điều kiện. Quiz chưa có câu hỏi không tính là yêu cầu.
+ * Bài đã hoàn thành từ trước thì không đòi xem lại video.
  */
 async function unmetRequirement(userId, lessonId) {
   const [[row]] = await pool.query(
@@ -50,6 +49,16 @@ async function unmetRequirement(userId, lessonId) {
   );
   if (row.hasQuiz && !row.quizPassed) return 'quiz';
   if (row.hasExercise && !row.exerciseSolved) return 'exercise';
+
+  const [[video]] = await pool.query(
+    `SELECT l.video_key, l.hls_status, l.video_seconds, lp.watched_ranges, lp.is_completed
+     FROM lessons l
+     LEFT JOIN enrollments e ON e.course_id = l.course_id AND e.user_id = ?
+     LEFT JOIN lesson_progress lp ON lp.enrollment_id = e.id AND lp.lesson_id = l.id
+     WHERE l.id = ? LIMIT 1`,
+    [userId, lessonId],
+  );
+  if (video && !video.is_completed && !summarize(video, video.watched_ranges).met) return 'video';
   return null;
 }
 
@@ -102,16 +111,19 @@ async function completeLesson(userId, lessonId) {
   return { progressPercent };
 }
 
+const UNMET_MESSAGE = {
+  quiz: () => 'Bạn cần đạt quiz để hoàn thành bài học này',
+  exercise: () => 'Bạn cần nộp đạt bài tập để hoàn thành bài học này',
+  video: () => `Bạn cần xem ít nhất ${minPercent()}% video để hoàn thành bài học này`,
+};
+
 /* ── POST /api/lesson-progress/:lessonId/complete ────────────── */
 async function markComplete(req, res) {
   try {
     const lessonId = parseInt(req.params.lessonId, 10);
     const unmet = await unmetRequirement(req.user.id, lessonId);
     if (unmet) {
-      return res.status(409).json({
-        message: unmet === 'quiz' ? 'Bạn cần đạt quiz để hoàn thành bài học này' : 'Bạn cần nộp đạt bài tập để hoàn thành bài học này',
-        requirement: unmet,
-      });
+      return res.status(409).json({ message: UNMET_MESSAGE[unmet](), requirement: unmet });
     }
     const result = await completeLesson(req.user.id, lessonId);
     if (!result) return res.status(403).json({ message: 'Chưa đăng ký khóa học' });

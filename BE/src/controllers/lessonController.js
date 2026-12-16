@@ -2,6 +2,7 @@ const pool = require('../config/db');
 const storage = require('../utils/storage');
 const hls = require('../services/video/hls');
 const videoAccess = require('../services/video-access');
+const { summarize: summarizeWatch } = require('../services/watch-progress');
 
 /**
  * Video chỉ đến từ object storage riêng tư. Link ngoài (YouTube…) không còn được phát: không kiểm soát được
@@ -57,7 +58,7 @@ async function detail(req, res) {
 
   try {
     const [lessonRows] = await pool.query(
-      `SELECT l.id, l.title, l.video_key, l.hls_status, l.content, l.duration_minutes,
+      `SELECT l.id, l.title, l.video_key, l.hls_status, l.video_seconds, l.content, l.duration_minutes,
               l.attachment_url, l.attachment_key, l.attachment_name, l.is_preview,
               c.title AS courseTitle, c.slug AS courseSlug, c.glyph AS courseGlyph, c.thumb AS courseThumb
        FROM lessons l
@@ -69,10 +70,10 @@ async function detail(req, res) {
     const lesson = lessonRows[0];
 
     // Saved playback progress (only if enrolled)
-    let progress = { lastWatchedSeconds: 0, isCompleted: false };
+    let progress = { lastWatchedSeconds: 0, isCompleted: false, watch: null };
     if (enrollmentId) {
       const [progRows] = await pool.query(
-        `SELECT last_watched_seconds, is_completed
+        `SELECT last_watched_seconds, is_completed, watched_ranges
          FROM lesson_progress
          WHERE enrollment_id = ? AND lesson_id = ?
          LIMIT 1`,
@@ -84,6 +85,8 @@ async function detail(req, res) {
           isCompleted: !!progRows[0].is_completed,
         };
       }
+      // Phần video đã xem thật + mức tối thiểu để hoàn thành bài (services/watch-progress)
+      progress.watch = summarizeWatch(lesson, progRows[0]?.watched_ranges);
     }
 
     // Curriculum: all lessons (kể cả bài chưa gán section → nhóm "Bài học khác" ở cuối) + completion flags
