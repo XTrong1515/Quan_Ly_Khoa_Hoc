@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { completeLesson, unmetRequirement } = require('./lessonProgressController');
+const { lessonLock } = require('../services/lesson-access');
 
 /* ── helpers ─────────────────────────────────────────────────────── */
 const quizRetrySeconds = () => Number(process.env.QUIZ_RETRY_SECONDS ?? 30);
@@ -250,7 +251,7 @@ async function submitAttempt(req, res) {
     // Kết quả trả về chứa đáp án đúng, và lượt làm chặn việc xóa bài học → chỉ học viên của khóa mới được nộp.
     // Admin / giảng viên sở hữu được chấm thử nhưng không lưu lượt làm.
     const [[access]] = await pool.query(
-      `SELECT c.instructor_id AS ownerId, l.hidden_at AS hiddenAt,
+      `SELECT c.id AS courseId, c.instructor_id AS ownerId, l.hidden_at AS hiddenAt,
               (SELECT e.id FROM enrollments e WHERE e.course_id = c.id AND e.user_id = ? LIMIT 1) AS enrollmentId
        FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ?`,
       [userId, quizRow.lesson_id],
@@ -262,6 +263,9 @@ async function submitAttempt(req, res) {
     }
 
     if (access.enrollmentId) {
+      const lock = isStaff ? null
+        : await lessonLock({ enrollmentId: access.enrollmentId, courseId: access.courseId, lessonId: quizRow.lesson_id });
+      if (lock) return res.status(403).json(lock);
       const wait = await retryWaitSeconds(quizId, userId);
       if (wait > 0) {
         return res.status(429).json({ message: `Vui lòng đợi ${wait} giây trước khi làm lại`, retryAfterSeconds: wait });

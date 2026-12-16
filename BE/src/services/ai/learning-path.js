@@ -13,6 +13,7 @@ const { Type } = require('@google/genai');
 const pool = require('../../config/db');
 const llm = require('../llm');
 const assistant = require('./assistant-prompt');
+const { LESSON_ORDER, SECTION_JOIN } = require('../lesson-access');
 
 const MAX_STEPS = 6;
 const LEVEL_RANK = { BEGINNER: 1, INTERMEDIATE: 2, ADVANCED: 3 };
@@ -24,10 +25,10 @@ async function loadEnrollments(userId) {
   const [rows] = await pool.query(
     `SELECT e.id AS enrollmentId, e.progress_percent AS progress, c.id AS courseId, c.slug, c.title, c.level, c.category_id AS categoryId,
             (SELECT MAX(lp.updated_at) FROM lesson_progress lp WHERE lp.enrollment_id = e.id) AS lastActivity,
-            (SELECT l.id FROM lessons l
+            (SELECT l.id FROM lessons l ${SECTION_JOIN}
              LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.enrollment_id = e.id
              WHERE l.course_id = c.id AND l.hidden_at IS NULL AND (lp.is_completed IS NULL OR lp.is_completed = 0)
-             ORDER BY l.order_index ASC LIMIT 1) AS nextLessonId
+             ORDER BY ${LESSON_ORDER} LIMIT 1) AS nextLessonId
      FROM enrollments e JOIN courses c ON c.id = e.course_id
      WHERE e.user_id = ? AND c.status IN ('PUBLISHED', 'ARCHIVED')
      ORDER BY e.enrolled_at DESC LIMIT 20`,

@@ -20,6 +20,7 @@ const CartPage = lazy(() => import('./pages/public/cart.jsx'));
 const PaymentPendingPage = lazy(() => import('./pages/public/payment-pending.jsx'));
 const PaymentResultPage = lazy(() => import('./pages/public/payment-result.jsx'));
 const BecomeInstructorPage = lazy(() => import('./pages/public/become-instructor.jsx'));
+const InstructorPublicPage = lazy(() => import('./pages/public/instructor-profile.jsx'));
 const NotFoundPage = lazy(() => import('./pages/public/not-found.jsx'));
 
 // User
@@ -59,7 +60,7 @@ const NOINDEX_PREFIXES = [
   '/admin', '/instructor', '/me', '/learn', '/cart', '/payment', '/assistant',
   '/login', '/register', '/forgot-password', '/reset-password',
 ];
-const PUBLIC_PATHS = [/^\/$/, /^\/courses$/, /^\/courses\/[^/]+$/, /^\/become-instructor$/];
+const PUBLIC_PATHS = [/^\/$/, /^\/courses$/, /^\/courses\/[^/]+$/, /^\/instructors\/\d+$/, /^\/become-instructor$/];
 
 /** Đặt canonical + robots mỗi lần đổi trang, và đưa trang về đầu (trừ khi chỉ đổi query / hash). */
 function RouteMeta() {
@@ -168,6 +169,7 @@ export function Router() {
         <Route path="/"                   element={<HomePage />} />
         <Route path="/courses"            element={<CourseListingPage />} />
         <Route path="/courses/:slug"       element={<CourseDetailPage />} />
+        <Route path="/instructors/:id"    element={<InstructorPublicPage />} />
         <Route path="/cart"               element={<CartPage />} />
         <Route path="/payment/pending/:orderId" element={<RequireAuth><PaymentPendingPage /></RequireAuth>} />
         <Route path="/payment/result"     element={<PaymentResultPage />} />

@@ -3,11 +3,12 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft, ArrowRight, Check, Paperclip,
-  PanelRightClose, PanelRightOpen, Heart, AlertTriangle, X, Maximize2, Minimize2, RefreshCw, FileText,
+  PanelRightClose, PanelRightOpen, Heart, AlertTriangle, Lock, X, Maximize2, Minimize2, RefreshCw, FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
+import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { RichContent } from '@/components/rich-content.jsx';
 import { HlsPlayer, Mp4Player } from '@/components/video/hls-player.jsx';
 import { LessonAssistant } from '@/components/ai/lesson-assistant.jsx';
@@ -169,7 +170,7 @@ export default function LessonPlayerPage() {
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= DESKTOP_MIN_WIDTH);
   const sidebarToggleRef = useRef(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
-  const [blockedBy, setBlockedBy] = useState(null); // 'quiz' | 'video' — hộp thoại vì sao chưa sang bài được
+  const [lockedOpen, setLockedOpen] = useState(false); // hộp thoại vì sao bài vừa bấm chưa mở
   const [assistantOpen, setAssistantOpen] = useState(false);
   const isDesktop = useMinWidth(DESKTOP_MIN_WIDTH);
   // Màn hình rộng: mở trợ lý AI thì nhường chỗ của danh sách bài cho khung chat, không đè lên nội dung
@@ -222,8 +223,6 @@ export default function LessonPlayerPage() {
   const quizUnpassed = hasQuiz && !quizData.quiz.latestAttempt?.passed;
   const exerciseUnsolved = !!(exerciseData?.exercise && !exerciseData.exercise.solved);
   const isStaffView = !!data?.staffView;
-  // Giảng viên / admin xem thử không có lượt làm quiz nên không bị chặn chuyển bài
-  const quizLocked = quizUnpassed && !isStaffView;
 
   const isCompleted = !!data?.progress?.isCompleted;
   const [marks, updateMarks] = useLessonMarks(user?.id, lessonId, !isStaffView);
@@ -232,8 +231,6 @@ export default function LessonPlayerPage() {
   const watch = isStaffView ? null : data?.progress?.watch ?? null;
   const videoRequired = !!watch?.required && !isCompleted;
   const videoDone = watch?.required ? watch.met || (isCompleted && marks.video) : marks.video;
-  // Trình duyệt / máy chủ không phát được video thì không giữ chân người học ở bài này
-  const videoLocked = videoRequired && !videoDone && !hlsUnsupported && hlsFailedFor !== lessonId;
   const { track: trackWatch, flush: flushWatch } = useWatchProgress(lessonId, !!data?.enrollmentId);
 
   // Lộ trình của bài, theo thứ tự nên học. Tài liệu là một phần riêng (trước đây nằm khuất dưới video nên dễ bỏ sót).
@@ -283,7 +280,12 @@ export default function LessonPlayerPage() {
   // Redirect to course detail when user is not enrolled
   useEffect(() => {
     if (!isError) return;
-    if (error?.response?.status === 403) {
+    const body = error?.response?.data;
+    // Link cũ, thông báo hoặc gõ thẳng địa chỉ tới bài chưa tới lượt → đưa về bài đang cần học
+    if (body?.code === 'LESSON_LOCKED') {
+      toast.message(body.message);
+      navigate(`/learn/${body.courseId}/${body.openLesson.id}`, { replace: true });
+    } else if (error?.response?.status === 403) {
       const courseSlug = error.response?.data?.courseSlug;
       toast.error('Bạn cần mua hoặc đăng ký khóa học này để vào học.');
       navigate(courseSlug ? `/courses/${courseSlug}` : '/courses', { replace: true });
@@ -296,13 +298,19 @@ export default function LessonPlayerPage() {
     resumeAtRef.current = null;
   }, [lessonId]);
 
+  /** Bài vừa hoàn thành → mục lục mở bài kế, "Học tiếp" / "Vào học" trỏ bài mới. */
+  const refreshProgress = () => {
+    queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
+    queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+    queryClient.invalidateQueries({ queryKey: ['course'] });
+  };
+
   /* ── Mark complete mutation ── */
   const completeMutation = useMutation({
     mutationFn: () => api.post(`/api/lesson-progress/${lessonId}/complete`),
     onSuccess: (_res, next) => {
       toast.success('Đã hoàn thành bài học');
-      queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
-      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+      refreshProgress();
       if (next) navigate(`/learn/${courseId}/${next}`);
     },
     onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được trạng thái hoàn thành. Thử lại sau giây lát.')),
@@ -330,6 +338,9 @@ export default function LessonPlayerPage() {
   const prevLesson = currentIdx > 0 ? allLessons[currentIdx - 1] : null;
   const nextLesson = currentIdx < allLessons.length - 1 ? allLessons[currentIdx + 1] : null;
   const skipped = isStaffView ? [] : findSkipped(allLessons, currentIdx);
+  // Bài cuối cùng đang mở = bài phải học xong để mở bài kế; missing: phần bắt buộc còn thiếu của bài đang xem
+  const blocker = allLessons.findLast((l) => !l.locked) ?? null;
+  const missing = steps.filter((s) => s.required && !s.done);
 
   const handleReady = () => {
     if (resumeAtRef.current !== null) {
@@ -388,10 +399,9 @@ export default function LessonPlayerPage() {
   }, [sidebarOpen]);
 
   const handleSelectLesson = (id) => {
-    const target = allLessons.findIndex(l => l.id === id);
-    const lock = quizLocked ? 'quiz' : videoLocked ? 'video' : null;
-    if (lock && target > currentIdx && !allLessons[target]?.isCompleted) {
-      setBlockedBy(lock);
+    // Máy chủ quyết định bài nào mở (services/lesson-access.js); ở đây chỉ giải thích thay vì mở ra lỗi
+    if (allLessons.find(l => l.id === id)?.locked) {
+      setLockedOpen(true);
       return;
     }
     navigate(`/learn/${courseId}/${id}`);
@@ -410,8 +420,7 @@ export default function LessonPlayerPage() {
 
   const handleQuizPassed = () => {
     refetchQuiz();
-    queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
-    queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+    refreshProgress();
   };
 
   /* ── Loading / error ── */
@@ -617,10 +626,7 @@ export default function LessonPlayerPage() {
                 <Suspense fallback={<p className="p-6 text-[13px] text-ink-3">Đang tải bài tập…</p>}>
                   <ExerciseWorkspace
                     lessonId={lessonId}
-                    onSolved={() => {
-                      queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
-                      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
-                    }}
+                    onSolved={refreshProgress}
                   />
                 </Suspense>
               </div>
@@ -697,33 +703,33 @@ export default function LessonPlayerPage() {
       </div>
 
       {/* ── Vì sao chưa sang bài sau được ── */}
-      {blockedBy === 'video' && (
+      {lockedOpen && blocker && (
         <WarningModal
-          title="Bạn chưa xem đủ video"
-          onClose={() => setBlockedBy(null)}
-          actions={<Button onClick={() => { setBlockedBy(null); setView('video'); }}>Xem tiếp video</Button>}
+          icon={Lock}
+          title="Bài này chưa mở"
+          onClose={() => setLockedOpen(false)}
+          actions={blocker.id !== currentLessonId ? (
+            <Button onClick={() => { setLockedOpen(false); handleSelectLesson(blocker.id); }}>Đến bài cần học</Button>
+          ) : missing.length ? (
+            <Button onClick={() => { setLockedOpen(false); setView(missing[0].id); }}>{missing[0].go}</Button>
+          ) : (
+            <Button disabled={completeMutation.isPending}
+              onClick={() => { setLockedOpen(false); completeMutation.mutate(null); }}>Hoàn thành bài này</Button>
+          )}
         >
           <p className="text-sm text-ink-2 leading-[1.65]">
-            Xem ít nhất <strong className="text-ink">{watch?.requiredPercent}%</strong> video để mở bài tiếp theo.
-            Bạn đã xem <strong className="text-ink">{watch?.percent}%</strong>. Đoạn tua qua không được tính.
+            Các bài mở lần lượt. Học xong bài <strong className="text-ink">“{blocker.title}”</strong> để mở bài tiếp theo.
           </p>
-        </WarningModal>
-      )}
-      {blockedBy === 'quiz' && (
-        <WarningModal
-          title="Cần hoàn thành quiz trước"
-          onClose={() => setBlockedBy(null)}
-          actions={
-            <Button onClick={() => { setBlockedBy(null); setView('quiz'); }}>
-              Quay lại làm quiz
-            </Button>
-          }
-        >
-          <p className="text-sm text-ink-2 leading-[1.65]">
-            Bài học này có quiz bắt buộc. Bạn phải đạt{' '}
-            <strong className="text-ink">{quizData?.quiz?.passScore ?? 80}%</strong>{' '}
-            trở lên để mở bài tiếp theo.
-          </p>
+          {blocker.id === currentLessonId && missing.length > 0 && (
+            <ul className="mt-3 space-y-1.5 text-sm text-ink-2">
+              {missing.map((s) => (
+                <li key={s.id} className="flex gap-2">
+                  <span aria-hidden="true" className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full bg-warn" />
+                  <span><strong className="text-ink">{s.label}:</strong> {s.waitHint}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </WarningModal>
       )}
     </div>
@@ -740,6 +746,12 @@ function VideoIntro({ lesson, sectionTitle, position, total, docDone, onDownload
           <p className="mt-1 text-[14px] tabular-nums text-ink-3">
             {[sectionTitle, `Bài ${position} trên ${total}`, lesson.durationMinutes > 0 && `${lesson.durationMinutes} phút`].filter(Boolean).join(' · ')}
           </p>
+          {lesson.instructor && (
+            <Link to={`/instructors/${lesson.instructor.id}`} className="group mt-3 inline-flex items-center gap-2.5 text-[13px] text-ink-3">
+              <InstructorAvatar instructor={lesson.instructor} className="h-8 w-8 text-[13px]" />
+              <span>Giảng viên <span className="font-semibold text-ink group-hover:text-accent group-hover:underline">{lesson.instructor.name}</span></span>
+            </Link>
+          )}
         </div>
         {lesson.hasAttachment && (
           <Button size="sm" variant="ghost" onClick={onDownload} title="Mở tài liệu đính kèm" className="max-w-[260px]">

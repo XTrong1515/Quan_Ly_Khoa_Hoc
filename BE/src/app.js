@@ -29,6 +29,7 @@ const { myTransactions }   = require('./controllers/orderController');
 const { createSiteReview } = require('./controllers/reviewController');
 const homeController       = require('./controllers/homeController');
 const { platformStats }    = require('./controllers/statsController');
+const { profile: instructorProfile } = require('./controllers/publicInstructorController');
 
 const app = express();
 
@@ -68,6 +69,7 @@ app.use('/api/auth',            authRoutes);
 app.use('/api/user',            userRoutes);
 app.use('/api/courses',         reviewRoutes);   // /:id/reviews* — before /:slug catch-all
 app.use('/api/courses',         courseRoutes);
+app.get('/api/instructors/:id', instructorProfile);
 app.use('/api/lessons',         lessonRoutes);
 app.use('/api/lesson-progress', lessonProgressRoutes);
 app.use('/api/orders',          orderRoutes);

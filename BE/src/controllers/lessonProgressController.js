@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { summarize, recordWatch, minPercent } = require('../services/watch-progress');
+const { lessonLock } = require('../services/lesson-access');
 
 /* ── PUT /api/lesson-progress/:lessonId ───────────────────────
  * { lastWatchedSeconds, watched: [[từ, đến], …] } — vị trí đang xem + các đoạn vừa phát.
@@ -11,7 +12,7 @@ async function updateProgress(req, res) {
 
   try {
     const [rows] = await pool.query(
-      `SELECT e.id AS enrollmentId, l.id, l.video_key, l.hls_status, l.video_seconds FROM enrollments e
+      `SELECT e.id AS enrollmentId, l.id, l.course_id AS courseId, l.video_key, l.hls_status, l.video_seconds FROM enrollments e
        JOIN lessons l ON l.course_id = e.course_id
        WHERE e.user_id = ? AND l.id = ? AND l.hidden_at IS NULL
        LIMIT 1`,
@@ -19,7 +20,9 @@ async function updateProgress(req, res) {
     );
     if (!rows.length) return res.status(403).json({ message: 'Chưa đăng ký khóa học' });
 
-    const { enrollmentId, ...lesson } = rows[0];
+    const { enrollmentId, courseId, ...lesson } = rows[0];
+    const lock = await lessonLock({ enrollmentId, courseId, lessonId });
+    if (lock) return res.status(403).json(lock);
     const watch = await recordWatch({
       enrollmentId, lesson, reported: watched,
       position: Math.max(0, Math.floor(Number(lastWatchedSeconds)) || 0),
@@ -121,6 +124,14 @@ const UNMET_MESSAGE = {
 async function markComplete(req, res) {
   try {
     const lessonId = parseInt(req.params.lessonId, 10);
+    const [[enrollment]] = await pool.query(
+      `SELECT e.id, e.course_id AS courseId FROM enrollments e JOIN lessons l ON l.course_id = e.course_id
+       WHERE e.user_id = ? AND l.id = ? AND l.hidden_at IS NULL LIMIT 1`,
+      [req.user.id, lessonId],
+    );
+    if (!enrollment) return res.status(403).json({ message: 'Chưa đăng ký khóa học' });
+    const lock = await lessonLock({ enrollmentId: enrollment.id, courseId: enrollment.courseId, lessonId });
+    if (lock) return res.status(403).json(lock);
     const unmet = await unmetRequirement(req.user.id, lessonId);
     if (unmet) {
       return res.status(409).json({ message: UNMET_MESSAGE[unmet](), requirement: unmet });

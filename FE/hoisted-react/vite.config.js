@@ -16,6 +16,7 @@ function robotsTxt(apiUrl) {
   const body = [
     'User-agent: *',
     ...PRIVATE_PATHS.map((p) => `Disallow: ${p}`),
+    'Allow: /instructors/', // trang công khai của giảng viên — "/instructor" ở trên chặn theo tiền tố
     'Allow: /',
     '',
     `Sitemap: ${apiUrl.replace(/\/$/, '')}/sitemap.xml`,

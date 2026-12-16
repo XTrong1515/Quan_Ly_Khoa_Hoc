@@ -3,6 +3,7 @@ const storage = require('../utils/storage');
 const hls = require('../services/video/hls');
 const videoAccess = require('../services/video-access');
 const { summarize: summarizeWatch } = require('../services/watch-progress');
+const { LESSON_ORDER, lastOpenIndex } = require('../services/lesson-access');
 
 /**
  * Video chỉ đến từ object storage riêng tư. Link ngoài (YouTube…) không còn được phát: không kiểm soát được
@@ -60,9 +61,11 @@ async function detail(req, res) {
     const [lessonRows] = await pool.query(
       `SELECT l.id, l.title, l.video_key, l.hls_status, l.video_seconds, l.content, l.duration_minutes,
               l.attachment_url, l.attachment_key, l.attachment_name, l.is_preview,
-              c.title AS courseTitle, c.slug AS courseSlug, c.glyph AS courseGlyph, c.thumb AS courseThumb
+              c.title AS courseTitle, c.slug AS courseSlug, c.glyph AS courseGlyph, c.thumb AS courseThumb,
+              u.id AS instructorId, u.full_name AS instructorName, u.avatar_url AS instructorAvatar, u.headline AS instructorHeadline
        FROM lessons l
        JOIN courses c ON c.id = l.course_id
+       LEFT JOIN users u ON u.id = c.instructor_id AND u.status = 'ACTIVE'
        WHERE l.id = ?`,
       [lessonId],
     );
@@ -102,13 +105,15 @@ async function detail(req, res) {
        LEFT JOIN lesson_progress lp
          ON lp.lesson_id = l.id AND lp.enrollment_id = ?
        WHERE l.course_id = ? AND (? OR l.hidden_at IS NULL)
-       ORDER BY cs.id IS NULL, cs.order_index ASC, l.order_index ASC, l.id ASC`,
+       ORDER BY ${LESSON_ORDER}`,
       // Bài đã ẩn: học viên không thấy; admin / giảng viên sở hữu vẫn thấy (kèm cờ hidden) để kiểm tra
       [enrollmentId ?? 0, courseId, req.staffView ? 1 : 0],
     );
 
+    // Bài chưa tới lượt: mục lục hiện ổ khóa (requireEnrollment chặn thật)
+    const lastOpen = req.staffView ? Infinity : lastOpenIndex(sectionRows.map((r) => ({ completed: !!r.isCompleted })));
     const sectionsMap = new Map(); // Map giữ thứ tự chèn (đã ORDER BY) — section null nằm cuối
-    for (const row of sectionRows) {
+    for (const [index, row] of sectionRows.entries()) {
       const key = row.sectionId ?? 'none';
       if (!sectionsMap.has(key)) {
         sectionsMap.set(key, {
@@ -126,6 +131,7 @@ async function detail(req, res) {
         isPreview: !!row.is_preview,
         isCompleted: !!row.isCompleted,
         hidden: !!row.hidden_at,
+        locked: index > lastOpen,
         // Mục lục báo trước bài nào có phần bắt buộc (quiz chưa có câu hỏi không tính — như unmetRequirement)
         hasQuiz: !!row.hasQuiz,
         hasExercise: !!row.hasExercise,
@@ -159,6 +165,9 @@ async function detail(req, res) {
         courseSlug: lesson.courseSlug,
         courseGlyph: lesson.courseGlyph,
         courseThumb: lesson.courseThumb,
+        instructor: lesson.instructorId ? {
+          id: lesson.instructorId, name: lesson.instructorName, avatar: lesson.instructorAvatar, headline: lesson.instructorHeadline,
+        } : null,
       },
       sections: [...sectionsMap.values()],
       progress,

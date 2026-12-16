@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { lessonLock } = require('../services/lesson-access');
 
 /**
  * Verifies the requesting user is enrolled in the course that owns the lesson.
@@ -9,6 +10,8 @@ const pool = require('../config/db');
  *
  * Bài xem thử KHÔNG được miễn: người chưa mua chỉ xem thử qua GET /api/lessons/:id/preview (trang khóa học),
  * nên link /learn/... chia sẻ cho người chưa mua không mở được bài nào.
+ *
+ * Học lần lượt: bài chưa tới lượt trả 403 code LESSON_LOCKED + openLesson (services/lesson-access.js).
  *
  * On 403 the response includes courseSlug so the FE can redirect back to the course page.
  */
@@ -56,6 +59,9 @@ function requireEnrollment() {
           courseSlug,
         });
       }
+
+      const lock = await lessonLock({ enrollmentId: enrollRows[0].id, courseId: course_id, lessonId });
+      if (lock) return res.status(403).json({ ...lock, courseSlug });
 
       req.lessonCourseId = course_id;
       req.enrollmentId   = enrollRows[0].id;

@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { LESSON_ORDER, SECTION_JOIN } = require('../services/lesson-access');
 
 /* ── GET /api/enrollments/me ─────────────────────────────────── */
 async function myEnrollments(req, res) {
@@ -16,11 +17,11 @@ async function myEnrollments(req, res) {
          c.id AS courseId, c.title, c.slug, c.thumbnail_url, c.glyph, c.thumb,
          c.instructor_name, c.total_lessons, c.total_duration_minutes,
          (SELECT l.id
-          FROM lessons l
+          FROM lessons l ${SECTION_JOIN}
           LEFT JOIN lesson_progress lp ON lp.lesson_id = l.id AND lp.enrollment_id = e.id
           WHERE l.course_id = c.id AND l.hidden_at IS NULL
             AND (lp.is_completed IS NULL OR lp.is_completed = 0)
-          ORDER BY l.order_index ASC
+          ORDER BY ${LESSON_ORDER}
           LIMIT 1
          ) AS nextLessonId
        FROM enrollments e

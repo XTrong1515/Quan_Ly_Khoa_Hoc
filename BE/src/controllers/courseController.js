@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { LESSON_ORDER, SECTION_JOIN } = require('../services/lesson-access');
 
 const COURSE_COLS = `
   co.id, co.title, co.slug, co.short_description,
@@ -152,9 +153,8 @@ async function detail(req, res) {
         // Không trả video_url: link video chỉ cấp qua /api/lessons/:id (đã mua) hoặc /:id/preview (bài xem thử)
         `SELECT l.id, cs.title AS section_title, l.title, l.order_index AS position,
                 l.duration_minutes, l.is_preview
-         FROM lessons l
-         LEFT JOIN course_sections cs ON cs.id = l.section_id
-         WHERE l.course_id = ? AND l.hidden_at IS NULL ORDER BY l.order_index ASC`,
+         FROM lessons l ${SECTION_JOIN}
+         WHERE l.course_id = ? AND l.hidden_at IS NULL ORDER BY ${LESSON_ORDER}`,
         [course.id],
       ),
       pool.query(
@@ -170,12 +170,20 @@ async function detail(req, res) {
     ]);
 
     let isEnrolled = false;
+    let nextLessonId = null; // "Vào học" mở đúng bài đang học dở; học hết rồi thì null
     if (userId) {
       const [enrollRows] = await pool.query(
         'SELECT id FROM enrollments WHERE user_id = ? AND course_id = ?',
         [userId, course.id],
       );
       isEnrolled = enrollRows.length > 0;
+      if (isEnrolled) {
+        const [done] = await pool.query(
+          'SELECT lesson_id FROM lesson_progress WHERE enrollment_id = ? AND is_completed = 1', [enrollRows[0].id],
+        );
+        const doneIds = new Set(done.map((r) => r.lesson_id));
+        nextLessonId = lessonRows.find((l) => !doneIds.has(l.id))?.id ?? null;
+      }
     }
 
     let instructor = null;
@@ -193,7 +201,7 @@ async function detail(req, res) {
     const isOwner = userId !== null && course.instructor_id === userId;
     delete course.instructor_id;
 
-    return res.json({ course, lessons: lessonRows, includes, reviews, isEnrolled, isOwner, instructor });
+    return res.json({ course, lessons: lessonRows, includes, reviews, isEnrolled, nextLessonId, isOwner, instructor });
   } catch (err) {
     console.error('[courses/detail]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });

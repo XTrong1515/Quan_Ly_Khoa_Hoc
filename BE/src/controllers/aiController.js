@@ -27,7 +27,7 @@ const ASSISTANTS = {
   LEARNER: {
     tag: 'ai/chat',
     lessons: true,
-    async prepare(userId, { lesson, message, offTopic, signal }) {
+    async prepare(userId, { lesson, later, message, offTopic, signal }) {
       const [catalog, learner, weakSpots, sources] = await Promise.all([
         assistant.loadCatalog(),
         assistant.loadLearnerContext(userId),
@@ -36,7 +36,7 @@ const ASSISTANTS = {
         offTopic ? [] : lessonIndex.retrieveForChat({ message, userId, excludeLessonId: lesson?.id ?? null, signal }),
       ]);
       return {
-        system: assistant.buildSystemPrompt({ catalog, learner: { ...learner, weakSpots }, lesson, sources }),
+        system: assistant.buildSystemPrompt({ catalog, learner: { ...learner, weakSpots }, lesson, sources, later }),
         courses: (text) => assistant.findCourses(text, catalog),
         sources: publicSources(sources),
       };
@@ -128,23 +128,27 @@ const chatHandler = (kind) => async function chat(req, res) {
   let text = '';
   try {
     const offTopic = !!cfg.lessons && assistant.isPlainOffTopicTask(message); // chỉ trợ lý học viên
-    const ctx = await cfg.prepare(userId, { lesson, message, offTopic, signal: abort.signal });
+    // Câu hỏi gọi tên bài chưa mở: giữ câu trả lời lại, kiểm tra xong mới gửi — học viên không thấy thoáng phần bị cắt
+    const later = lesson ? assistant.findUpcoming(message, lesson.upcoming) : null;
+    const ctx = await cfg.prepare(userId, { lesson, later, message, offTopic, signal: abort.signal });
     const result = await streamOrRefuse({
       offTopic,
       system: ctx.system,
       history,
       message,
       signal: abort.signal,
-      onDelta: (piece) => { text += piece; send('delta', { text: piece }); },
+      onDelta: (piece) => { text += piece; if (!later) send('delta', { text: piece }); },
     });
     text = result.text || text;
     // Trợ lý bài học từ chối nhầm khi xin lời giải → thay bằng câu hướng dẫn tự làm (FE thay nội dung khi nhận done)
-    const fixed = cfg.lessons ? assistant.fixLessonRefusal(text, message, lesson) : null;
+    const trimmed = cfg.lessons ? assistant.trimUpcoming(text, message, lesson) : null;
+    const fixed = cfg.lessons ? trimmed ?? assistant.fixLessonRefusal(text, message, lesson) : null;
     if (fixed) text = fixed;
+    if (later) send('delta', { text });
 
     const courses = ctx.courses(text);
     // Câu từ chối thì không kèm "bài học liên quan"
-    const sources = text.trim().startsWith(assistant.REFUSAL) ? [] : ctx.sources;
+    const sources = trimmed || text.trim().startsWith(assistant.REFUSAL) ? [] : ctx.sources;
     const [saved] = await pool.query(
       `INSERT INTO ai_messages (conversation_id, role, content, courses, sources, tokens_in, tokens_out, latency_ms)
        VALUES (?, 'assistant', ?, ?, ?, ?, ?, ?)`,

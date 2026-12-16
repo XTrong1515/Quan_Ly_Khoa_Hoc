@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronDown } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Lock } from 'lucide-react';
 import { Progress } from '@/components/ui/progress.jsx';
 import { cn } from '@/lib/utils';
 
@@ -97,16 +97,17 @@ function LessonRow({ lesson, isCurrent, isSkipped, isLast, onSelect }) {
           'mt-px grid h-[19px] w-[19px] shrink-0 place-items-center rounded-full border',
           lesson.isCompleted ? 'border-success bg-success text-success-ink'
             : isCurrent ? 'border-accent bg-bg-1'
-              : isSkipped ? 'border-dashed border-warn bg-bg-1' : 'border-ink-3/60 bg-bg-1',
+              : isSkipped ? 'border-dashed border-warn bg-bg-1'
+                : lesson.locked ? 'border-edge bg-bg-2 text-ink-3' : 'border-ink-3/60 bg-bg-1',
         )}>
-          {lesson.isCompleted ? <Check className="h-3 w-3" strokeWidth={3} /> : isCurrent && <span className="h-2 w-2 rounded-full bg-accent" />}
+          {lesson.locked ? <Lock className="h-2.5 w-2.5" strokeWidth={2.5} /> : lesson.isCompleted ? <Check className="h-3 w-3" strokeWidth={3} /> : isCurrent && <span className="h-2 w-2 rounded-full bg-accent" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('block text-[13px] leading-snug', isCurrent ? 'font-semibold text-ink' : 'text-ink-2')}>{lesson.title}</span>
+          <span className={cn('block text-[13px] leading-snug', isCurrent ? 'font-semibold text-ink' : lesson.locked ? 'text-ink-3' : 'text-ink-2')}>{lesson.title}</span>
           <span className="mt-0.5 block text-[12px] leading-snug text-ink-3">
             {isSkipped && <span className="font-medium text-warn">Chưa học{meta && ' · '}</span>}{meta}
           </span>
-          <span className="sr-only">{lesson.isCompleted ? 'Đã hoàn thành' : ''}</span>
+          <span className="sr-only">{lesson.isCompleted ? 'Đã hoàn thành' : lesson.locked ? 'Chưa mở, cần học xong bài trước' : ''}</span>
         </span>
         {/* Chỉ admin / giảng viên sở hữu nhận được bài đã ẩn trong mục lục */}
         {lesson.hidden && (

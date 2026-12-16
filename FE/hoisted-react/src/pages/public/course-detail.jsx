@@ -11,6 +11,7 @@ import { Dialog } from '@/components/ui/dialog.jsx';
 import { Chip } from '@/components/ui/chip.jsx';
 import { CourseThumb } from '@/components/course-thumb.jsx';
 import { Seo } from '@/components/seo.jsx';
+import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
@@ -132,7 +133,7 @@ export default function CourseDetailPage() {
     );
   }
 
-  const { course, lessons = [], includes, reviews = [], isEnrolled = false, isOwner = false, instructor } = data;
+  const { course, lessons = [], includes, reviews = [], isEnrolled = false, isOwner = false, instructor, nextLessonId } = data;
   const instructorName = instructor?.name ?? course.instructor;
   const isFree       = parseFloat(course.price) === 0;
   const inCart       = items.some((i) => i.courseId === course.id);
@@ -164,7 +165,7 @@ export default function CourseDetailPage() {
     }
     enrollFreeMutation.mutate(course.id);
   };
-  const handleGoLearn = () => navigate(`/learn/${course.id}/${lessons[0]?.id}`);
+  const handleGoLearn = () => navigate(`/learn/${course.id}/${nextLessonId ?? lessons[0]?.id}`);
 
   // Group lessons by section
   const sections = Object.groupBy(lessons, (l) => l.section_title ?? 'Phần 1');
@@ -250,14 +251,14 @@ export default function CourseDetailPage() {
 
             {/* Instructor line */}
             <div className="flex items-center gap-3 mb-10">
-              <div className="rounded-full bg-accent/10 overflow-hidden">
-                <div className="w-9 h-9 text-accent grid place-items-center font-semibold text-[13px]\">
-                  {instructorName?.[0]?.toUpperCase()}
-                </div>
-              </div>
+              <InstructorAvatar instructor={{ name: instructorName, avatar: instructor?.avatar }} className="w-9 h-9 text-[13px]" />
               <div className="text-[13px] leading-tight">
                 <span className="text-ink-3">Giảng viên</span>
-                <p className="text-ink font-semibold">{instructorName}</p>
+                {instructor ? (
+                  <Link to={`/instructors/${instructor.id}`} className="block text-ink font-semibold hover:text-accent hover:underline">{instructorName}</Link>
+                ) : (
+                  <p className="text-ink font-semibold">{instructorName}</p>
+                )}
               </div>
             </div>
 
@@ -358,6 +359,11 @@ export default function CourseDetailPage() {
                   </div>
                   {instructor?.bio && (
                     <p className="mt-4 text-[14px] text-ink-2 leading-[1.7] whitespace-pre-line">{instructor.bio}</p>
+                  )}
+                  {instructor && (
+                    <Link to={`/instructors/${instructor.id}`} className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-accent hover:underline">
+                      Xem hồ sơ, các khóa và bài đã đăng <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                    </Link>
                   )}
                 </div>
               </div>

@@ -73,7 +73,7 @@ export function LessonSearch() {
                     <span className="flex items-center gap-1.5 text-[14px] font-semibold text-ink group-hover:text-accent transition-colors">
                       {r.accessible
                         ? <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        : <Lock className="w-3.5 h-3.5 shrink-0 text-ink-3" aria-label="Khóa chưa sở hữu" />}
+                        : <Lock className="w-3.5 h-3.5 shrink-0 text-ink-3" aria-label={r.locked ? 'Bài chưa mở' : 'Khóa chưa sở hữu'} />}
                       <span className="truncate">{r.lessonTitle}</span>
                     </span>
                     <span className="block font-mono text-[11px] text-ink-3 truncate mt-0.5">
@@ -81,7 +81,7 @@ export function LessonSearch() {
                     </span>
                     {r.snippet
                       ? <span className="block text-[13px] text-ink-2 mt-1 line-clamp-2">{r.snippet}</span>
-                      : <span className="block text-[12px] text-ink-3 mt-1">Bài của khóa bạn chưa sở hữu — xem khóa học</span>}
+                      : <span className="block text-[12px] text-ink-3 mt-1">{r.locked ? 'Bài chưa mở, học xong các bài trước để xem' : 'Bài của khóa bạn chưa sở hữu — xem khóa học'}</span>}
                   </Link>
                 </li>
               ))}

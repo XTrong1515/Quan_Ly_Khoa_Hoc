@@ -18,6 +18,7 @@
 const crypto = require('crypto');
 const pool = require('../../config/db');
 const llm = require('../llm');
+const { lockedLessonIds } = require('../lesson-access');
 
 const CHUNK_TARGET = 900;     // ký tự / đoạn
 const CHUNK_MAX_PER_LESSON = 30;
@@ -311,6 +312,8 @@ async function queryVector(query, labels, signal) {
 }
 
 /**
+ * Bài chưa tới lượt (học lần lượt, services/lesson-access.js) → accessible false + locked true: không có đoạn trích,
+ * không vào prompt của trợ lý.
  * Tìm các đoạn liên quan. userId null = khách (không có đoạn trích). Chỉ bài đã ghi danh mới "mở được" — bài xem thử
  * không tính, vì trình phát /learn chỉ dành cho người đã ghi danh.
  * purpose: 'search' (ô tìm kiếm) | 'rag' (đưa vào prompt — ngưỡng cao hơn); minScore: ghi đè ngưỡng (hiệu chỉnh / test).
@@ -336,8 +339,9 @@ async function searchLessons({
      WHERE ${where}`,
     params,
   );
+  const lockedIds = allAccess ? new Set() : await lockedLessonIds(userId);
   const candidates = rows
-    .map((r) => ({ ...r, accessible: allAccess || Boolean(Number(r.enrolled)) }))
+    .map((r) => ({ ...r, locked: lockedIds.has(r.lessonId), accessible: allAccess || (Boolean(Number(r.enrolled)) && !lockedIds.has(r.lessonId)) }))
     .filter((r) => !accessibleOnly || r.accessible);
   if (!candidates.length) return { mode: 'keyword', model: null, results: [] };
 
@@ -386,6 +390,7 @@ async function searchLessons({
     lessonTitle: r.lessonTitle,
     heading: r.heading,
     accessible: r.accessible,
+    locked: r.locked,
     snippet: r.accessible ? r.text.replace(/```[a-z]*\n?/g, '').replace(/\s+/g, ' ').slice(0, SNIPPET_LEN) : null,
     text: r.accessible ? r.text : null,
     score: Math.round(score * 1000) / 1000,
