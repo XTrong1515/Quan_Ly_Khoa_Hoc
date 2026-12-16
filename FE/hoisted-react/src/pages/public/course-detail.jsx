@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Star, Clock, BookOpen, Users, ChevronDown, ChevronRight, Play,
@@ -14,7 +14,7 @@ import { Seo } from '@/components/seo.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
-import { formatVND, formatPrice, formatHours, hasRating, levelLabel } from '@/lib/format';
+import { formatVND, formatPrice, formatHours, hasRating, levelLabel, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useWishlistIds, useWishlistToggle } from '@/hooks/useWishlist';
@@ -33,6 +33,8 @@ function useCourseDetail(slug) {
   });
 }
 
+const TAB_IDS = ['overview', 'curriculum', 'reviews', 'instructor'];
+
 export default function CourseDetailPage() {
   const { slug }       = useParams();
   const { role }       = useAuth();
@@ -43,7 +45,11 @@ export default function CourseDetailPage() {
   const queryClient    = useQueryClient();
   const { data: wishlistIds = [] } = useWishlistIds();
   const wishlistToggle = useWishlistToggle();
-  const [tab, setTab]  = useState('overview');
+  // Thông báo "Giảng viên đã trả lời đánh giá" mở thẳng ?tab=reviews
+  const [params]       = useSearchParams();
+  const linkedTab      = TAB_IDS.includes(params.get('tab')) ? params.get('tab') : 'overview';
+  const [tab, setTab]  = useState(linkedTab);
+  useEffect(() => { setTab(linkedTab); }, [linkedTab, slug]);
   const [previewLesson, setPreviewLesson] = useState(null);
 
   const { data, isLoading, isError, error, refetch } = useCourseDetail(slug);
@@ -312,8 +318,8 @@ export default function CourseDetailPage() {
 
             {tab === 'reviews' && (
               <>
-                {isEnrolled && <WriteReviewSection courseId={course.id} />}
-                <ReviewsList reviews={reviews} course={course} />
+                {isEnrolled && <WriteReviewSection courseId={course.id} instructorName={instructorName} />}
+                <ReviewsList reviews={reviews} course={course} instructorName={instructorName} />
               </>
             )}
 
@@ -532,7 +538,21 @@ function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
 }
 
 /* ── Reviews list + rating distribution ─────────────────────────── */
-function ReviewsList({ reviews, course }) {
+/** Câu trả lời công khai của giảng viên, nằm dưới đánh giá. */
+function InstructorReply({ name, reply, repliedAt }) {
+  return (
+    <div className="mt-3 rounded-lg bg-bg-2 px-4 py-3">
+      <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[13px]">
+        <span className="font-semibold text-ink">{name}</span>
+        <span className="rounded-sm bg-accent/[0.12] px-1.5 py-px text-[11px] font-medium text-accent">Giảng viên</span>
+        {repliedAt && <span className="text-[12px] text-ink-3">{timeAgo(repliedAt)}</span>}
+      </p>
+      <p className="whitespace-pre-line text-[14px] leading-[1.7] text-ink-2 [overflow-wrap:anywhere]">{reply}</p>
+    </div>
+  );
+}
+
+function ReviewsList({ reviews, course, instructorName }) {
   if (!reviews.length) {
     return (
       <div className="card p-10 text-center">
@@ -587,7 +607,7 @@ function ReviewsList({ reviews, course }) {
             >
               {r.userName?.[0]?.toUpperCase() ?? '?'}
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-1.5">
                 <span className="font-display font-semibold text-[14px]">{r.userName}</span>
                 <span className="flex gap-0.5" aria-label={`${r.rating} trên 5 sao`}>
@@ -600,6 +620,7 @@ function ReviewsList({ reviews, course }) {
                 </span>
               </div>
               {r.comment && <p className="text-[14px] text-ink-2 leading-[1.7]">{r.comment}</p>}
+              {r.reply && <InstructorReply name={instructorName} reply={r.reply} repliedAt={r.repliedAt} />}
             </div>
           </div>
         ))}
@@ -609,7 +630,7 @@ function ReviewsList({ reviews, course }) {
 }
 
 /* ── Write/Edit review section (UC18) ───────────────────────────── */
-function WriteReviewSection({ courseId }) {
+function WriteReviewSection({ courseId, instructorName }) {
   const queryClient = useQueryClient();
   const [rating, setRating]   = useState(0);
   const [hover, setHover]     = useState(0);
@@ -710,6 +731,7 @@ function WriteReviewSection({ courseId }) {
             </Button>
           </div>
         </div>
+        {existing?.reply && <InstructorReply name={instructorName} reply={existing.reply} repliedAt={existing.repliedAt} />}
       </div>
     </div>
   );

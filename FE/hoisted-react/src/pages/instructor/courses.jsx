@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, Send, ExternalLink, AlertTriangle, Clock, Archive, RotateCcw, BarChart3,
+  Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, Send, ExternalLink, AlertTriangle, Clock, Archive, RotateCcw, BarChart3, Megaphone,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
+import { AnnouncementDialog } from '@/components/instructor/announcement-dialog.jsx';
 import { CourseBadge, CurriculumPanel, CourseModal, LEVEL_LABELS } from '@/components/course-editor.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
@@ -34,6 +35,7 @@ export default function InstructorCoursesPage() {
   const [status, setStatus]         = useState('');
   const [modal, setModal]           = useState(null);
   const [expandedId, setExpandedId] = useState(null);
+  const [announceTo, setAnnounceTo] = useState(null); // khóa đang soạn thông báo
   const [confirm, setConfirm]       = useState(null); // { kind: 'delete' | 'archive' | 'withdraw', course }
 
   const { data, isLoading } = useQuery({
@@ -187,6 +189,13 @@ export default function InstructorCoursesPage() {
                     <ExternalLink className="w-4 h-4" />
                   </Link>
                 )}
+                {['PUBLISHED', 'ARCHIVED'].includes(c.status) && c.student_count > 0 && (
+                  <button onClick={() => setAnnounceTo(c)}
+                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors"
+                    title="Thông báo cho học viên" aria-label={`Thông báo cho học viên của "${c.title}"`}>
+                    <Megaphone className="w-4 h-4" />
+                  </button>
+                )}
                 {['PUBLISHED', 'ARCHIVED'].includes(c.status) && (
                   <Link to={`/instructor/courses/${c.id}/analytics`}
                     className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors"
@@ -232,6 +241,8 @@ export default function InstructorCoursesPage() {
           </div>
         ))}
       </div>
+
+      {announceTo && <AnnouncementDialog course={announceTo} onClose={() => setAnnounceTo(null)} />}
 
       {confirm?.kind === 'delete' && (
         <ConfirmDialog

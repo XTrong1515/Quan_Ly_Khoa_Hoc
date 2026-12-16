@@ -158,7 +158,7 @@ async function detail(req, res) {
         [course.id],
       ),
       pool.query(
-        `SELECT r.id, r.rating, r.comment, r.created_at,
+        `SELECT r.id, r.rating, r.comment, r.created_at, r.instructor_reply AS reply, r.replied_at AS repliedAt,
                 u.full_name AS userName, u.avatar_url AS userAvatar
          FROM reviews r
          JOIN users u ON u.id = r.user_id

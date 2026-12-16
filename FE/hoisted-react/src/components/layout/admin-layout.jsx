@@ -48,6 +48,7 @@ const INSTRUCTOR_NAV = [
       { to: '/instructor',         label: 'Tổng quan', icon: LayoutDashboard, exact: true },
       { to: '/instructor/courses', label: 'Khóa học của tôi', icon: GraduationCap },
       { to: '/instructor/questions', label: 'Câu hỏi học viên', icon: MessageCircleQuestion },
+      { to: '/instructor/reviews', label: 'Đánh giá', icon: Star },
       { to: '/instructor/assistant', label: 'Trợ lý AI', icon: Sparkles },
       { to: '/instructor/revenue', label: 'Doanh thu', icon: Wallet },
       { to: '/instructor/profile', label: 'Hồ sơ & nhận tiền', icon: UserCircle },

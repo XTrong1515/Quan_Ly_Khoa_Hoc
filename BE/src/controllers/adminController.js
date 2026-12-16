@@ -1256,7 +1256,7 @@ async function adminListReviews(req, res) {
     } else {
       [countRows] = await pool.query(`SELECT COUNT(*) AS total FROM reviews r ${where}`, params);
       [rows] = await pool.query(
-        `SELECT r.id, r.rating, r.comment, r.status, r.created_at,
+        `SELECT r.id, r.rating, r.comment, r.status, r.created_at, r.instructor_reply AS reply,
                 u.full_name AS userName, u.email,
                 c.title AS courseTitle, c.slug AS courseSlug, 'course' AS type
          FROM reviews r

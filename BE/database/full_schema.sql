@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T17:03:05.947Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T17:14:39.254Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -143,6 +143,25 @@ CREATE TABLE `coding_exercises` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `lesson_id` (`lesson_id`),
   CONSTRAINT `coding_exercises_ibfk_1` FOREIGN KEY (`lesson_id`) REFERENCES `lessons` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `course_announcements`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `course_announcements` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `course_id` int NOT NULL,
+  `author_id` int DEFAULT NULL,
+  `title` varchar(150) NOT NULL,
+  `content` text NOT NULL,
+  `recipient_count` int NOT NULL DEFAULT '0' COMMENT 'Số học viên nhận được lúc gửi',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `deleted_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_course_created` (`course_id`,`created_at`),
+  KEY `fk_announcement_author` (`author_id`),
+  CONSTRAINT `fk_announcement_author` FOREIGN KEY (`author_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_announcement_course` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `course_sections`;
@@ -401,6 +420,7 @@ CREATE TABLE `lessons` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `hidden_at` datetime DEFAULT NULL COMMENT 'NULL = hiển thị; có giá trị = đã ẩn với học viên (xóa mềm)',
   `video_seconds` int DEFAULT NULL COMMENT 'Độ dài video (giây); NULL = chưa đo',
+  `announced_at` datetime DEFAULT NULL COMMENT 'Đã báo bài mới cho học viên lúc nào; NULL = chưa',
   PRIMARY KEY (`id`),
   KEY `section_id` (`section_id`),
   KEY `idx_course` (`course_id`,`order_index`),
@@ -586,6 +606,8 @@ CREATE TABLE `reviews` (
   `comment` text,
   `status` enum('VISIBLE','HIDDEN') DEFAULT 'VISIBLE',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `instructor_reply` text COMMENT 'Giảng viên trả lời công khai',
+  `replied_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_user_course_review` (`user_id`,`course_id`),
   KEY `course_id` (`course_id`),

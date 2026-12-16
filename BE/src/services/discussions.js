@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { createNotification } = require('../controllers/notificationController');
+const { clip, notifyLatest } = require('./notify');
 
 /*
  * Hỏi đáp trong bài học — phần dùng chung cho trang học và hộp thư câu hỏi của giảng viên.
@@ -51,24 +51,6 @@ async function withReplies(tops) {
 }
 
 /* ── Thông báo ────────────────────────────────────────────────── */
-
-const clip = (text, max) => {
-  const flat = String(text ?? '').replace(/```[a-z]*\n?|`/gi, ' ').replace(/\s+/g, ' ').trim(); // bỏ ký hiệu code
-  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
-};
-
-/** Cùng một chuỗi có tin mới khi thông báo cũ chưa đọc → thay bằng tin mới nhất, không dồn cả chục dòng ở chuông. */
-async function notifyThread(userId, { type, title, body, link }) {
-  try {
-    await pool.query(
-      'DELETE FROM notifications WHERE user_id = ? AND type = ? AND link = ? AND is_read = FALSE',
-      [userId, type, link],
-    );
-  } catch (err) {
-    console.error('[discussions/notify]', err);
-  }
-  await createNotification(userId, { type, title, body, link });
-}
 
 /**
  * Báo cho người liên quan khi có bình luận mới. Không bao giờ ném lỗi (bình luận đã lưu rồi).
@@ -122,7 +104,7 @@ async function notifyNewComment({ commentId, threadId }) {
       }
     }
 
-    await Promise.all(jobs.map(([userId, n]) => notifyThread(userId, n)));
+    await Promise.all(jobs.map(([userId, n]) => notifyLatest(userId, n)));
   } catch (err) {
     console.error('[discussions/notify]', err);
   }

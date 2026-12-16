@@ -29,6 +29,7 @@ const ProfileSettingsPage = lazy(() => import('./pages/user/profile.jsx'));
 const MyOrdersPage = lazy(() => import('./pages/user/my-orders.jsx'));
 const TransactionsPage = lazy(() => import('./pages/user/transactions.jsx'));
 const WishlistPage = lazy(() => import('./pages/user/wishlist.jsx'));
+const AnnouncementsPage = lazy(() => import('./pages/user/announcements.jsx'));
 const AssistantPage = lazy(() => import('./pages/user/assistant.jsx'));
 import { ChatWidget }        from './components/ai/chat-widget.jsx';
 
@@ -46,6 +47,7 @@ const AdminInstructorApplicationsPage = lazy(() => import('./pages/admin/instruc
 const InstructorDashboardPage = lazy(() => import('./pages/instructor/dashboard.jsx'));
 const InstructorCoursesPage = lazy(() => import('./pages/instructor/courses.jsx'));
 const InstructorQuestionsPage = lazy(() => import('./pages/instructor/questions.jsx'));
+const InstructorReviewsPage = lazy(() => import('./pages/instructor/reviews.jsx'));
 const InstructorRevenuePage = lazy(() => import('./pages/instructor/revenue.jsx'));
 const InstructorProfilePage = lazy(() => import('./pages/instructor/profile.jsx'));
 const InstructorAssistantPage = lazy(() => import('./pages/instructor/assistant.jsx'));
@@ -177,6 +179,7 @@ export function Router() {
         <Route path="/me/orders"          element={<RequireAuth><MyOrdersPage /></RequireAuth>} />
         <Route path="/me/transactions"    element={<RequireAuth><TransactionsPage /></RequireAuth>} />
         <Route path="/me/wishlist"        element={<RequireAuth><WishlistPage /></RequireAuth>} />
+        <Route path="/me/announcements"   element={<RequireAuth><AnnouncementsPage /></RequireAuth>} />
         <Route path="/assistant"          element={<RequireAuth><AssistantPage /></RequireAuth>} />
       </Route>
 
@@ -209,6 +212,7 @@ export function Router() {
         <Route path="/instructor/courses" element={<InstructorCoursesPage />} />
         <Route path="/instructor/courses/:id/analytics" element={<CourseAnalyticsPage />} />
         <Route path="/instructor/questions" element={<InstructorQuestionsPage />} />
+        <Route path="/instructor/reviews" element={<InstructorReviewsPage />} />
         <Route path="/instructor/revenue" element={<InstructorRevenuePage />} />
         <Route path="/instructor/profile" element={<InstructorProfilePage />} />
         <Route path="/instructor/assistant" element={<InstructorAssistantPage />} />

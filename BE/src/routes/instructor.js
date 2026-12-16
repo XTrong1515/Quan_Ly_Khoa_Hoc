@@ -8,6 +8,8 @@ const media = require('../controllers/mediaController');
 const payout = require('../controllers/payoutController');
 const exercise = require('../controllers/exerciseController');
 const discussion = require('../controllers/discussionController');
+const review = require('../controllers/reviewController');
+const announcement = require('../controllers/announcementController');
 const { codeRunLimiter, aiGenerateLimiter, aiChatLimiter } = require('../middleware/rateLimit');
 const ai = require('../controllers/aiController');
 
@@ -31,6 +33,11 @@ router.put('/profile', payout.updateProfile);
 router.get('/questions',         discussion.instructorQuestions);
 router.get('/questions/summary', discussion.instructorQuestionSummary);
 
+// Đánh giá của học viên + trả lời công khai
+router.get('/reviews',              review.instructorReviews);
+router.put('/reviews/:id/reply',    review.replyReview);
+router.delete('/reviews/:id/reply', review.deleteReply);
+
 // Khóa học
 router.get('/courses',             ctrl.listMyCourses);
 router.post('/courses',            ctrl.createMyCourse);
@@ -43,6 +50,11 @@ router.post('/courses/:id/archive',  ownCourse, ctrl.archiveMyCourse);   // ng�
 router.post('/courses/:id/restore',  ownCourse, ctrl.restoreMyCourse);   // lưu trữ → nháp
 // Phân tích học tập: tỷ lệ hoàn thành, bài bị bỏ dở, câu quiz hay sai
 router.get('/courses/:id/analytics', ownCourse, require('../controllers/analyticsController').courseAnalytics);
+
+// Thông báo gửi học viên của khóa (giới hạn số tin / ngày trong controller)
+router.get('/courses/:id/announcements',  ownCourse, announcement.listCourseAnnouncements);
+router.post('/courses/:id/announcements', ownCourse, announcement.createAnnouncement);
+router.delete('/courses/:id/announcements/:announcementId', ownCourse, announcement.deleteAnnouncement);
 
 // Bài học (reorder trước /:id). `editable`: khóa khi đang chờ duyệt / đã lưu trữ
 router.get('/courses/:courseId/lessons',  requireOwnership('course', 'courseId'), admin.adminListLessons);
