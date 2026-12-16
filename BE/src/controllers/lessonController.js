@@ -59,7 +59,7 @@ async function detail(req, res) {
     const [lessonRows] = await pool.query(
       `SELECT l.id, l.title, l.video_key, l.hls_status, l.content, l.duration_minutes,
               l.attachment_url, l.attachment_key, l.attachment_name, l.is_preview,
-              c.title AS courseTitle, c.slug AS courseSlug
+              c.title AS courseTitle, c.slug AS courseSlug, c.glyph AS courseGlyph, c.thumb AS courseThumb
        FROM lessons l
        JOIN courses c ON c.id = l.course_id
        WHERE l.id = ?`,
@@ -91,6 +91,8 @@ async function detail(req, res) {
       `SELECT cs.id AS sectionId, cs.title AS sectionTitle, cs.order_index AS sectionOrder,
               l.id AS lessonId, l.title AS lessonTitle, l.duration_minutes,
               l.order_index, l.is_preview, l.hidden_at,
+              EXISTS(SELECT 1 FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id WHERE q.lesson_id = l.id) AS hasQuiz,
+              EXISTS(SELECT 1 FROM coding_exercises e WHERE e.lesson_id = l.id) AS hasExercise,
               COALESCE(lp.is_completed, 0) AS isCompleted
        FROM lessons l
        LEFT JOIN course_sections cs ON cs.id = l.section_id AND cs.course_id = l.course_id
@@ -121,6 +123,9 @@ async function detail(req, res) {
         isPreview: !!row.is_preview,
         isCompleted: !!row.isCompleted,
         hidden: !!row.hidden_at,
+        // Mục lục báo trước bài nào có phần bắt buộc (quiz chưa có câu hỏi không tính — như unmetRequirement)
+        hasQuiz: !!row.hasQuiz,
+        hasExercise: !!row.hasExercise,
       });
     }
 
@@ -149,6 +154,8 @@ async function detail(req, res) {
         courseId,
         courseTitle: lesson.courseTitle,
         courseSlug: lesson.courseSlug,
+        courseGlyph: lesson.courseGlyph,
+        courseThumb: lesson.courseThumb,
       },
       sections: [...sectionsMap.values()],
       progress,

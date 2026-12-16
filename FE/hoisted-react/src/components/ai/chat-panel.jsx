@@ -7,6 +7,7 @@ import { ArrowUp, ArrowDown, Square, Sparkles, Copy, Check, RotateCcw, AlertCirc
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
 import { streamSSE } from '@/lib/stream';
+import { copyText } from '@/lib/copy-text';
 import { formatPrice, levelLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
@@ -39,10 +40,6 @@ function renderTokens(text, courses, streaming) {
 
 /** Chữ để sao chép: bỏ mã [[course:…]] (người dùng dán sang chỗ khác không cần). */
 const plainForCopy = (text) => text.replace(TOKEN_RE, '').replace(/[ \t]+\n/g, '\n').trim();
-
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
-}
 
 function useCopied() {
   const [copied, setCopied] = useState(false);

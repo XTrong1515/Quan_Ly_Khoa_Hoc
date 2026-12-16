@@ -176,6 +176,45 @@ html:not(.dark) {
   .press         { @apply transition-[background-color,border-color,box-shadow,color] duration-150; }
 }
 
+/* ── Tài liệu bài học (components/lesson/lesson-prose.jsx) ──────
+   Cột đọc 16px / 1.75, câu dẫn 19px, tiêu đề cách đoạn trên nhiều hơn đoạn dưới. */
+@layer components {
+  .lesson-prose { @apply text-[16px] leading-[1.75] text-ink-2 break-words; }
+  .lesson-prose > :first-child { margin-top: 0; }
+  .lesson-prose p { margin-bottom: 1.1em; text-wrap: pretty; }
+  .lesson-prose p[data-lead] { @apply text-[19px] leading-[1.6] text-ink mb-8; }
+  .lesson-prose strong { @apply font-semibold text-ink; }
+  .lesson-prose :is(h2, h3, h4, h5, h6) { @apply font-display font-semibold text-ink text-balance; scroll-margin-top: 24px; }
+  .lesson-prose h2 { @apply text-[24px] leading-[1.25] tracking-[-0.018em] mt-12 mb-4; }
+  .lesson-prose h3 { @apply text-[19px] leading-snug tracking-[-0.01em] mt-9 mb-2.5; }
+  .lesson-prose :is(h4, h5, h6) { @apply text-[16px] mt-6 mb-2; }
+  .lesson-prose :is(ul, ol):not([data-plain]) { @apply mb-5 pl-6; }
+  .lesson-prose ul:not([data-plain]) { list-style: disc; }
+  .lesson-prose ol { list-style: decimal; }
+  .lesson-prose :is(ul, ol):not([data-plain]) > li { @apply my-1.5 pl-1; }
+  .lesson-prose ul > li::marker { color: rgb(var(--ink-3)); }
+  .lesson-prose ol > li::marker { color: rgb(var(--accent)); font-weight: 600; }
+  .lesson-prose ul.contains-task-list { @apply pl-1; list-style: none; }
+  .lesson-prose .task-list-item > input { @apply mr-2.5; }
+  .lesson-prose :not(pre) > code:not([data-term]) { @apply font-mono text-[0.875em] text-ink bg-bg-2 border border-edge rounded px-1.5 py-px; }
+  .lesson-prose a { @apply font-medium text-accent underline underline-offset-[3px] decoration-accent/40 transition-colors; }
+  .lesson-prose a:hover { @apply decoration-accent; }
+  .lesson-prose blockquote { @apply my-6 rounded-lg bg-bg-2 px-5 py-4; }
+  .lesson-prose :is(blockquote, aside, td, li) > p:last-child { margin-bottom: 0; }
+  .lesson-prose th { @apply px-4 py-2.5 text-left text-[14px] font-semibold text-ink bg-bg-2 border-b border-edge; }
+  .lesson-prose td { @apply px-4 py-2.5 align-top; }
+  .lesson-prose tr:not(:last-child) > td { @apply border-b border-line; }
+  .lesson-prose hr { @apply my-10 border-edge; }
+  /* Lề trái (số bài, mục lục) + cột đọc; khung hẹp thì chỉ còn cột đọc. Theo bề rộng khung, không theo màn hình */
+  .lesson-grid { @apply mx-auto grid w-full max-w-[1000px] px-4 sm:px-8; }
+  @container (min-width: 860px) {
+    .lesson-grid { grid-template-columns: 168px minmax(0, 1fr); column-gap: 56px; }
+  }
+  .lesson-point { @apply leading-[1.6] text-ink-2; }
+  .lesson-point [data-term] { @apply font-semibold text-ink justify-self-start; }
+  .lesson-point code[data-term] { @apply font-mono text-[15px]; }
+}
+
 /* ── Modal <dialog> (components/ui/dialog.jsx) ─────────────────
    overscroll-behavior trên dialog VÀ backdrop (backdrop phải là scroll container
    → overflow: hidden) để cuộn trong / ngoài hộp thoại không kéo trang phía sau.

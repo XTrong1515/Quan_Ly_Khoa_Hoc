@@ -119,6 +119,22 @@ describe('Ẩn / hiện bài học', () => {
     expect(list.body.lessons.find((l) => l.id === a.id).hidden_at).toBeTruthy();
   });
 
+  it('mục lục báo bài có quiz / bài tập; quiz chưa có câu hỏi không tính; không lộ nội dung quiz hay lời giải', async () => {
+    const { a, b } = await publishedCourseWithProgress();
+    const [quizA] = await pool.query('INSERT INTO quizzes (lesson_id, title, pass_score) VALUES (?, ?, ?)', [a.id, 'Quiz A', 70]);
+    await pool.query('INSERT INTO quiz_questions (quiz_id, question, type, position) VALUES (?, ?, ?, 0)', [quizA.insertId, 'CAU_HOI_BI_MAT', 'single']);
+    await pool.query('INSERT INTO quizzes (lesson_id, title, pass_score) VALUES (?, ?, ?)', [b.id, 'Quiz rỗng', 70]);
+    await pool.query(
+      `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, time_limit_ms)
+       VALUES (?, 'Bài tập', 'Đề', '', 'LOI_GIAI_BI_MAT', 'f', 1000)`, [b.id],
+    );
+    const res = await request(app).get(`/api/lessons/${a.id}`).set(H(student));
+    const rows = res.body.sections.flatMap((s) => s.lessons);
+    expect(rows.find((l) => l.id === a.id)).toMatchObject({ hasQuiz: true, hasExercise: false });
+    expect(rows.find((l) => l.id === b.id)).toMatchObject({ hasQuiz: false, hasExercise: true });
+    expect(JSON.stringify(res.body)).not.toMatch(/BI_MAT/);
+  });
+
   it('khóa đang bán phải còn ít nhất 1 bài hiển thị (ẩn và xóa đều bị chặn)', async () => {
     const course = await createCourse({ instructor: teacher, status: 'PUBLISHED' });
     const only = await createLesson(course.id);

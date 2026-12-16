@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
-import { RichContent } from '@/components/rich-content.jsx';
+import { LessonProse } from '@/components/lesson/lesson-prose.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { AI_GENERATE_TIMEOUT_MS } from './assistants.js';
@@ -81,7 +81,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
 
           {draft && (
             <div className="rounded-lg border border-edge bg-bg">
-              <div className="max-h-80 overflow-y-auto p-4"><RichContent content={draft} /></div>
+              <div className="max-h-80 overflow-y-auto p-4"><LessonProse content={draft} /></div>
               <div className="flex justify-end gap-2 px-3 py-2 border-t border-line">
                 <Button size="sm" variant="ghost" type="button" onClick={() => setDraft(null)}>Bỏ</Button>
                 {value.trim() && <Button size="sm" variant="ghost" type="button" onClick={() => apply('append')}>Chèn vào cuối</Button>}
@@ -99,7 +99,7 @@ export function LessonContentEditor({ apiBase, lesson, value, onChange }) {
           className={cn(inputCls, 'font-mono resize-y')} />
       ) : (
         <div className="min-h-[120px] max-h-96 overflow-y-auto p-4 rounded-lg border border-edge bg-bg">
-          {value.trim() ? <RichContent content={value} /> : <p className="text-[12px] text-ink-3">Chưa có nội dung</p>}
+          {value.trim() ? <LessonProse content={value} /> : <p className="text-[12px] text-ink-3">Chưa có nội dung</p>}
         </div>
       )}
     </div>

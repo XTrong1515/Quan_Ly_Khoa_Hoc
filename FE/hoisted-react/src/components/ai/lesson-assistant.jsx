@@ -12,11 +12,11 @@ const iconBtn = 'w-8 h-8 rounded-md grid place-items-center text-ink-3 hover:tex
 /**
  * Nút "Hỏi AI" trên thanh trên của trang học + ngăn chat bên phải (toàn màn hình trên điện thoại).
  * Hội thoại mới gửi kèm lessonId → BE kiểm tra quyền xem bài rồi đưa nội dung bài vào prompt
+ * open / onOpenChange do trang học giữ: khung chat mở thì danh sách bài nhường chỗ.
  * và gắn bài vào hội thoại (hỏi tiếp ở /assistant vẫn giữ ngữ cảnh). Đổi bài → bắt đầu hội thoại mới.
  */
-export function LessonAssistant({ lessonId, lessonTitle }) {
+export function LessonAssistant({ lessonId, lessonTitle, open, onOpenChange }) {
   const assistant = ASSISTANTS.lesson;
-  const [open, setOpen] = useState(false);
   const [conversationId, setConversationId] = useState(null);
   const [panelKey, setPanelKey] = useState(0);
   const btnRef = useRef(null);
@@ -28,18 +28,18 @@ export function LessonAssistant({ lessonId, lessonTitle }) {
     if (!open) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      setOpen(false);
+      onOpenChange(false);
       requestAnimationFrame(() => btnRef.current?.focus());
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+  }, [open, onOpenChange]);
 
-  const close = () => { setOpen(false); requestAnimationFrame(() => btnRef.current?.focus()); };
+  const close = () => { onOpenChange(false); requestAnimationFrame(() => btnRef.current?.focus()); };
 
   return (
     <>
-      <button ref={btnRef} type="button" onClick={() => (open ? close() : setOpen(true))} aria-expanded={open}
+      <button ref={btnRef} type="button" onClick={() => (open ? close() : onOpenChange(true))} aria-expanded={open}
         aria-label={open ? 'Đóng trợ lý AI của bài học' : 'Hỏi AI về bài này'} title="Hỏi AI về bài này"
         className={cn('press h-8 px-2 md:px-2.5 rounded-md border inline-flex items-center gap-1.5 text-[13px] font-medium ml-1',
           open ? 'bg-accent text-accent-ink border-transparent' : 'bg-accent/10 text-accent border-accent/20 hover:bg-accent/15')}>
@@ -49,7 +49,7 @@ export function LessonAssistant({ lessonId, lessonTitle }) {
 
       {open && (
         <section aria-label={assistant.name}
-          className="animate-chat-in fixed z-50 inset-0 lg:inset-auto lg:top-[50px] lg:right-0 lg:bottom-0 lg:w-[420px] flex flex-col bg-bg lg:border-l border-edge">
+          className="animate-chat-in fixed z-50 inset-0 lg:inset-auto lg:top-14 lg:right-0 lg:bottom-0 lg:w-[420px] flex flex-col bg-bg lg:border-l border-edge">
           <header className="flex items-center gap-2.5 h-14 pl-4 pr-2 border-b border-edge bg-bg-1 text-ink shrink-0">
             <span className="w-7 h-7 rounded-md bg-accent/10 text-accent grid place-items-center shrink-0" aria-hidden="true">
               <Sparkles className="w-3.5 h-3.5" />

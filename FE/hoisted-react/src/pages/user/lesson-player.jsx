@@ -2,31 +2,32 @@ import { useState, useRef, useEffect, useId, useMemo, useCallback, lazy, Suspens
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  ChevronDown, ChevronLeft, ChevronRight, ArrowRight,
-  CheckCircle, Check, Paperclip, ListChecks,
-  Send, Edit2, Trash2, CornerDownRight,
-  PanelRightClose, PanelRightOpen, Heart,
-  AlertTriangle, X, Code2, MonitorPlay, Maximize2, Minimize2,
-  RefreshCw,
+  ChevronLeft, ArrowRight, Check, Paperclip, Send, Edit2, Trash2, CornerDownRight,
+  PanelRightClose, PanelRightOpen, Heart, AlertTriangle, X, Maximize2, Minimize2, RefreshCw, FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
-import { Progress } from '@/components/ui/progress.jsx';
 import { RichContent } from '@/components/rich-content.jsx';
 import { HlsPlayer, Mp4Player } from '@/components/video/hls-player.jsx';
 import { LessonAssistant } from '@/components/ai/lesson-assistant.jsx';
+import { LessonCurriculum } from '@/components/lesson/lesson-curriculum.jsx';
+import { LessonDocument } from '@/components/lesson/lesson-document.jsx';
+import { LessonNextBar } from '@/components/lesson/lesson-next-bar.jsx';
+import { LessonSteps } from '@/components/lesson/lesson-steps.jsx';
 import { VideoProcessing } from '@/components/video/video-processing.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { api, apiMessage, BASE_URL } from '@/lib/api';
+import { findSkipped, nextAction, useLessonMarks, useMinWidth } from '@/lib/lesson-path';
+import { readingMinutes } from '@/lib/lesson-text';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 import { useWishlistIds, useWishlistToggle } from '@/hooks/useWishlist';
 
 const DESKTOP_MIN_WIDTH = 1024;
-// Chiều cao dành cho phần dưới video (tiêu đề bài + thanh tab + vài dòng nội dung) → video không chiếm trọn
-// màn hình, người học luôn thấy bài học còn nội dung bên dưới
-const BELOW_VIDEO_PX = 236;
+// Chiều cao ngoài video: thanh trên + thanh việc tiếp theo + tên bài → video không chiếm trọn màn hình,
+// người học luôn thấy tên bài và lối sang tài liệu bên dưới
+const BELOW_VIDEO_PX = 290;
 
 // Khung làm bài tập (kèm editor) chỉ tải khi bài học có bài tập
 const ExerciseWorkspace = lazy(() =>
@@ -150,7 +151,7 @@ export default function LessonPlayerPage() {
   const videoFrameRef = useRef(null); // khung video + watermark — đơn vị được phóng toàn màn hình
   const frameFullscreen = useFrameFullscreen(videoFrameRef);
   const mainRef = useRef(null);  // cột nội dung cuộn được
-  const curriculumRef = useRef(null);
+  const nextBarRef = useRef(null); // nhận biến CSS --read (tiến độ đọc) mà không render lại trang
   const secondsRef = useRef(0);   // current playback position for auto-save
   const resumeAtRef = useRef(null); // vị trí phát tiếp sau khi xin lại link video hết hạn
   const lastRefreshRef = useRef(0);
@@ -164,6 +165,10 @@ export default function LessonPlayerPage() {
   const sidebarToggleRef = useRef(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [quizBlockedModal, setQuizBlockedModal] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const isDesktop = useMinWidth(DESKTOP_MIN_WIDTH);
+  // Màn hình rộng: mở trợ lý AI thì nhường chỗ của danh sách bài cho khung chat, không đè lên nội dung
+  const sidebarShown = sidebarOpen && !(assistantOpen && isDesktop);
   const resizeDrag = useRef({ active: false, startX: 0, startW: 0 });
 
   function onResizeDown(e) {
@@ -194,16 +199,13 @@ export default function LessonPlayerPage() {
   });
 
   // Cùng query key với ExerciseWorkspace → dùng chung cache
-  const { data: exerciseData } = useQuery({
+  const { data: exerciseData, isFetched: exerciseFetched, failureCount: exerciseFailures } = useQuery({
     queryKey: ['lesson-exercise', String(lessonId)],
     queryFn: () => api.get(`/api/lessons/${lessonId}/exercise`).then(r => r.data),
     enabled: !isLoading && !isError,
   });
   const hasExercise = !!exerciseData?.exercise;
-  const [view, setView] = useState(null); // 'video' | 'exercise' | 'quiz' — null = tự chọn
-  useEffect(() => { setView(null); }, [lessonId]);
-
-  const { data: quizData, refetch: refetchQuiz } = useQuery({
+  const { data: quizData, refetch: refetchQuiz, isFetched: quizFetched, failureCount: quizFailures } = useQuery({
     queryKey: ['lesson-quiz', lessonId],
     queryFn: () => api.get(`/api/lessons/${lessonId}/quiz`).then(r => r.data),
     enabled: !isLoading && !isError,
@@ -214,32 +216,53 @@ export default function LessonPlayerPage() {
   const hasQuiz = !!quizData?.quiz?.questions?.length;
   const quizUnpassed = hasQuiz && !quizData.quiz.latestAttempt?.passed;
   const exerciseUnsolved = !!(exerciseData?.exercise && !exerciseData.exercise.solved);
-  const completionLocked = quizUnpassed || exerciseUnsolved;
   const isStaffView = !!data?.staffView;
   // Giảng viên / admin xem thử không có lượt làm quiz nên không bị chặn chuyển bài
   const quizLocked = quizUnpassed && !isStaffView;
 
-  // Mỗi loại nội dung là một khung xem; video luôn được ưu tiên hiện trước. done: false = phần bắt buộc chưa xong
-  const views = [
-    !!data?.lesson?.hasVideo && { id: 'video', label: 'Video', Icon: MonitorPlay },
-    hasExercise && { id: 'exercise', label: 'Bài tập', Icon: Code2, done: !exerciseUnsolved },
-    hasQuiz && { id: 'quiz', label: 'Quiz', Icon: ListChecks, done: !quizUnpassed },
-  ].filter(Boolean);
-  const mainView = views.find(v => v.id === view)?.id ?? views[0]?.id ?? null;
+  const isCompleted = !!data?.progress?.isCompleted;
+  const [marks, updateMarks] = useLessonMarks(user?.id, lessonId, !isStaffView);
 
-  // Đổi bài / đổi khung xem → về đầu cột nội dung
+  // Lộ trình của bài, theo thứ tự nên học. Tài liệu là một phần riêng (trước đây nằm khuất dưới video nên dễ bỏ sót).
+  // Video / tài liệu chỉ được tick khi đã thật sự xem / đọc, kể cả khi bài đã hoàn thành nhờ qua quiz.
+  const steps = [
+    !!data?.lesson?.hasVideo && { id: 'video', label: 'Video', go: 'Xem video', verb: 'xem hết video', done: marks.video },
+    !!data?.lesson?.content?.trim() && { id: 'doc', label: 'Tài liệu', go: 'Đọc tài liệu', verb: 'đọc hết tài liệu', done: marks.doc },
+    hasExercise && {
+      id: 'exercise', label: 'Bài tập', go: 'Làm bài tập', required: true, done: !exerciseUnsolved,
+      waitHint: 'Nộp bài đúng hết test để hoàn thành bài học.',
+    },
+    hasQuiz && {
+      id: 'quiz', label: 'Quiz', go: 'Làm quiz', required: true, done: !quizUnpassed,
+      waitHint: `Đạt ${quizData.quiz.passScore}% quiz để mở bài tiếp theo.`,
+    },
+  ].filter(Boolean);
+  // Chưa biết bài có bài tập / quiz hay không thì chưa kết luận "đã đủ"
+  const gatesKnown = (exerciseFetched || exerciseFailures > 0) && (quizFetched || quizFailures > 0);
+
+  // Phần đang mở: người học tự chọn, nếu chưa thì mở phần ĐẦU TIÊN còn dở. Đã mở rồi thì giữ nguyên —
+  // đọc xong tài liệu không tự nhảy sang quiz giữa chừng.
+  const [opened, setOpened] = useState({ lessonId, id: null });
+  const setView = useCallback((id) => setOpened({ lessonId, id }), [lessonId]);
+  const pickedId = opened.lessonId === lessonId && steps.some((s) => s.id === opened.id) ? opened.id : null;
+  const firstPending = isStaffView ? null : steps.find((s) => !s.done && (s.required || !isCompleted));
+  const suggestedId = (firstPending ?? (isStaffView || isCompleted || gatesKnown ? steps[0] : null))?.id ?? null;
+  const mainView = pickedId ?? suggestedId;
+  useEffect(() => { if (!pickedId && suggestedId) setView(suggestedId); }, [pickedId, suggestedId, setView]);
+
+  // Quiz đã mở thì giữ nguyên trong trang (chỉ ẩn): quay lại đọc tài liệu giữa chừng không mất câu đã chọn
+  const [quizMountedFor, setQuizMountedFor] = useState(null);
+  useEffect(() => { if (mainView === 'quiz') setQuizMountedFor(lessonId); }, [mainView, lessonId]);
+
+  // Đổi bài / đổi phần → về đầu cột nội dung
   useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [lessonId, mainView]);
 
-  // Bài đang học luôn nằm trong vùng nhìn thấy của danh sách bài (khóa học dài)
+  // Rời video sang phần khác thì trình phát bị gỡ → nhớ chỗ đang xem để quay lại phát tiếp
+  const lastViewRef = useRef(null);
   useEffect(() => {
-    const list = curriculumRef.current;
-    const current = list?.querySelector('[aria-current="page"]');
-    if (!list || !current) return;
-    const top = current.offsetTop;
-    if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - 40) {
-      list.scrollTop = Math.max(0, top - list.clientHeight / 3);
-    }
-  }, [lessonId, isLoading, sidebarOpen]);
+    if (lastViewRef.current === 'video' && mainView !== 'video' && secondsRef.current > 0) resumeAtRef.current = secondsRef.current;
+    lastViewRef.current = mainView;
+  }, [mainView]);
 
   // Redirect to course detail when user is not enrolled
   useEffect(() => {
@@ -258,6 +281,7 @@ export default function LessonPlayerPage() {
   useEffect(() => {
     didSeekRef.current = false;
     secondsRef.current = 0;
+    resumeAtRef.current = null;
     const id = setInterval(() => {
       if (secondsRef.current > 0 && enrollmentRef.current) {
         api.put(`/api/lesson-progress/${lessonId}`, {
@@ -271,10 +295,11 @@ export default function LessonPlayerPage() {
   /* ── Mark complete mutation ── */
   const completeMutation = useMutation({
     mutationFn: () => api.post(`/api/lesson-progress/${lessonId}/complete`),
-    onSuccess: () => {
-      toast.success('Đã đánh dấu bài học hoàn thành');
+    onSuccess: (_res, next) => {
+      toast.success('Đã hoàn thành bài học');
       queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
       queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+      if (next) navigate(`/learn/${courseId}/${next}`);
     },
     onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được trạng thái hoàn thành. Thử lại sau giây lát.')),
   });
@@ -300,6 +325,7 @@ export default function LessonPlayerPage() {
   const currentIdx = allLessons.findIndex(l => l.id === parseInt(lessonId, 10));
   const prevLesson = currentIdx > 0 ? allLessons[currentIdx - 1] : null;
   const nextLesson = currentIdx < allLessons.length - 1 ? allLessons[currentIdx + 1] : null;
+  const skipped = isStaffView ? [] : findSkipped(allLessons, currentIdx);
 
   const handleReady = () => {
     if (resumeAtRef.current !== null) {
@@ -308,7 +334,7 @@ export default function LessonPlayerPage() {
       didSeekRef.current = true;
       return;
     }
-    if (!didSeekRef.current && data?.progress?.lastWatchedSeconds > 5) {
+    if (!didSeekRef.current && !marks.video && data?.progress?.lastWatchedSeconds > 5) {
       playerRef.current?.seekTo(data.progress.lastWatchedSeconds, 'seconds');
       didSeekRef.current = true;
     }
@@ -326,9 +352,12 @@ export default function LessonPlayerPage() {
     refetchLesson();
   };
 
+  // Xem hết video KHÔNG còn tự tính hoàn thành khi bài còn tài liệu / bài tập / quiz — đó là lý do người học bỏ sót.
+  // Thanh dưới chuyển nút sang phần kế tiếp. Bài chỉ có video thì vẫn tự hoàn thành.
   const handleEnded = () => {
-    if (data?.enrollmentId && !data?.progress?.isCompleted && !completionLocked) completeMutation.mutate();
-    if (quizLocked) setView('quiz');
+    secondsRef.current = 0; // mở lại thì xem từ đầu, không nhảy tới giây cuối
+    updateMarks({ video: true });
+    if (steps.length === 1 && gatesKnown && data?.enrollmentId && !isCompleted) completeMutation.mutate(null);
   };
 
   // Điện thoại / tablet: danh sách bài là lớp phủ → Esc đóng và trả focus về nút mở
@@ -359,10 +388,11 @@ export default function LessonPlayerPage() {
     navigate(`/learn/${courseId}/${nextLesson.id}`);
   };
 
-  const openView = (v) => {
-    setView(v);
-    mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const handleReadProgress = useCallback((ratio) => { nextBarRef.current?.style.setProperty('--read', String(ratio)); }, []);
+  const handleRead = useCallback(() => updateMarks({ doc: true }), [updateMarks]);
+  const handleTogglePoint = useCallback((text, on) => updateMarks((m) => ({
+    points: on ? [...new Set([...m.points, text])] : m.points.filter((p) => p !== text),
+  })), [updateMarks]);
 
   const handleQuizPassed = () => {
     refetchQuiz();
@@ -391,60 +421,43 @@ export default function LessonPlayerPage() {
     );
   }
 
-  const { lesson, sections, progress } = data;
+  const { lesson, sections } = data;
   const currentLessonId = parseInt(lessonId, 10);
   const currentSection = sections.find(s => s.lessons.some(l => l.id === currentLessonId));
-  const doneCount = allLessons.filter(l => l.isCompleted).length;
-  const coursePct = allLessons.length ? Math.round((doneCount / allLessons.length) * 100) : 0;
+  const currentStep = steps.find(s => s.id === mainView);
+  const action = gatesKnown
+    ? nextAction({ steps, currentId: mainView, isCompleted, isStaff: isStaffView, lessons: allLessons, currentIdx })
+    : { kind: 'wait', hint: '' };
+
+  const handlePrimary = () => {
+    if (action.kind === 'step') setView(action.step.id);
+    else if (action.kind === 'complete') completeMutation.mutate(action.lesson?.id ?? null);
+    else if (action.kind === 'lesson') handleSelectLesson(action.lesson.id);
+    else if (action.kind === 'finished') navigate('/me');
+  };
+  const handleSide = (side) => (side.step ? setView(side.step.id) : handleSelectLesson(side.lesson.id));
 
   return (
     <div className="h-screen flex flex-col bg-bg overflow-hidden">
       <Seo title={`${lesson.title} — ${lesson.courseTitle} · LearningJS`} />
       {/* ── Top bar ── */}
-      <header className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-[50px] border-b border-edge bg-bg-1 shrink-0">
-        <Link to={`/courses/${lesson.courseSlug}`}
-          className="font-mono text-[12px] text-ink-3 hover:text-ink transition-colors flex items-center gap-1 min-w-0 flex-1 lg:flex-none lg:max-w-[220px]">
-          <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">{lesson.courseTitle}</span>
-        </Link>
+      <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-edge bg-bg-1 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="flex h-14 min-w-0 items-center">
+          <Link to={`/courses/${lesson.courseSlug}`} aria-label={`Về trang khóa học ${lesson.courseTitle}`}
+            className="group -ml-1 flex min-w-0 items-center gap-1.5 rounded-md py-1 pr-2">
+            <ChevronLeft className="h-4 w-4 shrink-0 text-ink-3 group-hover:text-ink" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block truncate text-[12px] leading-tight text-ink-3 group-hover:text-ink">{lesson.courseTitle}</span>
+              <span className="mt-0.5 block truncate text-[14px] font-semibold leading-tight text-ink">{lesson.title}</span>
+            </span>
+          </Link>
+        </div>
 
-        <p className="hidden lg:block flex-1 min-w-0 text-center font-semibold text-[13px] text-ink truncate px-2">
-          {lesson.title}
-        </p>
+        <LessonSteps steps={steps} currentId={mainView} onSelect={setView}
+          className="max-lg:order-last max-lg:col-span-2 max-lg:-mx-3 max-lg:border-t max-lg:border-line max-lg:py-1 sm:max-lg:-mx-4" />
 
-        {/* Bộ chuyển khung xem — luôn ở cùng một chỗ, kèm trạng thái phần bắt buộc */}
-        {views.length > 1 && (
-          <div role="tablist" aria-label="Nội dung bài học" className="flex shrink-0 rounded-lg border border-edge bg-bg-1 p-0.5">
-            {views.map(({ id, label, Icon, done }) => {
-              const active = mainView === id;
-              return (
-                <button key={id} type="button" role="tab" aria-selected={active} onClick={() => setView(id)}
-                  title={label}
-                  className={cn(
-                    'flex items-center gap-1.5 h-7 px-2 md:px-2.5 rounded-md text-[12px] font-medium transition-colors',
-                    active ? 'bg-accent text-accent-ink press border border-edge' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
-                  )}>
-                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span className="sr-only md:not-sr-only">{label}</span>
-                  {done === true && <Check className={cn('w-3 h-3 shrink-0', !active && 'text-success')} aria-hidden="true" />}
-                  {done === false && <span className={cn('w-1.5 h-1.5 rounded-full shrink-0', active ? 'bg-bg' : 'bg-warn')} aria-hidden="true" />}
-                  {done !== undefined && <span className="sr-only">{done ? ' — đã xong' : ' — chưa xong'}</span>}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        <div className="flex items-center gap-1 shrink-0">
-          <Button size="sm" variant="ghost" disabled={!prevLesson} aria-label="Bài trước" title="Bài trước"
-            onClick={() => prevLesson && navigate(`/learn/${courseId}/${prevLesson.id}`)}>
-            <ChevronLeft className="w-4 h-4" />
-          </Button>
-          <Button size="sm" variant="ghost" aria-label="Bài sau" title="Bài sau" disabled={!nextLesson} onClick={goNext}>
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-
-          <LessonAssistant lessonId={currentLessonId} lessonTitle={lesson.title} />
+        <div className="flex items-center gap-1 justify-self-end lg:col-start-3">
+          <LessonAssistant lessonId={currentLessonId} lessonTitle={lesson.title} open={assistantOpen} onOpenChange={setAssistantOpen} />
 
           {/* Wishlist toggle */}
           <button
@@ -454,7 +467,7 @@ export default function LessonPlayerPage() {
             title={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
             aria-label={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
             className={cn(
-              'hidden sm:grid w-8 h-8 rounded border place-items-center transition-colors ml-1',
+              'hidden sm:grid w-8 h-8 rounded-md border place-items-center transition-colors ml-1',
               isWishlisted
                 ? 'border-danger/40 text-danger bg-danger/5 hover:bg-danger/10'
                 : 'border-edge text-ink-3 hover:text-ink hover:bg-bg-2',
@@ -466,13 +479,16 @@ export default function LessonPlayerPage() {
           <button
             type="button"
             ref={sidebarToggleRef}
-            onClick={() => setSidebarOpen(v => !v)}
-            title={sidebarOpen ? 'Ẩn danh sách bài học' : 'Hiện danh sách bài học'}
-            aria-label={sidebarOpen ? 'Ẩn danh sách bài học' : 'Hiện danh sách bài học'}
-            aria-expanded={sidebarOpen}
-            className="w-8 h-8 rounded border border-edge grid place-items-center text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors ml-1"
+            onClick={() => {
+              // Khung chat đang chiếm chỗ danh sách bài → đóng chat rồi hiện danh sách
+              if (assistantOpen && isDesktop) { setAssistantOpen(false); setSidebarOpen(true); } else setSidebarOpen(v => !v);
+            }}
+            title={sidebarShown ? 'Ẩn danh sách bài học' : 'Hiện danh sách bài học'}
+            aria-label={sidebarShown ? 'Ẩn danh sách bài học' : 'Hiện danh sách bài học'}
+            aria-expanded={sidebarShown}
+            className="w-8 h-8 rounded-md border border-edge grid place-items-center text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors ml-1"
           >
-            {sidebarOpen
+            {sidebarShown
               ? <PanelRightClose className="w-4 h-4" />
               : <PanelRightOpen className="w-4 h-4" />}
           </button>
@@ -480,9 +496,10 @@ export default function LessonPlayerPage() {
       </header>
 
       {/* ── Body ── */}
-      <div className="relative flex flex-1 min-h-0">
-        {/* Cột nội dung: khung chính (video / bài tập / quiz) ở trên, thông tin + nội dung bài ngay bên dưới */}
-        <div ref={mainRef} data-lesson-scroll className="flex-1 min-w-0 overflow-y-auto">
+      <div className={cn('relative flex flex-1 min-h-0', assistantOpen && 'lg:pr-[420px]')}>
+        {/* Cột bài học: phần đang mở (cuộn được) + thanh việc tiếp theo luôn nằm ở đáy */}
+        <div className="flex flex-1 min-w-0 flex-col">
+        <div ref={mainRef} data-lesson-scroll className="relative flex-1 min-h-0 overflow-y-auto">
           {mainView === 'video' && (
             <div className="bg-black">
               <div ref={videoFrameRef}
@@ -547,98 +564,116 @@ export default function LessonPlayerPage() {
             </div>
           )}
 
-          {mainView === 'exercise' && (
-            // Desktop: khung làm bài lấp đầy màn hình, chừa dải tiêu đề bài học ở đáy để biết còn nội dung bên dưới
-            <div className="border-b border-line lg:h-[calc(100vh-50px-76px)] lg:min-h-[520px]">
-              <Suspense fallback={<p className="p-6 text-[12px] text-ink-3">Đang tải bài tập…</p>}>
-                <ExerciseWorkspace
-                  lessonId={lessonId}
-                  onSolved={() => {
-                    queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
-                    queryClient.invalidateQueries({ queryKey: ['enrollments'] });
-                  }}
-                />
-              </Suspense>
+          {mainView === 'video' && (
+            <div className="mx-auto max-w-5xl px-4 py-6 sm:px-8">
+              <VideoIntro lesson={lesson} sectionTitle={currentSection?.title} position={currentIdx + 1} total={allLessons.length}
+                onDownload={handleDownload} onRead={() => setView('doc')} docDone={steps.find(s => s.id === 'doc')?.done} />
+              <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
             </div>
           )}
 
-          {mainView === 'quiz' && (
-            <div className="border-b border-line px-4 sm:px-6 pt-5">
+          {mainView === 'doc' && (
+            <LessonDocument
+              key={lessonId}
+              lesson={lesson}
+              sectionTitle={currentSection?.title}
+              position={currentIdx + 1}
+              total={allLessons.length}
+              scrollRef={mainRef}
+              points={marks.points}
+              onTogglePoint={handleTogglePoint}
+              onProgress={handleReadProgress}
+              onRead={handleRead}
+              onDownload={handleDownload}
+            >
+              <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
+            </LessonDocument>
+          )}
+
+          {mainView === 'exercise' && (
+            <>
+              <h1 className="sr-only">{lesson.title}: bài tập</h1>
+              {/* Desktop: khung làm bài lấp đầy cột, chừa một dải ở đáy để biết còn phần thảo luận bên dưới */}
+              <div className="border-b border-line lg:h-[calc(100%-56px)] lg:min-h-[480px]">
+                <Suspense fallback={<p className="p-6 text-[13px] text-ink-3">Đang tải bài tập…</p>}>
+                  <ExerciseWorkspace
+                    lessonId={lessonId}
+                    onSolved={() => {
+                      queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
+                      queryClient.invalidateQueries({ queryKey: ['enrollments'] });
+                    }}
+                  />
+                </Suspense>
+              </div>
+              <div className="px-4 pb-6 sm:px-5"><DiscussionSection lessonId={lessonId} canModerate={isStaffView} className="mt-4 border-0 pt-0" /></div>
+            </>
+          )}
+
+          {hasQuiz && (mainView === 'quiz' || quizMountedFor === lessonId) && (
+            <div hidden={mainView !== 'quiz'} className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
+              <h1 className="sr-only">{lesson.title}: quiz</h1>
               <QuizPanel
                 key={quizData.quiz.id}
                 quiz={quizData.quiz}
                 mode={isStaffView ? 'staff' : quizUnpassed ? 'locked' : 'passed'}
                 onPassed={handleQuizPassed}
+                onReviewDoc={lesson.content?.trim() ? () => setView('doc') : null}
               />
+              <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
             </div>
           )}
 
-          <LessonDetails
-            key={lessonId}
-            lesson={lesson}
-            lessonId={lessonId}
-            sectionTitle={currentSection?.title}
-            position={currentIdx + 1}
-            total={allLessons.length}
-            isCompleted={progress.isCompleted}
-            isStaffView={isStaffView}
-            completionLocked={completionLocked}
-            quizUnpassed={quizUnpassed}
-            completing={completeMutation.isPending}
-            onComplete={() => completeMutation.mutate()}
-            onOpenView={openView}
-            onDownload={handleDownload}
-            nextLesson={nextLesson}
-            onNext={goNext}
-          />
+          {steps.length === 0 && gatesKnown && (
+            <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8">
+              <h1 className="font-display text-[24px] font-semibold text-ink">{lesson.title}</h1>
+              <p className="mt-2 text-[15px] text-ink-2">Giảng viên chưa thêm video hay tài liệu cho bài này.</p>
+              <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
+            </div>
+          )}
+        </div>
+
+        <LessonNextBar
+          ref={nextBarRef}
+          position={currentIdx + 1}
+          total={allLessons.length}
+          prevLesson={prevLesson}
+          nextLesson={nextLesson}
+          onPrev={() => prevLesson && handleSelectLesson(prevLesson.id)}
+          onNext={goNext}
+          action={action}
+          strong={isStaffView || isCompleted || !currentStep || currentStep.done}
+          busy={completeMutation.isPending}
+          reading={mainView === 'doc'}
+          onPrimary={handlePrimary}
+          onSide={handleSide}
+        />
         </div>
 
         {/* Điện thoại / tablet: danh sách bài là lớp phủ → chạm ra ngoài để đóng */}
-        {sidebarOpen && (
+        {sidebarShown && (
           <button type="button" aria-label="Đóng danh sách bài học" onClick={() => setSidebarOpen(false)}
             className="lg:hidden absolute inset-0 z-20 bg-black/50" />
-        )}
-
-        {/* Drag divider — resize sidebar width */}
-        {sidebarOpen && (
-          <div
-            className="hidden lg:block w-[5px] shrink-0 cursor-col-resize hover:bg-accent/20 active:bg-accent/30 transition-colors touch-none"
-            onPointerDown={onResizeDown}
-            onPointerMove={onResizeMove}
-            onPointerUp={onResizeUp}
-            onPointerCancel={onResizeUp}
-          />
         )}
 
         {/* Right: curriculum sidebar — toggleable + resizable */}
         <aside
           aria-label="Nội dung khóa học"
-          style={{ width: sidebarOpen ? sidebarWidth : 0 }}
+          style={{ width: sidebarShown ? sidebarWidth : 0 }}
           className={cn(
-            'border-l border-edge flex flex-col overflow-hidden shrink-0 transition-[width] duration-200 min-w-0 bg-bg-1',
+            'border-l border-edge flex flex-col overflow-hidden shrink-0 lg:relative transition-[width] duration-200 min-w-0 bg-bg-1',
             'max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-30 max-lg:max-w-[85vw] max-lg:shadow-2xl',
-            !sidebarOpen && 'invisible',
+            !sidebarShown && 'invisible border-l-0',
           )}>
-          <div className="px-4 py-3 border-b border-line shrink-0">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-semibold text-[13px] text-ink whitespace-nowrap">Nội dung khóa học</h2>
-              <span className="font-mono text-[12px] text-ink-3 tabular-nums whitespace-nowrap">
-                {doneCount}/{allLessons.length} bài · {coursePct}%
-              </span>
-            </div>
-            <Progress value={coursePct} className="mt-2" />
-          </div>
-
-          <div ref={curriculumRef} className="relative flex-1 overflow-y-auto">
-            {sections.map(section => (
-              <SidebarSection
-                key={section.id ?? 'none'}
-                section={section}
-                currentLessonId={currentLessonId}
-                onSelect={handleSelectLesson}
-              />
-            ))}
-          </div>
+          {/* Kéo mép trái để đổi bề rộng; nằm đè lên mép, không chiếm chỗ của cột bài học */}
+          <div aria-hidden="true"
+            className="absolute inset-y-0 left-0 z-10 hidden w-[6px] cursor-col-resize touch-none transition-colors hover:bg-accent/25 active:bg-accent/40 lg:block"
+            onPointerDown={onResizeDown}
+            onPointerMove={onResizeMove}
+            onPointerUp={onResizeUp}
+            onPointerCancel={onResizeUp}
+          />
+          <LessonCurriculum sections={sections} currentLessonId={currentLessonId} skipped={skipped}
+            visible={sidebarShown} onSelect={handleSelectLesson} />
         </aside>
       </div>
 
@@ -648,7 +683,7 @@ export default function LessonPlayerPage() {
           title="Cần hoàn thành quiz trước"
           onClose={() => setQuizBlockedModal(false)}
           actions={
-            <Button onClick={() => { setQuizBlockedModal(false); openView('quiz'); }}>
+            <Button onClick={() => { setQuizBlockedModal(false); setView('quiz'); }}>
               Quay lại làm quiz
             </Button>
           }
@@ -664,182 +699,36 @@ export default function LessonPlayerPage() {
   );
 }
 
-/* ── Thông tin + nội dung bài học (luôn hiển thị ngay dưới khung chính) ── */
-function LessonDetails({
-  lesson, lessonId, sectionTitle, position, total, isCompleted, isStaffView, completionLocked, quizUnpassed,
-  completing, onComplete, onOpenView, onDownload, nextLesson, onNext,
-}) {
-  const [tab, setTab] = useState('overview');
-  // Cùng query key với DiscussionPanel → chỉ để hiện số bình luận trên tab
-  const { data: discussionData } = useQuery({
-    queryKey: ['discussions', lessonId],
-    queryFn: () => api.get(`/api/lessons/${lessonId}/discussions`).then(r => r.data),
-    staleTime: 30_000,
-  });
-  const commentCount = discussionData?.total ?? 0;
-  const tabs = [
-    ['overview', 'Tổng quan'],
-    ['discussion', commentCount ? `Thảo luận (${commentCount})` : 'Thảo luận'],
-  ];
-
-  let completion;
-  if (isStaffView) {
-    completion = (
-      <span className="text-[12px] text-accent ring-1 ring-inset ring-accent/25 bg-accent/10 rounded-md px-2.5 py-1.5">
-        Chế độ xem của giảng viên / admin — không ghi tiến độ
-      </span>
-    );
-  } else if (isCompleted) {
-    completion = (
-      <>
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-success">
-          <CheckCircle className="w-4 h-4" aria-hidden="true" /> Đã hoàn thành
-        </span>
-        {nextLesson && (
-          <Button size="sm" onClick={onNext}>
-            Bài tiếp theo <ArrowRight className="w-3.5 h-3.5" />
-          </Button>
-        )}
-      </>
-    );
-  } else if (completionLocked) {
-    completion = (
-      <Button size="sm" onClick={() => onOpenView(quizUnpassed ? 'quiz' : 'exercise')}>
-        {quizUnpassed
-          ? <><ListChecks className="w-3.5 h-3.5" /> Làm quiz để hoàn thành</>
-          : <><Code2 className="w-3.5 h-3.5" /> Giải bài tập để hoàn thành</>}
-      </Button>
-    );
-  } else {
-    completion = (
-      <Button size="sm" disabled={completing} onClick={onComplete}>
-        <CheckCircle className="w-3.5 h-3.5" /> {completing ? 'Đang lưu…' : 'Đánh dấu hoàn thành'}
-      </Button>
-    );
-  }
-
+/* ── Dưới video: tên bài, tài liệu đính kèm và lối sang phần đọc ── */
+function VideoIntro({ lesson, sectionTitle, position, total, docDone, onDownload, onRead }) {
   return (
     <section aria-labelledby="lesson-title">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 sm:px-6 py-3.5 border-b border-line">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-[260px]">
-          <h1 id="lesson-title" className="font-display font-semibold text-[18px] leading-snug text-ink text-balance">
-            {lesson.title}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[13px] text-ink-3">
-            {sectionTitle && <><span>{sectionTitle}</span><span aria-hidden="true">·</span></>}
-            <span className="tabular-nums">Bài {position}/{total}</span>
-            {lesson.durationMinutes > 0 && (
-              <><span aria-hidden="true">·</span><span className="tabular-nums">{lesson.durationMinutes} phút</span></>
-            )}
+          <h1 id="lesson-title" className="font-display text-[22px] font-semibold leading-snug tracking-[-0.015em] text-ink text-balance">{lesson.title}</h1>
+          <p className="mt-1 text-[14px] tabular-nums text-ink-3">
+            {[sectionTitle, `Bài ${position} trên ${total}`, lesson.durationMinutes > 0 && `${lesson.durationMinutes} phút`].filter(Boolean).join(' · ')}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {lesson.hasAttachment && (
-            <Button size="sm" variant="ghost" onClick={onDownload} title="Mở tài liệu đính kèm" className="max-w-[240px]">
-              <Paperclip className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{lesson.attachmentName || 'Tài liệu đính kèm'}</span>
-            </Button>
-          )}
-          {completion}
-        </div>
-      </div>
-
-      <div role="tablist" aria-label="Thông tin bài học"
-        className="sticky top-0 z-10 flex gap-1 px-4 sm:px-6 border-b border-line bg-bg">
-        {tabs.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-            className={cn(
-              'px-3 py-2.5 text-[13px] font-medium border-b-2 -mb-px transition-colors',
-              tab === id ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink-2',
-            )}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="px-4 sm:px-6 py-5 pb-10">
-        {tab === 'overview' ? (
-          lesson.content
-            ? <RichContent content={lesson.content} className="max-w-[68ch] text-[16px] leading-[1.7]" />
-            : <p className="text-[13px] text-ink-3">Bài học này chưa có nội dung văn bản</p>
-        ) : (
-          <div className="max-w-3xl">
-            <DiscussionPanel lessonId={lessonId} canModerate={isStaffView} />
-          </div>
+        {lesson.hasAttachment && (
+          <Button size="sm" variant="ghost" onClick={onDownload} title="Mở tài liệu đính kèm" className="max-w-[260px]">
+            <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{lesson.attachmentName || 'Tài liệu đính kèm'}</span>
+          </Button>
         )}
       </div>
-    </section>
-  );
-}
-
-/* ── Sidebar section accordion ───────────────────────────────── */
-function SidebarSection({ section, currentLessonId, onSelect }) {
-  const hasCurrent = section.lessons.some(l => l.id === currentLessonId);
-  const [open, setOpen] = useState(hasCurrent);
-  // Chuyển sang bài thuộc phần khác → tự mở phần đó
-  useEffect(() => { if (hasCurrent) setOpen(true); }, [hasCurrent]);
-  const done = section.lessons.filter(l => l.isCompleted).length;
-
-  return (
-    <div className="border-b border-line">
-      <button
-        type="button"
-        onClick={() => setOpen(v => !v)}
-        aria-expanded={open}
-        className="w-full flex items-center gap-2 px-4 py-2.5 bg-bg-1 hover:bg-bg-2 transition-colors text-left">
-        <span className="flex-1 min-w-0 font-semibold text-[13px] text-ink line-clamp-2">{section.title}</span>
-        <span className="font-mono text-[11px] text-ink-3 tabular-nums shrink-0">{done}/{section.lessons.length}</span>
-        <ChevronDown className={cn('w-4 h-4 text-ink-3 shrink-0 transition-transform', open && 'rotate-180')} />
-      </button>
-
-      {open && (
-        <ul>
-          {section.lessons.map(l => {
-            const isCurrent = l.id === currentLessonId;
-            return (
-              <li key={l.id}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(l.id)}
-                  aria-current={isCurrent ? 'page' : undefined}
-                  className={cn(
-                    'w-full flex items-start gap-2.5 px-4 py-2 text-left transition-colors',
-                    isCurrent ? 'bg-accent/10' : 'hover:bg-bg-2',
-                  )}>
-                  {l.isCompleted ? (
-                    <Check className="w-3.5 h-3.5 mt-[2px] text-success shrink-0" aria-label="Đã hoàn thành" />
-                  ) : isCurrent ? (
-                    <span className="w-3.5 h-3.5 mt-[2px] rounded-full border border-accent grid place-items-center shrink-0" aria-hidden="true">
-                      <span className="w-1 h-1 rounded-full bg-accent" />
-                    </span>
-                  ) : (
-                    <span className="w-3.5 h-3.5 mt-[2px] rounded-full border border-ink-3 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className={cn(
-                    'flex-1 min-w-0 text-[13px] leading-snug',
-                    isCurrent ? 'text-ink font-semibold' : 'text-ink-2',
-                  )}>
-                    {l.title}
-                  </span>
-                  {/* Chỉ admin / giảng viên sở hữu nhận được bài đã ẩn trong mục lục */}
-                  {l.hidden && (
-                    <span className="font-mono text-[11px] font-medium px-1 rounded-sm border border-edge bg-bg-3 text-ink-2 uppercase shrink-0"
-                      title="Học viên không thấy bài này">
-                      Ẩn
-                    </span>
-                  )}
-                  {l.durationMinutes > 0 && (
-                    <span className="font-mono text-[11px] text-ink-3 tabular-nums shrink-0">
-                      {l.durationMinutes}m
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      {lesson.content?.trim() && (
+        <button type="button" onClick={onRead}
+          className="press group mt-5 flex w-full items-center gap-4 rounded-lg border border-edge bg-bg-1 px-4 py-3.5 text-left hover:border-accent/50 hover:bg-accent/5">
+          <FileText className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-semibold text-ink">{docDone ? 'Đọc lại tài liệu của bài' : 'Bài này có tài liệu đọc kèm'}</span>
+            <span className="block text-[13px] text-ink-3">Đọc khoảng {readingMinutes(lesson.content)} phút</span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-ink-3 group-hover:text-accent" aria-hidden="true" />
+        </button>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -850,7 +739,7 @@ const QUIZ_MODE = {
   passed: { text: 'Đã đạt', cls: 'bg-success text-success-ink border border-edge' },
 };
 
-function QuizPanel({ quiz, mode = 'locked', onPassed }) {
+function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -948,6 +837,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
               </p>
             )}
           </div>
+          {!passed && onReviewDoc && <Button size="sm" variant="quiet" onClick={onReviewDoc}>Xem lại tài liệu</Button>}
           <Button size="sm" variant="ghost"
             disabled={!passed && waitSeconds > 0}
             onClick={() => { setResult(null); setRetrying(true); setAnswers({}); }}>
@@ -1055,6 +945,24 @@ function QuizPanel({ quiz, mode = 'locked', onPassed }) {
   );
 }
 
+/* ── Thảo luận: nằm cuối mọi phần của bài ── */
+function DiscussionSection({ lessonId, canModerate, className }) {
+  const { data } = useQuery({
+    queryKey: ['discussions', lessonId],
+    queryFn: () => api.get(`/api/lessons/${lessonId}/discussions`).then(r => r.data),
+    staleTime: 30_000,
+  });
+  const total = data?.total ?? 0;
+  return (
+    <section aria-labelledby="discussion-title" className={cn('mt-12 max-w-3xl border-t border-edge pt-8', className)}>
+      <h2 id="discussion-title" className="mb-4 font-display text-[19px] font-semibold tracking-[-0.01em] text-ink">
+        Thảo luận{total > 0 && <span className="ml-2 text-[15px] font-medium tabular-nums text-ink-3">{total}</span>}
+      </h2>
+      <DiscussionPanel lessonId={lessonId} canModerate={canModerate} />
+    </section>
+  );
+}
+
 /* ── Discussion Panel ────────────────────────────────────────── */
 function DiscussionPanel({ lessonId, canModerate }) {
   const { user } = useAuth();
@@ -1068,7 +976,6 @@ function DiscussionPanel({ lessonId, canModerate }) {
   });
 
   const discussions = data?.discussions ?? [];
-  const total = data?.total ?? 0;
 
   const postMutation = useMutation({
     mutationFn: ({ content, parentId }) =>
@@ -1091,10 +998,6 @@ function DiscussionPanel({ lessonId, canModerate }) {
 
   return (
     <div className="space-y-5">
-      <p className="font-mono text-[11px] text-ink-3">
-        {total} bình luận
-      </p>
-
       {/* New comment form */}
       <CommentForm
         placeholder="Hỏi giảng viên hoặc chia sẻ với học viên khác…"
@@ -1111,8 +1014,8 @@ function DiscussionPanel({ lessonId, canModerate }) {
       )}
 
       {!isLoading && discussions.length === 0 && (
-        <p className="text-[12px] text-ink-3 text-center py-6">
-          Chưa có bình luận nào. Hãy là người đầu tiên!
+        <p className="text-[13px] text-ink-3">
+          Chưa có ai hỏi ở bài này. Vướng chỗ nào, cứ hỏi giảng viên ở đây.
         </p>
       )}
 
@@ -1274,7 +1177,7 @@ function CommentForm({ placeholder, initialValue = '', onSubmit, onCancel, submi
         {onCancel && (
           <Button size="sm" variant="ghost" onClick={onCancel}>Hủy</Button>
         )}
-        <span className="font-mono text-[11px] text-ink-3 ml-auto">Ctrl+Enter để gửi</span>
+        <span className="ml-auto text-[12px] text-ink-3 [@media(pointer:coarse)]:hidden">Ctrl+Enter để gửi</span>
       </div>
     </div>
   );
@@ -1284,7 +1187,7 @@ function CommentForm({ placeholder, initialValue = '', onSubmit, onCancel, submi
 function PlayerSkeleton() {
   return (
     <div className="h-screen flex flex-col bg-bg animate-pulse">
-      <div className="h-[50px] bg-bg-2 border-b border-line shrink-0" />
+      <div className="h-14 bg-bg-2 border-b border-line shrink-0" />
       <div className="flex flex-1 min-h-0">
         <div className="flex-1 min-w-0">
           <div className="w-full aspect-video max-h-[calc(100vh-286px)] bg-bg-3" />
