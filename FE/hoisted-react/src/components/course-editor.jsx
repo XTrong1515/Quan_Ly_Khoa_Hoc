@@ -401,7 +401,8 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
       </div>
     </div>
 
-    <LessonContentEditor apiBase={apiBase} lesson={initial} value={content} onChange={setContent} />
+    <LessonContentEditor apiBase={apiBase} lesson={initial} value={content} onChange={setContent}
+      title={title} onTitleChange={setTitle} />
 
     {initial ? (
       <div className="grid sm:grid-cols-2 gap-3 mt-3 pt-3 border-t border-line">
