@@ -13,3 +13,6 @@ tests/report/jest-results.json
 # Bản sao lưu CSDL (chứa dữ liệu người dùng)
 backups/
 
+
+# Giọng đọc Piper và video dựng sẵn (database/add_courses.js)
+.tts/

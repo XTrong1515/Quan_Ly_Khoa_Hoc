@@ -1,0 +1,2179 @@
+@@course
+{
+  "title": "Cấu trúc dữ liệu và giải thuật với JavaScript",
+  "slug": "cau-truc-du-lieu-va-giai-thuat-javascript",
+  "short": "Từ Big O đến quy hoạch động: hiểu cấu trúc dữ liệu hoạt động ra sao, chọn đúng công cụ cho từng bài toán và luyện tập với bài chấm tự động.",
+  "level": "INTERMEDIATE",
+  "category": "js-core",
+  "instructor": "khang.pham@hoisted.dev",
+  "price": 499000,
+  "originalPrice": 699000,
+  "glyph": "O(n)",
+  "thumb": "rose",
+  "learn": [
+    "Ước lượng độ phức tạp thời gian và bộ nhớ bằng Big O",
+    "Dùng thành thạo kỹ thuật hai con trỏ và cửa sổ trượt",
+    "Chọn đúng giữa mảng, Map, Set, stack, queue và linked list",
+    "Viết hàm đệ quy, duyệt cây và tìm đường đi ngắn nhất bằng BFS",
+    "Cài đặt binary search, merge sort và quy hoạch động",
+    "Trình bày lời giải rõ ràng khi phỏng vấn"
+  ],
+  "requirements": [
+    "Viết được hàm, vòng lặp, thao tác với mảng và object",
+    "Không cần nền tảng toán cao cấp"
+  ],
+  "about": "Giải thuật không phải là học thuộc lời giải. Mỗi bài trong khóa học bắt đầu bằng cách làm ngây thơ, chỉ ra nó chậm ở đâu, rồi mới đến cấu trúc dữ liệu giúp bỏ phần việc thừa.\n\n### Khóa học dành cho ai\n\n- Sinh viên cần ôn môn cấu trúc dữ liệu và giải thuật bằng ngôn ngữ mình đang dùng.\n- Lập trình viên web chuẩn bị phỏng vấn.\n- Người viết code chạy đúng nhưng chưa biết vì sao nó chậm.\n\n### Cách học hiệu quả\n\n- Từ bài 2, bài nào cũng có bài tập code. Hãy tự làm ít nhất 15 phút trước khi xin gợi ý.\n- Lấy giấy bút, chạy tay thuật toán với ví dụ nhỏ trước khi viết code.\n- Sau khi làm đúng, tự hỏi: có trường hợp biên nào mình chưa nghĩ tới không?"
+}
+
+@@section Phần 1: Độ phức tạp và kỹ thuật trên mảng
+
+@@lesson Big O: đo tốc độ của thuật toán | preview
+@@slides
+# Cấu trúc dữ liệu và giải thuật
+- Cùng một bài toán, có lời giải chạy 1 giây, có lời giải chạy 1 giờ
+- Khác biệt nằm ở số bước, không phải ở máy tính
+- Big O là cách đếm số bước đó
+> Chào mừng bạn đến với khóa học Cấu trúc dữ liệu và giải thuật. Cùng một bài toán, có lời giải chạy trong một giây, có lời giải chạy cả giờ đồng hồ. Khác biệt không nằm ở máy tính, mà nằm ở số bước phải làm. Trong bài đầu tiên, ta học cách đếm số bước đó, bằng ký hiệu Big O.
+
+# Vì sao không đo bằng giây?
+- Mỗi máy chạy nhanh chậm khác nhau
+- Dữ liệu nhỏ thì cách nào cũng nhanh
+- Cần biết: dữ liệu tăng gấp đôi thì sao?
+> Tại sao không bấm giờ cho nhanh? Vì kết quả phụ thuộc vào máy, và với dữ liệu nhỏ thì cách nào cũng nhanh. Câu hỏi đáng quan tâm hơn là, khi dữ liệu tăng gấp đôi, thời gian tăng thế nào? Không đổi, gấp đôi, hay gấp bốn? Big O trả lời đúng câu hỏi đó.
+
+# Ba ví dụ đầu tiên
+```js
+const first = (a) => a[0];            // O(1)
+
+function sum(a) {                     // O(n)
+  let s = 0;
+  for (const x of a) s += x;
+  return s;
+}
+
+function hasDuplicate(a) {            // O(n²)
+  for (let i = 0; i < a.length; i++)
+    for (let j = i + 1; j < a.length; j++)
+      if (a[i] === a[j]) return true;
+  return false;
+}
+```
+> Hãy nhìn ba hàm này. Hàm đầu lấy phần tử số không, mảng dài bao nhiêu cũng chỉ một bước, ta gọi là O của một. Hàm thứ hai đi qua từng phần tử một lần, là O của n. Hàm thứ ba có hai vòng lặp lồng nhau, mỗi phần tử so với các phần tử còn lại, là O của n bình phương. Với một trăm nghìn phần tử, hàm cuối cần đến khoảng năm tỷ bước.
+
+# Hai quy tắc rút gọn
+- Bỏ hằng số: 3n thành n
+- Giữ phần tăng nhanh nhất: n² + n thành n²
+- Lý do: khi n rất lớn, phần còn lại không đáng kể
+> Khi viết Big O, ta rút gọn theo hai quy tắc. Một, bỏ hằng số. Lặp ba lần riêng biệt là ba n bước, vẫn viết là O của n. Hai, chỉ giữ phần tăng nhanh nhất. n bình phương cộng n thì viết là n bình phương. Vì khi n đủ lớn, phần nhỏ hơn gần như không ảnh hưởng.
+
+# Đổi bộ nhớ lấy thời gian
+```js
+function hasDuplicate(a) {   // O(n)
+  const seen = new Set();
+  for (const x of a) {
+    if (seen.has(x)) return true;
+    seen.add(x);
+  }
+  return false;
+}
+```
+> Đây là phiên bản tốt hơn của hàm tìm phần tử trùng. Ta dùng một Set để nhớ những gì đã gặp. Mỗi lần kiểm tra chỉ mất một bước, nên tổng cộng là O của n. Cái giá phải trả là thêm bộ nhớ cho cái Set. Đổi bộ nhớ lấy thời gian là chiến lược bạn sẽ gặp lại suốt khóa học. Giờ hãy làm quiz nhé.
+@@content
+Big O mô tả **số bước tăng thế nào khi dữ liệu lớn lên**. Nó không cho biết code chạy mấy giây, mà cho biết điều gì xảy ra khi dữ liệu tăng gấp 10.
+
+## Các mức thường gặp
+
+| Big O | Tên | Số bước khi n = 1.000 | Ví dụ |
+|---|---|---|---|
+| O(1) | Hằng số | 1 | `a[0]`, `map.get(k)` |
+| O(log n) | Logarit | khoảng 10 | Binary search |
+| O(n) | Tuyến tính | 1.000 | Duyệt mảng |
+| O(n log n) | | khoảng 10.000 | Sắp xếp |
+| O(n²) | Bình phương | 1.000.000 | Hai vòng lặp lồng nhau |
+| O(2ⁿ) | Hàm mũ | quá lớn | Thử mọi tổ hợp |
+
+## Tự đếm số bước
+
+Chạy ví dụ sau rồi đổi `n` để thấy sự khác biệt:
+
+```js
+function countLinear(n) {
+  let steps = 0;
+  for (let i = 0; i < n; i++) steps++;
+  return steps;
+}
+
+function countPairs(n) {
+  let steps = 0;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) steps++;
+  return steps;
+}
+
+for (const n of [10, 100, 1000]) {
+  console.log(n, countLinear(n), countPairs(n));
+}
+// 10 10 45
+// 100 100 4950
+// 1000 1000 499500
+```
+
+Dữ liệu tăng 10 lần: cột giữa tăng 10 lần, cột cuối tăng khoảng **100 lần**.
+
+## Quy tắc rút gọn
+
+1. **Bỏ hằng số.** Hai vòng lặp nối tiếp nhau là `2n`, viết O(n).
+2. **Giữ phần tăng nhanh nhất.** `n² + 5n + 20` viết O(n²).
+3. **Hai đầu vào khác nhau thì dùng hai biến.** Duyệt mảng `a` rồi mảng `b` là O(a + b); lồng nhau là O(a × b).
+
+## Vòng lặp ẩn
+
+Nhiều phương thức của mảng có vòng lặp bên trong:
+
+| Thao tác | Độ phức tạp |
+|---|---|
+| `push`, `pop`, `a[i]` | O(1) |
+| `shift`, `unshift`, `splice` ở đầu | O(n) |
+| `includes`, `indexOf`, `find` | O(n) |
+| `sort` | O(n log n) |
+
+```js
+// Trông như một vòng lặp, thật ra là O(n²)
+const unique = [];
+for (const x of data) {
+  if (!unique.includes(x)) unique.push(x);
+}
+
+// O(n)
+const unique2 = [...new Set(data)];
+```
+
+> Lưu ý: code O(n²) không phải lúc nào cũng xấu. Với danh sách 20 phần tử, hãy chọn cách dễ đọc. Big O quan trọng khi dữ liệu có thể lớn lên.
+
+## Độ phức tạp bộ nhớ
+
+Big O cũng dùng để đếm bộ nhớ **cấp thêm**. Dùng `Set` để tìm phần tử trùng mất O(n) bộ nhớ, đổi lại thời gian giảm từ O(n²) xuống O(n).
+
+### Ghi nhớ
+- Big O: số bước tăng thế nào theo kích thước dữ liệu
+- Bỏ hằng số, giữ phần tăng nhanh nhất
+- includes, indexOf, shift: có vòng lặp ẩn O(n)
+- Dùng thêm bộ nhớ thường giúp giảm thời gian
+@@quiz 70
+? Hai vòng lặp nối tiếp nhau (không lồng), mỗi vòng chạy n lần. Độ phức tạp là gì?
+- O(n²)
++ O(n)
+- O(2ⁿ)
+? Gọi arr.includes(x) bên trong một vòng lặp duyệt arr. Độ phức tạp tổng là gì?
+- O(n) vì chỉ có một vòng lặp
+- O(log n)
++ O(n²) vì includes cũng duyệt mảng
+? Một thuật toán O(n²) mất 1 giây với 1.000 phần tử. Với 10.000 phần tử, nó mất khoảng bao lâu?
++ 100 giây
+- 10 giây
+- 2 giây
+?? Những thao tác nào là O(1)?
++ arr.push(x)
++ arr[5]
+- arr.unshift(x)
+- arr.indexOf(x)
+
+@@lesson Kỹ thuật hai con trỏ
+@@slides
+# Hai con trỏ
+- Hai chỉ số cùng di chuyển trên một mảng
+- Biến nhiều bài O(n²) thành O(n)
+- Điều kiện thường gặp: mảng đã sắp xếp
+> Trong bài này ta học một kỹ thuật đơn giản nhưng rất mạnh, gọi là hai con trỏ. Con trỏ ở đây chỉ là hai biến giữ vị trí trong mảng. Thay vì thử mọi cặp, ta di chuyển hai vị trí này một cách thông minh, và mỗi bước loại bỏ được rất nhiều khả năng.
+
+# Bài toán: tìm cặp có tổng cho trước
+```js
+// Mảng đã sắp xếp tăng dần
+const a = [1, 3, 4, 6, 8, 11];
+const target = 10;
+
+// Ngây thơ: thử mọi cặp, O(n²)
+for (let i = 0; i < a.length; i++)
+  for (let j = i + 1; j < a.length; j++)
+    if (a[i] + a[j] === target) console.log(a[i], a[j]);
+```
+> Bài toán như sau. Cho một mảng đã sắp xếp tăng dần, hãy tìm hai số có tổng bằng mười. Cách ngây thơ là thử mọi cặp bằng hai vòng lặp, tốn O của n bình phương. Nhưng cách này bỏ phí một thông tin rất quý, đó là mảng đã được sắp xếp.
+
+# Ý tưởng: thu hẹp từ hai đầu
+- 1 + 11 = 12, lớn hơn 10: bỏ số 11
+- 1 + 8 = 9, nhỏ hơn 10: bỏ số 1
+- 3 + 8 = 11, lớn hơn 10: bỏ số 8
+- 3 + 6 = 9: bỏ số 3. Rồi 4 + 6 = 10
+> Ta đặt một con trỏ ở đầu, một con trỏ ở cuối. Một cộng mười một bằng mười hai, quá lớn. Số mười một cộng với số nhỏ nhất mà đã vượt quá, nên nó không thể ghép với ai khác, ta bỏ luôn. Tiếp theo, một cộng tám bằng chín, quá nhỏ, ta bỏ số một. Cứ như vậy, mỗi bước loại được một số, cho đến khi gặp bốn cộng sáu bằng mười.
+
+# Viết thành code
+```js
+function pairWithSum(a, target) {
+  let left = 0;
+  let right = a.length - 1;
+  while (left < right) {
+    const sum = a[left] + a[right];
+    if (sum === target) return [left, right];
+    if (sum < target) left++;
+    else right--;
+  }
+  return null;
+}
+```
+> Code rất ngắn. Vòng lặp chạy khi left còn nhỏ hơn right. Tổng nhỏ quá thì tăng left, để có số lớn hơn. Tổng lớn quá thì giảm right. Mỗi vòng lặp, khoảng cách giữa hai con trỏ giảm đi một, nên tối đa n bước. Từ O của n bình phương xuống O của n, mà không tốn thêm bộ nhớ.
+
+# Dạng thứ hai: cùng chiều
+```js
+// Dồn các số khác 0 lên đầu, giữ thứ tự
+let write = 0;
+for (let read = 0; read < a.length; read++) {
+  if (a[read] !== 0) {
+    [a[write], a[read]] = [a[read], a[write]];
+    write++;
+  }
+}
+```
+> Hai con trỏ không nhất thiết phải đi ngược chiều. Ở dạng thứ hai, cả hai cùng đi từ trái sang phải. Con trỏ read đi nhanh, tìm phần tử cần giữ. Con trỏ write đi chậm, đánh dấu vị trí sẽ ghi. Dạng này dùng để lọc hoặc loại trùng ngay trong mảng, mà không tạo mảng mới.
+@@content
+Hai con trỏ là hai biến giữ vị trí trong mảng. Mỗi bước di chuyển loại bỏ được nhiều khả năng cùng lúc, nhờ vậy không phải thử mọi cặp.
+
+## Dạng 1: thu hẹp từ hai đầu
+
+Dùng khi mảng **đã sắp xếp** hoặc bài toán có tính đối xứng.
+
+```js
+function isPalindrome(s) {
+  let left = 0;
+  let right = s.length - 1;
+  while (left < right) {
+    if (s[left] !== s[right]) return false;
+    left++;
+    right--;
+  }
+  return true;
+}
+
+console.log(isPalindrome('level'));  // true
+console.log(isPalindrome('hello'));  // false
+```
+
+### Vì sao không bỏ sót cặp nào?
+
+Với bài tìm cặp có tổng bằng `target` trong mảng tăng dần: nếu `a[left] + a[right] > target`, thì `a[right]` ghép với **phần tử nhỏ nhất còn lại** đã vượt quá. Ghép với ai khác còn lớn hơn nữa, nên bỏ `a[right]` là an toàn. Lập luận tương tự cho `a[left]` khi tổng quá nhỏ.
+
+> Dễ sai: kỹ thuật này **chỉ đúng khi mảng đã sắp xếp**. Với mảng chưa sắp xếp, hãy dùng `Map` (bài 4), hoặc sắp xếp trước và chấp nhận O(n log n).
+
+## Dạng 2: cùng chiều, một nhanh một chậm
+
+```js
+function moveZeros(a) {
+  let write = 0;
+  for (let read = 0; read < a.length; read++) {
+    if (a[read] !== 0) {
+      const kept = a[read];
+      a[read] = a[write];
+      a[write] = kept;
+      write++;
+    }
+  }
+  return a;
+}
+
+console.log(moveZeros([0, 1, 0, 3, 12])); // [1, 3, 12, 0, 0]
+```
+
+- `read` quét từng phần tử.
+- `write` là vị trí tiếp theo sẽ ghi; mọi thứ bên trái `write` đã đúng.
+
+## Nhận ra bài hai con trỏ
+
+- Mảng đã sắp xếp, cần tìm cặp hoặc bộ ba.
+- So sánh đầu với cuối (palindrome, đảo ngược).
+- Sửa mảng tại chỗ với O(1) bộ nhớ thêm.
+- Trộn hai dãy đã sắp xếp. Bạn sẽ gặp lại ở bài merge sort.
+
+### Ghi nhớ
+- Hai đầu: mảng đã sắp xếp, mỗi bước bỏ một phần tử
+- Cùng chiều: read quét, write đánh dấu chỗ ghi
+- Thời gian O(n), bộ nhớ thêm O(1)
+- Luôn tự hỏi: vì sao bỏ phần tử này là an toàn?
+@@exercise pairWithSum | Tìm cặp có tổng cho trước
+Cho mảng `nums` **đã sắp xếp tăng dần** và số `target`. Viết hàm `pairWithSum(nums, target)` trả về `[i, j]` (với `i < j`) sao cho `nums[i] + nums[j] === target`, hoặc `null` nếu không có.
+
+Các test đảm bảo có **nhiều nhất một** cặp thỏa mãn. Hãy giải trong O(n), không dùng thêm mảng hay `Map`.
+
+```js
+pairWithSum([1, 3, 4, 6, 8, 11], 10) // [2, 3]
+pairWithSum([1, 2, 3], 100)          // null
+```
+@@starter
+function pairWithSum(nums, target) {
+  let left = 0;
+  let right = nums.length - 1;
+  // Viết tiếp từ đây
+}
+@@solution
+function pairWithSum(nums, target) {
+  let left = 0;
+  let right = nums.length - 1;
+  while (left < right) {
+    const sum = nums[left] + nums[right];
+    if (sum === target) return [left, right];
+    if (sum < target) left++;
+    else right--;
+  }
+  return null;
+}
+@@tests
+[[[1, 3, 4, 6, 8, 11], 10], [2, 3]]
+[[[1, 2, 3], 100], null]
+[[[-5, -2, 0, 7], -7], [0, 1]]
+~[[[], 5], null]
+~[[[5], 10], null]
+~[[[2, 2], 4], [0, 1]]
+~[[[1, 5, 9, 20, 33, 47], 80], [4, 5]]
+
+@@lesson Cửa sổ trượt
+@@slides
+# Cửa sổ trượt
+- Bài toán về đoạn con liên tiếp
+- Không tính lại từ đầu cho mỗi đoạn
+- Thêm bên phải, bớt bên trái
+> Nhiều bài toán hỏi về một đoạn liên tiếp trong mảng hoặc chuỗi. Ví dụ, ba ngày liên tiếp có doanh thu cao nhất. Hay đoạn dài nhất không có ký tự lặp lại. Kỹ thuật cửa sổ trượt giải các bài này chỉ bằng một lần duyệt.
+
+# Cửa sổ kích thước cố định
+```js
+// Tổng lớn nhất của k ngày liên tiếp
+function maxSum(a, k) {
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += a[i];
+  let best = sum;
+  for (let i = k; i < a.length; i++) {
+    sum += a[i] - a[i - k];
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+```
+> Giả sử cần tổng lớn nhất của k ngày liên tiếp. Cách ngây thơ là cộng lại k số cho mỗi vị trí. Nhưng hãy để ý, khi cửa sổ trượt sang phải một bước, chỉ có một số đi vào, và một số đi ra. Vậy chỉ cần cộng số mới, trừ số cũ. Mỗi bước hai phép tính, dù k lớn đến đâu.
+
+# Cửa sổ co giãn
+- Mở rộng bên phải từng bước
+- Vi phạm điều kiện: thu bên trái vào
+- Sau mỗi bước, cửa sổ luôn hợp lệ
+> Dạng khó hơn là cửa sổ co giãn. Ta mở rộng sang phải từng bước một. Khi cửa sổ vi phạm điều kiện, ta thu cạnh trái vào, cho đến khi hợp lệ trở lại. Sau mỗi bước cửa sổ đều hợp lệ, nên ta chỉ việc ghi nhận kích thước lớn nhất từng thấy.
+
+# Ví dụ: tổng không vượt quá giới hạn
+```js
+function longestWithin(a, limit) {
+  let left = 0, sum = 0, best = 0;
+  for (let right = 0; right < a.length; right++) {
+    sum += a[right];
+    while (sum > limit) sum -= a[left++];
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+```
+> Ví dụ này tìm đoạn dài nhất có tổng không vượt quá giới hạn, với các số không âm. Ta cộng số mới vào. Nếu tổng vượt quá, ta bỏ dần từ bên trái cho đến khi vừa. Độ dài cửa sổ là right trừ left cộng một. Nhiều bạn quên cộng một ở đây.
+
+# Hai vòng lặp mà vẫn O(n)?
+- right đi từ đầu đến cuối: n bước
+- left cũng chỉ tiến, không lùi: tối đa n bước
+- Tổng cộng tối đa 2n bước, tức O(n)
+> Bạn có thể thắc mắc. Có vòng while nằm trong vòng for, sao lại không phải n bình phương? Hãy đếm tổng số bước của từng con trỏ. Con trỏ right đi đúng n bước. Con trỏ left chỉ tiến, không bao giờ lùi, nên cả quá trình cũng tối đa n bước. Cộng lại là hai n, vẫn là O của n.
+@@content
+Cửa sổ trượt giải các bài toán về **đoạn con liên tiếp** bằng cách tận dụng kết quả của bước trước, thay vì tính lại từ đầu.
+
+## Cửa sổ cố định
+
+Khi cửa sổ dài `k` trượt sang phải một bước, đúng một phần tử đi vào và một phần tử đi ra:
+
+```js
+function maxSum(a, k) {
+  let sum = 0;
+  for (let i = 0; i < k; i++) sum += a[i];
+
+  let best = sum;
+  for (let i = k; i < a.length; i++) {
+    sum += a[i] - a[i - k]; // vào a[i], ra a[i - k]
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+
+console.log(maxSum([2, 1, 5, 1, 3, 2], 3)); // 9  (5 + 1 + 3)
+```
+
+Cách ngây thơ là O(n × k), cách này là O(n).
+
+## Cửa sổ co giãn
+
+Khung sườn chung cho mọi bài "đoạn dài nhất thỏa điều kiện":
+
+```text
+left = 0
+với mỗi right:
+    thêm phần tử ở right vào cửa sổ
+    trong khi cửa sổ vi phạm điều kiện:
+        bỏ phần tử ở left, tăng left
+    cập nhật kết quả với độ dài right - left + 1
+```
+
+```js
+function longestWithin(a, limit) {
+  let left = 0;
+  let sum = 0;
+  let best = 0;
+  for (let right = 0; right < a.length; right++) {
+    sum += a[right];
+    while (sum > limit) sum -= a[left++];
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+
+console.log(longestWithin([3, 1, 2, 1, 1, 4], 5)); // 4  (1 + 2 + 1 + 1)
+```
+
+> Lưu ý: ví dụ này cần các số **không âm**. Có số âm thì thu cửa sổ lại chưa chắc làm tổng giảm, và kỹ thuật không còn đúng.
+
+## Vì sao là O(n)?
+
+`while` nằm trong `for`, nhưng `left` chỉ tiến chứ không lùi. Trong **cả quá trình**, `right` tăng n lần và `left` tăng tối đa n lần, tổng cộng không quá 2n bước.
+
+## Nhớ gì trong cửa sổ?
+
+| Điều kiện | Dữ liệu cần giữ |
+|---|---|
+| Tổng | Một con số |
+| Không có ký tự lặp | `Set`, hoặc `Map` ký tự → vị trí cuối |
+| Tối đa k ký tự khác nhau | `Map` ký tự → số lần xuất hiện |
+
+### Ghi nhớ
+- Cửa sổ cố định: cộng phần tử vào, trừ phần tử ra
+- Cửa sổ co giãn: mở bên phải, vi phạm thì thu bên trái
+- Độ dài cửa sổ: right - left + 1
+- Mỗi con trỏ đi tối đa n bước nên tổng là O(n)
+@@exercise longestUnique | Đoạn dài nhất không lặp ký tự
+Viết hàm `longestUnique(s)` trả về **độ dài** của đoạn con liên tiếp dài nhất trong chuỗi `s` mà không có ký tự nào lặp lại.
+
+```js
+longestUnique('abcabcbb') // 3  ("abc")
+longestUnique('bbbbb')    // 1
+longestUnique('pwwkew')   // 3  ("wke")
+```
+
+Gợi ý: dùng cửa sổ co giãn với một `Set` chứa các ký tự đang có trong cửa sổ.
+@@starter
+function longestUnique(s) {
+  const inWindow = new Set();
+  let left = 0;
+  let best = 0;
+  // Viết tiếp từ đây
+  return best;
+}
+@@solution
+function longestUnique(s) {
+  const inWindow = new Set();
+  let left = 0;
+  let best = 0;
+  for (let right = 0; right < s.length; right++) {
+    while (inWindow.has(s[right])) inWindow.delete(s[left++]);
+    inWindow.add(s[right]);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+@@tests
+[["abcabcbb"], 3]
+[["bbbbb"], 1]
+[["pwwkew"], 3]
+~[[""], 0]
+~[["abba"], 2]
+~[["dvdf"], 3]
+~[["abcdefg"], 7]
+
+@@section Phần 2: Cấu trúc dữ liệu nền tảng
+
+@@lesson Hash table: Map và Set
+@@slides
+# Tìm kiếm chỉ trong một bước
+- Mảng: phải hỏi từng phần tử
+- Map và Set: đi thẳng đến chỗ cần tìm
+- Cấu trúc dùng nhiều nhất trong phỏng vấn
+> Nếu chỉ được học một cấu trúc dữ liệu, hãy học hash table. Trong JavaScript, nó xuất hiện dưới tên Map và Set. Nó cho phép ta tìm, thêm, và xóa chỉ trong khoảng một bước, dù đang chứa mười hay mười triệu phần tử.
+
+# Hoạt động như thế nào?
+- Hàm băm biến khóa thành một con số
+- Con số đó chỉ ra ngăn chứa dữ liệu
+- Tìm lại: băm khóa lần nữa, mở đúng ngăn
+> Bên trong là một dãy ngăn chứa. Khi bạn lưu một khóa, hàm băm biến khóa đó thành một con số, và con số này chỉ ra ngăn cần dùng. Khi tìm lại, ta băm khóa thêm lần nữa, ra đúng con số đó, rồi mở đúng ngăn. Không cần nhìn các ngăn khác. Đôi khi hai khóa rơi vào cùng một ngăn, gọi là va chạm, và hệ thống tự xử lý cho bạn.
+
+# Đếm số lần xuất hiện
+```js
+const count = new Map();
+for (const word of words) {
+  count.set(word, (count.get(word) ?? 0) + 1);
+}
+
+count.get('js');   // số lần gặp 'js'
+count.size;        // số từ khác nhau
+```
+> Mẫu đầu tiên là đếm. Với mỗi từ, ta lấy số đếm hiện tại, nếu chưa có thì coi là không, rồi cộng một. Chỉ một vòng lặp là ta biết số lần xuất hiện của mọi từ. Bạn hãy thuộc lòng mẫu này, vì nó có mặt trong hàng chục bài toán khác nhau.
+
+# Bài toán kinh điển: Two Sum
+```js
+function twoSum(nums, target) {
+  const seen = new Map(); // giá trị → vị trí
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return null;
+}
+```
+> Đây là bài phỏng vấn nổi tiếng nhất, Two Sum. Tìm hai số có tổng cho trước, nhưng lần này mảng chưa sắp xếp. Với mỗi số, ta biết ngay số còn thiếu là bao nhiêu. Câu hỏi chỉ còn là, ta đã gặp số đó chưa? Map trả lời trong một bước. Chú ý, ta kiểm tra trước rồi mới lưu, để một phần tử không ghép với chính nó.
+
+# Map hay object?
+- Map: khóa là bất kỳ kiểu nào, có size, giữ thứ tự thêm
+- Object: khóa chỉ là chuỗi hoặc symbol
+- Khóa do người dùng nhập: chọn Map
+> Vậy khi nào dùng Map, khi nào dùng object? Object hợp với dữ liệu có các trường cố định, như thông tin người dùng. Map hợp với bảng tra cứu mà khóa thay đổi liên tục. Đặc biệt, nếu khóa do người dùng nhập vào, hãy dùng Map, vì object có sẵn những tên như constructor, dễ gây lỗi khó hiểu.
+@@content
+Hash table cho phép tìm, thêm và xóa trong O(1) trung bình. Trong JavaScript, bạn dùng nó qua `Map` (khóa → giá trị) và `Set` (tập các giá trị khác nhau).
+
+## Cách hoạt động
+
+1. Hàm băm biến khóa thành một con số.
+2. Con số đó chỉ ra ngăn (bucket) chứa dữ liệu.
+3. Hai khóa rơi vào cùng ngăn gọi là **va chạm**; engine tự xử lý, nên O(1) là mức *trung bình*.
+
+## Bốn mẫu cần thuộc
+
+```js
+const words = ['js', 'css', 'js', 'html', 'js'];
+
+// 1. Đếm
+const count = new Map();
+for (const w of words) count.set(w, (count.get(w) ?? 0) + 1);
+console.log(count); // Map(3) {'js' => 3, 'css' => 1, 'html' => 1}
+
+// 2. Loại trùng
+console.log([...new Set(words)]); // ['js', 'css', 'html']
+
+// 3. Lập chỉ mục để tra cứu
+const users = [{ id: 7, name: 'An' }, { id: 9, name: 'Bình' }];
+const byId = new Map(users.map((u) => [u.id, u]));
+console.log(byId.get(9).name); // Bình
+
+// 4. Gom nhóm
+const groups = new Map();
+for (const w of words) {
+  if (!groups.has(w.length)) groups.set(w.length, []);
+  groups.get(w.length).push(w);
+}
+console.log(groups.get(2)); // ['js', 'js', 'js']
+```
+
+Mẫu số 3 rất hay gặp khi làm web: thay `orders.map((o) => users.find((u) => u.id === o.userId))`, vốn là O(n × m), bằng một `Map` rồi tra cứu trong O(1).
+
+## Map hay object?
+
+| | `Map` | Object |
+|---|---|---|
+| Kiểu khóa | Bất kỳ, kể cả object | Chuỗi, symbol |
+| Số phần tử | `map.size` | `Object.keys(o).length` |
+| Duyệt theo thứ tự thêm | Luôn luôn | Khóa dạng số nguyên bị đưa lên trước |
+| Chuyển sang JSON | Phải tự đổi | Sẵn sàng |
+
+Vì sao không nên dùng object khi khóa do người dùng nhập:
+
+```js
+const count = {};
+const word = 'constructor';
+count[word] = (count[word] ?? 0) + 1;
+
+console.log(typeof count[word]); // string: không phải số 1!
+
+const map = new Map();
+map.set(word, (map.get(word) ?? 0) + 1);
+console.log(map.get(word)); // 1
+```
+
+> Dễ sai: `Map` và `Set` so sánh object theo **tham chiếu**. `new Set([[1], [1]]).size` là 2, không phải 1. Cần so sánh theo nội dung thì dùng khóa dạng chuỗi, ví dụ `` `${x},${y}` ``.
+
+### Ghi nhớ
+- Map và Set: tìm, thêm, xóa trung bình O(1)
+- Đếm: map.set(k, (map.get(k) ?? 0) + 1)
+- Two Sum: kiểm tra số còn thiếu trước, lưu sau
+- Object làm khóa thì so sánh theo tham chiếu
+@@exercise twoSum | Two Sum
+Cho mảng số `nums` (**chưa sắp xếp**) và số `target`. Viết hàm `twoSum(nums, target)` trả về vị trí `[i, j]` với `i < j` sao cho `nums[i] + nums[j] === target`. Không có thì trả về `null`.
+
+Mỗi phần tử chỉ được dùng một lần. Các test có nhiều nhất một đáp án. Hãy giải bằng **một vòng lặp**.
+
+```js
+twoSum([2, 7, 11, 15], 9) // [0, 1]
+twoSum([3, 2, 4], 6)      // [1, 2]
+twoSum([3], 6)            // null
+```
+@@starter
+function twoSum(nums, target) {
+  const seen = new Map(); // giá trị → vị trí
+  // Viết tiếp từ đây
+}
+@@solution
+function twoSum(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return null;
+}
+@@tests
+[[[2, 7, 11, 15], 9], [0, 1]]
+[[[3, 2, 4], 6], [1, 2]]
+[[[3], 6], null]
+~[[[3, 3], 6], [0, 1]]
+~[[[-3, 4, 90, 3], 0], [0, 3]]
+~[[[], 1], null]
+~[[[0, 5, 1, 0], 0], [0, 3]]
+@@quiz 70
+? Vì sao Map.get nhanh hơn Array.find?
+- Vì Map được lưu trên ổ cứng
++ Vì hàm băm chỉ ra ngay ngăn chứa, không phải duyệt từng phần tử
+- Vì Map luôn được sắp xếp
+? new Set([{ a: 1 }, { a: 1 }]).size bằng bao nhiêu?
+- 1
++ 2
+- Báo lỗi
+? Trong twoSum, vì sao phải kiểm tra trước rồi mới lưu phần tử hiện tại?
++ Để phần tử không ghép với chính nó
+- Để Map chạy nhanh hơn
+- Vì Map không cho lưu số âm
+
+@@lesson Stack: vào sau ra trước
+@@slides
+# Stack: chồng đĩa
+- Đặt lên trên cùng, lấy từ trên cùng
+- Vào sau, ra trước (LIFO)
+- Có mặt ở: nút Back, Undo, lời gọi hàm
+> Hãy hình dung một chồng đĩa. Bạn đặt đĩa mới lên trên cùng, và khi cần thì cũng lấy từ trên cùng. Đĩa vào sau thì ra trước. Cấu trúc này gọi là stack. Nút quay lại của trình duyệt, lệnh hoàn tác, và chính cách JavaScript gọi hàm đều là stack.
+
+# Stack trong JavaScript
+```js
+const stack = [];
+
+stack.push('a');
+stack.push('b');
+stack.at(-1);  // 'b': xem phần tử trên cùng
+stack.pop();   // 'b'
+stack.length;  // 1
+```
+> Trong JavaScript ta không cần thư viện nào. Một mảng bình thường với push và pop chính là một stack. Cả hai thao tác đều là O của một. Muốn xem phần tử trên cùng mà không lấy ra, dùng hàm at với tham số trừ một.
+
+# Dấu hiệu nhận biết
+- Cấu trúc lồng nhau: ngoặc, thẻ HTML, thư mục
+- Cần quay lại trạng thái gần nhất
+- "Phần tử gần nhất trước đó mà…"
+> Khi nào nghĩ đến stack? Khi bài toán có cấu trúc lồng nhau, như dấu ngoặc, hoặc thẻ HTML. Khi cần quay lại trạng thái gần nhất. Và khi đề bài hỏi về phần tử gần nhất trước đó thỏa điều kiện nào đó. Điểm chung là, thứ gặp sau cùng phải được xử lý trước tiên.
+
+# Kiểm tra dấu ngoặc
+```js
+const pairs = { ')': '(', ']': '[', '}': '{' };
+
+for (const ch of text) {
+  if ('([{'.includes(ch)) stack.push(ch);
+  else if (ch in pairs) {
+    if (stack.pop() !== pairs[ch]) return false;
+  }
+}
+return stack.length === 0;
+```
+> Ví dụ tiêu biểu là kiểm tra dấu ngoặc. Gặp ngoặc mở thì đẩy vào stack. Gặp ngoặc đóng thì lấy phần tử trên cùng ra, và nó phải là ngoặc mở tương ứng. Cuối cùng, stack phải rỗng. Nếu còn sót lại, nghĩa là có ngoặc mở mà chưa được đóng. Trình soạn thảo code của bạn cũng dùng đúng ý tưởng này.
+
+# Ba trường hợp dễ quên
+- "(" : còn thừa ngoặc mở
+- ")" : đóng khi stack đang rỗng
+- "([)]" : đủ số lượng nhưng sai thứ tự
+> Trước khi làm bài tập, hãy nhớ ba trường hợp dễ quên. Một là thừa ngoặc mở, nên phải kiểm tra stack rỗng ở cuối. Hai là ngoặc đóng xuất hiện khi stack đang rỗng. Ba là đủ số lượng nhưng sai thứ tự, đây là lý do không thể chỉ đếm số ngoặc. Chúc bạn làm bài tốt.
+@@content
+Stack chỉ cho phép thêm và lấy ở **một đầu**, phần tử vào sau ra trước (LIFO: Last In, First Out).
+
+## Dùng mảng làm stack
+
+| Thao tác | Code | Độ phức tạp |
+|---|---|---|
+| Thêm | `stack.push(x)` | O(1) |
+| Lấy ra | `stack.pop()` | O(1) |
+| Xem phần tử trên cùng | `stack.at(-1)` | O(1) |
+| Kiểm tra rỗng | `stack.length === 0` | O(1) |
+
+> Lưu ý: `pop()` trên mảng rỗng trả về `undefined`, không báo lỗi. Điều này tiện khi so sánh, nhưng cũng dễ che giấu lỗi.
+
+## Ví dụ: lịch sử trình duyệt
+
+Nút Back và Forward là **hai** stack. Mở trang mới thì xóa stack Forward:
+
+```js
+const back = [];
+let forward = [];
+let current = 'home';
+
+const visit = (page) => { back.push(current); current = page; forward = []; };
+const goBack = () => { if (back.length) { forward.push(current); current = back.pop(); } };
+const goForward = () => { if (forward.length) { back.push(current); current = forward.pop(); } };
+
+visit('khoa-hoc');
+visit('bai-1');
+goBack();
+console.log(current); // khoa-hoc
+goForward();
+console.log(current); // bai-1
+goBack();
+visit('lien-he');
+goForward();
+console.log(current); // lien-he (forward đã bị xóa)
+```
+
+Chức năng Undo / Redo hoạt động y hệt như vậy.
+
+## Ví dụ: stack đơn điệu
+
+Với mỗi ngày, cần đợi bao nhiêu ngày để có nhiệt độ cao hơn? Stack giữ các ngày *chưa tìm được câu trả lời*:
+
+```js
+function daysUntilWarmer(temps) {
+  const result = temps.map(() => 0);
+  const waiting = []; // vị trí các ngày đang chờ
+  temps.forEach((t, i) => {
+    while (waiting.length && temps[waiting.at(-1)] < t) {
+      const day = waiting.pop();
+      result[day] = i - day;
+    }
+    waiting.push(i);
+  });
+  return result;
+}
+
+console.log(daysUntilWarmer([30, 28, 29, 33, 31])); // [3, 1, 1, 0, 0]
+```
+
+Mỗi ngày vào stack một lần và ra tối đa một lần, nên tổng là O(n).
+
+## Call stack
+
+Khi hàm `a` gọi `b`, JavaScript đẩy `b` lên call stack; `b` chạy xong thì lấy ra và quay về `a`. Đệ quy không có điểm dừng làm stack này tràn: `RangeError: Maximum call stack size exceeded`.
+
+### Ghi nhớ
+- LIFO: vào sau ra trước
+- push và pop ở cuối mảng: đều là O(1)
+- Dấu hiệu: cấu trúc lồng nhau, quay lại, phần tử gần nhất
+- Luôn xét trường hợp stack rỗng
+@@exercise isBalanced | Kiểm tra dấu ngoặc
+Viết hàm `isBalanced(text)` trả về `true` nếu mọi dấu ngoặc `()`, `[]`, `{}` trong chuỗi được mở và đóng đúng thứ tự. Các ký tự khác được bỏ qua.
+
+```js
+isBalanced('if (a[0]) { b(); }') // true
+isBalanced('([)]')               // false
+isBalanced('((')                 // false
+```
+@@starter
+function isBalanced(text) {
+  const pairs = { ')': '(', ']': '[', '}': '{' };
+  const stack = [];
+  // Viết tiếp từ đây
+}
+@@solution
+function isBalanced(text) {
+  const pairs = { ')': '(', ']': '[', '}': '{' };
+  const stack = [];
+  for (const ch of text) {
+    if (ch === '(' || ch === '[' || ch === '{') stack.push(ch);
+    else if (pairs[ch] && stack.pop() !== pairs[ch]) return false;
+  }
+  return stack.length === 0;
+}
+@@tests
+[["if (a[0]) { b(); }"], true]
+[["([)]"], false]
+[["(("], false]
+~[[""], true]
+~[[")("], false]
+~[["{[()()]}"], true]
+~[["không có ngoặc"], true]
+~[["]"], false]
+
+@@lesson Queue: vào trước ra trước
+@@slides
+# Queue: xếp hàng mua vé
+- Đến trước được phục vụ trước (FIFO)
+- Thêm ở cuối, lấy ở đầu
+- Có mặt ở: hàng đợi in, tin nhắn, event loop
+> Nếu stack là chồng đĩa, thì queue là hàng người xếp mua vé. Ai đến trước được phục vụ trước. Máy in, hệ thống gửi email, và chính event loop của JavaScript đều xử lý công việc theo kiểu hàng đợi.
+
+# Cách đơn giản: push và shift
+```js
+const queue = [];
+queue.push('An');
+queue.push('Bình');
+queue.shift(); // 'An'
+```
+> Cách đơn giản nhất là dùng mảng, push để thêm vào cuối, shift để lấy ở đầu. Với hàng đợi vài trăm phần tử thì hoàn toàn ổn. Nhưng hãy nhớ lại bài một. Shift lấy phần tử đầu, rồi phải dồn mọi phần tử còn lại lên một chỗ. Về lý thuyết, đó là O của n.
+
+# Queue với con trỏ đầu
+```js
+class Queue {
+  #items = [];
+  #head = 0;
+
+  enqueue(x) { this.#items.push(x); }
+
+  dequeue() {
+    if (this.#head === this.#items.length) return undefined;
+    const x = this.#items[this.#head];
+    this.#items[this.#head++] = undefined;
+    return x;
+  }
+
+  get size() { return this.#items.length - this.#head; }
+}
+```
+> Để lấy ra trong O của một, ta không xóa phần tử đầu, mà chỉ dời một con trỏ. Biến head cho biết ai đang đứng đầu hàng. Khi lấy ra, ta đọc phần tử ở head, xóa tham chiếu để giải phóng bộ nhớ, rồi tăng head lên một. Không phần tử nào phải di chuyển cả.
+
+# Dọn phần đã dùng
+```js
+if (this.#head > 1000 && this.#head * 2 > this.#items.length) {
+  this.#items = this.#items.slice(this.#head);
+  this.#head = 0;
+}
+```
+> Phiên bản này còn một nhược điểm. Phần đầu mảng đã dùng xong nhưng vẫn chiếm chỗ. Với hàng đợi chạy liên tục nhiều ngày, đó là rò rỉ bộ nhớ. Cách xử lý là, khi phần bỏ đi chiếm hơn một nửa, ta cắt mảng lại một lần. Việc cắt hiếm khi xảy ra, nên tính trung bình mỗi thao tác vẫn là O của một.
+
+# Queue dùng ở đâu tiếp theo?
+- Xử lý việc lần lượt: tải file, gửi email
+- Duyệt theo từng lớp: cây, đồ thị (BFS)
+- Giới hạn số việc chạy cùng lúc
+> Trong khóa học này, bạn sẽ gặp lại queue ở bài duyệt đồ thị theo chiều rộng. Nó giúp ta thăm các điểm gần trước, các điểm xa sau. Trong công việc, queue thường dùng để xử lý các tác vụ lần lượt, và không để hệ thống quá tải. Giờ bạn hãy tự cài đặt một queue nhé.
+@@content
+Queue phục vụ theo thứ tự đến trước ra trước (FIFO: First In, First Out): thêm ở cuối, lấy ở đầu.
+
+## Vấn đề của shift()
+
+```js
+const queue = ['An', 'Bình', 'Chi'];
+queue.push('Dũng');        // thêm vào cuối: O(1)
+console.log(queue.shift()); // An: lấy ở đầu, có thể phải dồn cả mảng: O(n)
+```
+
+Với hàng đợi nhỏ, hãy cứ dùng `push` và `shift` cho gọn. Khi hàng đợi có thể lên tới hàng trăm nghìn phần tử, `shift` trở thành điểm nghẽn.
+
+## Queue O(1) với con trỏ đầu
+
+```js
+class Queue {
+  #items = [];
+  #head = 0;
+
+  enqueue(x) {
+    this.#items.push(x);
+  }
+
+  dequeue() {
+    if (this.size === 0) return undefined;
+    const x = this.#items[this.#head];
+    this.#items[this.#head] = undefined; // cho phép thu hồi bộ nhớ
+    this.#head += 1;
+    if (this.#head > 1000 && this.#head * 2 > this.#items.length) {
+      this.#items = this.#items.slice(this.#head); // thỉnh thoảng dọn
+      this.#head = 0;
+    }
+    return x;
+  }
+
+  get size() {
+    return this.#items.length - this.#head;
+  }
+}
+
+const q = new Queue();
+q.enqueue('An');
+q.enqueue('Bình');
+console.log(q.dequeue(), q.size); // An 1
+```
+
+Việc dọn (`slice`) tốn O(n), nhưng chỉ xảy ra sau ít nhất n/2 lần `dequeue`. Chia đều ra, mỗi lần vẫn là O(1). Cách tính này gọi là **chi phí khấu hao** (amortized).
+
+> Mẹo: nghĩ đến khấu hao cũng giải thích vì sao `push` là O(1), dù thỉnh thoảng engine phải cấp phát lại mảng lớn hơn.
+
+## Ví dụ thực tế: giới hạn số việc chạy cùng lúc
+
+```js
+async function runAll(jobs, limit) {
+  const queue = [...jobs];
+  const worker = async () => {
+    while (queue.length) await queue.shift()();
+  };
+  await Promise.all(Array.from({ length: limit }, worker));
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const jobs = [1, 2, 3, 4].map((n) => async () => {
+  console.log('bắt đầu', n);
+  await wait(50);
+});
+
+await runAll(jobs, 2); // mỗi lúc chỉ có 2 việc chạy
+console.log('xong');
+```
+
+### Ghi nhớ
+- FIFO: vào trước ra trước
+- shift: gọn nhưng có thể là O(n)
+- Con trỏ đầu: dequeue O(1), thỉnh thoảng dọn mảng
+- Queue là nền tảng của thuật toán BFS
+@@exercise runQueue | Cài đặt hàng đợi
+Viết hàm `runQueue(ops)` thực hiện lần lượt các thao tác trên một hàng đợi rỗng, trả về mảng kết quả của các thao tác **có trả về giá trị**.
+
+- `['enqueue', x]`: thêm `x` vào cuối (không trả về gì).
+- `['dequeue']`: lấy phần tử đầu ra; hàng rỗng thì trả về `null`.
+- `['peek']`: xem phần tử đầu, không lấy ra; hàng rỗng thì trả về `null`.
+- `['size']`: số phần tử đang có.
+
+```js
+runQueue([['enqueue', 'An'], ['enqueue', 'Bình'], ['dequeue'], ['size']])
+// ['An', 1]
+```
+
+Thử thách: đừng dùng `shift()`.
+@@starter
+function runQueue(ops) {
+  const items = [];
+  let head = 0;
+  const output = [];
+
+  for (const [name, value] of ops) {
+    // Viết tiếp từ đây
+  }
+  return output;
+}
+@@solution
+function runQueue(ops) {
+  const items = [];
+  let head = 0;
+  const output = [];
+
+  for (const [name, value] of ops) {
+    const empty = head === items.length;
+    if (name === 'enqueue') items.push(value);
+    else if (name === 'dequeue') output.push(empty ? null : items[head++]);
+    else if (name === 'peek') output.push(empty ? null : items[head]);
+    else if (name === 'size') output.push(items.length - head);
+  }
+  return output;
+}
+@@tests
+[[[["enqueue", "An"], ["enqueue", "Bình"], ["dequeue"], ["size"]]], ["An", 1]]
+[[[["dequeue"], ["peek"], ["size"]]], [null, null, 0]]
+[[[["enqueue", 1], ["peek"], ["peek"], ["dequeue"], ["dequeue"]]], [1, 1, 1, null]]
+~[[[["enqueue", 0], ["dequeue"], ["enqueue", 5], ["enqueue", 6], ["dequeue"], ["peek"], ["size"]]], [0, 5, 6, 1]]
+~[[[]], []]
+
+@@lesson Linked list: danh sách liên kết
+@@slides
+# Danh sách liên kết
+- Mảng: các ô nằm liền nhau
+- Linked list: mỗi node giữ địa chỉ của node sau
+- Thêm ở đầu: O(1). Đến phần tử thứ i: O(n)
+> Trong mảng, các phần tử nằm cạnh nhau, nên nhảy đến vị trí bất kỳ rất nhanh, nhưng chèn vào đầu thì phải dồn tất cả. Danh sách liên kết thì ngược lại. Mỗi phần tử, gọi là node, nằm rải rác, và giữ địa chỉ của phần tử kế tiếp. Giống trò chơi truy tìm kho báu, mỗi mảnh giấy chỉ đến mảnh giấy tiếp theo.
+
+# Một node là một object
+```js
+const list = {
+  value: 1,
+  next: {
+    value: 2,
+    next: { value: 3, next: null },
+  },
+};
+```
+> Trong JavaScript, một node chỉ là object có hai trường. Value là giá trị, next trỏ tới node sau. Node cuối cùng có next bằng null. Ta chỉ cần giữ node đầu tiên, gọi là head, là đi được tới mọi node còn lại.
+
+# Duyệt danh sách
+```js
+let node = head;
+while (node !== null) {
+  console.log(node.value);
+  node = node.next;
+}
+```
+> Để duyệt, ta đặt biến node ở đầu, rồi lặp lại việc chuyển sang node kế tiếp, cho đến khi gặp null. Mọi thuật toán trên danh sách liên kết đều dựa vào vòng lặp này, chỉ khác nhau ở việc làm gì tại mỗi node.
+
+# Đảo ngược danh sách
+```js
+let prev = null;
+let node = head;
+while (node) {
+  const next = node.next; // 1. nhớ đường đi tiếp
+  node.next = prev;       // 2. quay mũi tên lại
+  prev = node;            // 3. tiến lên một bước
+  node = next;
+}
+return prev;
+```
+> Đảo ngược danh sách là câu phỏng vấn kinh điển. Ý tưởng là quay ngược từng mũi tên. Tại mỗi node có bốn việc. Nhớ node kế tiếp, vì sắp làm mất đường tới nó. Quay mũi tên về phía sau. Rồi cả prev và node cùng tiến lên một bước. Kết thúc vòng lặp, prev chính là đầu mới. Hãy vẽ ra giấy với ba node, bạn sẽ hiểu ngay.
+
+# Con trỏ nhanh và chậm
+```js
+let slow = head;
+let fast = head;
+while (fast?.next) {
+  slow = slow.next;
+  fast = fast.next.next;
+}
+return slow; // node ở giữa
+```
+> Kỹ thuật hai con trỏ cũng dùng được ở đây. Cho một con trỏ đi một bước, con trỏ kia đi hai bước. Khi con trỏ nhanh đến cuối, con trỏ chậm đang ở chính giữa. Cũng với cách này, nếu danh sách bị nối thành vòng tròn, con trỏ nhanh sẽ đuổi kịp con trỏ chậm, và ta phát hiện được vòng lặp.
+@@content
+Linked list là chuỗi các node, mỗi node giữ giá trị và tham chiếu `next` đến node sau. Bạn ít khi tự cài đặt nó khi làm web, nhưng đây là bài tập tốt nhất để hiểu tham chiếu trong JavaScript.
+
+## So với mảng
+
+| Thao tác | Mảng | Linked list |
+|---|---|---|
+| Lấy phần tử thứ i | O(1) | O(n) |
+| Thêm, xóa ở đầu | O(n) | O(1) |
+| Chèn sau một node đã có | O(n) | O(1) |
+| Bộ nhớ | Gọn | Tốn thêm cho `next` |
+
+## Tạo và duyệt
+
+```js
+function fromArray(values) {
+  let head = null;
+  for (const value of [...values].reverse()) head = { value, next: head };
+  return head;
+}
+
+function toArray(head) {
+  const out = [];
+  for (let node = head; node; node = node.next) out.push(node.value);
+  return out;
+}
+
+const head = fromArray([1, 2, 3]);
+console.log(head.next.value);  // 2
+console.log(toArray(head));    // [1, 2, 3]
+```
+
+## Đảo ngược: chạy tay từng bước
+
+Danh sách `1 → 2 → 3`:
+
+| Sau bước | `prev` | `node` |
+|---|---|---|
+| Bắt đầu | `null` | `1 → 2 → 3` |
+| 1 | `1` | `2 → 3` |
+| 2 | `2 → 1` | `3` |
+| 3 | `3 → 2 → 1` | `null` |
+
+> Dễ sai: gán `node.next = prev` trước khi nhớ `node.next` cũ sẽ làm mất toàn bộ phần còn lại của danh sách.
+
+## Con trỏ nhanh và chậm
+
+```js
+const build = (n) => {
+  let head = null;
+  for (let v = n; v >= 1; v--) head = { value: v, next: head };
+  return head;
+};
+
+function middle(head) {
+  let slow = head;
+  let fast = head;
+  while (fast?.next) {
+    slow = slow.next;
+    fast = fast.next.next;
+  }
+  return slow?.value;
+}
+
+console.log(middle(build(5))); // 3
+console.log(middle(build(6))); // 4
+```
+
+## Mẹo node giả
+
+Khi xóa hoặc chèn, node đầu tiên thường cần xử lý riêng. Tạo một **node giả** đứng trước `head` để mọi node đều có node đứng trước:
+
+```js
+function removeValue(head, value) {
+  const dummy = { next: head };
+  let node = dummy;
+  while (node.next) {
+    if (node.next.value === value) node.next = node.next.next;
+    else node = node.next;
+  }
+  return dummy.next;
+}
+
+const list = { value: 1, next: { value: 1, next: { value: 2, next: null } } };
+console.log(removeValue(list, 1)); // { value: 2, next: null }
+```
+
+### Ghi nhớ
+- Node: gồm value và next, node cuối có next là null
+- Đảo ngược: nhớ next, quay mũi tên, rồi tiến lên
+- Nhanh và chậm: tìm node giữa, phát hiện vòng lặp
+- Node giả: khỏi xử lý riêng node đầu
+@@exercise reverseList | Đảo ngược danh sách liên kết
+Viết hàm `reverseList(head)` đảo ngược danh sách liên kết và trả về node đầu mới. Mỗi node có dạng `{ value, next }`; danh sách rỗng là `null`.
+
+```js
+reverseList({ value: 1, next: { value: 2, next: null } })
+// { value: 2, next: { value: 1, next: null } }
+```
+
+Hãy giải bằng vòng lặp với O(1) bộ nhớ thêm, không chuyển sang mảng.
+@@starter
+function reverseList(head) {
+  let prev = null;
+  let node = head;
+  // Viết tiếp từ đây
+}
+@@solution
+function reverseList(head) {
+  let prev = null;
+  let node = head;
+  while (node) {
+    const next = node.next;
+    node.next = prev;
+    prev = node;
+    node = next;
+  }
+  return prev;
+}
+@@tests
+[[{"value": 1, "next": {"value": 2, "next": null}}], {"value": 2, "next": {"value": 1, "next": null}}]
+[[null], null]
+[[{"value": 1, "next": {"value": 2, "next": {"value": 3, "next": null}}}], {"value": 3, "next": {"value": 2, "next": {"value": 1, "next": null}}}]
+~[[{"value": 7, "next": null}], {"value": 7, "next": null}]
+~[[{"value": "a", "next": {"value": "b", "next": {"value": "a", "next": null}}}], {"value": "a", "next": {"value": "b", "next": {"value": "a", "next": null}}}]
+
+@@section Phần 3: Đệ quy, cây và đồ thị
+
+@@lesson Đệ quy: hàm gọi lại chính nó
+@@slides
+# Đệ quy
+- Hàm tự gọi lại với bài toán nhỏ hơn
+- Cần điểm dừng và bước thu nhỏ
+- Hợp với dữ liệu lồng nhau
+> Đệ quy là khi một hàm gọi lại chính nó. Nghe hơi khó hiểu, nhưng ý tưởng rất tự nhiên. Muốn biết có bao nhiêu file trong một thư mục, bạn đếm file ở ngoài, rồi với mỗi thư mục con, bạn lại làm đúng việc đó. Trong bài này, ta học cách viết đệ quy mà không bị rối.
+
+# Hai phần bắt buộc
+```js
+function sumTo(n) {
+  if (n === 0) return 0;     // điểm dừng
+  return n + sumTo(n - 1);   // thu nhỏ bài toán
+}
+
+sumTo(4); // 10
+```
+> Mọi hàm đệ quy đều có hai phần. Phần một là điểm dừng, trường hợp nhỏ đến mức trả lời được ngay. Phần hai là bước thu nhỏ, gọi lại chính mình với bài toán nhỏ hơn. Thiếu điểm dừng, hoặc bài toán không nhỏ đi, hàm sẽ gọi mãi cho đến khi tràn call stack.
+
+# Chuyện gì xảy ra khi chạy?
+- sumTo(3) chờ sumTo(2)
+- sumTo(2) chờ sumTo(1), rồi sumTo(0)
+- sumTo(0) trả về 0, kết quả truyền ngược lên
+> Khi gọi sumTo ba, nó phải chờ sumTo hai. sumTo hai lại chờ sumTo một, rồi chờ sumTo không. Đến đây gặp điểm dừng, trả về không. Kết quả được truyền ngược lên, một, rồi ba, rồi sáu. Các lời gọi đang chờ nằm trong call stack mà ta đã học ở bài trước.
+
+# Mẹo: tin vào lời gọi đệ quy
+- Giả sử hàm đã đúng với bài toán nhỏ hơn
+- Chỉ nghĩ: ghép kết quả nhỏ thành kết quả lớn ra sao?
+- Đừng cố chạy cả chuỗi lời gọi trong đầu
+> Đây là lời khuyên quan trọng nhất của bài. Đừng cố tưởng tượng toàn bộ chuỗi lời gọi trong đầu. Hãy giả sử rằng hàm của bạn đã chạy đúng với bài toán nhỏ hơn. Việc còn lại chỉ là, từ kết quả nhỏ đó, làm sao ghép thành kết quả lớn. Tin vào lời gọi đệ quy, và bạn sẽ viết được.
+
+# Dữ liệu lồng nhau
+```js
+function countFiles(folder) {
+  let total = folder.files.length;
+  for (const sub of folder.folders) {
+    total += countFiles(sub);
+  }
+  return total;
+}
+```
+> Đệ quy tỏa sáng khi dữ liệu lồng nhau mà ta không biết trước độ sâu, như thư mục, bình luận có trả lời, hay menu nhiều cấp. Hàm này đếm file ở cấp hiện tại, rồi cộng thêm kết quả của từng thư mục con. Điểm dừng ở đâu? Khi không còn thư mục con, vòng lặp không chạy, và hàm tự kết thúc.
+@@content
+Hàm đệ quy giải bài toán bằng cách gọi lại chính nó với **bài toán nhỏ hơn**, cho đến khi gặp trường hợp trả lời được ngay.
+
+## Hai phần bắt buộc
+
+```js
+function sumTo(n) {
+  if (n === 0) return 0;   // điểm dừng
+  return n + sumTo(n - 1); // thu nhỏ rồi ghép kết quả
+}
+
+console.log(sumTo(4)); // 10
+```
+
+Thiếu một trong hai phần, bạn sẽ gặp lỗi tràn call stack. Bấm **Chạy** để xem:
+
+```js
+const forever = (n) => forever(n + 1);
+
+try {
+  forever(1);
+} catch (err) {
+  console.log(err.name); // RangeError
+}
+```
+
+## Cách nghĩ ba bước
+
+1. **Điểm dừng**: đầu vào nhỏ nhất là gì, kết quả của nó là gì?
+2. **Niềm tin**: giả sử hàm đã đúng với đầu vào nhỏ hơn.
+3. **Ghép**: từ kết quả nhỏ, tính ra kết quả lớn thế nào?
+
+Áp dụng cho việc đảo ngược chuỗi: điểm dừng là chuỗi rỗng; giả sử đã đảo được phần đuôi; ghép bằng cách đặt ký tự đầu vào cuối.
+
+```js
+const reverse = (s) => (s === '' ? '' : reverse(s.slice(1)) + s[0]);
+
+console.log(reverse('hoc js')); // sj coh
+```
+
+## Dữ liệu lồng nhau
+
+```js
+const root = {
+  files: ['index.js', 'app.js'],
+  folders: [
+    { files: ['a.css'], folders: [] },
+    { files: [], folders: [{ files: ['x.png', 'y.png'], folders: [] }] },
+  ],
+};
+
+function countFiles(folder) {
+  return folder.files.length
+    + folder.folders.reduce((sum, sub) => sum + countFiles(sub), 0);
+}
+
+console.log(countFiles(root)); // 5
+```
+
+## Đệ quy hay vòng lặp?
+
+| Chọn đệ quy khi | Chọn vòng lặp khi |
+|---|---|
+| Dữ liệu lồng nhau, không biết độ sâu | Dữ liệu phẳng, duyệt thẳng |
+| Bài toán tự chia thành các phần giống nhau | Số bước có thể lên tới hàng chục nghìn |
+
+> Lưu ý: call stack có giới hạn, thường khoảng 10.000 lời gọi lồng nhau. Với dữ liệu sâu hơn thế, hãy chuyển sang vòng lặp với một stack tự quản lý.
+
+### Ghi nhớ
+- Điểm dừng: trường hợp nhỏ nhất, trả lời ngay
+- Bước thu nhỏ: mỗi lời gọi phải tiến gần điểm dừng hơn
+- Tin vào lời gọi đệ quy, chỉ lo phần ghép kết quả
+- Quá sâu thì tràn call stack: RangeError
+@@exercise deepSum | Tổng các số lồng nhau
+Viết hàm `deepSum(items)` nhận mảng chứa số hoặc các mảng lồng nhau **ở độ sâu bất kỳ**, trả về tổng của mọi số.
+
+```js
+deepSum([1, [2, 3], [4, [5]]]) // 15
+deepSum([])                    // 0
+```
+
+Hãy tự viết đệ quy, không dùng `flat(Infinity)`.
+@@starter
+function deepSum(items) {
+  // Với mỗi phần tử: nếu là mảng thì làm gì, nếu là số thì làm gì?
+}
+@@solution
+function deepSum(items) {
+  let total = 0;
+  for (const item of items) {
+    total += Array.isArray(item) ? deepSum(item) : item;
+  }
+  return total;
+}
+@@tests
+[[[1, [2, 3], [4, [5]]]], 15]
+[[[]], 0]
+[[[1, 2, 3]], 6]
+~[[[[[[[7]]]]]], 7]
+~[[[[], [[]], 1]], 1]
+~[[[-1, [1, [-5, [5]]]]], 0]
+
+@@lesson Cây nhị phân và cây tìm kiếm
+@@slides
+# Cây nhị phân
+- Mỗi node có tối đa hai con: left và right
+- Node trên cùng là gốc, node không có con là lá
+- DOM, thư mục, sơ đồ tổ chức đều là cây
+> Cây là cấu trúc phân cấp. Thư mục trên máy tính, cây DOM, sơ đồ công ty đều là cây. Trong bài này ta tập trung vào cây nhị phân, nơi mỗi node có tối đa hai con, gọi là con trái và con phải. Và bạn sẽ thấy đệ quy vừa học hợp với cây đến mức nào.
+
+# Duyệt cây bằng đệ quy
+```js
+function inOrder(node, visit) {
+  if (!node) return;
+  inOrder(node.left, visit);
+  visit(node.value);
+  inOrder(node.right, visit);
+}
+```
+> Để thăm mọi node, ta chỉ cần vài dòng. Nếu node là null thì dừng. Nếu không, duyệt nhánh trái, xử lý node hiện tại, rồi duyệt nhánh phải. Thứ tự trái, giữa, phải này gọi là in order. Đổi vị trí của dòng ở giữa, ta được các kiểu duyệt khác, là pre order và post order.
+
+# Cây tìm kiếm nhị phân
+- Mọi giá trị bên trái nhỏ hơn node
+- Mọi giá trị bên phải lớn hơn node
+- Mỗi bước tìm kiếm bỏ được một nhánh
+> Cây tìm kiếm nhị phân, viết tắt là BST, thêm một quy tắc. Mọi giá trị ở nhánh trái đều nhỏ hơn node, mọi giá trị ở nhánh phải đều lớn hơn. Nhờ vậy, khi tìm một số, tại mỗi node ta biết ngay nên rẽ trái hay rẽ phải, và bỏ qua hoàn toàn nhánh còn lại.
+
+# Tìm và chèn trong BST
+```js
+function has(node, value) {
+  if (!node) return false;
+  if (value === node.value) return true;
+  return has(value < node.value ? node.left : node.right, value);
+}
+
+function insert(node, value) {
+  if (!node) return { value, left: null, right: null };
+  if (value < node.value) node.left = insert(node.left, value);
+  else if (value > node.value) node.right = insert(node.right, value);
+  return node;
+}
+```
+> Hàm tìm kiếm so sánh rồi rẽ sang một nhánh. Hàm chèn cũng đi theo đường như vậy, cho đến khi gặp chỗ trống thì tạo node mới ở đó. Nếu cây cân đối, một triệu phần tử chỉ cần khoảng hai mươi bước. Duyệt in order trên cây này sẽ cho ra dãy đã sắp xếp tăng dần.
+
+# Khi cây bị lệch
+- Chèn lần lượt 1, 2, 3, 4, 5
+- Mọi node đều nằm bên phải, thành linked list
+- Tìm kiếm từ O(log n) tụt xuống O(n)
+> Có một cái bẫy. Nếu bạn chèn các số đã sắp xếp sẵn, một, hai, ba, bốn, năm, mỗi số đều lớn hơn số trước, nên luôn rẽ phải. Cây biến thành một danh sách liên kết, và tìm kiếm chậm trở lại. Các cây tự cân bằng, như red black tree hay B tree trong cơ sở dữ liệu, được tạo ra để giải quyết vấn đề này.
+@@content
+Cây nhị phân là cấu trúc mà mỗi node có tối đa hai con. Vì mỗi nhánh con cũng là một cây, hầu hết thuật toán trên cây đều là đệ quy ngắn gọn.
+
+## Biểu diễn
+
+```js
+const tree = {
+  value: 8,
+  left: {
+    value: 3,
+    left: { value: 1, left: null, right: null },
+    right: { value: 6, left: null, right: null },
+  },
+  right: { value: 10, left: null, right: null },
+};
+
+const inOrder = (node) =>
+  node ? [...inOrder(node.left), node.value, ...inOrder(node.right)] : [];
+
+console.log(inOrder(tree)); // [1, 3, 6, 8, 10]
+```
+
+## Ba kiểu duyệt theo chiều sâu
+
+| Kiểu | Thứ tự | Dùng khi |
+|---|---|---|
+| Pre-order | node, trái, phải | Sao chép cây, in mục lục |
+| In-order | trái, node, phải | Lấy dữ liệu tăng dần từ BST |
+| Post-order | trái, phải, node | Tính từ dưới lên: kích thước thư mục, xóa cây |
+
+## Khung đệ quy cho cây
+
+Hầu hết bài về cây có dạng:
+
+```text
+hàm giải(node):
+    nếu node là null: trả về giá trị của cây rỗng
+    trái = giải(node.left)
+    phải = giải(node.right)
+    trả về kết quả ghép từ node.value, trái, phải
+```
+
+Ví dụ đếm số node: cây rỗng là 0, còn lại là `1 + trái + phải`.
+
+## Cây tìm kiếm nhị phân (BST)
+
+Với **mọi** node: nhánh trái nhỏ hơn, nhánh phải lớn hơn.
+
+```js
+function insert(node, value) {
+  if (!node) return { value, left: null, right: null };
+  if (value < node.value) node.left = insert(node.left, value);
+  else if (value > node.value) node.right = insert(node.right, value);
+  return node;
+}
+
+const height = (node) => (node ? 1 + Math.max(height(node.left), height(node.right)) : 0);
+
+const balanced = [4, 2, 6, 1, 3, 5, 7].reduce(insert, null);
+const skewed = [1, 2, 3, 4, 5, 6, 7].reduce(insert, null);
+
+console.log(height(balanced)); // 3
+console.log(height(skewed));   // 7: cây lệch thành danh sách
+```
+
+| | Cân đối | Bị lệch |
+|---|---|---|
+| Tìm, chèn, xóa | O(log n) | O(n) |
+
+> Dễ sai: kiểm tra BST mà chỉ so node với hai con trực tiếp là chưa đủ. Một cháu ở nhánh trái cũng phải nhỏ hơn node gốc. Cách đúng là truyền xuống khoảng `(min, max)` cho phép, hoặc kiểm tra dãy in-order có tăng dần hay không.
+
+### Ghi nhớ
+- Cây rỗng là null: đó chính là điểm dừng
+- In-order trên BST: cho ra dãy tăng dần
+- BST cân đối: O(log n), bị lệch: O(n)
+- Khung chung: giải trái, giải phải, rồi ghép
+@@exercise maxDepth | Độ sâu của cây
+Viết hàm `maxDepth(node)` trả về số node trên đường đi **dài nhất** từ gốc xuống lá. Mỗi node có dạng `{ value, left, right }`; nhánh trống là `null`.
+
+```js
+maxDepth(null) // 0
+maxDepth({ value: 1, left: null, right: { value: 2, left: null, right: null } }) // 2
+```
+@@starter
+function maxDepth(node) {
+  // Cây rỗng sâu bao nhiêu? Nếu biết độ sâu hai nhánh thì ghép thế nào?
+}
+@@solution
+function maxDepth(node) {
+  if (!node) return 0;
+  return 1 + Math.max(maxDepth(node.left), maxDepth(node.right));
+}
+@@tests
+[[null], 0]
+[[{"value": 1, "left": null, "right": {"value": 2, "left": null, "right": null}}], 2]
+[[{"value": 8, "left": {"value": 3, "left": {"value": 1, "left": null, "right": null}, "right": null}, "right": {"value": 10, "left": null, "right": null}}], 3]
+~[[{"value": 1, "left": null, "right": null}], 1]
+~[[{"value": 1, "left": {"value": 2, "left": {"value": 3, "left": {"value": 4, "left": null, "right": null}, "right": null}, "right": null}, "right": null}], 4]
+@@quiz 70
+? Duyệt in-order trên cây tìm kiếm nhị phân cho kết quả gì?
+- Thứ tự đã chèn
++ Dãy giá trị tăng dần
+- Dãy giá trị ngẫu nhiên
+? Chèn lần lượt 1, 2, 3, ..., 1000 vào một BST rỗng (không tự cân bằng). Tìm số 1000 mất khoảng bao nhiêu bước?
++ 1000
+- 10
+- 1
+? Muốn tính tổng dung lượng mỗi thư mục từ các thư mục con, nên duyệt theo kiểu nào?
+- Pre-order
+- In-order
++ Post-order
+
+@@lesson Đồ thị và tìm kiếm theo chiều rộng
+@@slides
+# Đồ thị: điểm và đường nối
+- Bạn bè trên mạng xã hội, bản đồ, link giữa các trang
+- Khác cây: có thể có vòng tròn
+- Câu hỏi hay gặp: đường đi ngắn nhất?
+> Đồ thị gồm các điểm, và các đường nối giữa chúng. Mạng lưới bạn bè, bản đồ đường phố, các trang web liên kết với nhau, tất cả đều là đồ thị. Cây thật ra cũng là một loại đồ thị, nhưng đồ thị thì có thể có vòng tròn. Trong bài này, ta tìm đường đi ngắn nhất.
+
+# Danh sách kề
+```js
+const graph = {
+  An:   ['Bình', 'Chi'],
+  Bình: ['An', 'Dũng'],
+  Chi:  ['An', 'Dũng'],
+  Dũng: ['Bình', 'Chi', 'Em'],
+  Em:   ['Dũng'],
+};
+```
+> Cách biểu diễn phổ biến nhất là danh sách kề. Mỗi điểm đi kèm danh sách các hàng xóm của nó. Ở đây, An quen Bình và Chi, Dũng quen Em. Câu hỏi là, An cần qua ít nhất bao nhiêu người để làm quen được với Em?
+
+# BFS: loang từng lớp
+- Lớp 0: An
+- Lớp 1: Bình, Chi
+- Lớp 2: Dũng
+- Lớp 3: Em
+> Thuật toán BFS hoạt động như khi bạn ném hòn đá xuống nước. Sóng lan ra từng vòng. Trước hết ta thăm An. Rồi đến mọi người cách An một bước. Rồi đến hai bước. Vì ta luôn thăm lớp gần trước lớp xa, nên lần đầu tiên chạm tới Em, đó chắc chắn là đường ngắn nhất.
+
+# Viết BFS
+```js
+function distance(graph, start, goal) {
+  const dist = new Map([[start, 0]]);
+  const queue = [start];
+  for (const node of queue) {
+    if (node === goal) return dist.get(node);
+    for (const next of graph[node]) {
+      if (dist.has(next)) continue;
+      dist.set(next, dist.get(node) + 1);
+      queue.push(next);
+    }
+  }
+  return -1;
+}
+```
+> BFS cần hai thứ. Một queue chứa các điểm sẽ thăm, và một Map ghi lại khoảng cách, đồng thời cho biết điểm nào đã gặp. Với mỗi hàng xóm chưa gặp, ta ghi khoảng cách bằng khoảng cách hiện tại cộng một, rồi cho vào hàng đợi. Vòng for of trên mảng sẽ đi qua cả những phần tử mới thêm vào, nên ta không cần gọi shift.
+
+# Đừng quên đánh dấu đã thăm
+- Không đánh dấu: đi vòng tròn mãi mãi
+- Đánh dấu ngay khi cho vào queue
+- DFS thay queue bằng stack hoặc đệ quy
+> Đồ thị có vòng tròn, An quen Bình, Bình quen An. Nếu không đánh dấu điểm đã gặp, thuật toán sẽ chạy mãi. Hãy đánh dấu ngay khi cho vào hàng đợi, đừng đợi đến lúc lấy ra, nếu không một điểm có thể bị thêm nhiều lần. Nếu thay queue bằng stack, bạn được DFS, đi sâu trước. DFS không đảm bảo đường ngắn nhất, nhưng tiện khi cần thăm hết.
+@@content
+BFS (Breadth-First Search, tìm kiếm theo chiều rộng) thăm đồ thị theo từng lớp từ gần đến xa, nên tìm được đường đi **ít bước nhất** khi mọi đường nối có giá trị như nhau.
+
+## Biểu diễn đồ thị
+
+```js
+const edges = [['An', 'Bình'], ['An', 'Chi'], ['Bình', 'Dũng'], ['Chi', 'Dũng'], ['Dũng', 'Em']];
+
+const graph = new Map();
+const link = (a, b) => graph.set(a, [...(graph.get(a) ?? []), b]);
+for (const [a, b] of edges) {
+  link(a, b);
+  link(b, a); // vô hướng: nối cả hai chiều
+}
+
+console.log(graph.get('Dũng')); // ['Bình', 'Chi', 'Em']
+```
+
+Đồ thị **có hướng** (ví dụ "theo dõi" trên mạng xã hội) thì chỉ nối một chiều.
+
+## BFS và dựng lại đường đi
+
+Thay vì chỉ lưu khoảng cách, hãy lưu *mình đến từ đâu*. Khi tới đích, lần ngược lại:
+
+```js
+const graph = {
+  A: ['B', 'C'], B: ['A', 'D'], C: ['A', 'D'], D: ['B', 'C', 'E'], E: ['D'],
+};
+
+function findPath(start, goal) {
+  const from = new Map([[start, null]]);
+  const queue = [start];
+  for (const node of queue) {
+    if (node === goal) break;
+    for (const next of graph[node]) {
+      if (from.has(next)) continue;
+      from.set(next, node);
+      queue.push(next);
+    }
+  }
+  if (!from.has(goal)) return null;
+  const path = [];
+  for (let n = goal; n !== null; n = from.get(n)) path.unshift(n);
+  return path;
+}
+
+console.log(findPath('A', 'E')); // ['A', 'B', 'D', 'E']
+```
+
+> Mẹo: `for...of` trên mảng thấy cả phần tử được `push` trong lúc đang lặp. Nhờ vậy mảng `queue` hoạt động như hàng đợi mà không cần `shift()`.
+
+## Lưới ô vuông cũng là đồ thị
+
+Mỗi ô là một điểm, hàng xóm là bốn ô xung quanh. Không cần dựng danh sách kề, chỉ cần tính tọa độ:
+
+```js
+const moves = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+const neighbors = (r, c, rows, cols) =>
+  moves.map(([dr, dc]) => [r + dr, c + dc])
+    .filter(([y, x]) => y >= 0 && y < rows && x >= 0 && x < cols);
+
+console.log(neighbors(0, 0, 3, 3)); // [[0, 1], [1, 0]]
+```
+
+Đánh dấu ô đã thăm bằng khóa chuỗi `` `${r},${c}` `` trong một `Set`.
+
+## BFS hay DFS?
+
+| | BFS | DFS |
+|---|---|---|
+| Dùng | Queue | Stack hoặc đệ quy |
+| Thứ tự | Gần trước, xa sau | Đi sâu hết một nhánh |
+| Đường ngắn nhất (không trọng số) | Có | Không đảm bảo |
+| Hợp với | Số bước ít nhất | Có đường đi không, tìm vòng lặp |
+
+Cả hai đều là O(V + E): thăm mỗi điểm và mỗi đường nối một số lần cố định. Nếu các đường nối có độ dài khác nhau, bạn cần thuật toán Dijkstra.
+
+### Ghi nhớ
+- Danh sách kề: mỗi điểm đi kèm các hàng xóm
+- BFS: dùng queue, thăm từng lớp, ra đường ít bước nhất
+- Đánh dấu đã thăm ngay khi cho vào queue
+- Lưới ô vuông là đồ thị với 4 hàng xóm
+@@exercise shortestPath | Thoát khỏi mê cung
+Mê cung là mảng các chuỗi cùng độ dài: `.` là lối đi, `#` là tường. Bắt đầu ở ô **trên cùng bên trái**, cần đến ô **dưới cùng bên phải**. Mỗi bước đi sang ô kề (lên, xuống, trái, phải).
+
+Viết hàm `shortestPath(maze)` trả về **số bước ít nhất**, hoặc `-1` nếu không đến được (kể cả khi ô đầu hoặc ô cuối là tường).
+
+```js
+shortestPath(['..#', '#..', '##.']) // 4
+shortestPath(['.#', '#.'])          // -1
+shortestPath(['.'])                 // 0
+```
+@@starter
+function shortestPath(maze) {
+  const rows = maze.length;
+  const cols = maze[0].length;
+  const moves = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  // Viết tiếp từ đây: queue chứa [hàng, cột, số bước]
+}
+@@solution
+function shortestPath(maze) {
+  const rows = maze.length;
+  const cols = maze[0].length;
+  const moves = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+  if (maze[0][0] === '#') return -1;
+
+  const seen = new Set(['0,0']);
+  const queue = [[0, 0, 0]];
+  for (const [r, c, steps] of queue) {
+    if (r === rows - 1 && c === cols - 1) return steps;
+    for (const [dr, dc] of moves) {
+      const y = r + dr;
+      const x = c + dc;
+      const key = `${y},${x}`;
+      if (maze[y]?.[x] !== '.' || seen.has(key)) continue;
+      seen.add(key);
+      queue.push([y, x, steps + 1]);
+    }
+  }
+  return -1;
+}
+@@tests
+[[["..#", "#..", "##."]], 4]
+[[[".#", "#."]], -1]
+[[["."]], 0]
+~[[["#."]], -1]
+~[[["....", ".##.", "....", "##.."]], 6]
+~[[[".....", "####.", ".....", ".####", "....."]], 16]
+~[[["...", "..#"]], -1]
+
+@@section Phần 4: Tìm kiếm, sắp xếp và quy hoạch động
+
+@@lesson Binary search: tìm kiếm nhị phân
+@@slides
+# Đoán số từ 1 đến 100
+- Đoán lần lượt: tối đa 100 lần
+- Luôn đoán số ở giữa: tối đa 7 lần
+- Điều kiện: dữ liệu đã sắp xếp
+> Bạn từng chơi trò đoán số chưa? Tôi nghĩ một số từ một đến một trăm, và chỉ trả lời lớn hơn hay nhỏ hơn. Nếu luôn đoán số ở giữa, bạn cần tối đa bảy lần. Mỗi câu trả lời loại bỏ một nửa khả năng. Đó chính là binary search, tìm kiếm nhị phân.
+
+# Phiên bản cơ bản
+```js
+function binarySearch(a, target) {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+```
+> Ta giữ hai biến lo và hi, đánh dấu vùng còn có thể chứa đáp án. Lấy vị trí ở giữa. Nếu bằng thì xong. Nếu giá trị ở giữa nhỏ hơn, đáp án phải nằm bên phải, nên dời lo. Ngược lại thì dời hi. Một triệu phần tử chỉ cần khoảng hai mươi lần so sánh.
+
+# Ba lỗi kinh điển
+- lo < hi thay vì lo <= hi: bỏ sót phần tử cuối
+- lo = mid thay vì mid + 1: lặp vô hạn
+- Mảng chưa sắp xếp: kết quả sai mà không báo lỗi
+> Binary search ngắn, nhưng nổi tiếng là khó viết đúng. Ba lỗi hay gặp là thế này. Viết dấu nhỏ hơn thay vì nhỏ hơn hoặc bằng, sẽ bỏ sót khi vùng chỉ còn một phần tử. Quên cộng một hoặc trừ một, vùng tìm kiếm không nhỏ lại, và vòng lặp chạy mãi. Và nguy hiểm nhất, mảng chưa sắp xếp, kết quả sai mà không có lỗi nào cả.
+
+# Tìm vị trí đầu tiên thỏa điều kiện
+```js
+// Vị trí đầu tiên có a[i] >= target
+let lo = 0;
+let hi = a.length;
+while (lo < hi) {
+  const mid = Math.floor((lo + hi) / 2);
+  if (a[mid] >= target) hi = mid;
+  else lo = mid + 1;
+}
+return lo;
+```
+> Dạng hữu ích hơn trong thực tế là tìm vị trí đầu tiên thỏa một điều kiện. Ở đây hi bắt đầu bằng độ dài mảng, vì đáp án có thể là không có phần tử nào. Khi điều kiện đúng, mid có thể là đáp án, nên ta giữ nó lại, gán hi bằng mid. Khi sai, bỏ hẳn mid. Vòng lặp dừng khi hai biến gặp nhau.
+
+# Không chỉ dùng cho mảng
+- Bản commit nào làm hỏng chương trình?
+- Tốc độ nhỏ nhất để kịp giờ?
+- Chỉ cần: sai, sai, sai, đúng, đúng, đúng
+> Binary search không chỉ dùng cho mảng. Lệnh git bisect dùng nó để tìm commit gây lỗi. Bạn cũng có thể tìm tốc độ nhỏ nhất để giao hàng kịp giờ. Điều kiện duy nhất là, câu trả lời phải có dạng sai sai sai, rồi đúng đúng đúng. Hễ thấy dạng này, bạn hãy nghĩ ngay đến binary search.
+@@content
+Binary search loại bỏ **một nửa** vùng tìm kiếm sau mỗi lần so sánh, nên chỉ cần O(log n) bước. Điều kiện là dữ liệu đã được sắp xếp.
+
+## Đếm số bước
+
+```js
+function steps(n) {
+  let count = 0;
+  while (n > 0) { n = Math.floor(n / 2); count++; }
+  return count;
+}
+
+console.log(steps(100));        // 7
+console.log(steps(1_000_000));  // 20
+console.log(steps(1_000_000_000)); // 30
+```
+
+## Phiên bản cơ bản
+
+```js
+function binarySearch(a, target) {
+  let lo = 0;
+  let hi = a.length - 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (a[mid] === target) return mid;
+    if (a[mid] < target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return -1;
+}
+
+console.log(binarySearch([2, 5, 8, 12, 16], 12)); // 3
+console.log(binarySearch([2, 5, 8, 12, 16], 7));  // -1
+```
+
+| Lỗi | Hậu quả |
+|---|---|
+| `lo < hi` | Bỏ sót khi vùng còn đúng một phần tử |
+| `lo = mid` | Lặp vô hạn |
+| Mảng chưa sắp xếp | Kết quả sai, không báo lỗi |
+| `sort()` không có hàm so sánh | `[10, 9, 1]` thành `[1, 10, 9]`, vì so sánh theo chuỗi |
+
+## Tìm biên: phiên bản nên thuộc
+
+Nhiều bài không hỏi "số này ở đâu" mà hỏi "vị trí **đầu tiên** thỏa điều kiện". Nếu kết quả kiểm tra có dạng `sai, sai, đúng, đúng, đúng`, dùng khung này:
+
+```js
+function firstTrue(lo, hi, ok) {
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (ok(mid)) hi = mid; // mid có thể là đáp án: giữ lại
+    else lo = mid + 1;     // mid chắc chắn không phải: bỏ
+  }
+  return lo; // bằng hi ban đầu nếu không có vị trí nào đúng
+}
+
+const a = [1, 3, 3, 3, 7];
+console.log(firstTrue(0, a.length, (i) => a[i] >= 3)); // 1: số 3 đầu tiên
+console.log(firstTrue(0, a.length, (i) => a[i] > 3));  // 4: sau số 3 cuối cùng
+```
+
+Hiệu `4 - 1 = 3` chính là số lần xuất hiện của số 3.
+
+## Tìm kiếm trên đáp án
+
+Cần đọc các chương dài `[3, 6, 7, 11]` trang trong 8 giờ, mỗi giờ chỉ đọc một chương. Tốc độ nhỏ nhất là bao nhiêu trang mỗi giờ? Tốc độ càng cao càng dễ kịp, tức có dạng `sai... đúng...`:
+
+```js
+const chapters = [3, 6, 7, 11];
+const inTime = (speed) =>
+  chapters.reduce((hours, p) => hours + Math.ceil(p / speed), 0) <= 8;
+
+let lo = 1;
+let hi = Math.max(...chapters);
+while (lo < hi) {
+  const mid = Math.floor((lo + hi) / 2);
+  if (inTime(mid)) hi = mid;
+  else lo = mid + 1;
+}
+console.log(lo); // 4
+```
+
+> Mẹo: lệnh `git bisect` cũng là binary search. Với 1.000 commit, chỉ cần khoảng 10 lần thử để tìm ra commit gây lỗi.
+
+### Ghi nhớ
+- Mỗi bước bỏ một nửa: O(log n)
+- Tìm chính xác: lo <= hi, dời mid + 1 hoặc mid - 1
+- Tìm biên: lo < hi, hi = mid hoặc lo = mid + 1
+- Dùng được khi câu trả lời có dạng sai... rồi đúng...
+@@exercise searchRange | Vị trí đầu và cuối
+Cho mảng `nums` **tăng dần, có thể có số trùng nhau**. Viết hàm `searchRange(nums, target)` trả về `[vị trí đầu, vị trí cuối]` của `target`, hoặc `[-1, -1]` nếu không có.
+
+```js
+searchRange([5, 7, 7, 8, 8, 10], 8) // [3, 4]
+searchRange([5, 7, 7, 8, 8, 10], 6) // [-1, -1]
+```
+
+Hãy giải trong O(log n). Gợi ý: tìm vị trí đầu tiên `>= target` và vị trí đầu tiên `> target`.
+@@starter
+function searchRange(nums, target) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function searchRange(nums, target) {
+  const firstTrue = (ok) => {
+    let lo = 0;
+    let hi = nums.length;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (ok(nums[mid])) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo;
+  };
+  const start = firstTrue((x) => x >= target);
+  if (nums[start] !== target) return [-1, -1];
+  return [start, firstTrue((x) => x > target) - 1];
+}
+@@tests
+[[[5, 7, 7, 8, 8, 10], 8], [3, 4]]
+[[[5, 7, 7, 8, 8, 10], 6], [-1, -1]]
+[[[1], 1], [0, 0]]
+~[[[], 3], [-1, -1]]
+~[[[2, 2, 2, 2], 2], [0, 3]]
+~[[[1, 2, 3], 9], [-1, -1]]
+~[[[1, 2, 3], 3], [2, 2]]
+
+@@lesson Sắp xếp và merge sort
+@@slides
+# Vì sao học thuật toán sắp xếp?
+- Thực tế bạn sẽ dùng hàm sort có sẵn
+- Nhưng merge sort dạy tư duy chia để trị
+- Và giúp bạn dùng sort đúng cách
+> Trong công việc, bạn gần như luôn dùng hàm sort có sẵn. Vậy tại sao còn học? Vì merge sort là ví dụ đẹp nhất của tư duy chia để trị, chia bài toán lớn thành các bài nhỏ, giải từng phần, rồi ghép lại. Ta cũng sẽ xem những cái bẫy của hàm sort trong JavaScript.
+
+# Cái bẫy của sort()
+```js
+[10, 9, 1].sort();                 // [1, 10, 9]
+[10, 9, 1].sort((a, b) => a - b);  // [1, 9, 10]
+
+const sorted = a.toSorted((x, y) => x - y);
+
+names.sort((x, y) => x.localeCompare(y, 'vi'));
+```
+> Mặc định, sort đổi mọi phần tử thành chuỗi rồi mới so sánh, nên mười đứng trước chín. Với số, hãy luôn truyền hàm so sánh. Bẫy thứ hai, sort sửa thẳng mảng gốc. Muốn giữ mảng gốc, dùng toSorted. Và với tên tiếng Việt, hãy dùng localeCompare, để chữ Đ đứng đúng chỗ của nó.
+
+# Ghép hai mảng đã sắp xếp
+```js
+function merge(a, b) {
+  const out = [];
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    out.push(a[i] <= b[j] ? a[i++] : b[j++]);
+  }
+  return [...out, ...a.slice(i), ...b.slice(j)];
+}
+```
+> Bước quan trọng của merge sort là ghép. Cho hai mảng đã sắp xếp, ta so sánh hai phần tử đầu, lấy số nhỏ hơn, rồi lặp lại. Giống như hai hàng người đã xếp theo chiều cao, nhập thành một. Khi một bên hết, ta nối phần còn lại của bên kia. Đây chính là kỹ thuật hai con trỏ ở bài hai.
+
+# Merge sort
+```js
+function mergeSort(a) {
+  if (a.length <= 1) return a;
+  const mid = Math.floor(a.length / 2);
+  return merge(
+    mergeSort(a.slice(0, mid)),
+    mergeSort(a.slice(mid)),
+  );
+}
+```
+> Có hàm merge rồi, merge sort chỉ còn vài dòng. Mảng có một phần tử thì coi như đã sắp xếp, đó là điểm dừng. Nếu dài hơn, chia đôi, sắp xếp từng nửa bằng chính hàm này, rồi ghép lại. Hãy nhớ lời khuyên ở bài đệ quy, tin rằng hai nửa đã được sắp xếp đúng.
+
+# Vì sao là O(n log n)?
+- Chia đôi liên tục: khoảng log n tầng
+- Mỗi tầng ghép lại tổng cộng n phần tử
+- n nhân log n: một triệu phần tử, khoảng 20 triệu bước
+> Chia đôi một mảng n phần tử, ta có khoảng log n tầng. Ở mỗi tầng, tổng số phần tử phải ghép luôn là n. Nhân lại, ta được n log n. Với một triệu phần tử là khoảng hai mươi triệu bước, so với một nghìn tỷ bước của cách so từng cặp. Không có thuật toán nào chỉ dựa vào so sánh mà nhanh hơn mức này được.
+@@content
+Merge sort chia mảng làm đôi, sắp xếp từng nửa rồi ghép lại, tổng cộng O(n log n). Đây là ví dụ kinh điển của **chia để trị**.
+
+## Dùng sort() cho đúng
+
+```js
+console.log([10, 9, 1].sort());                // [1, 10, 9]: so sánh theo chuỗi
+console.log([10, 9, 1].sort((a, b) => a - b)); // [1, 9, 10]
+
+const names = ['Đạt', 'An', 'Dũng', 'Ân'];
+console.log([...names].sort());
+console.log([...names].sort((a, b) => a.localeCompare(b, 'vi')));
+```
+
+- Hàm so sánh trả về **số âm** nếu `a` đứng trước, **số dương** nếu `b` đứng trước, **0** nếu ngang nhau.
+- `sort()` **sửa mảng gốc**; `toSorted()` trả về mảng mới.
+- `sort()` **ổn định**: các phần tử ngang nhau giữ nguyên thứ tự cũ.
+
+> Dễ sai: viết `sort((a, b) => a > b)`. Hàm này trả về `true` / `false` chứ không phải số âm / dương, nên kết quả không đáng tin.
+
+## Sắp xếp theo nhiều tiêu chí
+
+```js
+const students = [
+  { name: 'An', score: 8 },
+  { name: 'Chi', score: 9 },
+  { name: 'Bình', score: 8 },
+];
+
+students.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'vi'));
+console.log(students.map((s) => s.name)); // ['Chi', 'An', 'Bình']
+```
+
+Khi điểm bằng nhau, hiệu là `0` (falsy), nên toán tử `||` chuyển sang so sánh tên.
+
+## Merge sort
+
+```js
+function merge(a, b) {
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    out.push(a[i] <= b[j] ? a[i++] : b[j++]);
+  }
+  return [...out, ...a.slice(i), ...b.slice(j)];
+}
+
+function mergeSort(a) {
+  if (a.length <= 1) return a;
+  const mid = Math.floor(a.length / 2);
+  return merge(mergeSort(a.slice(0, mid)), mergeSort(a.slice(mid)));
+}
+
+console.log(mergeSort([5, 2, 9, 1, 5, 6])); // [1, 2, 5, 5, 6, 9]
+```
+
+Dùng `<=` thay vì `<` để phần tử bên trái được lấy trước khi ngang nhau. Nhờ vậy thuật toán **ổn định**.
+
+## So sánh các thuật toán
+
+| Thuật toán | Trung bình | Xấu nhất | Bộ nhớ thêm | Ổn định |
+|---|---|---|---|---|
+| Bubble sort | O(n²) | O(n²) | O(1) | Có |
+| Insertion sort | O(n²) | O(n²) | O(1) | Có |
+| Merge sort | O(n log n) | O(n log n) | O(n) | Có |
+| Quick sort | O(n log n) | O(n²) | O(log n) | Không |
+
+V8 (Chrome, Node.js) dùng **TimSort**, kết hợp merge sort với insertion sort cho các đoạn ngắn.
+
+### Ghi nhớ
+- sort với số: luôn truyền (a, b) => a - b
+- sort sửa mảng gốc, toSorted trả về mảng mới
+- Merge sort: chia đôi, sắp xếp từng nửa, ghép lại
+- O(n log n): log n tầng, mỗi tầng n phần tử
+@@exercise mergeIntervals | Gộp các khoảng thời gian
+Cho mảng các khoảng `[bắt đầu, kết thúc]` **chưa sắp xếp**. Viết hàm `mergeIntervals(intervals)` gộp các khoảng chồng lên nhau hoặc chạm nhau, trả về danh sách tăng dần theo thời điểm bắt đầu. Không sửa mảng đầu vào.
+
+```js
+mergeIntervals([[8, 10], [1, 3], [2, 6]]) // [[1, 6], [8, 10]]
+mergeIntervals([[1, 4], [4, 5]])          // [[1, 5]]
+```
+
+Đây là bài toán thật khi làm lịch họp. Gợi ý: sau khi sắp xếp theo thời điểm bắt đầu, mỗi khoảng chỉ cần so với khoảng **cuối cùng** trong kết quả.
+@@starter
+function mergeIntervals(intervals) {
+  // Bước 1: tạo bản sao đã sắp xếp
+  // Bước 2: duyệt và gộp vào kết quả
+}
+@@solution
+function mergeIntervals(intervals) {
+  const sorted = [...intervals].sort((a, b) => a[0] - b[0]);
+  const out = [];
+  for (const [start, end] of sorted) {
+    const last = out[out.length - 1];
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else out.push([start, end]);
+  }
+  return out;
+}
+@@tests
+[[[[8, 10], [1, 3], [2, 6]]], [[1, 6], [8, 10]]]
+[[[[1, 4], [4, 5]]], [[1, 5]]]
+[[[]], []]
+~[[[[1, 10], [2, 3], [4, 5]]], [[1, 10]]]
+~[[[[10, 12], [9, 9], [100, 120]]], [[9, 9], [10, 12], [100, 120]]]
+~[[[[5, 6]]], [[5, 6]]]
+
+@@lesson Quy hoạch động
+@@slides
+# Quy hoạch động
+- Bài lớn chia thành nhiều bài nhỏ trùng nhau
+- Giải mỗi bài nhỏ một lần, nhớ kết quả
+- Nghe khó, nhưng chỉ là "đệ quy có ghi nhớ"
+> Quy hoạch động nghe rất đáng sợ, nhưng bản chất chỉ là đệ quy có ghi nhớ. Khi một bài toán chia thành nhiều bài nhỏ, và các bài nhỏ đó lặp đi lặp lại, ta giải mỗi bài một lần rồi ghi kết quả lại. Bài cuối của khóa học sẽ đi từng bước để bạn thấy điều đó.
+
+# Bài toán leo cầu thang
+- Mỗi lần bước 1 hoặc 2 bậc
+- Có bao nhiêu cách lên n bậc?
+- Bước cuối đến từ bậc n−1 hoặc n−2
+> Ta bắt đầu với bài leo cầu thang. Mỗi lần bạn bước một hoặc hai bậc, hỏi có bao nhiêu cách lên đến bậc thứ n? Hãy nghĩ về bước cuối cùng. Trước đó bạn chỉ có thể đứng ở bậc n trừ một, hoặc n trừ hai. Vậy số cách lên bậc n bằng tổng số cách lên hai bậc đó.
+
+# Đệ quy thuần: chậm khủng khiếp
+```js
+const ways = (n) => (n <= 1 ? 1 : ways(n - 1) + ways(n - 2));
+
+ways(10); // nhanh
+ways(45); // hàng tỷ lời gọi!
+```
+> Viết thẳng thành đệ quy thì rất ngắn, nhưng cực chậm. Để tính bậc bốn mươi lăm, ta tính bậc bốn mươi ba hai lần, bậc bốn mươi hai ba lần, cứ thế nhân lên. Tổng cộng hàng tỷ lời gọi, dù chỉ có bốn mươi sáu bài toán khác nhau.
+
+# Ghi nhớ, hoặc điền bảng
+```js
+// Điền bảng từ dưới lên
+function ways(n) {
+  const dp = [1, 1];
+  for (let i = 2; i <= n; i++) {
+    dp[i] = dp[i - 1] + dp[i - 2];
+  }
+  return dp[n];
+}
+```
+> Có hai cách sửa. Cách một là giữ đệ quy, thêm một Map để nhớ kết quả. Cách hai như trên màn hình, điền một bảng từ bài nhỏ nhất đi lên. dp của i là số cách lên bậc thứ i. Mỗi ô chỉ tính một lần, từ hai ô trước nó. Hàng tỷ bước còn lại bốn mươi lăm bước.
+
+# Ba câu hỏi cho mọi bài
+- dp[i] nghĩa là gì? Viết ra bằng một câu
+- dp[i] tính từ những ô nào trước đó?
+- Các ô đầu tiên có giá trị bao nhiêu?
+> Với mọi bài quy hoạch động, hãy trả lời ba câu hỏi. Thứ nhất, ô dp của i nghĩa là gì, viết thành một câu rõ ràng. Thứ hai, nó được tính từ những ô nào. Thứ ba, các ô đầu tiên bằng bao nhiêu. Trả lời được cả ba, phần code chỉ còn là một vòng lặp.
+
+# Ví dụ: đổi tiền ít tờ nhất
+```js
+// dp[x] = số tờ ít nhất để có số tiền x
+const dp = Array(amount + 1).fill(Infinity);
+dp[0] = 0;
+for (let x = 1; x <= amount; x++)
+  for (const c of coins)
+    if (c <= x) dp[x] = Math.min(dp[x], dp[x - c] + 1);
+```
+> Áp dụng ngay vào bài đổi tiền. dp của x là số tờ ít nhất để có số tiền x. Nếu tờ cuối cùng có mệnh giá c, thì trước đó ta cần dp của x trừ c, rồi cộng thêm một. Thử mọi mệnh giá, lấy kết quả nhỏ nhất. Số tiền không thì cần không tờ. Bạn hãy hoàn thiện hàm này trong bài tập. Cảm ơn bạn đã theo dõi đến cuối khóa học, và chúc bạn phỏng vấn thành công.
+@@content
+Quy hoạch động giải bài toán bằng cách chia nó thành các bài nhỏ **trùng lặp**, giải mỗi bài đúng một lần và ghi nhớ kết quả.
+
+## Nhìn thấy sự trùng lặp
+
+```js
+let calls = 0;
+const ways = (n) => { calls++; return n <= 1 ? 1 : ways(n - 1) + ways(n - 2); };
+
+console.log(ways(25), 'sau', calls, 'lời gọi');
+```
+
+Chỉ có 26 bài toán khác nhau, từ `ways(0)` đến `ways(25)`, nhưng hàm được gọi hơn 240.000 lần.
+
+## Hai cách viết
+
+**Từ trên xuống**: giữ đệ quy, thêm bộ nhớ.
+
+```js
+function ways(n, memo = new Map()) {
+  if (n <= 1) return 1;
+  if (!memo.has(n)) memo.set(n, ways(n - 1, memo) + ways(n - 2, memo));
+  return memo.get(n);
+}
+
+console.log(ways(45)); // 1836311903
+```
+
+**Từ dưới lên**: điền bảng bằng vòng lặp.
+
+```js
+function ways(n) {
+  const dp = [1, 1];
+  for (let i = 2; i <= n; i++) dp[i] = dp[i - 1] + dp[i - 2];
+  return dp[n];
+}
+
+console.log(ways(45)); // 1836311903
+```
+
+| | Từ trên xuống | Từ dưới lên |
+|---|---|---|
+| Dễ viết | Dễ hơn, sát với công thức | Phải nghĩ thứ tự điền |
+| Tràn call stack | Có thể, khi n lớn | Không |
+| Bài toán con thừa | Không tính | Có thể tính cả ô không cần |
+
+## Ba câu hỏi
+
+1. **Ý nghĩa**: `dp[i]` là gì? Viết thành một câu tiếng Việt rõ ràng.
+2. **Công thức**: `dp[i]` tính từ những ô nào?
+3. **Khởi đầu**: ô nào biết ngay đáp án?
+
+### Áp dụng: chọn nhà không kề nhau
+
+Mỗi nhà có một số tiền, không được chọn hai nhà cạnh nhau. Tổng lớn nhất là bao nhiêu?
+
+1. `dp[i]` là tổng lớn nhất khi chỉ xét `i` nhà đầu tiên.
+2. Nhà thứ `i`: hoặc bỏ (`dp[i-1]`), hoặc lấy (`dp[i-2] + tiền`).
+3. `dp[0] = 0`, `dp[1]` là tiền của nhà đầu.
+
+```js
+function maxTotal(money) {
+  const dp = [0, money[0] ?? 0];
+  for (let i = 2; i <= money.length; i++) {
+    dp[i] = Math.max(dp[i - 1], dp[i - 2] + money[i - 1]);
+  }
+  return dp[money.length];
+}
+
+console.log(maxTotal([2, 7, 9, 3, 1])); // 12  (2 + 9 + 1)
+```
+
+## Vì sao không chọn tham lam?
+
+Với bài đổi tiền, cách "luôn lấy tờ lớn nhất" có thể sai. Mệnh giá `[1, 3, 4]`, cần 6: tham lam cho `4 + 1 + 1` (3 tờ), còn đáp án đúng là `3 + 3` (2 tờ). Quy hoạch động xét mọi lựa chọn cuối cùng nên không bị bẫy này.
+
+> Mẹo: khi phỏng vấn, hãy nói cách đệ quy ngây thơ trước, chỉ ra phần trùng lặp, rồi mới thêm ghi nhớ. Người phỏng vấn muốn thấy cách bạn nghĩ, không chỉ đáp án.
+
+### Ghi nhớ
+- Dấu hiệu: bài toán con lặp lại nhiều lần
+- Định nghĩa dp[i] bằng một câu trước khi viết code
+- Từ trên xuống: đệ quy cộng Map. Từ dưới lên: vòng lặp cộng mảng
+- Tham lam không phải lúc nào cũng đúng
+@@exercise coinChange | Đổi tiền ít tờ nhất
+Cho mảng mệnh giá `coins` (số nguyên dương, mỗi loại dùng **không giới hạn**) và số tiền `amount`. Viết hàm `coinChange(coins, amount)` trả về **số tờ ít nhất** để có đúng số tiền đó, hoặc `-1` nếu không thể.
+
+```js
+coinChange([1, 3, 4], 6) // 2  (3 + 3)
+coinChange([2], 3)       // -1
+coinChange([5], 0)       // 0
+```
+@@starter
+function coinChange(coins, amount) {
+  // dp[x] = số tờ ít nhất để có số tiền x
+  const dp = Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  // Viết tiếp từ đây
+}
+@@solution
+function coinChange(coins, amount) {
+  const dp = Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+  for (let x = 1; x <= amount; x++) {
+    for (const c of coins) {
+      if (c <= x) dp[x] = Math.min(dp[x], dp[x - c] + 1);
+    }
+  }
+  return dp[amount] === Infinity ? -1 : dp[amount];
+}
+@@tests
+[[[1, 3, 4], 6], 2]
+[[[2], 3], -1]
+[[[5], 0], 0]
+~[[[1, 2, 5], 11], 3]
+~[[[186, 419, 83, 408], 6249], 20]
+~[[[7, 5], 11], -1]
+~[[[500, 200, 100], 900], 3]
+@@quiz 80
+? Dấu hiệu nào cho thấy nên dùng quy hoạch động?
+- Dữ liệu đã được sắp xếp
++ Các bài toán con giống nhau bị tính lại nhiều lần
+- Bài toán chỉ cần một vòng lặp
+? Cần tìm số bước ít nhất trong mê cung, dùng thuật toán nào?
++ BFS
+- Merge sort
+- Binary search
+? Cần kiểm tra một giá trị có trong danh sách 1 triệu phần tử, lặp lại hàng nghìn lần. Cách nào tốt nhất?
+- Dùng includes mỗi lần
+- Sắp xếp lại trước mỗi lần tìm
++ Đưa vào một Set rồi dùng has
+? Vì sao ways(n) dạng đệ quy thuần chậm còn bản điền bảng thì nhanh?
+- Vì vòng lặp luôn nhanh hơn hàm
++ Vì bản điền bảng tính mỗi bài toán con đúng một lần
+- Vì mảng nằm trong bộ nhớ đệm
+?? Ghép nào đúng giữa thuật toán và độ phức tạp?
++ Binary search: O(log n)
++ Merge sort: O(n log n)
+- BFS trên đồ thị V điểm, E cạnh: O(V × E)
++ Tìm trong Map: trung bình O(1)

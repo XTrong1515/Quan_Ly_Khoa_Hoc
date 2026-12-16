@@ -1,0 +1,2429 @@
+@@course
+{
+  "title": "Design Pattern trong JavaScript: viết code dễ mở rộng",
+  "slug": "design-pattern-javascript",
+  "short": "Những mẫu thiết kế hay gặp nhất trong JavaScript, giải thích bằng tình huống thật của một cửa hàng trực tuyến: khi nào nên dùng, khi nào không.",
+  "level": "ADVANCED",
+  "category": "js-core",
+  "instructor": "huynh@hoisted.dev",
+  "price": 549000,
+  "originalPrice": 749000,
+  "glyph": "{ }",
+  "thumb": "violet",
+  "learn": [
+    "Nhận ra dấu hiệu code khó thay đổi và nguyên nhân phía sau",
+    "Đóng gói dữ liệu bằng module và class với thuộc tính private",
+    "Thay chuỗi if...else dài bằng Factory và Strategy",
+    "Giảm phụ thuộc giữa các phần bằng Observer và Dependency Injection",
+    "Cài đặt Undo / Redo, máy trạng thái đơn hàng và middleware",
+    "Biết khi nào không nên dùng design pattern"
+  ],
+  "requirements": [
+    "Nắm vững closure, class và this",
+    "Đã từng làm ít nhất một dự án JavaScript nhỏ",
+    "Quen với Promise và async/await"
+  ],
+  "about": "Design pattern không phải là công thức để chép vào dự án. Mỗi bài trong khóa học bắt đầu bằng một đoạn code đang gây khó chịu, chỉ ra điều gì khiến nó khó thay đổi, rồi mới giới thiệu mẫu thiết kế phù hợp.\n\nToàn bộ ví dụ xoay quanh một cửa hàng trực tuyến: phí vận chuyển, giỏ hàng, trạng thái đơn hàng, thông báo. Bài cuối ghép các mẫu lại thành một luồng đặt hàng hoàn chỉnh.\n\n### Khóa học dành cho ai\n\n- Lập trình viên đã viết được ứng dụng, nhưng thấy code ngày càng khó sửa.\n- Người muốn đọc hiểu mã nguồn của Express, Redux hay React.\n- Người chuẩn bị phỏng vấn vị trí từ junior lên middle."
+}
+
+@@section Phần 1: Nền tảng
+
+@@lesson Vì sao cần design pattern? | preview
+@@slides
+# Design Pattern trong JavaScript
+- Code chạy đúng hôm nay, tháng sau sửa được không?
+- Mẫu thiết kế: lời giải đã được đặt tên cho vấn đề hay lặp lại
+- Ví dụ xuyên suốt: một cửa hàng trực tuyến
+> Chào mừng bạn đến với khóa học Design Pattern trong JavaScript. Viết code chạy được thì không khó. Khó là, ba tháng sau vẫn sửa được mà không làm hỏng chỗ khác. Design pattern là những lời giải đã được đặt tên, cho những vấn đề mà lập trình viên gặp đi gặp lại. Ta sẽ học chúng qua một cửa hàng trực tuyến.
+
+# Một hàm ngày càng phình to
+```js
+function shippingFee(order) {
+  if (order.method === 'standard') return 30000;
+  else if (order.method === 'express') return 60000;
+  else if (order.method === 'pickup') return 0;
+  // tháng sau: thêm hỏa tốc
+  // tháng sau nữa: miễn phí cho khách VIP
+  // rồi: giá riêng cho từng tỉnh…
+}
+```
+> Hãy nhìn hàm tính phí vận chuyển này. Ban đầu chỉ có ba dòng. Rồi sếp muốn thêm giao hỏa tốc. Tháng sau, miễn phí cho khách thân thiết. Rồi giá riêng cho từng tỉnh. Mỗi yêu cầu mới lại mở đúng hàm này ra sửa, và mỗi lần sửa là một lần có thể làm hỏng những trường hợp cũ.
+
+# Mùi của code khó thay đổi
+- Thêm một tính năng phải sửa năm file
+- Sửa chỗ này, hỏng chỗ kia
+- Không viết test được nếu thiếu cơ sở dữ liệu
+> Có ba dấu hiệu cho thấy thiết kế đang có vấn đề. Một, thêm một tính năng nhỏ mà phải sửa nhiều file. Hai, sửa chỗ này thì chỗ khác hỏng. Ba, muốn kiểm thử một hàm nhỏ mà phải dựng cả cơ sở dữ liệu. Cả ba có chung nguyên nhân, đó là các phần của chương trình dính vào nhau quá chặt.
+
+# Ý tưởng chung của mọi mẫu
+- Tách phần hay thay đổi khỏi phần ổn định
+- Phụ thuộc vào "làm được gì", không phải "là cái gì"
+- Thêm code mới thay vì sửa code cũ
+> Nhìn kỹ thì mọi mẫu thiết kế đều xoay quanh một ý tưởng. Tìm phần hay thay đổi, rồi tách nó khỏi phần ổn định. Khi đó, thêm tính năng nghĩa là viết thêm code mới, chứ không phải sửa code cũ đang chạy tốt. Nếu bạn chỉ nhớ một điều từ khóa học này, hãy nhớ điều đó.
+
+# Ba nhóm mẫu thiết kế
+- Khởi tạo: tạo object thế nào (Factory, Builder)
+- Hành vi: các object phối hợp ra sao (Strategy, Observer)
+- Cấu trúc: ghép object lại với nhau (Decorator, Adapter)
+> Các mẫu thiết kế được chia làm ba nhóm. Nhóm khởi tạo nói về cách tạo object. Nhóm hành vi nói về cách các object phối hợp. Nhóm cấu trúc nói về cách ghép chúng lại. Trong JavaScript, nhiều mẫu trở nên rất gọn, vì hàm cũng là một giá trị. Một class trong sách Java đôi khi chỉ là một hàm trong JavaScript. Ta bắt đầu thôi.
+@@content
+Design pattern là lời giải đã được đặt tên cho những vấn đề thiết kế lặp lại. Giá trị lớn nhất của chúng là giúp bạn **thay đổi code mà không làm hỏng phần đang chạy tốt**.
+
+## Ba dấu hiệu code khó thay đổi
+
+| Dấu hiệu | Ví dụ | Bài học liên quan |
+|---|---|---|
+| Chuỗi `if...else` dài ra theo thời gian | Phí vận chuyển, loại thông báo | Factory, Strategy |
+| Một việc xong phải gọi tay nhiều nơi | Đặt hàng xong: gửi email, trừ kho, ghi log | Observer |
+| Không test được nếu thiếu database, mạng | Hàm tự gọi `fetch` bên trong | Dependency Injection |
+
+## Một ý tưởng chung
+
+> Tìm phần hay thay đổi và tách nó khỏi phần ổn định.
+
+Đây còn được gọi là nguyên tắc **đóng / mở** (Open/Closed): mở để mở rộng, đóng để sửa đổi. So sánh hai cách:
+
+```js
+// Cách 1: thêm hình thức giao hàng = sửa hàm này
+function feeV1(method) {
+  if (method === 'standard') return 30000;
+  if (method === 'express') return 60000;
+  throw new Error(`Không hỗ trợ: ${method}`);
+}
+
+// Cách 2: thêm hình thức giao hàng = thêm một dòng dữ liệu
+const fees = { standard: 30000, express: 60000 };
+function feeV2(method) {
+  if (!Object.hasOwn(fees, method)) throw new Error(`Không hỗ trợ: ${method}`);
+  return fees[method];
+}
+
+fees.pickup = 0; // mở rộng, không đụng tới feeV2
+console.log(feeV2('pickup'), feeV2('express')); // 0 60000
+```
+
+## Ba nhóm mẫu
+
+- **Khởi tạo**: Module, Factory, Builder, Singleton.
+- **Hành vi**: Strategy, Observer, Command, State.
+- **Cấu trúc**: Decorator, Middleware, Adapter, Proxy.
+
+Các mẫu này được phổ biến qua cuốn *Design Patterns* (1994) của bốn tác giả thường được gọi là "Gang of Four". Sách viết cho C++ và Smalltalk, nên trong JavaScript nhiều mẫu gọn hơn hẳn: hàm là giá trị, object tạo được ngay mà không cần class.
+
+> Cảnh báo: đừng dùng mẫu thiết kế chỉ để code "trông chuyên nghiệp". Nếu hàm chỉ có hai nhánh `if` và sẽ không thay đổi, hãy để nguyên. Bài cuối sẽ nói kỹ về điều này.
+
+### Ghi nhớ
+- Mẫu thiết kế: lời giải có tên cho vấn đề lặp lại
+- Tách phần hay thay đổi khỏi phần ổn định
+- Mở rộng bằng cách thêm code, hạn chế sửa code cũ
+- Không có vấn đề thì không cần mẫu thiết kế
+@@quiz 70
+? Ý tưởng chung đằng sau hầu hết design pattern là gì?
+- Dùng càng nhiều class càng tốt
++ Tách phần hay thay đổi khỏi phần ổn định
+- Viết code ngắn nhất có thể
+? Nguyên tắc đóng / mở (Open/Closed) nói rằng:
+- Mọi thuộc tính đều phải là private
+- Không được sửa lỗi trong code cũ
++ Nên thêm tính năng bằng cách thêm code, hạn chế sửa code đang chạy tốt
+?? Dấu hiệu nào cho thấy code khó thay đổi?
++ Thêm một tính năng nhỏ phải sửa nhiều file
++ Hàm không test được nếu thiếu database
+- Hàm chỉ dài 5 dòng
++ Chuỗi if...else dài thêm mỗi tháng
+
+@@lesson Module và đóng gói dữ liệu
+@@slides
+# Ai cũng sửa được là một vấn đề
+```js
+const cart = { items: [], total: 0 };
+
+// ở đâu đó trong dự án…
+cart.total = -500000;
+cart.items = null;
+```
+> Đây là một giỏ hàng. Mọi phần của chương trình đều có thể sửa tổng tiền thành số âm, hoặc gán danh sách bằng null. Khi có lỗi, bạn không biết ai đã làm điều đó. Đóng gói nghĩa là giấu dữ liệu bên trong, và chỉ cho phép thay đổi qua những hàm mà ta kiểm soát.
+
+# Cách 1: closure
+```js
+function createCart() {
+  const items = [];
+  return {
+    add(item) {
+      if (item.price < 0) throw new Error('Giá không hợp lệ');
+      items.push({ ...item });
+    },
+    get total() {
+      return items.reduce((s, i) => s + i.price * i.qty, 0);
+    },
+  };
+}
+```
+> Cách thứ nhất dùng closure. Biến items nằm bên trong hàm, bên ngoài không chạm tới được. Object trả về chỉ có hàm add, và thuộc tính total chỉ đọc. Mọi món hàng đều phải qua bước kiểm tra giá. Tổng tiền được tính ra từ danh sách, nên không bao giờ lệch.
+
+# Cách 2: class với thuộc tính private
+```js
+class Cart {
+  #items = [];
+
+  add(item) {
+    if (item.price < 0) throw new Error('Giá không hợp lệ');
+    this.#items.push({ ...item });
+  }
+
+  get total() {
+    return this.#items.reduce((s, i) => s + i.price * i.qty, 0);
+  }
+}
+```
+> Cách thứ hai là class với dấu thăng. Thuộc tính bắt đầu bằng dấu thăng là private thật sự. Truy cập từ bên ngoài sẽ bị báo lỗi cú pháp. Nó khác với quy ước đặt dấu gạch dưới ở đầu tên, vốn chỉ là lời nhắc nhở, ai muốn sửa vẫn sửa được.
+
+# Cách 3: ES module
+```js
+// config.js
+let settings = { currency: 'VND' };
+
+export const getCurrency = () => settings.currency;
+
+// chỉ những gì export mới nhìn thấy từ bên ngoài
+```
+> Cách thứ ba có lẽ bạn đang dùng mỗi ngày. Mỗi file JavaScript là một module. Những gì không export thì file khác không thấy. Đây chính là Module pattern, đã trở thành một phần của ngôn ngữ. Hãy export ít nhất có thể, vì mỗi thứ được export là một lời hứa mà bạn phải giữ.
+
+# Coi chừng rò rỉ tham chiếu
+```js
+get items() { return this.#items; }      // rò rỉ
+get items() { return [...this.#items]; } // an toàn hơn
+```
+> Một lỗi rất tinh vi. Nếu getter trả về chính mảng nội bộ, người dùng bên ngoài vẫn có thể push thêm vào đó, và mọi lớp bảo vệ trở nên vô nghĩa. Hãy trả về bản sao. Lưu ý, cú pháp ba chấm chỉ sao chép lớp ngoài cùng. Nếu cần bảo vệ cả các object bên trong, bạn phải sao chép sâu hơn.
+@@content
+Đóng gói là giấu dữ liệu bên trong và chỉ cho thay đổi qua những hàm bạn kiểm soát. Nhờ vậy dữ liệu luôn hợp lệ, và khi có lỗi bạn biết phải tìm ở đâu.
+
+## Ba cách đóng gói
+
+| Cách | Private nhờ | Hợp khi |
+|---|---|---|
+| Closure (factory function) | Biến cục bộ của hàm | Object nhỏ, không cần kế thừa |
+| Class với `#field` | Cú pháp của ngôn ngữ | Nhiều instance, có kế thừa |
+| ES module | Không `export` | Chia ứng dụng thành các phần |
+
+## Closure
+
+```js
+function createCart() {
+  const items = [];
+  return {
+    add({ name, price, qty = 1 }) {
+      if (price < 0 || qty < 1) throw new Error('Dữ liệu không hợp lệ');
+      items.push({ name, price, qty });
+    },
+    get total() {
+      return items.reduce((sum, i) => sum + i.price * i.qty, 0);
+    },
+  };
+}
+
+const cart = createCart();
+cart.add({ name: 'Khóa React', price: 399000 });
+cart.total = -1;          // không có tác dụng: chỉ có getter
+console.log(cart.total);  // 399000
+console.log(cart.items);  // undefined
+```
+
+> Lưu ý: trong strict mode (ES module, class), gán vào thuộc tính chỉ có getter sẽ ném `TypeError` thay vì im lặng bỏ qua.
+
+## Class với thuộc tính private
+
+```js
+class Wallet {
+  #balance = 0;
+
+  deposit(amount) {
+    if (!(amount > 0)) throw new RangeError('Số tiền phải lớn hơn 0');
+    this.#balance += amount;
+    return this;
+  }
+
+  get balance() {
+    return this.#balance;
+  }
+}
+
+const w = new Wallet().deposit(100).deposit(50);
+console.log(w.balance);      // 150
+console.log(Object.keys(w)); // []: không lộ #balance
+```
+
+Viết `w.#balance` ở ngoài class là **lỗi cú pháp**, không phải trả về `undefined`.
+
+## Rò rỉ tham chiếu
+
+```js
+class Cart {
+  #items = [{ name: 'A', price: 100 }];
+  get leaky() { return this.#items; }
+  get safe() { return structuredClone(this.#items); }
+}
+
+const cart = new Cart();
+cart.safe.push({ name: 'giả', price: 0 });
+console.log(cart.safe.length); // 1
+cart.leaky.push({ name: 'giả', price: 0 });
+console.log(cart.safe.length); // 2: dữ liệu private đã bị sửa
+```
+
+`[...items]` chỉ sao chép lớp ngoài; các object bên trong vẫn dùng chung. `structuredClone` sao chép sâu nhưng tốn hơn, và không sao chép được hàm.
+
+## Export ít nhất có thể
+
+Mỗi thứ bạn `export` là một lời hứa: nơi khác có thể đã dùng nó, nên sau này khó đổi. Hãy bắt đầu bằng không export gì, rồi mở dần khi thật sự cần.
+
+### Ghi nhớ
+- Closure: biến cục bộ là private tự nhiên
+- #field: private thật, truy cập từ ngoài là lỗi cú pháp
+- Getter trả về mảng nội bộ là rò rỉ tham chiếu
+- Giá trị tính được thì dùng getter, đừng lưu riêng
+@@exercise runWallet | Ví điện tử được đóng gói
+Hoàn thiện class `Wallet` để hàm `runWallet(ops)` cho sẵn chạy đúng.
+
+- `deposit(amount)`: nạp tiền. `amount` phải là số **lớn hơn 0**, nếu không thì ném `Error('Số tiền không hợp lệ')`.
+- `withdraw(amount)`: rút tiền. Kiểm tra `amount` như trên; nếu lớn hơn số dư thì ném `Error('Số dư không đủ')`.
+- `balance`: getter trả về số dư.
+- `history`: getter trả về **bản sao** của danh sách giao dịch thành công, dạng `{ type: 'deposit' | 'withdraw', amount }`.
+
+Số dư và lịch sử phải là thuộc tính private (`#`).
+
+```js
+runWallet([['deposit', 100], ['withdraw', 30]])
+// { balance: 70, errors: [], count: 2 }
+```
+@@starter
+class Wallet {
+  #balance = 0;
+  // Viết tiếp từ đây
+}
+
+// Không cần sửa hàm này
+function runWallet(ops) {
+  const wallet = new Wallet();
+  const errors = [];
+  for (const [name, amount] of ops) {
+    try {
+      wallet[name](amount);
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+  wallet.history.push('cố tình sửa từ bên ngoài');
+  return { balance: wallet.balance, errors, count: wallet.history.length };
+}
+@@solution
+class Wallet {
+  #balance = 0;
+  #history = [];
+
+  #check(amount) {
+    if (typeof amount !== 'number' || !(amount > 0)) throw new Error('Số tiền không hợp lệ');
+  }
+
+  deposit(amount) {
+    this.#check(amount);
+    this.#balance += amount;
+    this.#history.push({ type: 'deposit', amount });
+  }
+
+  withdraw(amount) {
+    this.#check(amount);
+    if (amount > this.#balance) throw new Error('Số dư không đủ');
+    this.#balance -= amount;
+    this.#history.push({ type: 'withdraw', amount });
+  }
+
+  get balance() {
+    return this.#balance;
+  }
+
+  get history() {
+    return this.#history.map((h) => ({ ...h }));
+  }
+}
+
+function runWallet(ops) {
+  const wallet = new Wallet();
+  const errors = [];
+  for (const [name, amount] of ops) {
+    try {
+      wallet[name](amount);
+    } catch (err) {
+      errors.push(err.message);
+    }
+  }
+  wallet.history.push('cố tình sửa từ bên ngoài');
+  return { balance: wallet.balance, errors, count: wallet.history.length };
+}
+@@tests
+[[[["deposit", 100], ["withdraw", 30]]], {"balance": 70, "errors": [], "count": 2}]
+[[[["deposit", 50], ["withdraw", 80]]], {"balance": 50, "errors": ["Số dư không đủ"], "count": 1}]
+[[[["deposit", -5]]], {"balance": 0, "errors": ["Số tiền không hợp lệ"], "count": 0}]
+~[[[["deposit", 0], ["deposit", "100"], ["withdraw", 1]]], {"balance": 0, "errors": ["Số tiền không hợp lệ", "Số tiền không hợp lệ", "Số dư không đủ"], "count": 0}]
+~[[[["deposit", 100], ["withdraw", 100]]], {"balance": 0, "errors": [], "count": 2}]
+~[[[]], {"balance": 0, "errors": [], "count": 0}]
+
+@@section Phần 2: Tạo object
+
+@@lesson Factory: nơi quyết định tạo object nào
+@@slides
+# Tạo object ở khắp nơi
+```js
+// Lặp lại ở 6 file khác nhau
+let notice;
+if (user.channel === 'email') {
+  notice = new EmailNotice(user.email);
+} else if (user.channel === 'sms') {
+  notice = new SmsNotice(user.phone);
+} else {
+  notice = new PushNotice(user.deviceId);
+}
+```
+> Cửa hàng của ta gửi thông báo qua email, tin nhắn, hoặc điện thoại. Mỗi nơi cần gửi thông báo lại lặp lại đoạn if else này. Muốn thêm kênh Zalo, bạn phải tìm và sửa cả sáu file, và chỉ cần quên một file là có lỗi. Factory giải quyết việc đó.
+
+# Factory function
+```js
+function createNotice(user) {
+  switch (user.channel) {
+    case 'email': return new EmailNotice(user.email);
+    case 'sms':   return new SmsNotice(user.phone);
+    default:      return new PushNotice(user.deviceId);
+  }
+}
+
+createNotice(user).send('Đơn hàng đã được giao');
+```
+> Factory là một hàm chịu trách nhiệm quyết định tạo object nào. Nơi sử dụng chỉ cần gọi createNotice, rồi gọi send. Nó không biết, và cũng không cần biết, đó là email hay tin nhắn. Thêm kênh mới thì chỉ sửa đúng một chỗ.
+
+# Cùng một giao diện
+- Mọi object trả về đều có hàm send
+- Nơi dùng không cần hỏi "bạn là loại nào?"
+- Nếu phải hỏi loại, mẫu đang bị dùng sai
+> Điều kiện để factory hoạt động là, mọi object trả về phải có cùng giao diện. Ở đây là hàm send. Nếu sau khi nhận object mà bạn vẫn phải kiểm tra nó thuộc loại nào, thì factory chưa giúp được gì. Hãy đưa phần khác nhau vào bên trong từng loại.
+
+# Bảng đăng ký: không cần sửa factory
+```js
+const channels = new Map();
+
+const register = (name, create) => channels.set(name, create);
+
+register('email', (u) => new EmailNotice(u.email));
+register('zalo',  (u) => new ZaloNotice(u.zaloId));
+
+function createNotice(user) {
+  const create = channels.get(user.channel);
+  if (!create) throw new Error(`Chưa hỗ trợ ${user.channel}`);
+  return create(user);
+}
+```
+> Ta có thể đi xa hơn. Thay switch bằng một bảng đăng ký. Mỗi kênh tự đăng ký cách tạo của mình. Hàm createNotice giờ không cần sửa nữa, dù có thêm bao nhiêu kênh. Nhiều hệ thống plugin hoạt động theo đúng cách này. Và khi gặp loại lạ, hãy báo lỗi rõ ràng, đừng âm thầm trả về undefined.
+
+# Factory trong JavaScript bạn đã dùng
+- document.createElement('button')
+- Array.from(...), Object.create(...)
+- Hàm tạo component từ tên
+> Thật ra bạn đã dùng factory từ lâu. Hàm document createElement nhận vào tên thẻ, và trả về đúng loại phần tử. Bạn không cần biết tên class bên trong. Trong bài tập, hãy tự viết một factory cho các loại mã giảm giá của cửa hàng.
+@@content
+Factory gom việc **quyết định tạo object nào** về một chỗ. Nơi sử dụng chỉ cần biết object làm được gì.
+
+## Trước và sau
+
+```js
+class EmailNotice {
+  constructor(address) { this.address = address; }
+  send(text) { return `Email tới ${this.address}: ${text}`; }
+}
+class SmsNotice {
+  constructor(phone) { this.phone = phone; }
+  send(text) { return `SMS tới ${this.phone}: ${text.slice(0, 160)}`; }
+}
+
+function createNotice(user) {
+  switch (user.channel) {
+    case 'email': return new EmailNotice(user.email);
+    case 'sms': return new SmsNotice(user.phone);
+    default: throw new Error(`Chưa hỗ trợ kênh "${user.channel}"`);
+  }
+}
+
+const users = [
+  { channel: 'email', email: 'an@mail.com' },
+  { channel: 'sms', phone: '0900000000' },
+];
+for (const user of users) console.log(createNotice(user).send('Đơn hàng đã giao'));
+```
+
+Vòng lặp cuối không có một câu `if` nào về loại thông báo. Đó là dấu hiệu factory đang làm tốt việc của nó.
+
+## Không phải lúc nào cũng cần class
+
+Trong JavaScript, factory có thể trả về object thường:
+
+```js
+const createCoupon = {
+  percent: (value) => ({ label: `Giảm ${value}%`, apply: (p) => p * (1 - value / 100) }),
+  fixed: (value) => ({ label: `Giảm ${value}đ`, apply: (p) => Math.max(0, p - value) }),
+};
+
+const coupon = createCoupon.percent(20);
+console.log(coupon.label, coupon.apply(500000)); // Giảm 20% 400000
+```
+
+## Bảng đăng ký
+
+Khi các loại đến từ nhiều file hoặc từ plugin, hãy dùng `Map` để các loại **tự đăng ký**:
+
+```js
+const creators = new Map();
+const register = (type, create) => {
+  if (creators.has(type)) throw new Error(`Trùng loại: ${type}`);
+  creators.set(type, create);
+};
+const create = (type, ...args) => {
+  const fn = creators.get(type);
+  if (!fn) throw new Error(`Không có loại: ${type}. Đang có: ${[...creators.keys()]}`);
+  return fn(...args);
+};
+
+register('email', (to) => ({ type: 'email', to }));
+register('zalo', (to) => ({ type: 'zalo', to }));
+
+console.log(create('zalo', '0900000000'));
+try { create('fax'); } catch (err) { console.log(err.message); }
+```
+
+Thông báo lỗi liệt kê luôn các loại đang có, nên người dùng hàm tự sửa được mà không phải mở mã nguồn.
+
+> Dễ sai: dùng object thường làm bảng đăng ký với tên do người dùng nhập. `table['constructor']` luôn tồn tại. Hãy dùng `Map` hoặc `Object.hasOwn`.
+
+## Khi nào không cần?
+
+Chỉ có một loại object, hoặc chỉ tạo ở đúng một nơi: gọi thẳng `new` sẽ dễ đọc hơn.
+
+### Ghi nhớ
+- Factory: gom quyết định tạo object về một chỗ
+- Mọi object trả về phải có cùng giao diện
+- Bảng đăng ký: thêm loại mới mà không sửa factory
+- Gặp loại lạ thì báo lỗi rõ ràng
+@@exercise applyCoupon | Factory cho mã giảm giá
+Viết factory `createCoupon(coupon)` trả về object có hàm `apply(price)`, để hàm `applyCoupon(price, coupon)` cho sẵn chạy đúng.
+
+| `coupon` | Giá sau khi giảm |
+|---|---|
+| `{ type: 'percent', value, max }` | giảm `value`%, nhưng số tiền giảm không quá `max` (nếu có `max`) |
+| `{ type: 'fixed', value }` | trừ `value`, không thấp hơn 0 |
+| `{ type: 'freeship' }` | giữ nguyên giá |
+| loại khác | ném `Error('Mã không hợp lệ')` |
+
+```js
+applyCoupon(500000, { type: 'percent', value: 20 })              // 400000
+applyCoupon(500000, { type: 'percent', value: 20, max: 50000 })  // 450000
+applyCoupon(30000, { type: 'fixed', value: 50000 })              // 0
+```
+@@starter
+function createCoupon(coupon) {
+  // Trả về { apply(price) { ... } } theo coupon.type
+}
+
+// Không cần sửa hàm này
+function applyCoupon(price, coupon) {
+  try {
+    return createCoupon(coupon).apply(price);
+  } catch (err) {
+    return err.message;
+  }
+}
+@@solution
+const coupons = new Map([
+  ['percent', ({ value, max = Infinity }) => ({ apply: (p) => p - Math.min((p * value) / 100, max) })],
+  ['fixed', ({ value }) => ({ apply: (p) => Math.max(0, p - value) })],
+  ['freeship', () => ({ apply: (p) => p })],
+]);
+
+function createCoupon(coupon) {
+  const create = coupons.get(coupon.type);
+  if (!create) throw new Error('Mã không hợp lệ');
+  return create(coupon);
+}
+
+function applyCoupon(price, coupon) {
+  try {
+    return createCoupon(coupon).apply(price);
+  } catch (err) {
+    return err.message;
+  }
+}
+@@tests
+[[500000, {"type": "percent", "value": 20}], 400000]
+[[500000, {"type": "percent", "value": 20, "max": 50000}], 450000]
+[[30000, {"type": "fixed", "value": 50000}], 0]
+[[100000, {"type": "xyz"}], "Mã không hợp lệ"]
+~[[100000, {"type": "freeship"}], 100000]
+~[[100000, {"type": "constructor"}], "Mã không hợp lệ"]
+~[[200000, {"type": "fixed", "value": 50000}], 150000]
+~[[100000, {"type": "percent", "value": 10, "max": 50000}], 90000]
+
+@@lesson Builder: dựng object nhiều bước
+@@slides
+# Hàm có quá nhiều tham số
+```js
+createQuery('courses', null, 'price', true, 10, 0, null);
+//                     ^ tham số này là gì?
+```
+> Hãy đọc dòng code này. Tham số thứ tư, giá trị true, có nghĩa là gì? Không ai biết nếu không mở định nghĩa hàm ra xem. Khi một object có nhiều phần tùy chọn, việc tạo nó bằng một danh sách tham số dài trở thành ác mộng. Bài này nói về hai cách giải quyết.
+
+# Trước hết: object tham số
+```js
+createQuery({
+  table: 'courses',
+  orderBy: 'price',
+  limit: 10,
+});
+```
+> Trong JavaScript, cách đơn giản nhất là truyền vào một object. Mỗi giá trị có tên, thứ tự không quan trọng, và bỏ qua được những gì không cần. Với đa số trường hợp, như vậy là đủ. Hãy chỉ nghĩ đến Builder khi object tham số không còn đáp ứng được.
+
+# Builder: gọi nối tiếp từng bước
+```js
+const sql = query('courses')
+  .select('id', 'title')
+  .where('price', '<', 500000)
+  .where('level', '=', 'BEGINNER')
+  .orderBy('price')
+  .limit(10)
+  .build();
+```
+> Builder cho phép dựng object từng bước, đọc gần như một câu văn. Nó hợp khi một bước có thể lặp lại nhiều lần, như where ở đây. Hoặc khi các bước được thêm tùy điều kiện. Hoặc khi cần kiểm tra mọi thứ hợp lệ trước khi tạo ra kết quả cuối cùng.
+
+# Bí quyết: return this
+```js
+class QueryBuilder {
+  #where = [];
+
+  where(column, op, value) {
+    this.#where.push({ column, op, value });
+    return this;
+  }
+
+  build() {
+    // kiểm tra hợp lệ, rồi mới trả kết quả
+  }
+}
+```
+> Làm sao gọi nối tiếp được? Mỗi hàm ghi nhận thông tin, rồi trả về chính this. Hàm build ở cuối kiểm tra mọi thứ, và tạo ra kết quả. Quên gọi build là lỗi rất hay gặp, nên thông báo lỗi và tên hàm phải thật rõ ràng.
+
+# Thêm bước theo điều kiện
+```js
+const q = query('courses').orderBy('price');
+
+if (filters.level) q.where('level', '=', filters.level);
+if (filters.maxPrice) q.where('price', '<=', filters.maxPrice);
+
+return q.limit(20).build();
+```
+> Đây là lúc builder thật sự tỏa sáng. Trang tìm kiếm có nhiều bộ lọc, người dùng có thể chọn hoặc không. Với builder, mỗi bộ lọc là một dòng. Không cần ghép chuỗi bằng tay, không cần lo thừa chữ and. Các thư viện truy vấn cơ sở dữ liệu như Knex cũng thiết kế theo cách này.
+@@content
+Builder dựng một object phức tạp qua **nhiều bước có tên**, rồi kiểm tra và tạo kết quả ở bước cuối cùng.
+
+## Thử cách đơn giản trước
+
+Trong JavaScript, object tham số với giá trị mặc định giải quyết phần lớn trường hợp:
+
+```js
+function createCourse({ title, price = 0, level = 'BEGINNER', tags = [] }) {
+  if (!title) throw new Error('Thiếu title');
+  return { title, price, level, tags };
+}
+
+console.log(createCourse({ title: 'DOM', level: 'BEGINNER' }));
+```
+
+## Khi nào cần Builder?
+
+- Một bước có thể gọi **nhiều lần** (`where`, `header`, `join`).
+- Các bước được thêm **theo điều kiện**.
+- Cần kiểm tra sự kết hợp giữa các bước **trước khi** tạo.
+
+```js
+class QueryParams {
+  #list = [];
+  add(k, v) { this.#list.push(`${encodeURIComponent(k)}=${encodeURIComponent(v)}`); }
+  toString() { return this.#list.length ? `?${this.#list.join('&')}` : ''; }
+}
+
+class RequestBuilder {
+  #method = 'GET';
+  #params = new QueryParams();
+  #headers = {};
+  #path;
+
+  constructor(path) { this.#path = path; }
+  method(name) { this.#method = name; return this; }
+  param(key, value) { this.#params.add(key, value); return this; }
+  header(key, value) { this.#headers[key] = value; return this; }
+
+  build() {
+    if (!this.#path.startsWith('/')) throw new Error('Đường dẫn phải bắt đầu bằng /');
+    return {
+      method: this.#method,
+      url: this.#path + this.#params.toString(),
+      headers: { ...this.#headers },
+    };
+  }
+}
+
+const request = new RequestBuilder('/api/courses')
+  .param('q', 'design pattern')
+  .param('level', 'ADVANCED')
+  .header('Accept', 'application/json')
+  .build();
+
+console.log(request.url); // /api/courses?q=design%20pattern&level=ADVANCED
+```
+
+## Mỗi bước trả về this hay object mới?
+
+| | `return this` (sửa tại chỗ) | Trả về builder mới |
+|---|---|---|
+| Đơn giản | Hơn | Phải sao chép |
+| Dùng lại builder dở dang | Nguy hiểm: các nhánh dùng chung trạng thái | An toàn |
+
+```js
+const base = { filters: [] };
+const a = base;
+a.filters.push('level');
+console.log(base.filters); // ['level']: base cũng bị đổi theo
+```
+
+Nếu bạn muốn giữ một builder "gốc" rồi rẽ thành nhiều nhánh, hãy chọn cách trả về builder mới.
+
+> Cảnh báo: khi dựng câu SQL thật, **không bao giờ** nối giá trị của người dùng vào chuỗi. Hãy để dấu `?` và truyền giá trị riêng, đúng như bài tập dưới đây. Nếu không, bạn sẽ dính lỗ hổng SQL injection.
+
+### Ghi nhớ
+- Thử object tham số trước, Builder sau
+- return this: để gọi nối tiếp các bước
+- build: nơi kiểm tra và tạo kết quả
+- SQL: dùng dấu ? cho giá trị, không nối chuỗi
+@@exercise buildQuery | Builder cho câu truy vấn
+Hoàn thiện class `QueryBuilder` để hàm `buildQuery(table, steps)` cho sẵn chạy đúng. `build()` trả về `{ sql, params }`:
+
+- `select(...columns)`: mặc định là `*`; các cột cách nhau bằng `, `.
+- `where(column, op, value)`: gọi nhiều lần thì nối bằng ` AND `. Giá trị thay bằng `?` và đưa vào `params`.
+- `orderBy(column, direction = 'ASC')`: gọi lại thì lấy lần cuối.
+- `limit(n)`: thêm `LIMIT ?` và đưa `n` vào cuối `params`.
+
+Thứ tự trong câu SQL luôn là `SELECT … FROM … WHERE … ORDER BY … LIMIT ?`, **bất kể thứ tự gọi**; phần nào không dùng thì bỏ.
+
+```js
+buildQuery('courses', [['where', 'price', '<', 500000], ['limit', 10]])
+// { sql: 'SELECT * FROM courses WHERE price < ? LIMIT ?', params: [500000, 10] }
+```
+@@starter
+class QueryBuilder {
+  constructor(table) {
+    this.table = table;
+    // Viết tiếp từ đây
+  }
+  // select, where, orderBy, limit (mỗi hàm return this) và build
+}
+
+// Không cần sửa hàm này
+function buildQuery(table, steps) {
+  let builder = new QueryBuilder(table);
+  for (const [name, ...args] of steps) builder = builder[name](...args);
+  return builder.build();
+}
+@@solution
+class QueryBuilder {
+  #columns = [];
+  #where = [];
+  #params = [];
+  #order = null;
+  #limit = null;
+
+  constructor(table) {
+    this.table = table;
+  }
+
+  select(...columns) {
+    this.#columns.push(...columns);
+    return this;
+  }
+
+  where(column, op, value) {
+    this.#where.push(`${column} ${op} ?`);
+    this.#params.push(value);
+    return this;
+  }
+
+  orderBy(column, direction = 'ASC') {
+    this.#order = `${column} ${direction}`;
+    return this;
+  }
+
+  limit(n) {
+    this.#limit = n;
+    return this;
+  }
+
+  build() {
+    const parts = [`SELECT ${this.#columns.join(', ') || '*'} FROM ${this.table}`];
+    const params = [...this.#params];
+    if (this.#where.length) parts.push(`WHERE ${this.#where.join(' AND ')}`);
+    if (this.#order) parts.push(`ORDER BY ${this.#order}`);
+    if (this.#limit !== null) {
+      parts.push('LIMIT ?');
+      params.push(this.#limit);
+    }
+    return { sql: parts.join(' '), params };
+  }
+}
+
+function buildQuery(table, steps) {
+  let builder = new QueryBuilder(table);
+  for (const [name, ...args] of steps) builder = builder[name](...args);
+  return builder.build();
+}
+@@tests
+[["courses", [["where", "price", "<", 500000], ["limit", 10]]], {"sql": "SELECT * FROM courses WHERE price < ? LIMIT ?", "params": [500000, 10]}]
+[["courses", []], {"sql": "SELECT * FROM courses", "params": []}]
+[["users", [["select", "id", "email"], ["orderBy", "email"]]], {"sql": "SELECT id, email FROM users ORDER BY email ASC", "params": []}]
+~[["orders", [["limit", 5], ["orderBy", "id", "DESC"], ["where", "status", "=", "PAID"], ["where", "total", ">=", 100000], ["select", "id"]]], {"sql": "SELECT id FROM orders WHERE status = ? AND total >= ? ORDER BY id DESC LIMIT ?", "params": ["PAID", 100000, 5]}]
+~[["t", [["orderBy", "a"], ["orderBy", "b", "DESC"]]], {"sql": "SELECT * FROM t ORDER BY b DESC", "params": []}]
+
+@@lesson Singleton và Dependency Injection
+@@slides
+# Chỉ một bản duy nhất
+- Kết nối database, cấu hình, bộ ghi log
+- Tạo nhiều bản thì tốn tài nguyên, dữ liệu lệch nhau
+- Singleton: đảm bảo chỉ có một
+> Có những thứ trong ứng dụng chỉ nên có một bản duy nhất. Ví dụ như nhóm kết nối cơ sở dữ liệu. Nếu mỗi file tự tạo một nhóm riêng, server sẽ nhanh chóng cạn kết nối. Singleton là mẫu đảm bảo chỉ có một. Nhưng bài này cũng nói về mặt trái của nó, và một giải pháp tốt hơn.
+
+# Trong JavaScript: module là singleton
+```js
+// db.js
+import { createPool } from 'mysql2/promise';
+export const pool = createPool({ connectionLimit: 10 });
+
+// a.js và b.js nhận CÙNG một pool
+import { pool } from './db.js';
+```
+> Trong nhiều ngôn ngữ, singleton cần khá nhiều code. Trong JavaScript thì gần như miễn phí. Một module chỉ được chạy một lần, dù có bao nhiêu file import nó. Vậy nên biến pool này là duy nhất trong toàn ứng dụng. Bạn không cần viết class có hàm getInstance như trong sách.
+
+# Mặt trái: phụ thuộc ẩn
+```js
+import { mailer } from './mailer.js';
+
+export async function checkout(order) {
+  // …
+  await mailer.send(order.email, 'Cảm ơn bạn!');
+}
+```
+> Nhưng hãy nhìn hàm này. Nhìn vào tham số, ta chỉ thấy nó cần một đơn hàng. Thật ra nó còn lén dùng mailer. Mỗi lần chạy test, một email thật được gửi đi. Phụ thuộc bị giấu kín bên trong, nên không thay thế được. Đây là cái giá của singleton.
+
+# Dependency Injection: đưa vào từ ngoài
+```js
+export function createCheckout({ mailer, orders }) {
+  return async function checkout(order) {
+    await orders.save(order);
+    await mailer.send(order.email, 'Cảm ơn bạn!');
+  };
+}
+
+const checkout = createCheckout({ mailer, orders });
+```
+> Giải pháp đơn giản đến bất ngờ. Thay vì tự đi lấy, hàm nhận những gì nó cần qua tham số. Kỹ thuật này gọi là dependency injection. Nhìn vào là biết ngay hàm cần mailer và orders. Phần phụ thuộc được giữ lại nhờ closure, nên nơi gọi checkout vẫn gọn như cũ.
+
+# Test trở nên dễ dàng
+```js
+const sent = [];
+const checkout = createCheckout({
+  mailer: { send: async (to) => { sent.push(to); } },
+  orders: { save: async () => {} },
+});
+
+await checkout({ email: 'an@mail.com' });
+console.log(sent); // ['an@mail.com']
+```
+> Giờ muốn kiểm thử, ta đưa vào một mailer giả, chỉ ghi lại địa chỉ vào mảng. Không có email nào được gửi đi, không cần cơ sở dữ liệu. Lời khuyên là, hãy tạo các singleton ở một nơi duy nhất, thường là file khởi động, rồi truyền chúng vào các phần khác. Bạn có được cả hai lợi ích.
+@@content
+Singleton đảm bảo chỉ có **một bản** của một object. Dependency Injection (DI) đảm bảo mọi phần phụ thuộc đều **nhìn thấy được và thay thế được**. Dùng cùng nhau, bạn có được lợi ích của cả hai.
+
+## Module đã là singleton
+
+Một ES module chỉ chạy **một lần**; mọi file import đều nhận cùng một object.
+
+```js
+// db.js
+import { createPool } from 'mysql2/promise';
+export const pool = createPool({ connectionLimit: 10 });
+```
+
+Muốn chỉ tạo khi cần dùng lần đầu (khởi tạo lười), hãy bọc trong một hàm:
+
+```js
+function once(create) {
+  let value;
+  let ready = false;
+  return () => {
+    if (!ready) { value = create(); ready = true; }
+    return value;
+  };
+}
+
+const getConfig = once(() => {
+  console.log('đọc cấu hình…');
+  return { currency: 'VND' };
+});
+
+console.log(getConfig() === getConfig()); // true, chỉ đọc cấu hình một lần
+```
+
+## Vấn đề: phụ thuộc ẩn
+
+```js
+import { mailer } from './mailer.js';
+
+export async function checkout(order) {
+  await mailer.send(order.email, 'Cảm ơn bạn!'); // test sẽ gửi email thật
+}
+```
+
+- Chữ ký hàm không cho biết nó cần `mailer`.
+- Không thay được bằng bản giả khi viết test.
+- Trạng thái dùng chung khiến test này ảnh hưởng test kia.
+
+## Dependency Injection
+
+```js
+function createCheckout({ mailer, orders, now = () => new Date() }) {
+  return async function checkout(order) {
+    const saved = await orders.save({ ...order, at: now() });
+    await mailer.send(order.email, `Đơn #${saved.id} đã được nhận`);
+    return saved.id;
+  };
+}
+
+// Trong test: thay bằng bản giả
+const sent = [];
+const checkout = createCheckout({
+  orders: { save: async (o) => ({ id: 7, ...o }) },
+  mailer: { send: async (to, text) => { sent.push([to, text]); } },
+  now: () => new Date('2026-01-01'),
+});
+
+console.log(await checkout({ email: 'an@mail.com' })); // 7
+console.log(sent); // [['an@mail.com', 'Đơn #7 đã được nhận']]
+```
+
+> Mẹo: thời gian hiện tại và số ngẫu nhiên cũng là phụ thuộc. Truyền `now` vào giúp test cho cùng kết quả ở mọi thời điểm.
+
+## Nơi ghép nối
+
+Tạo tất cả ở **một** file, thường là file khởi động, gọi là *composition root*:
+
+```js
+// main.js
+const orders = createOrderRepository({ pool });
+const mailer = createMailer({ host: process.env.SMTP_HOST });
+export const checkout = createCheckout({ orders, mailer });
+```
+
+Không cần thư viện DI nào. Với ứng dụng JavaScript thông thường, truyền tham số là đủ.
+
+### Ghi nhớ
+- ES module chỉ chạy một lần nên đã là singleton
+- Phụ thuộc ẩn: khó test, khó thay thế
+- Dependency Injection: nhận phụ thuộc qua tham số
+- Tạo và ghép mọi thứ ở một file khởi động
+@@quiz 70
+? Vì sao export const pool = createPool() trong một ES module đã là singleton?
+- Vì từ khóa const cấm tạo thêm object
++ Vì module chỉ được chạy một lần, mọi nơi import đều nhận cùng một object
+- Vì createPool tự kiểm tra trùng lặp
+? Nhược điểm lớn nhất khi hàm tự import mailer để dùng bên trong?
++ Phụ thuộc bị ẩn, khó thay bằng bản giả khi viết test
+- Hàm chạy chậm hơn nhiều
+- Không dùng được async/await
+? Dependency Injection trong JavaScript ở mức đơn giản nhất là gì?
+- Cài một framework DI
+- Dùng biến global
++ Truyền những gì hàm cần qua tham số
+?? Những thứ nào nên được coi là phụ thuộc và truyền vào để dễ test?
++ Hàm gửi email
++ Thời gian hiện tại
++ Kết nối database
+- Phép cộng hai số
+
+@@section Phần 3: Hành vi
+
+@@lesson Strategy: thay chuỗi if...else
+@@slides
+# Quay lại hàm phí vận chuyển
+- Mỗi cách giao hàng có một công thức riêng
+- Các công thức thay đổi độc lập với nhau
+- Strategy: tách mỗi công thức thành một hàm
+> Còn nhớ hàm phí vận chuyển phình to ở bài đầu tiên không? Đã đến lúc sửa nó. Nhận xét quan trọng là, mỗi hình thức giao hàng có một công thức riêng, và các công thức này thay đổi độc lập với nhau. Strategy là mẫu tách mỗi công thức thành một phần riêng, và cho phép thay thế lẫn nhau.
+
+# Mỗi chiến lược là một hàm
+```js
+const strategies = {
+  standard: ({ weight }) => 20000 + weight * 5000,
+  express:  ({ weight }) => 45000 + weight * 8000,
+  pickup:   () => 0,
+};
+
+function shippingFee(order) {
+  return strategies[order.method](order);
+}
+```
+> Trong sách, mỗi chiến lược là một class. Trong JavaScript, chỉ cần một hàm. Ta đặt các hàm vào một object, khóa là tên hình thức giao hàng. Hàm shippingFee chọn đúng chiến lược rồi gọi. Thêm giao hỏa tốc là thêm một dòng. Không dòng code cũ nào bị đụng tới.
+
+# Bạn đã dùng Strategy rồi
+```js
+products.sort((a, b) => a.price - b.price);
+products.sort((a, b) => b.rating - a.rating);
+```
+> Thật ra bạn đã dùng Strategy từ ngày đầu học JavaScript. Hàm sort biết cách sắp xếp, nhưng không biết so sánh thế nào. Bạn đưa cho nó một hàm so sánh, đó chính là chiến lược. Thuật toán chung nằm ở sort, phần thay đổi nằm ở hàm bạn truyền vào.
+
+# Kết hợp nhiều chiến lược
+```js
+const rules = [
+  (o) => (o.total >= 1_000_000 ? 0 : null),  // miễn phí
+  (o) => (o.isVip ? 15000 : null),           // giá VIP
+  (o) => strategies[o.method](o),            // mặc định
+];
+
+const fee = rules
+  .map((rule) => rule(order))
+  .find((value) => value !== null);
+```
+> Khi có các quy tắc ưu tiên, ta xếp chúng vào một mảng theo thứ tự. Mỗi quy tắc trả về một con số, hoặc null nếu không áp dụng. Lấy kết quả đầu tiên khác null. Muốn đổi độ ưu tiên, chỉ việc đổi thứ tự trong mảng. Cẩn thận, phải so sánh với null, vì phí bằng không cũng là kết quả hợp lệ.
+
+# Strategy hay Factory?
+- Factory trả lời: tạo object nào?
+- Strategy trả lời: làm việc này theo cách nào?
+- Thường đi cùng nhau: factory chọn strategy
+> Hai mẫu này hay bị nhầm. Factory quyết định tạo ra cái gì. Strategy quyết định làm một việc theo cách nào. Trong thực tế, chúng thường đi cùng nhau, factory chọn ra chiến lược phù hợp, rồi phần còn lại của chương trình sử dụng nó. Giờ bạn hãy hoàn thiện hệ thống phí vận chuyển của cửa hàng nhé.
+@@content
+Strategy tách các **cách làm khác nhau của cùng một việc** thành những phần thay thế được cho nhau. Trong JavaScript, một chiến lược thường chỉ là một hàm.
+
+## Từ if...else sang bảng chiến lược
+
+```js
+const strategies = {
+  standard: ({ weight }) => 20000 + weight * 5000,
+  express: ({ weight }) => 45000 + weight * 8000,
+  pickup: () => 0,
+};
+
+function shippingFee(order) {
+  const strategy = Object.hasOwn(strategies, order.method) && strategies[order.method];
+  if (!strategy) throw new Error(`Không hỗ trợ giao hàng kiểu "${order.method}"`);
+  return strategy(order);
+}
+
+console.log(shippingFee({ method: 'standard', weight: 2 })); // 30000
+console.log(shippingFee({ method: 'pickup', weight: 9 }));   // 0
+```
+
+Lợi ích cụ thể:
+
+- Test từng công thức riêng, không cần đi qua các nhánh khác.
+- Danh sách lựa chọn trên giao diện lấy thẳng từ `Object.keys(strategies)`.
+- Thêm cách mới không đụng tới code cũ.
+
+## Truyền chiến lược vào hàm
+
+Khi nơi gọi là người quyết định, hãy nhận chiến lược qua tham số, giống như `sort`, `map` và `filter`:
+
+```js
+async function retry(task, { times, delay }) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await task();
+    } catch (err) {
+      if (attempt >= times) throw err;
+      console.log(`Lần ${attempt} lỗi, đợi ${delay(attempt)} ms`);
+      await new Promise((r) => setTimeout(r, delay(attempt)));
+    }
+  }
+}
+
+// Các chiến lược chờ khác nhau
+const fixed = () => 100;
+const exponential = (attempt) => 50 * 2 ** attempt;
+
+let calls = 0;
+const flaky = async () => { if (++calls < 3) throw new Error('mạng lỗi'); return 'OK'; };
+
+console.log(await retry(flaky, { times: 5, delay: exponential })); // OK
+```
+
+## Chuỗi quy tắc có ưu tiên
+
+```js
+const rules = [
+  (o) => (o.total >= 1_000_000 ? 0 : null),
+  (o) => (o.isVip ? 15000 : null),
+  () => 30000,
+];
+const fee = (order) => rules.map((r) => r(order)).find((v) => v !== null);
+
+console.log(fee({ total: 2_000_000 }));          // 0
+console.log(fee({ total: 100_000, isVip: true })); // 15000
+console.log(fee({ total: 100_000 }));            // 30000
+```
+
+> Dễ sai: viết `.find((v) => v)` hoặc dùng `||` sẽ bỏ qua giá trị `0`. Đơn được miễn phí lại bị tính tiền. Hãy so sánh với `null`, hoặc dùng `??`.
+
+## Khi nào không cần?
+
+Hai nhánh đơn giản và ổn định thì `if` rõ ràng hơn. Hãy chuyển sang Strategy khi nhánh thứ ba, thứ tư xuất hiện, hoặc khi các nhánh do những người khác nhau phụ trách.
+
+### Ghi nhớ
+- Strategy: nhiều cách làm cùng một việc, thay thế được cho nhau
+- Trong JavaScript, chiến lược thường là một hàm
+- sort nhận hàm so sánh chính là Strategy
+- Giá trị 0 hợp lệ: so sánh với null, đừng dùng ||
+@@exercise shippingFee | Hệ thống phí vận chuyển
+Viết hàm `shippingFee(order)` với `order = { method, weight, total, isVip }`.
+
+**Phí gốc** theo `method` (`weight` tính bằng kg):
+
+| `method` | Phí |
+|---|---|
+| `standard` | 20000 + 5000 × weight |
+| `express` | 45000 + 8000 × weight |
+| `pickup` | 0 |
+
+Sau đó áp dụng **quy tắc đầu tiên phù hợp**:
+
+1. `total` từ 1.000.000 trở lên **và** `method` là `standard`: miễn phí (0).
+2. `isVip` là `true`: giảm 50% phí gốc.
+3. Còn lại: phí gốc.
+
+`method` lạ thì ném `Error` với nội dung `Không hỗ trợ: <method>`.
+
+Hãy thử viết mà không có câu `if` nào kiểm tra `method === 'express'`.
+@@starter
+const strategies = {
+  standard: ({ weight }) => 20000 + 5000 * weight,
+  // Viết tiếp từ đây
+};
+
+function shippingFee(order) {
+}
+@@solution
+const strategies = {
+  standard: ({ weight }) => 20000 + 5000 * weight,
+  express: ({ weight }) => 45000 + 8000 * weight,
+  pickup: () => 0,
+};
+
+const rules = [
+  (order) => (order.total >= 1_000_000 && order.method === 'standard' ? 0 : null),
+  (order, base) => (order.isVip ? base / 2 : null),
+  (order, base) => base,
+];
+
+function shippingFee(order) {
+  if (!Object.hasOwn(strategies, order.method)) throw new Error(`Không hỗ trợ: ${order.method}`);
+  const base = strategies[order.method](order);
+  return rules.map((rule) => rule(order, base)).find((value) => value !== null);
+}
+@@tests
+[[{"method": "standard", "weight": 2, "total": 100000, "isVip": false}], 30000]
+[[{"method": "express", "weight": 1, "total": 100000, "isVip": true}], 26500]
+[[{"method": "standard", "weight": 10, "total": 1000000, "isVip": false}], 0]
+~[[{"method": "express", "weight": 2, "total": 5000000, "isVip": false}], 61000]
+~[[{"method": "pickup", "weight": 5, "total": 200000, "isVip": false}], 0]
+~[[{"method": "standard", "weight": 4, "total": 999999, "isVip": true}], 20000]
+~[[{"method": "standard", "weight": 4, "total": 3000000, "isVip": true}], 0]
+
+@@lesson Observer: báo tin mà không cần biết người nhận
+@@slides
+# Đặt hàng xong phải làm gì?
+```js
+async function placeOrder(order) {
+  await orders.save(order);
+  await mailer.sendReceipt(order);
+  await stock.decrease(order.items);
+  await analytics.track('order', order);
+  await loyalty.addPoints(order);
+  // tháng sau thêm gì nữa?
+}
+```
+> Đây là hàm đặt hàng. Lưu đơn xong thì gửi email, trừ kho, ghi thống kê, cộng điểm. Mỗi tính năng mới lại thêm một dòng vào đây. Hàm đặt hàng phải biết về tất cả mọi thứ trong hệ thống. Và nếu phần thống kê bị lỗi, khách hàng không đặt được hàng. Điều đó thật vô lý.
+
+# Đảo ngược quan hệ
+- Hàm đặt hàng chỉ thông báo: "có đơn mới"
+- Ai quan tâm thì tự đăng ký lắng nghe
+- Nơi phát tin không biết có bao nhiêu người nghe
+> Observer đảo ngược quan hệ này. Hàm đặt hàng chỉ làm một việc, là thông báo rằng có đơn hàng mới. Email, kho, thống kê, ai quan tâm thì tự đăng ký. Giống như bạn đăng ký một kênh video. Người làm video không cần biết bạn là ai, và bạn cũng không phải hỏi mỗi ngày xem có video mới chưa.
+
+# Event emitter chỉ hơn 10 dòng
+```js
+function createEmitter() {
+  const handlers = new Map();
+  return {
+    on(event, fn) {
+      if (!handlers.has(event)) handlers.set(event, new Set());
+      handlers.get(event).add(fn);
+      return () => handlers.get(event).delete(fn);
+    },
+    emit(event, data) {
+      for (const fn of [...(handlers.get(event) ?? [])]) fn(data);
+    },
+  };
+}
+```
+> Toàn bộ cơ chế chỉ hơn mười dòng. Một Map từ tên sự kiện đến tập các hàm lắng nghe. Hàm on thêm vào, hàm emit gọi lần lượt. Có hai chi tiết đáng chú ý. Hàm on trả về một hàm để hủy đăng ký, rất tiện. Và emit duyệt trên bản sao, phòng khi có ai hủy đăng ký ngay trong lúc đang duyệt.
+
+# Sử dụng
+```js
+const events = createEmitter();
+
+events.on('order:created', sendReceipt);
+events.on('order:created', decreaseStock);
+
+async function placeOrder(order) {
+  await orders.save(order);
+  events.emit('order:created', order);
+}
+```
+> Hàm đặt hàng giờ chỉ còn hai dòng. Muốn cộng điểm thưởng, bạn viết một file mới và đăng ký, không cần mở hàm đặt hàng ra. Cơ chế này có mặt ở khắp nơi. addEventListener trong trình duyệt, EventEmitter trong Node.js, và cả cách các thư viện quản lý state báo cho giao diện vẽ lại.
+
+# Hai cái bẫy
+- Quên hủy đăng ký: rò rỉ bộ nhớ, xử lý trùng
+- Một hàm nghe bị lỗi làm dừng các hàm sau
+- Việc bắt buộc phải thành công: gọi trực tiếp
+> Có hai cái bẫy. Thứ nhất, quên hủy đăng ký khi không dùng nữa, bộ nhớ sẽ tăng dần, và sự kiện bị xử lý nhiều lần. Thứ hai, nếu một hàm lắng nghe ném lỗi, các hàm phía sau không được gọi, nên hãy bắt lỗi cho từng hàm. Và hãy nhớ, những việc bắt buộc phải thành công, như trừ tiền, thì gọi trực tiếp, đừng đưa vào sự kiện.
+@@content
+Observer cho phép một nơi **phát tin** mà không cần biết ai đang nghe. Nơi phát và nơi nhận thay đổi độc lập với nhau.
+
+## Cài đặt event emitter
+
+```js
+function createEmitter() {
+  const handlers = new Map(); // tên sự kiện → Set các hàm
+
+  return {
+    on(event, fn) {
+      if (!handlers.has(event)) handlers.set(event, new Set());
+      handlers.get(event).add(fn);
+      return () => handlers.get(event).delete(fn); // hàm hủy đăng ký
+    },
+    emit(event, data) {
+      for (const fn of [...(handlers.get(event) ?? [])]) {
+        try {
+          fn(data);
+        } catch (err) {
+          console.error(`Lỗi khi xử lý ${event}:`, err.message);
+        }
+      }
+    },
+  };
+}
+
+const events = createEmitter();
+const stop = events.on('order:created', (o) => console.log('Gửi email cho', o.email));
+events.on('order:created', () => { throw new Error('máy chủ thống kê hỏng'); });
+events.on('order:created', (o) => console.log('Trừ kho', o.items));
+
+events.emit('order:created', { email: 'an@mail.com', items: 2 });
+stop();
+events.emit('order:created', { email: 'binh@mail.com', items: 1 }); // không gửi email nữa
+```
+
+Ba chi tiết đáng học:
+
+- `on` trả về **hàm hủy**, gọn hơn việc phải nhớ lại đúng hàm đã đăng ký.
+- `emit` duyệt trên **bản sao**, nên đăng ký hoặc hủy trong lúc đang phát không gây lỗi.
+- `try...catch` cho **từng** hàm: thống kê hỏng không làm mất email.
+
+## Store: Observer cho dữ liệu
+
+Chỉ với vài dòng, bạn có một store kiểu Redux hoặc Zustand:
+
+```js
+function createStore(initial) {
+  let state = initial;
+  const listeners = new Set();
+  return {
+    get: () => state,
+    set(patch) {
+      state = { ...state, ...patch };
+      listeners.forEach((fn) => fn(state));
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+}
+
+const store = createStore({ cart: 0 });
+store.subscribe((s) => console.log('Vẽ lại: giỏ hàng có', s.cart));
+store.set({ cart: 1 });
+store.set({ cart: 2 });
+```
+
+## Khi nào gọi trực tiếp, khi nào phát sự kiện?
+
+| Gọi trực tiếp | Phát sự kiện |
+|---|---|
+| Bước bắt buộc phải thành công (trừ tiền, lưu đơn) | Việc phụ (email, thống kê, điểm thưởng) |
+| Cần kết quả trả về | Không cần chờ kết quả |
+| Thứ tự quan trọng | Thứ tự không quan trọng |
+
+> Cảnh báo: nhớ hủy đăng ký khi không dùng nữa. Trong React, trả về hàm hủy từ `useEffect`. Quên việc này là nguyên nhân rò rỉ bộ nhớ phổ biến nhất ở frontend.
+
+> Lưu ý: sự kiện làm luồng chạy khó lần theo hơn vì không có lời gọi trực tiếp. Hãy đặt tên sự kiện rõ ràng, dạng `đối-tượng:việc-đã-xảy-ra`, ví dụ `order:created`.
+
+### Ghi nhớ
+- Nơi phát không biết ai đang nghe
+- on trả về hàm hủy đăng ký
+- Bắt lỗi từng hàm nghe để không ảnh hưởng lẫn nhau
+- Việc bắt buộc thì gọi trực tiếp, việc phụ thì phát sự kiện
+@@exercise runEmitter | Tự viết event emitter
+Hoàn thiện `createEmitter()` để hàm `runEmitter(ops)` cho sẵn chạy đúng.
+
+- `on(event, fn)`: đăng ký, trả về **hàm hủy** đăng ký đó.
+- `once(event, fn)`: như `on`, nhưng tự hủy sau lần chạy đầu tiên.
+- `emit(event, data)`: gọi các hàm theo thứ tự đăng ký, trả về **số hàm đã được gọi**. Một hàm ném lỗi không được làm dừng các hàm sau (vẫn tính là đã gọi).
+
+Mỗi thao tác trong `ops` có dạng `[tên, sự kiện, giá trị]`; kết quả là nhật ký những gì xảy ra.
+
+```js
+runEmitter([['on', 'a', 'X'], ['emit', 'a', 1], ['emit', 'b', 2]])
+// ['X:1', 'gọi 1', 'gọi 0']
+```
+@@starter
+function createEmitter() {
+  const handlers = new Map();
+  return {
+    on(event, fn) {},
+    once(event, fn) {},
+    emit(event, data) {},
+  };
+}
+
+// Không cần sửa hàm này
+function runEmitter(ops) {
+  const log = [];
+  const stops = {};
+  const emitter = createEmitter();
+  for (const [op, event, value] of ops) {
+    if (op === 'on' || op === 'once') {
+      stops[value] = emitter[op](event, (data) => {
+        log.push(`${value}:${data}`);
+        if (value === 'LỖI') throw new Error('hỏng');
+      });
+    } else if (op === 'off') stops[value]();
+    else log.push(`gọi ${emitter.emit(event, value)}`);
+  }
+  return log;
+}
+@@solution
+function createEmitter() {
+  const handlers = new Map();
+  const api = {
+    on(event, fn) {
+      if (!handlers.has(event)) handlers.set(event, new Set());
+      const entry = { fn };
+      handlers.get(event).add(entry);
+      return () => handlers.get(event).delete(entry);
+    },
+    once(event, fn) {
+      const stop = api.on(event, (data) => {
+        stop();
+        fn(data);
+      });
+      return stop;
+    },
+    emit(event, data) {
+      const list = [...(handlers.get(event) ?? [])];
+      for (const { fn } of list) {
+        try {
+          fn(data);
+        } catch {
+          // một hàm lỗi không ảnh hưởng hàm khác
+        }
+      }
+      return list.length;
+    },
+  };
+  return api;
+}
+
+function runEmitter(ops) {
+  const log = [];
+  const stops = {};
+  const emitter = createEmitter();
+  for (const [op, event, value] of ops) {
+    if (op === 'on' || op === 'once') {
+      stops[value] = emitter[op](event, (data) => {
+        log.push(`${value}:${data}`);
+        if (value === 'LỖI') throw new Error('hỏng');
+      });
+    } else if (op === 'off') stops[value]();
+    else log.push(`gọi ${emitter.emit(event, value)}`);
+  }
+  return log;
+}
+@@tests
+[[[["on", "a", "X"], ["emit", "a", 1], ["emit", "b", 2]]], ["X:1", "gọi 1", "gọi 0"]]
+[[[["on", "a", "X"], ["on", "a", "Y"], ["off", "a", "X"], ["emit", "a", 5]]], ["Y:5", "gọi 1"]]
+[[[["once", "a", "X"], ["emit", "a", 1], ["emit", "a", 2]]], ["X:1", "gọi 1", "gọi 0"]]
+~[[[["on", "a", "LỖI"], ["on", "a", "Y"], ["emit", "a", 1]]], ["LỖI:1", "Y:1", "gọi 2"]]
+~[[[["once", "a", "X"], ["on", "a", "Y"], ["emit", "a", 1], ["emit", "a", 2]]], ["X:1", "Y:1", "gọi 2", "Y:2", "gọi 1"]]
+~[[[["once", "a", "X"], ["off", "a", "X"], ["emit", "a", 1]]], ["gọi 0"]]
+
+@@lesson Command: Undo và Redo
+@@slides
+# Nút Hoàn tác hoạt động thế nào?
+- Soạn văn bản, vẽ, sửa giỏ hàng
+- Muốn hoàn tác, phải nhớ đã làm gì
+- Command: biến hành động thành object
+> Bạn lỡ tay xóa một món khỏi giỏ hàng, và nhấn hoàn tác. Làm sao chương trình biết cách quay lại? Nó phải nhớ bạn đã làm gì. Mẫu Command biến mỗi hành động thành một object. Mà đã là object, ta có thể lưu lại, xếp hàng, gửi đi, hoặc đảo ngược.
+
+# Một lệnh biết làm và biết hoàn tác
+```js
+const addItem = (cart, item) => ({
+  label: `Thêm ${item.name}`,
+  execute() { cart.push(item); },
+  undo() { cart.splice(cart.indexOf(item), 1); },
+});
+```
+> Mỗi lệnh có hai hàm đối xứng. Execute để thực hiện, và undo để hoàn tác. Thêm nhãn mô tả, ta hiện được dòng chữ như Hoàn tác thêm khóa React. Lệnh giữ đủ thông tin cần thiết nhờ closure, nên nơi gọi không cần biết chi tiết bên trong.
+
+# Bộ quản lý lịch sử
+```js
+function createHistory() {
+  const done = [];
+  let undone = [];
+  return {
+    run(cmd) { cmd.execute(); done.push(cmd); undone = []; },
+    undo() {
+      const cmd = done.pop();
+      if (cmd) { cmd.undo(); undone.push(cmd); }
+    },
+    redo() {
+      const cmd = undone.pop();
+      if (cmd) { cmd.execute(); done.push(cmd); }
+    },
+  };
+}
+```
+> Bộ quản lý lịch sử dùng hai stack. Một cho các lệnh đã làm, một cho các lệnh đã hoàn tác. Hoàn tác thì lấy lệnh gần nhất ra và chạy undo. Làm lại thì ngược lại. Điểm dễ quên nhất là, khi có lệnh mới, phải xóa stack làm lại. Vì lịch sử đã rẽ sang hướng khác rồi.
+
+# Cách khác: lưu ảnh chụp dữ liệu
+- Nhớ toàn bộ state trước mỗi thay đổi
+- Dễ viết hơn, không cần hàm undo
+- Tốn bộ nhớ nếu dữ liệu lớn và sửa tại chỗ
+> Có một cách đơn giản hơn, là lưu ảnh chụp toàn bộ dữ liệu trước mỗi thay đổi. Hoàn tác là quay về ảnh chụp trước. Nếu bạn cập nhật bất biến như ở khóa DOM, các ảnh chụp dùng chung phần không đổi, nên không tốn nhiều bộ nhớ. Hãy chọn cách này trước, và chỉ dùng Command khi cần đến thông tin về từng hành động.
+
+# Command còn dùng ở đâu?
+- Hàng đợi công việc: gửi email, xử lý video
+- Ghi lại thao tác để chạy lại khi có mạng
+- Action trong Redux
+> Vì hành động là dữ liệu, ta làm được nhiều điều thú vị. Cho vào hàng đợi để máy khác xử lý. Lưu lại khi mất mạng, rồi gửi đi khi có mạng trở lại. Action trong Redux cũng là một dạng Command. Riêng những lệnh cần lưu trữ hoặc gửi đi, hãy dùng object thuần dữ liệu, vì hàm không chuyển thành JSON được.
+@@content
+Command biến một **hành động** thành một **object**. Khi hành động là dữ liệu, bạn lưu lại được, hoàn tác được, xếp hàng được.
+
+## Lịch sử với Undo / Redo
+
+```js
+function createHistory() {
+  const done = [];
+  let undone = [];
+  return {
+    run(cmd) {
+      cmd.execute();
+      done.push(cmd);
+      undone = []; // có lệnh mới: nhánh "làm lại" cũ không còn ý nghĩa
+    },
+    undo() {
+      const cmd = done.pop();
+      if (!cmd) return;
+      cmd.undo();
+      undone.push(cmd);
+    },
+    redo() {
+      const cmd = undone.pop();
+      if (!cmd) return;
+      cmd.execute();
+      done.push(cmd);
+    },
+    get nextUndo() { return done.at(-1)?.label ?? null; },
+  };
+}
+
+const cart = [];
+const add = (name) => ({
+  label: `Thêm ${name}`,
+  execute() { cart.push(name); },
+  undo() { cart.pop(); },
+});
+
+const history = createHistory();
+history.run(add('Khóa React'));
+history.run(add('Khóa Node'));
+console.log(cart, history.nextUndo); // ['Khóa React', 'Khóa Node'] Thêm Khóa Node
+history.undo();
+console.log(cart); // ['Khóa React']
+history.redo();
+console.log(cart); // ['Khóa React', 'Khóa Node']
+```
+
+## undo phải nhớ giá trị cũ
+
+```js
+const settings = { theme: 'light' };
+
+const setTheme = (next) => {
+  let previous;
+  return {
+    execute() { previous = settings.theme; settings.theme = next; },
+    undo() { settings.theme = previous; },
+  };
+};
+
+const cmd = setTheme('dark');
+cmd.execute();
+console.log(settings.theme); // dark
+cmd.undo();
+console.log(settings.theme); // light
+```
+
+> Dễ sai: đọc giá trị cũ lúc **tạo** lệnh thay vì lúc **chạy** lệnh. Nếu có lệnh khác chạy ở giữa, hoàn tác sẽ quay về sai giá trị.
+
+## Command hay ảnh chụp?
+
+| | Command | Ảnh chụp (snapshot) |
+|---|---|---|
+| Lưu gì | Hành động và cách đảo ngược | Toàn bộ dữ liệu trước đó |
+| Độ khó | Phải viết `undo` cho từng lệnh | Rất dễ nếu cập nhật bất biến |
+| Biết tên hành động | Có | Phải lưu thêm |
+| Hợp với | Trình vẽ, soạn thảo, hàng đợi | Form, ứng dụng nhỏ |
+
+## Lệnh có thể lưu trữ
+
+Hàm không chuyển sang JSON được. Nếu cần lưu hoặc gửi qua mạng, hãy tách **dữ liệu của lệnh** khỏi **cách xử lý**:
+
+```js
+const handlers = {
+  add: (cart, { id }) => [...cart, id],
+  remove: (cart, { id }) => cart.filter((x) => x !== id),
+};
+
+const saved = JSON.stringify([{ type: 'add', id: 5 }, { type: 'add', id: 8 }, { type: 'remove', id: 5 }]);
+const cart = JSON.parse(saved).reduce((state, cmd) => handlers[cmd.type](state, cmd), []);
+console.log(cart); // [8]
+```
+
+Chạy lại toàn bộ lệnh để dựng lại dữ liệu chính là ý tưởng của **event sourcing**.
+
+### Ghi nhớ
+- Command: hành động là một object có execute và undo
+- Hai stack: đã làm và đã hoàn tác
+- Lệnh mới xóa stack làm lại
+- Cần lưu hoặc gửi đi thì lệnh phải là dữ liệu thuần
+@@exercise runEditor | Trình soạn thảo có Undo / Redo
+Viết hàm `runEditor(ops)` mô phỏng một ô soạn thảo bắt đầu bằng chuỗi rỗng, trả về nội dung cuối cùng. Các thao tác:
+
+- `['type', text]`: thêm `text` vào cuối.
+- `['erase', n]`: xóa tối đa `n` ký tự cuối.
+- `['undo']`: hoàn tác thao tác `type` / `erase` gần nhất (không có thì bỏ qua).
+- `['redo']`: làm lại thao tác vừa hoàn tác (không có thì bỏ qua).
+
+Thao tác `type` hoặc `erase` mới sẽ xóa những gì đang chờ làm lại.
+
+```js
+runEditor([['type', 'Xin'], ['type', ' chào'], ['undo']])              // 'Xin'
+runEditor([['type', 'Xin'], ['undo'], ['redo'], ['type', '!']])        // 'Xin!'
+```
+@@starter
+function runEditor(ops) {
+  let text = '';
+  const done = [];
+  let undone = [];
+  // Viết tiếp từ đây
+  return text;
+}
+@@solution
+function runEditor(ops) {
+  let text = '';
+  const done = [];
+  let undone = [];
+
+  const run = (next) => {
+    done.push(text);
+    undone = [];
+    text = next;
+  };
+
+  for (const [name, value] of ops) {
+    if (name === 'type') run(text + value);
+    else if (name === 'erase') run(text.slice(0, Math.max(0, text.length - value)));
+    else if (name === 'undo' && done.length) {
+      undone.push(text);
+      text = done.pop();
+    } else if (name === 'redo' && undone.length) {
+      done.push(text);
+      text = undone.pop();
+    }
+  }
+  return text;
+}
+@@tests
+[[[["type", "Xin"], ["type", " chào"], ["undo"]]], "Xin"]
+[[[["type", "Xin"], ["undo"], ["redo"], ["type", "!"]]], "Xin!"]
+[[[["undo"], ["redo"], ["type", "a"]]], "a"]
+~[[[["type", "abc"], ["erase", 10], ["undo"]]], "abc"]
+~[[[["type", "a"], ["type", "b"], ["undo"], ["type", "c"], ["redo"]]], "ac"]
+~[[[["type", "a"], ["type", "b"], ["type", "c"], ["undo"], ["undo"], ["undo"], ["undo"], ["redo"], ["redo"]]], "ab"]
+~[[[["type", "hello"], ["erase", 2], ["erase", 1], ["undo"], ["undo"], ["redo"]]], "hel"]
+
+@@lesson State machine: trạng thái đơn hàng
+@@slides
+# Đơn hàng đã giao mà vẫn hủy được?
+```js
+const order = {
+  isPaid: true,
+  isShipped: true,
+  isCancelled: true, // ???
+  isRefunded: false,
+};
+```
+> Nhiều dự án mô tả trạng thái bằng một loạt biến đúng sai. Bốn biến tạo ra mười sáu tổ hợp, mà phần lớn là vô nghĩa. Đơn hàng vừa đang giao vừa đã hủy là trạng thái gì? Lỗi kiểu này rất khó tìm. Máy trạng thái giúp những tình huống vô lý không thể xảy ra.
+
+# Một trạng thái tại một thời điểm
+- pending: chờ thanh toán
+- paid: đã thanh toán
+- shipped: đang giao
+- done: hoàn tất, cancelled: đã hủy
+> Ý tưởng là, đơn hàng luôn ở đúng một trạng thái. Chờ thanh toán, đã thanh toán, đang giao, hoàn tất, hoặc đã hủy. Và chỉ được chuyển theo những con đường đã định sẵn. Đã giao rồi thì không còn đường nào dẫn đến hủy nữa.
+
+# Bảng chuyển trạng thái
+```js
+const transitions = {
+  pending:   { pay: 'paid', cancel: 'cancelled' },
+  paid:      { ship: 'shipped', cancel: 'cancelled' },
+  shipped:   { deliver: 'done' },
+  done:      {},
+  cancelled: {},
+};
+```
+> Toàn bộ quy tắc nghiệp vụ nằm trong một bảng nhỏ. Mỗi dòng là một trạng thái, kèm các hành động được phép, và trạng thái đích. Bạn có thể đưa bảng này cho người không biết lập trình xem, họ vẫn hiểu và chỉ ra được chỗ sai. Đó là giá trị rất lớn.
+
+# Một hàm chuyển duy nhất
+```js
+function transition(state, action) {
+  const next = transitions[state]?.[action];
+  if (!next) {
+    throw new Error(`Không thể ${action} khi đơn đang ${state}`);
+  }
+  return next;
+}
+
+transition('paid', 'ship');      // 'shipped'
+transition('shipped', 'cancel'); // Error
+```
+> Mọi thay đổi trạng thái đều đi qua một hàm này. Nó tra bảng. Có đường đi thì trả về trạng thái mới, không có thì báo lỗi rõ ràng. Không còn những câu if kiểm tra rải rác khắp nơi, và cũng không thể quên kiểm tra ở một chỗ nào đó.
+
+# Giao diện cũng dùng được
+```js
+const actions = Object.keys(transitions[order.state]);
+// đơn 'paid' → hiện nút: ship, cancel
+// đơn 'done' → không hiện nút nào
+```
+> Phần thưởng thêm là giao diện. Các nút cần hiện chính là các hành động được phép ở trạng thái hiện tại, lấy thẳng từ bảng. Thêm một trạng thái mới, giao diện tự cập nhật theo. Máy trạng thái cũng rất hợp cho việc tải dữ liệu, với các trạng thái chờ, đang tải, thành công và thất bại.
+@@content
+Máy trạng thái (state machine) đảm bảo một đối tượng luôn ở **đúng một trạng thái**, và chỉ chuyển theo những con đường được cho phép.
+
+## Vấn đề của nhiều biến boolean
+
+`n` biến đúng / sai tạo ra `2ⁿ` tổ hợp. Với `isLoading`, `isError`, `hasData` đã có 8 tổ hợp, trong khi chỉ khoảng 4 là có nghĩa. Một biến `status` loại bỏ hoàn toàn các tổ hợp vô lý.
+
+## Bảng chuyển trạng thái
+
+```js
+const transitions = {
+  pending: { pay: 'paid', cancel: 'cancelled' },
+  paid: { ship: 'shipped', cancel: 'cancelled' },
+  shipped: { deliver: 'done' },
+  done: {},
+  cancelled: {},
+};
+
+function transition(state, action) {
+  const next = transitions[state]?.[action];
+  if (!next) throw new Error(`Không thể "${action}" khi đơn đang "${state}"`);
+  return next;
+}
+
+console.log(transition('paid', 'ship')); // shipped
+console.log(Object.keys(transitions.paid)); // ['ship', 'cancel']: các nút cần hiện
+
+try {
+  transition('shipped', 'cancel');
+} catch (err) {
+  console.log(err.message); // Không thể "cancel" khi đơn đang "shipped"
+}
+```
+
+Bảng này vừa là code, vừa là tài liệu: người làm nghiệp vụ đọc được và chỉ ra chỗ sai.
+
+## Làm thêm việc khi chuyển
+
+```js
+const machine = {
+  pending: { pay: { to: 'paid', effect: (o) => console.log('Gửi biên nhận đơn', o.id) } },
+  paid: { ship: { to: 'shipped' } },
+  shipped: {},
+};
+
+function send(order, action) {
+  const step = machine[order.state][action];
+  if (!step) return order; // hoặc ném lỗi, tùy yêu cầu
+  const next = { ...order, state: step.to };
+  step.effect?.(next);
+  return next;
+}
+
+let order = { id: 12, state: 'pending' };
+order = send(order, 'pay');
+order = send(order, 'ship');
+console.log(order.state); // shipped
+```
+
+## Tải dữ liệu cũng là máy trạng thái
+
+| Trạng thái | Hiển thị | Đi tiếp được tới |
+|---|---|---|
+| `idle` | Nút "Tải" | `loading` |
+| `loading` | Vòng xoay | `success`, `error` |
+| `success` | Dữ liệu | `loading` (tải lại) |
+| `error` | Thông báo và nút "Thử lại" | `loading` |
+
+## Trên server: kiểm tra ngay trong câu UPDATE
+
+Hai request cùng lúc có thể cùng đọc thấy `pending` rồi cùng chuyển trạng thái. Hãy đưa điều kiện vào câu lệnh:
+
+```sql
+UPDATE orders SET status = 'PAID' WHERE id = ? AND status = 'PENDING';
+```
+
+Nếu số dòng bị ảnh hưởng là 0, nghĩa là request khác đã chuyển trước.
+
+> Mẹo: khi máy trạng thái có nhiều tầng hoặc cần chạy song song, hãy xem thư viện XState. Với vài trạng thái, một object như trên là đủ.
+
+### Ghi nhớ
+- Một biến status thay cho nhiều biến boolean
+- Bảng transitions: trạng thái, hành động, trạng thái đích
+- Mọi thay đổi đi qua một hàm duy nhất
+- Trên server: thêm điều kiện trạng thái vào câu UPDATE
+@@exercise processOrder | Máy trạng thái cho đơn hàng
+Viết hàm `processOrder(actions)` cho một đơn hàng bắt đầu ở trạng thái `pending`. Lần lượt thực hiện các hành động và trả về `{ state, rejected }`, với `rejected` là mảng các hành động **không hợp lệ** tại thời điểm đó (trạng thái giữ nguyên).
+
+| Từ | Hành động | Đến |
+|---|---|---|
+| `pending` | `pay` | `paid` |
+| `pending` | `cancel` | `cancelled` |
+| `paid` | `ship` | `shipped` |
+| `paid` | `refund` | `refunded` |
+| `shipped` | `deliver` | `done` |
+| `shipped` | `return` | `refunded` |
+
+```js
+processOrder(['pay', 'ship', 'deliver']) // { state: 'done', rejected: [] }
+processOrder(['ship', 'pay'])            // { state: 'paid', rejected: ['ship'] }
+```
+@@starter
+const transitions = {
+  pending: { pay: 'paid', cancel: 'cancelled' },
+  // Viết tiếp từ đây
+};
+
+function processOrder(actions) {
+}
+@@solution
+const transitions = {
+  pending: { pay: 'paid', cancel: 'cancelled' },
+  paid: { ship: 'shipped', refund: 'refunded' },
+  shipped: { deliver: 'done', return: 'refunded' },
+  done: {},
+  refunded: {},
+  cancelled: {},
+};
+
+function processOrder(actions) {
+  let state = 'pending';
+  const rejected = [];
+  for (const action of actions) {
+    if (Object.hasOwn(transitions[state], action)) state = transitions[state][action];
+    else rejected.push(action);
+  }
+  return { state, rejected };
+}
+@@tests
+[[["pay", "ship", "deliver"]], {"state": "done", "rejected": []}]
+[[["ship", "pay"]], {"state": "paid", "rejected": ["ship"]}]
+[[[]], {"state": "pending", "rejected": []}]
+~[[["cancel", "pay"]], {"state": "cancelled", "rejected": ["pay"]}]
+~[[["pay", "ship", "return", "deliver"]], {"state": "refunded", "rejected": ["deliver"]}]
+~[[["pay", "pay", "cancel", "refund"]], {"state": "refunded", "rejected": ["pay", "cancel"]}]
+~[[["toString", "pay"]], {"state": "paid", "rejected": ["toString"]}]
+@@quiz 70
+? Ưu điểm chính của một biến status so với nhiều biến boolean là gì?
+- Chiếm ít bộ nhớ hơn
++ Không thể tạo ra các tổ hợp trạng thái vô lý
+- Không cần viết test
+? Vì sao câu UPDATE nên có điều kiện AND status = 'PENDING'?
++ Để hai request đồng thời không cùng chuyển trạng thái
+- Để câu lệnh chạy nhanh hơn
+- Vì MySQL bắt buộc như vậy
+? Muốn biết cần hiện những nút nào cho một đơn hàng, cách gọn nhất là gì?
+- Viết if cho từng nút ở từng trang
+- Luôn hiện mọi nút rồi báo lỗi khi bấm
++ Lấy các hành động được phép từ bảng transitions
+
+@@section Phần 4: Cấu trúc và tổng kết
+
+@@lesson Decorator và Middleware
+@@slides
+# Thêm khả năng mà không sửa hàm gốc
+- Ghi log, đo thời gian, lưu cache, thử lại
+- Cần cho nhiều hàm khác nhau
+- Không liên quan đến việc chính của hàm
+> Bạn có mười hàm gọi API. Giờ muốn mỗi hàm đều ghi log, đo thời gian, và thử lại khi lỗi. Chẳng lẽ sửa cả mười hàm? Decorator cho phép bọc thêm khả năng ở bên ngoài, còn hàm gốc giữ nguyên.
+
+# Decorator là hàm nhận hàm, trả về hàm
+```js
+const withLog = (fn) => async (...args) => {
+  const start = performance.now();
+  try {
+    return await fn(...args);
+  } finally {
+    const ms = Math.round(performance.now() - start);
+    console.log(`${fn.name}: ${ms} ms`);
+  }
+};
+
+const getCourses = withLog(fetchCourses);
+```
+> Đây là decorator ghi lại thời gian chạy. Nó nhận một hàm, trả về một hàm mới có cùng cách dùng. Hàm mới làm thêm việc trước và sau, còn ở giữa vẫn gọi hàm gốc. Khối finally đảm bảo luôn ghi log, kể cả khi có lỗi. Nơi sử dụng không hề biết là có thay đổi.
+
+# Xếp chồng nhiều lớp
+```js
+const getCourse = withLog(withCache(withRetry(fetchCourse)));
+// gọi từ ngoài vào trong: log → cache → retry → fetch
+```
+> Vì kết quả vẫn là một hàm, ta bọc được nhiều lớp. Thứ tự rất quan trọng. Ở đây, lớp log ở ngoài cùng nên đo cả khi lấy từ cache. Lớp cache nằm ngoài lớp thử lại, nên khi đã có sẵn kết quả thì không gọi mạng nữa. Đổi thứ tự là đổi ý nghĩa.
+
+# Middleware: chuỗi các lớp bọc
+```js
+app.use(logger);
+app.use(authenticate);
+app.use(async (ctx, next) => {
+  // trước khi vào lớp trong
+  await next();
+  // sau khi lớp trong xong
+});
+```
+> Middleware cũng là ý tưởng này, được sắp thành một danh sách. Mỗi lớp nhận một ngữ cảnh chung, và hàm next để gọi lớp tiếp theo. Hình dung như củ hành. Request đi từ ngoài vào trong, response đi từ trong ra ngoài. Lớp nào không gọi next thì các lớp bên trong không chạy, ví dụ khi chưa đăng nhập.
+
+# Tự viết hàm compose
+```js
+function compose(middlewares) {
+  return (ctx) => {
+    const dispatch = async (i) => {
+      const fn = middlewares[i];
+      if (fn) await fn(ctx, () => dispatch(i + 1));
+    };
+    return dispatch(0);
+  };
+}
+```
+> Trái tim của Koa chỉ có vài dòng thế này. Hàm dispatch chạy middleware thứ i, và truyền cho nó hàm next. Mà next chính là dispatch của i cộng một. Hết danh sách thì dừng. Đệ quy và closure kết hợp với nhau rất đẹp. Trong bài tập, bạn sẽ tự viết hàm này.
+@@content
+Decorator **bọc** một hàm hoặc object để thêm khả năng, còn cách dùng giữ nguyên. Middleware là nhiều lớp bọc xếp thành chuỗi.
+
+## Decorator cho hàm
+
+```js
+const withCache = (fn) => {
+  const cache = new Map();
+  return (key) => {
+    if (!cache.has(key)) cache.set(key, fn(key));
+    return cache.get(key);
+  };
+};
+
+const withLog = (fn, name) => (...args) => {
+  const result = fn(...args);
+  console.log(`${name}(${args}) = ${result}`);
+  return result;
+};
+
+let computed = 0;
+const square = (n) => { computed++; return n * n; };
+
+const fast = withLog(withCache(square), 'square');
+fast(9);
+fast(9);
+console.log('Số lần tính thật:', computed); // 1
+```
+
+> Lưu ý: khi cache hàm async, hãy lưu **Promise** rồi xóa khỏi cache nếu Promise lỗi. Nếu không, một lần mất mạng sẽ bị nhớ mãi.
+
+## Thứ tự bọc quyết định ý nghĩa
+
+| Viết | Ý nghĩa |
+|---|---|
+| `withLog(withCache(fn))` | Ghi log mọi lời gọi, kể cả khi lấy từ cache |
+| `withCache(withLog(fn))` | Chỉ ghi log khi phải tính thật |
+
+## Middleware
+
+```js
+function compose(middlewares) {
+  return (ctx) => {
+    const dispatch = async (i) => {
+      const fn = middlewares[i];
+      if (fn) await fn(ctx, () => dispatch(i + 1));
+    };
+    return dispatch(0);
+  };
+}
+
+const handle = compose([
+  async (ctx, next) => { console.log('→ log'); await next(); console.log('← log', ctx.body); },
+  async (ctx, next) => { if (!ctx.user) { ctx.body = '401'; return; } await next(); },
+  async (ctx) => { ctx.body = `Xin chào ${ctx.user}`; },
+]);
+
+await handle({ user: 'An' }); // → log, ← log Xin chào An
+await handle({});             // → log, ← log 401
+```
+
+Middleware thứ hai không gọi `next()` khi chưa đăng nhập, nên lớp trong cùng không chạy.
+
+> Dễ sai: quên `await` trước `next()`. Phần code phía sau sẽ chạy trước khi lớp trong hoàn thành, và lỗi của lớp trong không được bắt.
+
+## So với Express
+
+Express gọi `next()` nhưng không chờ lớp trong xong, nên không có pha "đi ra" như Koa. Bù lại, lỗi được chuyển tới middleware xử lý lỗi có **bốn** tham số: `(err, req, res, next)`.
+
+## Cú pháp @decorator
+
+TypeScript và đề xuất mới của JavaScript có cú pháp `@decorator` cho class, dùng nhiều trong Angular và NestJS. Ý tưởng vẫn như vậy: nhận một thứ, trả về phiên bản đã được bọc thêm.
+
+### Ghi nhớ
+- Decorator: nhận hàm, trả về hàm có cùng cách dùng
+- Thứ tự bọc thay đổi ý nghĩa
+- Middleware: mỗi lớp quyết định có gọi next hay không
+- Luôn await next() để lỗi và thứ tự được giữ đúng
+@@exercise runPipeline | Tự viết compose
+Hoàn thiện hàm `compose(middlewares)` để hàm `runPipeline(names, user)` cho sẵn chạy đúng.
+
+- `compose` trả về một hàm nhận `ctx` và trả về Promise.
+- Mỗi middleware được gọi với `(ctx, next)`; `next()` chạy middleware kế tiếp và trả về Promise.
+- Middleware cuối gọi `next()` thì không có gì xảy ra.
+- Một middleware gọi `next()` **hai lần** thì ném `Error('next() bị gọi nhiều lần')`.
+
+```js
+runPipeline(['log', 'hello'], 'An')
+// ['log vào', 'Xin chào An', 'log ra']
+```
+@@starter
+function compose(middlewares) {
+  return async (ctx) => {
+    // Viết code của bạn ở đây
+  };
+}
+
+// Không cần sửa phần dưới
+const library = {
+  log: async (ctx, next) => { ctx.out.push('log vào'); await next(); ctx.out.push('log ra'); },
+  auth: async (ctx, next) => { if (!ctx.user) { ctx.out.push('401'); return; } await next(); },
+  hello: async (ctx, next) => { ctx.out.push(`Xin chào ${ctx.user}`); await next(); },
+  twice: async (ctx, next) => { await next(); await next(); },
+};
+
+async function runPipeline(names, user) {
+  const ctx = { user, out: [] };
+  try {
+    await compose(names.map((n) => library[n]))(ctx);
+  } catch (err) {
+    ctx.out.push(err.message);
+  }
+  return ctx.out;
+}
+@@solution
+function compose(middlewares) {
+  return async (ctx) => {
+    let last = -1;
+    const dispatch = async (i) => {
+      if (i <= last) throw new Error('next() bị gọi nhiều lần');
+      last = i;
+      const fn = middlewares[i];
+      if (fn) await fn(ctx, () => dispatch(i + 1));
+    };
+    await dispatch(0);
+  };
+}
+
+const library = {
+  log: async (ctx, next) => { ctx.out.push('log vào'); await next(); ctx.out.push('log ra'); },
+  auth: async (ctx, next) => { if (!ctx.user) { ctx.out.push('401'); return; } await next(); },
+  hello: async (ctx, next) => { ctx.out.push(`Xin chào ${ctx.user}`); await next(); },
+  twice: async (ctx, next) => { await next(); await next(); },
+};
+
+async function runPipeline(names, user) {
+  const ctx = { user, out: [] };
+  try {
+    await compose(names.map((n) => library[n]))(ctx);
+  } catch (err) {
+    ctx.out.push(err.message);
+  }
+  return ctx.out;
+}
+@@tests
+[[["log", "hello"], "An"], ["log vào", "Xin chào An", "log ra"]]
+[[["log", "auth", "hello"], null], ["log vào", "401", "log ra"]]
+[[[], "An"], []]
+~[[["twice", "hello"], "An"], ["Xin chào An", "next() bị gọi nhiều lần"]]
+~[[["log", "log", "auth", "hello"], "Bình"], ["log vào", "log vào", "Xin chào Bình", "log ra", "log ra"]]
+~[[["twice"], "An"], ["next() bị gọi nhiều lần"]]
+
+@@lesson Adapter và Proxy
+@@slides
+# Hai cổng thanh toán, hai kiểu dữ liệu
+```js
+// Cổng A trả về
+{ code: '00', amountInXu: 39900000, txn: 'A-1' }
+
+// Cổng B trả về
+{ status: 'success', total: '399000', id: 991 }
+```
+> Cửa hàng của ta dùng hai cổng thanh toán. Cổng A trả mã không không nghĩa là thành công, và tính tiền theo đơn vị xu. Cổng B dùng chữ success, và số tiền là một chuỗi. Nếu để sự khác biệt này lan ra khắp nơi, code sẽ đầy những câu if. Adapter giữ nó ở đúng một chỗ.
+
+# Adapter: bộ chuyển ổ cắm
+```js
+const fromGatewayA = (r) => ({
+  ok: r.code === '00',
+  amount: r.amountInXu / 100,
+  transactionId: r.txn,
+});
+
+const fromGatewayB = (r) => ({
+  ok: r.status === 'success',
+  amount: Number(r.total),
+  transactionId: String(r.id),
+});
+```
+> Adapter giống như bộ chuyển ổ cắm khi đi du lịch. Mỗi cổng thanh toán có một hàm chuyển dữ liệu về cùng một dạng mà ta tự định nghĩa. Từ đó trở đi, phần còn lại của ứng dụng chỉ làm việc với dạng này. Đổi nhà cung cấp, hay họ đổi định dạng, bạn chỉ sửa đúng một hàm.
+
+# Adapter bảo vệ bạn khỏi thế giới bên ngoài
+- Dữ liệu từ API bên ngoài: chuyển đổi ngay ở cửa vào
+- Tên trường theo cách gọi của bạn, không phải của họ
+- Kiểm tra hợp lệ luôn tại đây
+> Lời khuyên là, hãy đặt adapter ngay tại cửa vào, nơi dữ liệu bên ngoài đi vào hệ thống. Đặt tên trường theo ngôn ngữ của bạn. Và kiểm tra tính hợp lệ luôn tại đó. Nếu dữ liệu sai, bạn biết ngay ở biên giới, thay vì nhận một lỗi khó hiểu ở sâu bên trong.
+
+# Proxy: người gác cổng
+```js
+const guarded = new Proxy(config, {
+  get(target, key) {
+    if (!(key in target)) {
+      throw new Error(`Không có cấu hình "${String(key)}"`);
+    }
+    return target[key];
+  },
+});
+
+guarded.curency; // Error: gõ sai tên là biết ngay
+```
+> Proxy thì khác. Nó đứng trước một object, có cùng giao diện, và kiểm soát việc truy cập. JavaScript có sẵn class Proxy để làm việc này. Ở đây, nếu gõ sai tên cấu hình, ta nhận lỗi ngay, thay vì undefined lặng lẽ. Hệ thống reactive của Vue 3 cũng được xây trên Proxy.
+
+# Phân biệt ba mẫu "bọc"
+- Adapter: đổi giao diện, giữ khả năng
+- Decorator: giữ giao diện, thêm khả năng
+- Proxy: giữ giao diện, kiểm soát truy cập
+> Ba mẫu này đều bọc một thứ khác, nên dễ nhầm. Hãy nhớ theo mục đích. Adapter đổi giao diện cho vừa với nơi sử dụng. Decorator giữ nguyên giao diện, thêm khả năng mới. Proxy cũng giữ nguyên giao diện, nhưng để kiểm soát việc truy cập. Phân biệt được ba mẫu này, bạn đã hiểu phần khó nhất của nhóm cấu trúc.
+@@content
+Adapter **đổi giao diện** của một thứ cho vừa với nơi sử dụng. Proxy **giữ nguyên giao diện** nhưng đứng giữa để kiểm soát truy cập.
+
+## Adapter tại biên của hệ thống
+
+```js
+const adapters = {
+  gatewayA: (r) => ({ ok: r.code === '00', amount: r.amountInXu / 100, transactionId: r.txn }),
+  gatewayB: (r) => ({ ok: r.status === 'success', amount: Number(r.total), transactionId: String(r.id) }),
+};
+
+function readPayment(gateway, response) {
+  const payment = adapters[gateway](response);
+  if (!Number.isFinite(payment.amount)) throw new Error(`${gateway}: số tiền không hợp lệ`);
+  return payment;
+}
+
+console.log(readPayment('gatewayA', { code: '00', amountInXu: 39900000, txn: 'A-1' }));
+console.log(readPayment('gatewayB', { status: 'success', total: '399000', id: 991 }));
+// Cả hai: { ok: true, amount: 399000, transactionId: … }
+```
+
+Phần còn lại của ứng dụng chỉ biết `{ ok, amount, transactionId }`. Đổi nhà cung cấp là viết thêm một adapter.
+
+> Mẹo: viết adapter cho cả thư viện bên thứ ba mà bạn chỉ dùng một phần nhỏ. Khi thư viện ngừng phát triển, bạn chỉ cần thay một file.
+
+## Adapter cho hàm: callback thành Promise
+
+```js
+const readLegacy = (id, callback) =>
+  setTimeout(() => (id > 0 ? callback(null, `bản ghi ${id}`) : callback(new Error('id sai'))), 10);
+
+const promisify = (fn) => (...args) =>
+  new Promise((resolve, reject) => {
+    fn(...args, (err, value) => (err ? reject(err) : resolve(value)));
+  });
+
+const read = promisify(readLegacy);
+console.log(await read(5)); // bản ghi 5
+```
+
+Node.js có sẵn `util.promisify` làm đúng việc này.
+
+## Proxy trong JavaScript
+
+```js
+function strict(target) {
+  return new Proxy(target, {
+    get(obj, key) {
+      if (typeof key === 'string' && !(key in obj)) throw new Error(`Không có thuộc tính "${key}"`);
+      return Reflect.get(obj, key);
+    },
+    set(obj, key) {
+      throw new Error(`Không được sửa "${String(key)}"`);
+    },
+  });
+}
+
+const config = strict({ currency: 'VND' });
+console.log(config.currency); // VND
+try { config.curency; } catch (err) { console.log(err.message); }
+try { config.currency = 'USD'; } catch (err) { console.log(err.message); }
+```
+
+> Lưu ý: Proxy chạy ở **mỗi** lần truy cập và khiến việc gỡ lỗi khó hơn. Nếu chỉ cần cấm sửa, `Object.freeze` đơn giản hơn nhiều.
+
+## Ba mẫu bọc, ba mục đích
+
+| Mẫu | Giao diện | Mục đích |
+|---|---|---|
+| Adapter | Thay đổi | Cho vừa với nơi sử dụng |
+| Decorator | Giữ nguyên | Thêm khả năng |
+| Proxy | Giữ nguyên | Kiểm soát truy cập |
+
+### Ghi nhớ
+- Adapter: chuyển dữ liệu bên ngoài về dạng của bạn, ngay ở cửa vào
+- Proxy: cùng giao diện, kiểm soát việc đọc và ghi
+- Decorator thêm khả năng, Adapter đổi giao diện
+- Object.freeze đủ dùng nếu chỉ cần cấm sửa
+@@exercise tryNormalize | Adapter cho cổng thanh toán
+Viết hàm `normalizePayment(gateway, response)` trả về `{ ok, amount, transactionId }` với `amount` là **số (đồng)** và `transactionId` là **chuỗi**.
+
+| `gateway` | Thành công khi | Số tiền | Mã giao dịch |
+|---|---|---|---|
+| `bank` | `code === '00'` | `amountInXu` (100 xu là 1 đồng) | `txn` |
+| `wallet` | `status === 'success'` | `total` (chuỗi, ví dụ `"399000"`) | `id` (số) |
+| `card` | `result.approved === true` | `result.value` (nghìn đồng) | `result.ref` |
+
+- `gateway` lạ: ném `Error('Cổng không hỗ trợ')`.
+- `amount` tính ra không phải số hữu hạn: ném `Error('Số tiền không hợp lệ')`.
+
+Hàm `tryNormalize` cho sẵn đổi lỗi thành chuỗi để dễ kiểm tra.
+
+```js
+tryNormalize('wallet', { status: 'success', total: '399000', id: 991 })
+// { ok: true, amount: 399000, transactionId: '991' }
+```
+@@starter
+const adapters = {
+  bank: (r) => ({ ok: r.code === '00', amount: r.amountInXu / 100, transactionId: r.txn }),
+  // Viết tiếp từ đây
+};
+
+function normalizePayment(gateway, response) {
+}
+
+// Không cần sửa hàm này
+function tryNormalize(gateway, response) {
+  try {
+    return normalizePayment(gateway, response);
+  } catch (err) {
+    return err.message;
+  }
+}
+@@solution
+const adapters = {
+  bank: (r) => ({ ok: r.code === '00', amount: r.amountInXu / 100, transactionId: String(r.txn) }),
+  wallet: (r) => ({ ok: r.status === 'success', amount: Number(r.total), transactionId: String(r.id) }),
+  card: ({ result }) => ({ ok: result.approved === true, amount: result.value * 1000, transactionId: String(result.ref) }),
+};
+
+function normalizePayment(gateway, response) {
+  if (!Object.hasOwn(adapters, gateway)) throw new Error('Cổng không hỗ trợ');
+  const payment = adapters[gateway](response);
+  if (!Number.isFinite(payment.amount)) throw new Error('Số tiền không hợp lệ');
+  return payment;
+}
+
+function tryNormalize(gateway, response) {
+  try {
+    return normalizePayment(gateway, response);
+  } catch (err) {
+    return err.message;
+  }
+}
+@@tests
+[["wallet", {"status": "success", "total": "399000", "id": 991}], {"ok": true, "amount": 399000, "transactionId": "991"}]
+[["bank", {"code": "00", "amountInXu": 39900000, "txn": "A-1"}], {"ok": true, "amount": 399000, "transactionId": "A-1"}]
+[["paypal", {}], "Cổng không hỗ trợ"]
+~[["card", {"result": {"approved": false, "value": 250, "ref": 12}}], {"ok": false, "amount": 250000, "transactionId": "12"}]
+~[["wallet", {"status": "failed", "total": "abc", "id": 1}], "Số tiền không hợp lệ"]
+~[["bank", {"code": "24", "amountInXu": 0, "txn": "B"}], {"ok": false, "amount": 0, "transactionId": "B"}]
+~[["toString", {}], "Cổng không hỗ trợ"]
+
+@@lesson Tổng kết: ghép các mẫu và khi nào không nên dùng
+@@slides
+# Một luồng đặt hàng hoàn chỉnh
+- Strategy: tính phí vận chuyển
+- State machine: trạng thái đơn hàng
+- Observer: email, kho, điểm thưởng
+- Adapter và DI: cổng thanh toán
+> Đây là bài cuối của khóa học. Bạn đã học nhiều mẫu thiết kế riêng lẻ. Giờ ta ghép chúng thành một luồng đặt hàng hoàn chỉnh, và quan trọng hơn, nói về lúc nào không nên dùng chúng.
+
+# Các mẫu phối hợp với nhau
+```js
+function createOrderService({ payments, orders, events }) {
+  return {
+    async checkout(order) {
+      const total = order.subtotal + shippingFee(order);
+      const payment = await payments.charge(total);
+      const state = transition('pending',
+        payment.ok ? 'pay' : 'cancel');
+      const saved = await orders.save({ ...order, total, state });
+      if (state === 'paid') events.emit('order:paid', saved);
+      return saved;
+    },
+  };
+}
+```
+> Hãy đọc hàm checkout. Các phụ thuộc được đưa vào từ ngoài. Phí vận chuyển do Strategy tính. Cổng thanh toán đã được Adapter chuẩn hóa, nên chỉ cần hỏi ok hay không. Trạng thái đi qua máy trạng thái. Và khi đã thanh toán, ta phát sự kiện cho những ai quan tâm. Mỗi phần nhỏ, rõ ràng, và kiểm thử được riêng.
+
+# Cái giá của mẫu thiết kế
+- Thêm một lớp gián tiếp, thêm một file phải mở
+- Người mới khó lần theo luồng chạy hơn
+- Đoán sai hướng thay đổi: trả giá mà không có lợi
+> Mẫu thiết kế không miễn phí. Mỗi lớp trừu tượng là thêm một nơi phải đọc để hiểu chương trình. Nếu bạn chuẩn bị sẵn cho những thay đổi không bao giờ đến, bạn trả giá mà không nhận được gì. Code phức tạp vì lo xa cũng khó bảo trì không kém code lộn xộn.
+
+# Quy tắc ba lần
+- Lần 1: viết thẳng
+- Lần 2: lặp lại thì chấp nhận
+- Lần 3: giờ mới tách ra thành mẫu
+> Một quy tắc rất thực tế là quy tắc ba lần. Lần đầu, cứ viết thẳng. Lần thứ hai thấy giống, vẫn chấp nhận lặp lại. Đến lần thứ ba, bạn đã có đủ ví dụ thật để biết phần nào thay đổi, phần nào ổn định. Lúc đó hãy tách ra. Mẫu thiết kế tốt thường xuất hiện khi sửa lại code, chứ không phải khi viết lần đầu.
+
+# Đặt tên để nói chuyện với nhau
+- "Chỗ này dùng Strategy đi" thay cho mười phút giải thích
+- Đọc mã nguồn thư viện dễ hơn
+- Bước tiếp theo: áp dụng vào một dự án của bạn
+> Giá trị cuối cùng của mẫu thiết kế là ngôn ngữ chung. Nói chỗ này dùng Strategy đi, cả nhóm hiểu ngay. Bài tập cuối cùng là một giỏ hàng kết hợp nhiều ý tưởng trong khóa học. Sau đó, hãy mở một dự án cũ của bạn, tìm đoạn if else dài nhất, và thử cải thiện nó. Cảm ơn bạn đã học cùng khóa học này.
+@@content
+Các mẫu thiết kế hiếm khi đứng một mình. Bài này ghép chúng thành một luồng đặt hàng, rồi bàn về lúc **không** nên dùng.
+
+## Luồng đặt hàng hoàn chỉnh
+
+Bấm **Chạy**, sau đó thử đổi `ok: true` thành `false`:
+
+```js
+/* Strategy */
+const shipping = { standard: () => 30000, pickup: () => 0 };
+
+/* State machine */
+const transitions = { pending: { pay: 'paid', cancel: 'cancelled' }, paid: {}, cancelled: {} };
+const transition = (state, action) => {
+  const next = transitions[state][action];
+  if (!next) throw new Error(`Không thể ${action} khi đơn đang ${state}`);
+  return next;
+};
+
+/* Observer */
+const listeners = new Map();
+const events = {
+  on: (name, fn) => listeners.set(name, [...(listeners.get(name) ?? []), fn]),
+  emit: (name, data) => (listeners.get(name) ?? []).forEach((fn) => fn(data)),
+};
+
+/* Dependency Injection */
+function createOrderService({ payments, orders, events }) {
+  return {
+    async checkout(order) {
+      const total = order.subtotal + shipping[order.method](order);
+      const payment = await payments.charge(total);
+      const state = transition('pending', payment.ok ? 'pay' : 'cancel');
+      const saved = await orders.save({ ...order, total, state });
+      if (state === 'paid') events.emit('order:paid', saved);
+      return saved;
+    },
+  };
+}
+
+events.on('order:paid', (o) => console.log(`Email: đã nhận ${o.total}đ`));
+events.on('order:paid', (o) => console.log(`Cộng ${Math.floor(o.total / 10000)} điểm`));
+
+const service = createOrderService({
+  events,
+  payments: { charge: async () => ({ ok: true }) }, // Adapter của cổng thật sẽ đặt ở đây
+  orders: { save: async (o) => ({ id: 1, ...o }) },
+});
+
+const order = await service.checkout({ subtotal: 399000, method: 'standard' });
+console.log(order.state, order.total); // paid 429000
+```
+
+## Chọn mẫu theo vấn đề
+
+| Bạn đang gặp | Hãy thử |
+|---|---|
+| `if...else` theo loại, để **tạo** object | Factory |
+| `if...else` theo loại, để **tính toán** | Strategy |
+| Nhiều biến boolean mô tả trạng thái | State machine |
+| Một việc xong phải gọi nhiều nơi | Observer |
+| Không test được vì gọi mạng, database | Dependency Injection |
+| API bên ngoài có kiểu dữ liệu khác | Adapter |
+| Thêm log, cache, thử lại cho nhiều hàm | Decorator, Middleware |
+| Cần Undo hoặc hàng đợi công việc | Command |
+| Dựng object nhiều phần tùy chọn | Object tham số, rồi mới tới Builder |
+
+## Khi nào không nên dùng?
+
+- **Chỉ có một trường hợp.** Factory cho một loại object là thừa.
+- **Chưa biết phần nào sẽ thay đổi.** Hãy đợi đến lần lặp thứ ba.
+- **Code ngắn hơn nếu viết thẳng.** Ba câu `if` dễ đọc thì cứ để nguyên.
+- **Chỉ để thể hiện.** Người đọc sau bạn có thể là chính bạn, sáu tháng nữa.
+
+> Lưu ý: refactor cần có test trước. Viết test cho hành vi hiện tại, rồi mới tách thành mẫu. Nếu test vẫn xanh, bạn biết mình không làm hỏng gì.
+
+## Bước tiếp theo
+
+1. Mở một dự án cũ, tìm chuỗi `if...else` dài nhất.
+2. Viết 3 đến 5 test cho hành vi hiện tại.
+3. Chọn một mẫu trong bảng trên, refactor, chạy lại test.
+
+### Ghi nhớ
+- Chọn mẫu theo vấn đề, không chọn vấn đề theo mẫu
+- Quy tắc ba lần: lặp lại lần thứ ba mới tách
+- Mỗi lớp trừu tượng đều có giá phải trả
+- Có test trước khi refactor
+@@exercise runCart | Dự án cuối: giỏ hàng
+Viết hàm `runCart(commands)` xử lý lần lượt các lệnh trên một giỏ hàng rỗng và trả về `{ items, total }`.
+
+- `{ type: 'add', id, price, qty }`: thêm món; nếu `id` đã có thì cộng dồn `qty` (giữ giá cũ).
+- `{ type: 'remove', id }`: bỏ món.
+- `{ type: 'coupon', kind: 'percent' | 'fixed', value }`: đặt mã giảm giá (mã sau thay mã trước).
+- `{ type: 'undo' }`: hoàn tác lệnh gần nhất trong các lệnh trên (nhiều lần được; hết thì bỏ qua).
+
+`items` là mảng `{ id, price, qty }` theo thứ tự thêm. `total` là tổng sau giảm giá: `percent` giảm theo %, `fixed` trừ thẳng, không thấp hơn 0.
+
+```js
+runCart([
+  { type: 'add', id: 1, price: 100, qty: 2 },
+  { type: 'coupon', kind: 'percent', value: 10 },
+]) // { items: [{ id: 1, price: 100, qty: 2 }], total: 180 }
+```
+
+Gợi ý: bảng xử lý lệnh là hàm thuần `(state, command) => state mới`; hoàn tác chỉ là quay về state trước.
+@@starter
+const discounts = {
+  percent: (sum, value) => sum * (1 - value / 100),
+  // Viết tiếp từ đây
+};
+
+const handlers = {
+  // add: (state, command) => state mới
+};
+
+function runCart(commands) {
+  let state = { items: [], coupon: null };
+  const history = [];
+}
+@@solution
+const discounts = {
+  percent: (sum, value) => sum - (sum * value) / 100,
+  fixed: (sum, value) => Math.max(0, sum - value),
+};
+
+const handlers = {
+  add: (state, { id, price, qty }) => ({
+    ...state,
+    items: state.items.some((i) => i.id === id)
+      ? state.items.map((i) => (i.id === id ? { ...i, qty: i.qty + qty } : i))
+      : [...state.items, { id, price, qty }],
+  }),
+  remove: (state, { id }) => ({ ...state, items: state.items.filter((i) => i.id !== id) }),
+  coupon: (state, { kind, value }) => ({ ...state, coupon: { kind, value } }),
+};
+
+function runCart(commands) {
+  let state = { items: [], coupon: null };
+  const history = [];
+  for (const command of commands) {
+    if (command.type === 'undo') {
+      if (history.length) state = history.pop();
+      continue;
+    }
+    history.push(state);
+    state = handlers[command.type](state, command);
+  }
+  const sum = state.items.reduce((s, i) => s + i.price * i.qty, 0);
+  const { coupon } = state;
+  return { items: state.items, total: coupon ? discounts[coupon.kind](sum, coupon.value) : sum };
+}
+@@tests
+[[[{"type": "add", "id": 1, "price": 100, "qty": 2}, {"type": "coupon", "kind": "percent", "value": 10}]], {"items": [{"id": 1, "price": 100, "qty": 2}], "total": 180}]
+[[[{"type": "add", "id": 1, "price": 100, "qty": 1}, {"type": "add", "id": 1, "price": 100, "qty": 2}]], {"items": [{"id": 1, "price": 100, "qty": 3}], "total": 300}]
+[[[{"type": "add", "id": 1, "price": 100, "qty": 1}, {"type": "remove", "id": 1}, {"type": "undo"}]], {"items": [{"id": 1, "price": 100, "qty": 1}], "total": 100}]
+~[[[]], {"items": [], "total": 0}]
+~[[[{"type": "undo"}, {"type": "add", "id": 5, "price": 50, "qty": 1}, {"type": "coupon", "kind": "fixed", "value": 80}]], {"items": [{"id": 5, "price": 50, "qty": 1}], "total": 0}]
+~[[[{"type": "add", "id": 1, "price": 200, "qty": 1}, {"type": "coupon", "kind": "fixed", "value": 50}, {"type": "coupon", "kind": "percent", "value": 50}, {"type": "undo"}]], {"items": [{"id": 1, "price": 200, "qty": 1}], "total": 150}]
+~[[[{"type": "add", "id": 1, "price": 10, "qty": 1}, {"type": "add", "id": 2, "price": 20, "qty": 1}, {"type": "add", "id": 1, "price": 10, "qty": 4}, {"type": "undo"}, {"type": "undo"}]], {"items": [{"id": 1, "price": 10, "qty": 1}], "total": 10}]
+@@quiz 80
+? Code có chuỗi if...else theo loại để chọn công thức tính. Mẫu nào phù hợp nhất?
++ Strategy
+- Singleton
+- Builder
+? "Quy tắc ba lần" khuyên điều gì?
+- Mỗi hàm chỉ được gọi tối đa ba lần
+- Luôn viết ba phiên bản rồi chọn một
++ Đợi đến lần lặp thứ ba mới tách thành phần dùng chung
+? Nên làm gì trước khi refactor một đoạn code cũ?
+- Đổi tên mọi biến
++ Viết test cho hành vi hiện tại
+- Xóa code cũ và viết lại từ đầu
+? Đặt hàng xong cần gửi email, cộng điểm, ghi thống kê. Mẫu nào giúp hàm đặt hàng không phải biết về cả ba?
+- Adapter
+- Factory
++ Observer
+?? Khi nào KHÔNG nên dùng design pattern?
++ Chỉ có một trường hợp và không có dấu hiệu thay đổi
++ Viết thẳng ngắn và dễ đọc hơn
+- Khi đoạn if...else đã dài thêm nhiều lần
++ Chỉ để code trông chuyên nghiệp

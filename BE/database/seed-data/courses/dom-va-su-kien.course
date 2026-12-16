@@ -1,0 +1,1772 @@
+@@course
+{
+  "title": "DOM và sự kiện: xây giao diện tương tác",
+  "slug": "dom-va-su-kien",
+  "short": "Điều khiển trang web bằng JavaScript thuần: tìm và sửa phần tử, xử lý sự kiện, form, localStorage, rồi tự tay làm một ứng dụng quản lý việc cần làm.",
+  "level": "BEGINNER",
+  "category": "js-core",
+  "instructor": "ha.trang@hoisted.dev",
+  "price": 0,
+  "originalPrice": null,
+  "glyph": "</>",
+  "thumb": "sky",
+  "learn": [
+    "Hiểu DOM là gì và trình duyệt dựng nó từ HTML ra sao",
+    "Tìm, tạo, sửa, xóa phần tử mà không cần thư viện",
+    "Xử lý sự kiện đúng cách: bubbling, event delegation, preventDefault",
+    "Kiểm tra dữ liệu form và báo lỗi rõ ràng cho người dùng",
+    "Tránh lỗ hổng XSS khi hiển thị dữ liệu người dùng nhập",
+    "Hoàn thành một ứng dụng việc cần làm có lưu dữ liệu"
+  ],
+  "requirements": [
+    "Biết biến, hàm, mảng và object trong JavaScript",
+    "Đọc hiểu HTML và CSS cơ bản",
+    "Có trình duyệt và trình soạn thảo code"
+  ],
+  "about": "Khóa học đi từ câu hỏi \"DOM là gì\" đến một ứng dụng hoàn chỉnh. Bạn sẽ làm mọi thứ bằng JavaScript thuần, nên khi chuyển sang React hay Vue bạn hiểu thư viện đang làm hộ mình việc gì.\n\n### Bạn sẽ làm ra\n\nMột ứng dụng quản lý việc cần làm: thêm, đánh dấu xong, xóa, lọc, và vẫn còn dữ liệu sau khi tải lại trang. Phần 3 của khóa học dành trọn cho dự án này.\n\n### Cách học hiệu quả\n\n- Xem video để nắm ý, sau đó đọc tài liệu và gõ lại ví dụ.\n- Mở DevTools (phím F12) và thử từng lệnh trên một trang bất kỳ.\n- Làm bài tập trước khi xem gợi ý của trợ lý AI."
+}
+
+@@section Phần 1: Làm quen với DOM
+
+@@lesson DOM là gì? Giới thiệu khóa học | preview
+@@slides
+# DOM và sự kiện
+- Trang web tĩnh trở nên tương tác nhờ đâu?
+- DOM: cây object mà JavaScript đọc và sửa được
+- Cuối khóa: tự làm một ứng dụng việc cần làm
+> Chào mừng bạn đến với khóa học DOM và sự kiện. Khi bạn bấm nút thích, mở một menu, hay thêm món hàng vào giỏ, trang web thay đổi ngay mà không cần tải lại. Trong khóa học này, bạn sẽ hiểu điều đó xảy ra như thế nào, và tự tay làm được bằng JavaScript thuần.
+
+# HTML là chữ, DOM là object
+- Trình duyệt đọc file HTML, vốn chỉ là văn bản
+- Nó dựng lên một cây gồm các object, gọi là node
+- JavaScript không sửa file HTML, mà sửa cây này
+> Điều đầu tiên cần phân biệt: HTML chỉ là văn bản. Khi tải trang, trình duyệt đọc văn bản đó, rồi dựng lên một cái cây trong bộ nhớ. Mỗi thẻ trở thành một object, gọi là node. Cái cây đó chính là DOM, viết tắt của Document Object Model. JavaScript không sửa file HTML của bạn. Nó sửa cái cây này, và trình duyệt vẽ lại màn hình theo cây mới.
+
+# Từ HTML thành cây
+```html
+<body>
+  <h1>Việc hôm nay</h1>
+  <ul>
+    <li>Học DOM</li>
+    <li>Tập thể dục</li>
+  </ul>
+</body>
+```
+> Hãy nhìn đoạn HTML này. Thẻ body là cha. Bên trong nó có hai con, là h1 và ul. Thẻ ul lại có hai con là hai thẻ li. Ta gọi hai thẻ li là anh em, vì chúng có chung một cha. Quan hệ cha con này rất quan trọng, vì phần sau, sự kiện cũng sẽ di chuyển theo đúng cái cây đó.
+
+# Chạm vào DOM lần đầu
+```js
+document.title;
+document.body.children.length;
+
+const h1 = document.querySelector('h1');
+h1.textContent = 'Xin chào DOM';
+h1.style.color = 'tomato';
+```
+> Bạn hãy mở một trang web bất kỳ, nhấn phím F12, chọn tab Console, rồi gõ các dòng này. Biến document là cửa vào của cả cây DOM. Ta tìm thẻ h1 đầu tiên, đổi nội dung của nó, rồi đổi màu chữ. Trang web thay đổi ngay lập tức. Khi bạn tải lại trang, mọi thứ trở về như cũ, vì file HTML gốc chưa hề bị sửa.
+
+# Lộ trình của khóa học
+- Phần 1: tìm, sửa, tạo và xóa phần tử
+- Phần 2: sự kiện, event delegation và form
+- Phần 3: dự án ứng dụng việc cần làm
+> Khóa học có ba phần. Phần một, ta học cách tìm và sửa các phần tử. Phần hai, ta phản ứng với hành động của người dùng. Phần ba, ta ghép mọi thứ thành một ứng dụng hoàn chỉnh. Sau mỗi bài có câu hỏi hoặc bài tập để bạn tự kiểm tra. Bây giờ, hãy đọc tài liệu bên dưới, rồi làm bài quiz ngắn nhé.
+@@content
+DOM (Document Object Model) là cây object mà trình duyệt dựng lên từ HTML. JavaScript đọc và sửa cây này, còn trình duyệt lo việc vẽ lại màn hình.
+
+## HTML và DOM khác nhau ở đâu?
+
+| | HTML | DOM |
+|---|---|---|
+| Là gì | Văn bản trong file | Cây object trong bộ nhớ |
+| Ai tạo | Bạn (hoặc server) | Trình duyệt, khi tải trang |
+| JavaScript sửa được? | Không | Có |
+| Sau khi tải lại trang | Giữ nguyên | Dựng lại từ HTML |
+
+Chính vì vậy hai lệnh trong trình duyệt cho kết quả khác nhau: **View Page Source** (Ctrl + U) hiện HTML gốc, còn tab **Elements** trong DevTools hiện DOM *hiện tại*, gồm cả những gì JavaScript đã thay đổi.
+
+## Cây DOM
+
+```html
+<body>
+  <h1>Việc hôm nay</h1>
+  <ul>
+    <li>Học DOM</li>
+    <li>Tập thể dục</li>
+  </ul>
+</body>
+```
+
+Trong cây trên, `body` là **cha** của `h1` và `ul`; hai thẻ `li` là **anh em**. Từ một phần tử, bạn đi được sang các phần tử quanh nó:
+
+- `el.parentElement`: phần tử cha
+- `el.children`: các phần tử con (không gồm chữ và khoảng trắng)
+- `el.nextElementSibling`: phần tử anh em kế tiếp
+
+> Lưu ý: ngoài phần tử (element), cây DOM còn có **text node** (đoạn chữ) và comment. `childNodes` trả về tất cả, kể cả khoảng trắng xuống dòng; `children` chỉ trả về phần tử. Bạn gần như luôn muốn dùng `children`.
+
+## Đặt thẻ script ở đâu?
+
+Nếu script chạy **trước khi** trình duyệt dựng xong phần tử, `querySelector` trả về `null`. Cách gọn nhất là thêm `defer`:
+
+```html
+<head>
+  <script src="app.js" defer></script>
+</head>
+```
+
+`defer` cho trình duyệt tải file song song, nhưng chỉ chạy sau khi đã dựng xong cây DOM.
+
+## Thực hành 3 phút
+
+Mở một trang web bất kỳ, nhấn F12, chọn tab **Console** và gõ:
+
+```js
+document.title = 'Tôi vừa sửa tiêu đề';
+document.body.style.background = 'lavender';
+document.querySelectorAll('a').length;
+```
+
+Tải lại trang: mọi thay đổi biến mất, vì bạn chỉ sửa DOM.
+
+### Ghi nhớ
+- DOM: cây object dựng từ HTML, JavaScript sửa được
+- document: cửa vào của cây DOM
+- defer: chạy script sau khi dựng xong DOM
+- Thay đổi trên DOM không ghi ngược vào file HTML
+@@quiz 70
+? DOM là gì?
+- Một ngôn ngữ lập trình chạy trong trình duyệt
++ Cây object trình duyệt dựng từ HTML, JavaScript đọc và sửa được
+- Bản sao của file HTML lưu trên server
+- Một thư viện JavaScript cần cài thêm
+? Bạn đổi h1.textContent trong Console rồi tải lại trang. Điều gì xảy ra?
+- Nội dung mới được giữ lại vì DOM đã lưu vào file
+- Trình duyệt báo lỗi vì file HTML bị khóa
++ Nội dung trở về như cũ vì DOM được dựng lại từ HTML gốc
+? Thuộc tính defer của thẻ script có tác dụng gì?
++ Chạy script sau khi trình duyệt dựng xong cây DOM
+- Không bao giờ chạy script nếu có lỗi
+- Làm script chạy nhanh hơn gấp đôi
+?? Những phát biểu nào đúng về children và childNodes?
++ childNodes gồm cả text node (kể cả khoảng trắng)
++ children chỉ gồm phần tử
+- Hai thuộc tính luôn trả về kết quả giống nhau
+
+@@lesson Tìm phần tử với querySelector
+@@slides
+# Muốn sửa, phải tìm được
+- querySelector: phần tử đầu tiên khớp
+- querySelectorAll: mọi phần tử khớp
+- Dùng đúng cú pháp selector của CSS
+> Muốn thay đổi một phần tử, trước hết bạn phải tìm được nó. Trong bài này ta dùng hai hàm chính, là querySelector và querySelectorAll. Tin vui là nếu bạn đã biết viết selector trong CSS, thì bạn đã biết gần hết bài này rồi.
+
+# querySelector
+```js
+const form = document.querySelector('#todo-form');
+const btn  = document.querySelector('.btn-primary');
+const input = document.querySelector('input[name="title"]');
+
+const none = document.querySelector('.khong-co');
+console.log(none); // null
+```
+> Hàm querySelector nhận vào một selector, và trả về phần tử đầu tiên khớp. Dấu thăng là tìm theo id, dấu chấm là tìm theo class, còn ngoặc vuông là tìm theo thuộc tính. Hãy để ý dòng cuối. Nếu không tìm thấy, kết quả là null, chứ không báo lỗi. Lỗi chỉ xuất hiện sau đó, khi bạn cố dùng cái null ấy.
+
+# Lỗi kinh điển với null
+```js
+const btn = document.querySelector('.btn-luu');
+btn.textContent = 'Lưu';
+// TypeError: Cannot set properties of null
+```
+> Đây là lỗi mà ai học DOM cũng gặp. Thông báo nói rằng không thể đặt thuộc tính của null. Nghĩa là dòng tìm phần tử phía trên đã thất bại. Có ba nguyên nhân thường gặp. Một là gõ sai selector. Hai là quên dấu chấm hoặc dấu thăng. Ba là script chạy trước khi phần tử được dựng.
+
+# querySelectorAll trả về NodeList
+```js
+const items = document.querySelectorAll('.todo');
+
+items.length;
+items.forEach((li) => li.classList.add('seen'));
+
+const texts = [...items].map((li) => li.textContent);
+```
+> Khi cần nhiều phần tử, ta dùng querySelectorAll. Nó trả về một NodeList. NodeList có length và forEach, nhưng không phải là mảng, nên không có map hay filter. Muốn dùng map, bạn trải nó vào một mảng bằng cú pháp ba chấm, như ở dòng cuối.
+
+# Tìm trong phạm vi nhỏ
+```js
+const card = document.querySelector('.card');
+const title = card.querySelector('.title');
+
+const li = title.closest('li');
+```
+> Bạn không nhất thiết phải tìm trên cả trang. Mọi phần tử đều có hàm querySelector riêng, chỉ tìm ở bên trong nó. Ngược lại, hàm closest đi từ phần tử lên phía cha, cho đến khi gặp phần tử khớp. Hãy nhớ kỹ closest, vì ta sẽ dùng nó rất nhiều ở bài về event delegation.
+@@content
+`querySelector` và `querySelectorAll` dùng đúng cú pháp selector của CSS, nên bạn chỉ cần học một lần cho cả hai nơi.
+
+## Hai hàm chính
+
+```js
+document.querySelector('#todo-form');          // theo id
+document.querySelector('.btn-primary');        // theo class
+document.querySelector('input[name="title"]'); // theo thuộc tính
+document.querySelector('ul > li:first-child'); // kết hợp
+
+document.querySelectorAll('.todo');            // NodeList: mọi phần tử khớp
+```
+
+| Hàm | Trả về | Khi không tìm thấy |
+|---|---|---|
+| `querySelector` | Phần tử đầu tiên khớp | `null` |
+| `querySelectorAll` | `NodeList` | `NodeList` rỗng (`length` là 0) |
+| `getElementById` | Phần tử có id đó | `null` |
+
+> Dễ sai: `getElementById('form')` **không** có dấu `#`, còn `querySelector('#form')` thì **có**.
+
+## Đọc lỗi "of null"
+
+```js
+const btn = document.querySelector('.btn-luu'); // null
+btn.textContent = 'Lưu';
+// TypeError: Cannot set properties of null (setting 'textContent')
+```
+
+Dòng báo lỗi là dòng thứ hai, nhưng nguyên nhân nằm ở dòng thứ nhất. Kiểm tra lần lượt:
+
+1. Selector có đúng chính tả, đủ dấu `.` hoặc `#` không?
+2. Phần tử đó có trong tab Elements lúc script chạy không?
+3. Script đã có `defer` chưa?
+
+## NodeList không phải là mảng
+
+`NodeList` có `length`, `forEach` và duyệt được bằng `for...of`, nhưng không có `map`, `filter`, `reduce`. Chuyển sang mảng thật bằng một trong hai cách:
+
+```js
+const items = document.querySelectorAll('.todo');
+const a = [...items].map((li) => li.textContent);
+const b = Array.from(items, (li) => li.textContent);
+```
+
+## Tìm xuống và tìm lên
+
+- `card.querySelector('.title')`: chỉ tìm **bên trong** `card`.
+- `el.closest('li')`: đi từ chính `el` **lên** các phần tử cha, dừng ở phần tử khớp đầu tiên; không có thì trả về `null`.
+
+> Mẹo: nếu JavaScript phụ thuộc vào một phần tử, hãy đánh dấu bằng thuộc tính `data-*`, ví dụ `data-action="delete"`, thay vì dựa vào class chỉ dùng để trang trí. Người sửa CSS sẽ không vô tình làm hỏng code của bạn.
+
+### Ghi nhớ
+- querySelector: phần tử đầu tiên khớp, hoặc null
+- querySelectorAll: NodeList, không có map và filter
+- closest: tìm ngược lên phía cha
+- Lỗi "of null": xem lại dòng tìm phần tử
+@@quiz 70
+? document.querySelector('.khong-ton-tai') trả về gì?
+- undefined
+- Một NodeList rỗng
++ null
+- Ném lỗi ReferenceError
+? Vì sao document.querySelectorAll('li').map(...) bị lỗi?
++ NodeList không có phương thức map
+- map chỉ dùng được với số
+- querySelectorAll chỉ trả về một phần tử
+? Từ một nút nằm trong thẻ li, làm sao lấy được thẻ li chứa nó?
+- btn.querySelector('li')
++ btn.closest('li')
+- document.querySelector('li')
+?? Lệnh nào tìm đúng phần tử có id là "menu"?
++ document.getElementById('menu')
++ document.querySelector('#menu')
+- document.getElementById('#menu')
+- document.querySelector('menu')
+
+@@lesson Đổi nội dung, class và thuộc tính
+@@slides
+# Ba thứ hay đổi nhất
+- Nội dung: textContent
+- Giao diện: classList
+- Thuộc tính: setAttribute và dataset
+> Đã tìm được phần tử, giờ ta thay đổi nó. Trong thực tế, hầu hết công việc chỉ xoay quanh ba thứ, là nội dung chữ, class để đổi giao diện, và thuộc tính. Bài này cũng nói về một lỗ hổng bảo mật rất phổ biến, nên bạn đừng bỏ qua phần giữa nhé.
+
+# Đổi giao diện bằng class
+```js
+const li = document.querySelector('.todo');
+
+li.classList.add('done');
+li.classList.remove('urgent');
+li.classList.toggle('open');
+li.classList.toggle('done', todo.done);
+li.classList.contains('done');
+```
+> Đừng viết CSS trong JavaScript. Hãy viết sẵn class trong file CSS, rồi để JavaScript bật tắt class đó. classList có các hàm add, remove, toggle và contains. Đáng chú ý là dòng thứ năm. Khi truyền thêm tham số thứ hai, toggle sẽ bật class nếu giá trị là true, và tắt nếu là false. Nhờ vậy bạn không cần viết if else.
+
+# textContent và innerHTML
+```js
+const name = '<img src=x onerror=alert(1)>';
+
+box.textContent = name; // hiện đúng nguyên văn
+box.innerHTML = name;   // chạy luôn đoạn mã!
+```
+> Đây là phần quan trọng nhất của bài. textContent coi mọi thứ là chữ. Còn innerHTML sẽ phân tích chuỗi như HTML thật. Giả sử một người dùng xấu đặt tên của họ là đoạn mã này. Nếu bạn dùng innerHTML, trình duyệt sẽ tạo thẻ ảnh, ảnh bị lỗi, và đoạn mã trong onerror được chạy trên máy của người khác. Lỗ hổng này gọi là XSS.
+
+# Quy tắc an toàn
+- Dữ liệu do người dùng nhập: luôn dùng textContent
+- innerHTML chỉ dùng với chuỗi do chính bạn viết
+- Buộc phải ghép chuỗi HTML: escape dữ liệu trước
+> Quy tắc rất đơn giản. Dữ liệu đến từ người dùng, từ API, hay từ thanh địa chỉ, thì dùng textContent. Chỉ dùng innerHTML với chuỗi cố định do chính bạn viết. Nếu bắt buộc phải ghép dữ liệu vào chuỗi HTML, bạn phải escape, tức là đổi các ký tự đặc biệt thành dạng an toàn. Đó cũng chính là bài tập của bài này.
+
+# Thuộc tính và data
+```js
+img.src = '/anh-moi.png';
+btn.disabled = true;
+btn.setAttribute('aria-expanded', 'true');
+
+// <li data-id="42">
+Number(li.dataset.id); // 42
+```
+> Nhiều thuộc tính đọc và ghi trực tiếp được, như src hay disabled. Các thuộc tính khác thì dùng setAttribute. Đặc biệt hữu ích là các thuộc tính bắt đầu bằng data. Bạn gắn mã số vào HTML, rồi đọc lại qua dataset. Chỉ cần nhớ, giá trị trong dataset luôn là chuỗi, nên muốn tính toán phải đổi sang số.
+@@content
+Khi sửa một phần tử, hãy ưu tiên `textContent` cho nội dung, `classList` cho giao diện và `dataset` cho dữ liệu đi kèm.
+
+## Đổi giao diện bằng class
+
+```js
+li.classList.add('done');
+li.classList.remove('urgent');
+li.classList.toggle('open');            // có thì bỏ, chưa có thì thêm
+li.classList.toggle('done', todo.done); // theo điều kiện đúng / sai
+```
+
+Viết kiểu dáng trong CSS, còn JavaScript chỉ bật tắt class. Cách này dễ bảo trì hơn nhiều so với đặt `el.style.color`, `el.style.padding`... rải rác trong code.
+
+## textContent, innerHTML và lỗ hổng XSS
+
+XSS (Cross-Site Scripting) xảy ra khi dữ liệu của người dùng được trình duyệt hiểu thành **mã**.
+
+```js
+const name = '<img src=x onerror="alert(document.cookie)">';
+
+box.textContent = name; // an toàn: hiện đúng nguyên văn chuỗi
+box.innerHTML = name;   // nguy hiểm: tạo thẻ img thật và chạy onerror
+```
+
+Một bình luận chứa đoạn mã như vậy sẽ chạy trên trình duyệt của **mọi người xem trang**, và có thể lấy token đăng nhập của họ.
+
+> Cảnh báo: không bao giờ đưa dữ liệu từ người dùng, API hoặc URL vào `innerHTML` khi chưa escape.
+
+## Escape là gì?
+
+Escape là thay các ký tự có ý nghĩa đặc biệt trong HTML bằng dạng chỉ để hiển thị:
+
+| Ký tự | Thay bằng |
+|---|---|
+| `&` | `&amp;` |
+| `<` | `&lt;` |
+| `>` | `&gt;` |
+| `"` | `&quot;` |
+| `'` | `&#39;` |
+
+Thứ tự thay rất quan trọng. Chạy thử ví dụ sau để thấy vì sao phải xử lý `&` **trước tiên**:
+
+```js
+const wrong = (s) => s.replaceAll('<', '&lt;').replaceAll('&', '&amp;');
+const right = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+console.log(wrong('<b>')); // &amp;lt;b>  (escape hai lần)
+console.log(right('<b>')); // &lt;b>
+```
+
+## Thuộc tính và dataset
+
+```html
+<li data-id="42" data-due-date="2026-12-31">Nộp bài</li>
+```
+
+```js
+li.dataset.id;       // "42"   (luôn là chuỗi)
+li.dataset.dueDate;  // "2026-12-31"   (due-date thành dueDate)
+Number(li.dataset.id) === 42; // true
+```
+
+> Dễ sai: `btn.setAttribute('disabled', 'false')` vẫn **khóa** nút, vì HTML chỉ xét thuộc tính có mặt hay không. Hãy dùng `btn.disabled = false`.
+
+### Ghi nhớ
+- textContent: mặc định khi hiển thị dữ liệu
+- innerHTML: chỉ dùng với chuỗi do bạn viết
+- classList.toggle(name, condition): bật tắt class theo điều kiện
+- dataset: luôn trả về chuỗi
+@@exercise escapeHtml | Chống XSS: viết hàm escapeHtml
+Viết hàm `escapeHtml(text)` đổi 5 ký tự đặc biệt thành dạng an toàn để chèn vào HTML:
+
+| Ký tự | Thay bằng |
+|---|---|
+| `&` | `&amp;` |
+| `<` | `&lt;` |
+| `>` | `&gt;` |
+| `"` | `&quot;` |
+| `'` | `&#39;` |
+
+Giá trị không phải chuỗi (ví dụ số) được đổi sang chuỗi trước. `null` và `undefined` trả về chuỗi rỗng.
+
+```js
+escapeHtml('<b>Chào</b>') // "&lt;b&gt;Chào&lt;/b&gt;"
+escapeHtml('Tom & Jerry') // "Tom &amp; Jerry"
+escapeHtml(42)            // "42"
+```
+@@starter
+function escapeHtml(text) {
+  // Gợi ý: ký tự nào phải được thay trước tiên?
+}
+@@solution
+function escapeHtml(text) {
+  if (text === null || text === undefined) return '';
+  return String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+@@tests
+[["<b>Chào</b>"], "&lt;b&gt;Chào&lt;/b&gt;"]
+[["Tom & Jerry"], "Tom &amp; Jerry"]
+[[42], "42"]
+~[[null], ""]
+~[["<img src=\"x\" onerror='alert(1)'>"], "&lt;img src=&quot;x&quot; onerror=&#39;alert(1)&#39;&gt;"]
+~[["&lt;"], "&amp;lt;"]
+~[[0], "0"]
+~[[""], ""]
+@@quiz 70
+? Cần hiển thị bình luận do người dùng nhập. Cách nào an toàn?
+- box.innerHTML = comment
++ box.textContent = comment
+- document.write(comment)
+? li.classList.toggle('done', false) làm gì?
++ Gỡ class done (không có sẵn thì không làm gì)
+- Đảo trạng thái của class done
+- Báo lỗi vì toggle chỉ nhận một tham số
+? Với thẻ li có data-id="7", biểu thức li.dataset.id + 1 cho kết quả gì?
+- 8
+- NaN
++ "71"
+
+@@lesson Tạo, chèn và xóa phần tử
+@@slides
+# Từ dữ liệu ra giao diện
+- createElement: tạo phần tử mới trong bộ nhớ
+- append, prepend, before, after: đưa vào trang
+- remove: gỡ khỏi trang
+> Danh sách việc cần làm, bình luận, hay sản phẩm đều đến từ dữ liệu. Ta không biết trước có bao nhiêu mục, nên không thể viết sẵn trong HTML. Bài này hướng dẫn bạn biến một mảng dữ liệu thành các phần tử trên trang.
+
+# Tạo rồi mới chèn
+```js
+const li = document.createElement('li');
+li.className = 'todo';
+li.textContent = 'Học DOM';
+
+const list = document.querySelector('#list');
+list.append(li);
+```
+> Có hai bước tách biệt. Bước một, createElement tạo ra phần tử, nhưng nó mới chỉ nằm trong bộ nhớ, người dùng chưa thấy gì cả. Bước hai, append đưa nó vào cuối danh sách, lúc này nó mới hiện lên. Hãy điền đầy đủ nội dung và class trước khi chèn, để trình duyệt chỉ phải vẽ một lần.
+
+# Một hàm cho một mục
+```js
+function createTodoItem(todo) {
+  const li = document.createElement('li');
+  li.dataset.id = todo.id;
+  li.classList.toggle('done', todo.done);
+
+  const label = document.createElement('span');
+  label.textContent = todo.title;
+  li.append(label);
+  return li;
+}
+```
+> Trong dự án thật, ta viết một hàm nhận vào dữ liệu của một mục, và trả về phần tử tương ứng. Mã số được gắn vào dataset, để sau này biết người dùng bấm vào mục nào. Tiêu đề do người dùng nhập, nên dùng textContent. Hàm này không tự chèn vào trang, nó chỉ tạo và trả về. Nhờ vậy ta dùng lại được ở nhiều chỗ.
+
+# Vẽ cả danh sách
+```js
+function render(todos) {
+  const items = todos.map(createTodoItem);
+  list.replaceChildren(...items);
+}
+```
+> Để vẽ cả danh sách, ta dùng map biến mảng dữ liệu thành mảng phần tử. Sau đó replaceChildren xóa hết các con cũ và đặt các con mới vào, chỉ trong một lệnh. Đây là mẫu quan trọng nhất của khóa học. Dữ liệu thay đổi thì gọi lại render. Ở phần ba, cả dự án sẽ xoay quanh ý tưởng này.
+
+# Xóa phần tử
+```js
+li.remove();
+
+// chuyển chỗ, không phải sao chép
+doneList.append(li);
+
+const copy = li.cloneNode(true);
+```
+> Xóa thì gọi remove trên chính phần tử đó. Có một điều hay gây bất ngờ. Nếu bạn append một phần tử đang có sẵn trên trang vào chỗ khác, nó sẽ được chuyển đi, chứ không được sao chép. Vì mỗi node chỉ có một cha. Muốn có bản sao, hãy dùng cloneNode với tham số true.
+@@content
+Quy trình chuẩn để hiển thị dữ liệu: viết một hàm biến **một mục dữ liệu** thành **một phần tử**, rồi dùng `map` cho cả danh sách.
+
+## Tạo rồi chèn
+
+```js
+const li = document.createElement('li'); // mới nằm trong bộ nhớ
+li.className = 'todo';
+li.textContent = 'Học DOM';
+list.append(li);                         // lúc này mới hiện trên trang
+```
+
+Bốn vị trí chèn, nhìn từ phần tử mốc `ul`:
+
+```html
+<!-- ul.before(x) -->
+<ul>
+  <!-- ul.prepend(x) -->
+  <li>Mục có sẵn</li>
+  <!-- ul.append(x) -->
+</ul>
+<!-- ul.after(x) -->
+```
+
+## Hàm tạo một mục
+
+```js
+function createTodoItem(todo) {
+  const li = document.createElement('li');
+  li.dataset.id = todo.id;
+  li.classList.toggle('done', todo.done);
+
+  const label = document.createElement('span');
+  label.textContent = todo.title; // dữ liệu người dùng → textContent
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.action = 'delete';
+  btn.textContent = 'Xóa';
+
+  li.append(label, btn);
+  return li;
+}
+```
+
+Hàm chỉ **tạo và trả về**, không tự chèn vào trang. Nhờ vậy bạn dùng lại được ở nhiều danh sách, và dễ kiểm tra hơn.
+
+## Vẽ lại cả danh sách
+
+```js
+function render(todos) {
+  list.replaceChildren(...todos.map(createTodoItem));
+}
+```
+
+`replaceChildren` xóa mọi phần tử con cũ và chèn các phần tử mới trong một lần.
+
+> Lưu ý: đừng quên trạng thái rỗng. Khi `todos.length === 0`, hãy hiện một dòng như "Chưa có việc nào" thay vì để màn hình trống, nếu không người dùng sẽ tưởng trang bị lỗi.
+
+## Hai cách dựng giao diện
+
+| | createElement | Chuỗi HTML + innerHTML |
+|---|---|---|
+| Độ dài code | Dài hơn | Ngắn, dễ hình dung |
+| An toàn XSS | An toàn sẵn khi dùng `textContent` | Phải tự escape từng giá trị |
+| Giữ tham chiếu đến phần tử | Có | Phải tìm lại bằng `querySelector` |
+
+Ghép chuỗi vẫn gặp nhiều trong thực tế, ví dụ khi server trả về HTML. Ở bài tập dưới đây bạn sẽ ghép chuỗi một cách an toàn.
+
+### Ghi nhớ
+- createElement: chỉ tạo trong bộ nhớ, chưa hiện trên trang
+- append: thêm vào cuối, hoặc chuyển chỗ nếu phần tử đã ở trên trang
+- replaceChildren: thay toàn bộ phần tử con trong một lần
+- Luôn xử lý trường hợp danh sách rỗng
+@@exercise renderTodos | Dựng HTML cho danh sách việc
+Viết hàm `renderTodos(todos)` nhận mảng `{ id, title, done }` và trả về **chuỗi HTML**.
+
+- Mỗi việc là `<li data-id="ID">TIÊU ĐỀ</li>`; việc đã xong thêm class: `<li data-id="ID" class="done">TIÊU ĐỀ</li>`.
+- Các `li` nối liền nhau, không có khoảng trắng ở giữa.
+- Tiêu đề phải được escape bằng hàm `escapeHtml` cho sẵn.
+- Danh sách rỗng trả về `<li class="empty">Chưa có việc nào</li>`.
+
+```js
+renderTodos([{ id: 1, title: 'Học DOM', done: true }])
+// '<li data-id="1" class="done">Học DOM</li>'
+```
+@@starter
+const escapeHtml = (s) => String(s)
+  .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+
+function renderTodos(todos) {
+  // Viết code của bạn ở đây
+}
+@@solution
+const escapeHtml = (s) => String(s)
+  .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+
+function renderTodos(todos) {
+  if (todos.length === 0) return '<li class="empty">Chưa có việc nào</li>';
+  return todos
+    .map(({ id, title, done }) => `<li data-id="${id}"${done ? ' class="done"' : ''}>${escapeHtml(title)}</li>`)
+    .join('');
+}
+@@tests
+[[[{"id": 1, "title": "Học DOM", "done": true}]], "<li data-id=\"1\" class=\"done\">Học DOM</li>"]
+[[[{"id": 1, "title": "Học", "done": false}, {"id": 2, "title": "Chơi", "done": true}]], "<li data-id=\"1\">Học</li><li data-id=\"2\" class=\"done\">Chơi</li>"]
+[[[]], "<li class=\"empty\">Chưa có việc nào</li>"]
+~[[[{"id": 9, "title": "<script>alert(1)</script>", "done": false}]], "<li data-id=\"9\">&lt;script&gt;alert(1)&lt;/script&gt;</li>"]
+~[[[{"id": 3, "title": "Mua bánh & sữa", "done": false}]], "<li data-id=\"3\">Mua bánh &amp; sữa</li>"]
+
+@@section Phần 2: Sự kiện và form
+
+@@lesson addEventListener và đối tượng event
+@@slides
+# Trang web biết lắng nghe
+- Sự kiện: click, input, submit, keydown…
+- addEventListener: đăng ký hàm xử lý
+- event: thông tin về việc vừa xảy ra
+> Đến lúc này, code của ta chỉ chạy một lần khi tải trang. Trong bài này, trang web bắt đầu biết lắng nghe. Mỗi khi người dùng bấm chuột, gõ phím, hay gửi form, trình duyệt phát ra một sự kiện. Việc của ta là đăng ký một hàm để phản ứng lại.
+
+# Đăng ký lắng nghe
+```js
+const btn = document.querySelector('#add');
+
+function handleClick() {
+  console.log('Đã bấm!');
+}
+
+btn.addEventListener('click', handleClick);
+```
+> Hàm addEventListener nhận hai tham số chính. Thứ nhất là tên sự kiện. Thứ hai là hàm xử lý. Bạn để ý, ta viết handleClick mà không có cặp ngoặc tròn phía sau. Ta đang đưa hàm cho trình duyệt giữ hộ, để trình duyệt gọi sau, khi nào người dùng bấm.
+
+# Lỗi hay gặp: thừa cặp ngoặc
+```js
+// Sai: chạy ngay, rồi đăng ký undefined
+btn.addEventListener('click', handleClick());
+
+// Đúng
+btn.addEventListener('click', handleClick);
+
+// Cần truyền tham số: bọc trong arrow function
+btn.addEventListener('click', () => remove(42));
+```
+> Nếu bạn viết thêm cặp ngoặc, hàm sẽ chạy ngay lập tức khi tải trang, và kết quả trả về của nó, thường là undefined, mới được đem đi đăng ký. Bấm nút sẽ không có gì xảy ra. Khi cần truyền tham số, hãy bọc lời gọi trong một arrow function, như dòng cuối.
+
+# Đối tượng event
+```js
+input.addEventListener('keydown', (event) => {
+  event.type;          // 'keydown'
+  event.target;        // phần tử phát ra sự kiện
+  event.currentTarget; // phần tử đang lắng nghe
+
+  if (event.key === 'Escape') input.value = '';
+});
+```
+> Khi gọi hàm của bạn, trình duyệt truyền vào một object gọi là event. Nó cho biết loại sự kiện, phần tử nào phát ra, và với bàn phím thì phím nào được nhấn. Hãy phân biệt target và currentTarget. Target là nơi sự kiện bắt đầu. Còn currentTarget là nơi bạn gắn hàm lắng nghe. Bài sau ta sẽ thấy vì sao chúng khác nhau.
+
+# Gỡ và giới hạn
+```js
+btn.removeEventListener('click', handleClick);
+
+btn.addEventListener('click', start, { once: true });
+```
+> Muốn gỡ, ta gọi removeEventListener với đúng hàm đã đăng ký. Vì vậy nếu bạn truyền vào một arrow function viết trực tiếp thì không gỡ được, do không còn tham chiếu đến nó. Còn nếu chỉ cần chạy đúng một lần, hãy thêm tùy chọn once. Giờ bạn làm quiz để củng cố nhé.
+@@content
+`addEventListener(type, handler)` đăng ký một hàm để trình duyệt gọi mỗi khi sự kiện xảy ra.
+
+## Cú pháp
+
+```js
+const btn = document.querySelector('#add');
+
+function handleClick(event) {
+  console.log('Bấm vào', event.target);
+}
+
+btn.addEventListener('click', handleClick);
+```
+
+> Dễ sai: `addEventListener('click', handleClick())` có thêm cặp ngoặc nên hàm **chạy ngay** lúc đăng ký. Bạn cần đưa *bản thân hàm*, không phải kết quả của nó.
+
+## Những sự kiện hay dùng
+
+| Sự kiện | Xảy ra khi | Dùng cho |
+|---|---|---|
+| `click` | Bấm chuột, chạm, hoặc Enter / Space trên nút | Nút bấm |
+| `input` | Giá trị ô nhập thay đổi, theo từng ký tự | Tìm kiếm tức thì |
+| `change` | Giá trị đã chốt (rời khỏi ô, chọn mục) | Checkbox, select |
+| `submit` | Form được gửi | Mọi form |
+| `keydown` | Nhấn một phím | Phím tắt |
+
+> Mẹo: dùng thẻ `button` thật cho thứ bấm được, đừng gắn `click` vào `div`. Thẻ `button` tự hỗ trợ bàn phím và trình đọc màn hình.
+
+## target và currentTarget
+
+```html
+<button id="add"><span class="icon">+</span> Thêm</button>
+```
+
+Khi bấm trúng dấu `+`:
+
+- `event.target` là `span.icon`, nơi sự kiện **bắt đầu**.
+- `event.currentTarget` là `button#add`, nơi bạn **gắn** hàm lắng nghe.
+
+## Truyền tham số cho hàm xử lý
+
+```js
+btn.addEventListener('click', () => removeTodo(todo.id));
+```
+
+## Gỡ lắng nghe
+
+`removeEventListener` cần đúng **cùng một hàm** đã đăng ký. Ví dụ sau chạy được ngay tại đây, nó cho thấy hai arrow function viết giống hệt nhau vẫn là hai hàm khác nhau:
+
+```js
+const a = () => 'xin chào';
+const b = () => 'xin chào';
+const same = a;
+
+console.log(a === b);    // false
+console.log(a === same); // true
+```
+
+Muốn gỡ được thì phải giữ hàm trong một biến. Một lựa chọn gọn khác là `{ once: true }`: tự gỡ sau lần chạy đầu tiên.
+
+### Ghi nhớ
+- Truyền tên hàm, không kèm cặp ngoặc
+- event.target: nơi sự kiện bắt đầu
+- event.currentTarget: nơi gắn hàm lắng nghe
+- { once: true }: chạy đúng một lần rồi tự gỡ
+@@quiz 70
+? btn.addEventListener('click', save()) có vấn đề gì?
+- Không có vấn đề gì
++ save chạy ngay lúc đăng ký, bấm nút sau đó không gọi lại save
+- Tên sự kiện phải viết là onclick
+? Bấm vào icon span nằm trong button đang được lắng nghe. event.currentTarget là gì?
+- Thẻ span
++ Thẻ button
+- document
+? Muốn lọc danh sách ngay khi người dùng gõ từng ký tự, nên nghe sự kiện nào?
++ input
+- change
+- submit
+? Vì sao không gỡ được listener đăng ký bằng arrow function viết trực tiếp?
+- Vì arrow function không có tên nên trình duyệt cấm gỡ
+- Vì removeEventListener chỉ dùng cho click
++ Vì không còn tham chiếu đến đúng hàm đã đăng ký
+
+@@lesson Bubbling và event delegation
+@@slides
+# 100 nút xóa, mấy listener?
+- Cách ngây thơ: mỗi nút một listener
+- Mục thêm vào sau thì không có listener
+- Cách tốt: một listener duy nhất ở phần tử cha
+> Hãy tưởng tượng danh sách có một trăm việc, mỗi việc có một nút xóa. Bạn gắn một trăm listener sao? Và khi người dùng thêm việc thứ một trăm lẻ một, nút xóa của nó không hoạt động, vì chưa ai gắn listener cho nó. Bài này giải quyết cả hai vấn đề, chỉ với một listener.
+
+# Sự kiện nổi bọt
+- Bấm vào button nằm trong li, trong ul
+- Sự kiện chạy ở button trước
+- Rồi nổi lên li, ul, body, document
+> Chìa khóa nằm ở cơ chế bubbling, nghĩa là nổi bọt. Khi bạn bấm vào nút, sự kiện không dừng lại ở nút. Nó nổi lên thẻ li, rồi thẻ ul, rồi body, cho đến tận document. Giống như bong bóng nổi từ đáy nước lên mặt nước. Vì vậy, thẻ ul cũng biết được rằng có người vừa bấm ở bên trong nó.
+
+# Event delegation
+```js
+list.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+
+  const id = Number(btn.closest('li').dataset.id);
+  if (btn.dataset.action === 'delete') remove(id);
+  if (btn.dataset.action === 'toggle') toggle(id);
+});
+```
+> Đây là mẫu event delegation, tức là ủy quyền sự kiện. Ta chỉ gắn một listener lên danh sách. Khi có click, ta hỏi: chỗ vừa bấm có nằm trong một nút hành động nào không? Nếu không thì bỏ qua. Nếu có, ta lấy mã số từ thẻ li chứa nó, rồi làm đúng hành động. Mục thêm vào sau vẫn hoạt động, vì listener nằm ở cha.
+
+# Vì sao cần closest?
+```js
+// <button data-action="delete"><svg>…</svg></button>
+
+event.target.dataset.action; // undefined khi bấm trúng svg
+
+event.target.closest('[data-action]'); // luôn ra button
+```
+> Vì sao không kiểm tra thẳng event target? Vì nút thường chứa biểu tượng bên trong. Người dùng bấm trúng biểu tượng, thì target là biểu tượng, chứ không phải nút. Khi đó nút lúc ăn lúc không, rất khó tìm lỗi. Hàm closest đi từ chỗ bấm lên phía cha, nên luôn tìm ra đúng nút.
+
+# Chặn nổi bọt: cẩn thận
+- stopPropagation: dừng việc nổi lên
+- Dễ làm hỏng menu "bấm ra ngoài để đóng"
+- Thường chỉ cần kiểm tra target là đủ
+> Bạn có thể dừng việc nổi bọt bằng stopPropagation. Nhưng hãy cẩn thận. Các tính năng như bấm ra ngoài để đóng menu cần nghe sự kiện ở document. Nếu bạn chặn giữa đường, những tính năng đó hỏng một cách khó hiểu. Đa số trường hợp, chỉ cần kiểm tra target là đủ. Trong bài tập, bạn sẽ tự viết lại thuật toán tìm đường nổi bọt.
+@@content
+Sự kiện không dừng ở phần tử bị bấm mà **nổi lên** các phần tử cha. Nhờ vậy một listener ở cha xử lý được mọi phần tử con, kể cả phần tử thêm vào sau.
+
+## Ba giai đoạn của một sự kiện
+
+1. **Capturing**: đi từ `document` xuống phần tử đích.
+2. **Target**: chạy tại phần tử đích.
+3. **Bubbling**: nổi từ phần tử đích lên lại `document`.
+
+Mặc định `addEventListener` nghe ở giai đoạn bubbling. Thêm `{ capture: true }` để nghe ở giai đoạn đi xuống; bạn rất hiếm khi cần đến nó.
+
+> Lưu ý: không phải sự kiện nào cũng nổi bọt. `focus`, `blur`, `mouseenter`, `mouseleave` thì không; hai sự kiện tương đương có nổi bọt của `focus` / `blur` là `focusin` / `focusout`.
+
+## Event delegation
+
+```html
+<ul id="list">
+  <li data-id="1">
+    Học DOM
+    <button type="button" data-action="toggle">Xong</button>
+    <button type="button" data-action="delete">Xóa</button>
+  </li>
+</ul>
+```
+
+```js
+const list = document.querySelector('#list');
+
+list.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return; // bấm vào chỗ trống
+
+  const id = Number(btn.closest('li').dataset.id);
+  if (btn.dataset.action === 'delete') removeTodo(id);
+  if (btn.dataset.action === 'toggle') toggleTodo(id);
+});
+```
+
+| | Mỗi nút một listener | Event delegation |
+|---|---|---|
+| Số listener cho 100 mục | 200 | 1 |
+| Mục thêm vào sau | Phải gắn lại | Tự hoạt động |
+| Vẽ lại danh sách | Mất listener | Không ảnh hưởng |
+
+> Dễ sai: so sánh `event.target === btn` sẽ hỏng khi nút có icon bên trong. Dùng `event.target.closest(...)`.
+
+## stopPropagation và preventDefault là hai việc khác nhau
+
+- `event.stopPropagation()`: không cho sự kiện nổi tiếp lên cha.
+- `event.preventDefault()`: hủy **hành vi mặc định** của trình duyệt (mở link, gửi form), sự kiện vẫn nổi bọt bình thường.
+
+### Ghi nhớ
+- Bubbling: sự kiện nổi từ phần tử đích lên các cha
+- Event delegation: một listener ở cha, dùng closest để biết ai bị bấm
+- stopPropagation: chặn nổi bọt, chỉ dùng khi thật cần
+- preventDefault: hủy hành vi mặc định, không chặn nổi bọt
+@@exercise bubblePath | Mô phỏng đường nổi bọt
+Cây DOM được mô tả bằng object `{ id, children }` (`children` có thể không có). Viết hàm `bubblePath(tree, targetId)` trả về mảng `id` theo **thứ tự nổi bọt**: từ phần tử đích lên đến gốc.
+
+Không tìm thấy thì trả về mảng rỗng.
+
+```js
+const tree = { id: 'body', children: [
+  { id: 'ul', children: [{ id: 'li', children: [{ id: 'button' }] }] },
+] };
+
+bubblePath(tree, 'button') // ['button', 'li', 'ul', 'body']
+bubblePath(tree, 'xyz')    // []
+```
+
+Gợi ý: hàm đệ quy — nếu một phần tử con tìm thấy đường đi, chỉ cần thêm `id` của mình vào cuối.
+@@starter
+function bubblePath(tree, targetId) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function bubblePath(tree, targetId) {
+  if (tree.id === targetId) return [tree.id];
+  for (const child of tree.children ?? []) {
+    const path = bubblePath(child, targetId);
+    if (path.length) return [...path, tree.id];
+  }
+  return [];
+}
+@@tests
+[[{"id": "body", "children": [{"id": "ul", "children": [{"id": "li", "children": [{"id": "button"}]}]}]}, "button"], ["button", "li", "ul", "body"]]
+[[{"id": "body", "children": [{"id": "ul"}]}, "xyz"], []]
+[[{"id": "body"}, "body"], ["body"]]
+~[[{"id": "body", "children": [{"id": "header", "children": [{"id": "logo"}]}, {"id": "main", "children": [{"id": "form", "children": [{"id": "input"}, {"id": "submit"}]}]}]}, "submit"], ["submit", "form", "main", "body"]]
+~[[{"id": "a", "children": [{"id": "b", "children": []}, {"id": "c", "children": [{"id": "d"}]}]}, "d"], ["d", "c", "a"]]
+@@quiz 70
+? Ưu điểm lớn nhất của event delegation là gì?
+- Sự kiện chạy trước khi người dùng bấm
++ Một listener ở cha xử lý được cả phần tử con thêm vào sau
+- Không cần dùng addEventListener nữa
+? Bấm vào icon svg trong button, event.target là gì?
++ Phần tử bên trong svg vừa bị bấm
+- Luôn là button
+- Phần tử cha gắn listener
+? Muốn link không chuyển trang khi bấm, dùng lệnh nào?
+- event.stopPropagation()
++ event.preventDefault()
+- event.target.remove()
+
+@@lesson Form: lấy dữ liệu và kiểm tra lỗi
+@@slides
+# Form là cửa vào của dữ liệu
+- Nghe submit trên form, không phải click trên nút
+- Lấy dữ liệu bằng FormData
+- Kiểm tra và báo lỗi cho từng ô
+> Đăng ký, đăng nhập, thanh toán, tìm kiếm, tất cả đều là form. Trong bài này, ta học cách nhận dữ liệu từ form, kiểm tra nó, và báo lỗi sao cho người dùng hiểu ngay mình cần sửa gì.
+
+# Nghe submit, chặn tải lại trang
+```js
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+
+  const data = Object.fromEntries(new FormData(form));
+  console.log(data); // { email: '…', password: '…' }
+});
+```
+> Hãy nghe sự kiện submit trên form, đừng nghe click trên nút. Vì người dùng còn có thể nhấn phím Enter để gửi. Mặc định, trình duyệt sẽ tải lại trang khi gửi form, nên dòng đầu tiên ta gọi preventDefault. Sau đó, FormData gom mọi ô nhập có thuộc tính name, và Object fromEntries biến nó thành object quen thuộc.
+
+# Hàm kiểm tra tách riêng
+```js
+function validate({ email, password }) {
+  const errors = {};
+  if (!email.includes('@')) {
+    errors.email = 'Email chưa đúng định dạng';
+  }
+  if (password.length < 8) {
+    errors.password = 'Mật khẩu cần ít nhất 8 ký tự';
+  }
+  return errors;
+}
+```
+> Phần kiểm tra nên là một hàm riêng, không đụng gì đến DOM. Nó nhận dữ liệu vào, và trả ra một object lỗi. Mỗi khóa là tên ô nhập, mỗi giá trị là câu báo lỗi. Object rỗng nghĩa là mọi thứ hợp lệ. Viết như vậy thì rất dễ kiểm thử, và đó cũng là bài tập của bạn.
+
+# Hiện lỗi đúng chỗ
+```js
+const errors = validate(data);
+for (const name of ['email', 'password']) {
+  const input = form.elements[name];
+  const message = errors[name] ?? '';
+  input.setAttribute('aria-invalid', String(!!message));
+  form.querySelector(`#${name}-error`)
+    .textContent = message;
+}
+```
+> Khi có lỗi, hãy hiện ngay bên dưới ô bị sai, đừng gom hết vào một hộp thông báo. Ta duyệt từng ô, lấy câu lỗi, nếu không có lỗi thì là chuỗi rỗng, nhờ vậy lỗi cũ tự biến mất. Thuộc tính aria invalid giúp người dùng trình đọc màn hình biết ô nào đang sai.
+
+# Không tin dữ liệu từ trình duyệt
+- Kiểm tra ở trình duyệt: để người dùng sửa nhanh
+- Kiểm tra ở server: để bảo mật
+- Luôn cần cả hai
+> Cuối cùng, hãy nhớ điều này. Bất kỳ ai cũng có thể mở DevTools và bỏ qua phần kiểm tra của bạn, rồi gửi thẳng dữ liệu đến server. Kiểm tra ở trình duyệt giúp người dùng sửa lỗi nhanh. Còn kiểm tra ở server mới là thứ bảo vệ hệ thống. Bạn luôn cần cả hai.
+@@content
+Form tốt làm ba việc: nhận dữ liệu bằng sự kiện `submit`, kiểm tra bằng một hàm riêng, và báo lỗi ngay cạnh ô bị sai.
+
+## HTML của form
+
+```html
+<form id="signup" novalidate>
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email"
+         aria-describedby="email-error" />
+  <p id="email-error" class="error"></p>
+
+  <label for="password">Mật khẩu</label>
+  <input id="password" name="password" type="password" autocomplete="new-password"
+         aria-describedby="password-error" />
+  <p id="password-error" class="error"></p>
+
+  <button type="submit">Đăng ký</button>
+</form>
+```
+
+- `name` là bắt buộc: `FormData` bỏ qua mọi ô không có `name`.
+- `novalidate` tắt thông báo mặc định của trình duyệt để bạn tự hiện lỗi.
+
+> Dễ sai: thẻ `button` trong form mặc định là `type="submit"`. Nút chỉ để "Hiện mật khẩu" phải ghi rõ `type="button"`, nếu không bấm vào là gửi form.
+
+## Xử lý submit
+
+```js
+form.addEventListener('submit', (event) => {
+  event.preventDefault(); // không tải lại trang
+
+  const data = Object.fromEntries(new FormData(form));
+  const errors = validateSignup(data);
+  showErrors(errors);
+
+  const firstInvalid = Object.keys(errors)[0];
+  if (firstInvalid) {
+    form.elements[firstInvalid].focus(); // đưa con trỏ tới ô sai đầu tiên
+    return;
+  }
+  sendToServer(data);
+});
+```
+
+## Tách phần kiểm tra
+
+Hàm kiểm tra không đụng đến DOM nên chạy được ở mọi nơi. Bấm **Chạy** để thử:
+
+```js
+function validateLogin({ email, password }) {
+  const errors = {};
+  if (!email.trim()) errors.email = 'Vui lòng nhập email';
+  else if (!email.includes('@')) errors.email = 'Email chưa đúng định dạng';
+  if (!password) errors.password = 'Vui lòng nhập mật khẩu';
+  return errors;
+}
+
+console.log(validateLogin({ email: '', password: '' }));
+console.log(validateLogin({ email: 'an@mail.com', password: 'bimat123' })); // {}
+```
+
+## Viết câu báo lỗi
+
+| Nên tránh | Nên viết |
+|---|---|
+| Dữ liệu không hợp lệ | Email cần có ký tự @, ví dụ ten@mail.com |
+| Lỗi mật khẩu | Mật khẩu cần ít nhất 8 ký tự |
+
+> Cảnh báo: kiểm tra ở trình duyệt chỉ để người dùng thuận tiện. Server **phải** kiểm tra lại, vì ai cũng gửi được request mà không qua form của bạn.
+
+### Ghi nhớ
+- submit: nghe trên form, bắt được cả phím Enter
+- preventDefault: chặn việc tải lại trang
+- FormData: chỉ gom các ô có thuộc tính name
+- Kiểm tra ở cả trình duyệt lẫn server
+@@exercise validateSignup | Kiểm tra form đăng ký
+Viết hàm `validateSignup(data)` nhận `{ email, password, confirm }` (đều là chuỗi) và trả về object lỗi. Dữ liệu hợp lệ trả về `{}`.
+
+| Ô | Điều kiện (theo thứ tự) | Câu báo lỗi |
+|---|---|---|
+| `email` | rỗng sau khi bỏ khoảng trắng hai đầu | `Vui lòng nhập email` |
+| `email` | không đúng dạng `ten@tenmien.duoi` | `Email chưa đúng định dạng` |
+| `password` | ngắn hơn 8 ký tự | `Mật khẩu cần ít nhất 8 ký tự` |
+| `password` | không có chữ số nào | `Mật khẩu cần ít nhất 1 chữ số` |
+| `confirm` | khác `password` | `Mật khẩu nhập lại chưa khớp` |
+
+Mỗi ô chỉ báo **lỗi đầu tiên** gặp phải. Email đúng dạng khi: có phần trước `@`, đúng một `@`, tên miền có dấu chấm ở giữa, không chứa khoảng trắng.
+
+```js
+validateSignup({ email: 'an@mail.com', password: 'matkhau1', confirm: 'matkhau1' }) // {}
+validateSignup({ email: '', password: 'abc', confirm: 'abc' })
+// { email: 'Vui lòng nhập email', password: 'Mật khẩu cần ít nhất 8 ký tự' }
+```
+@@starter
+function validateSignup({ email, password, confirm }) {
+  const errors = {};
+  // Viết code của bạn ở đây
+  return errors;
+}
+@@solution
+function validateSignup({ email, password, confirm }) {
+  const errors = {};
+  const value = email.trim();
+  if (!value) errors.email = 'Vui lòng nhập email';
+  else if (!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(value)) errors.email = 'Email chưa đúng định dạng';
+
+  if (password.length < 8) errors.password = 'Mật khẩu cần ít nhất 8 ký tự';
+  else if (!/\d/.test(password)) errors.password = 'Mật khẩu cần ít nhất 1 chữ số';
+
+  if (confirm !== password) errors.confirm = 'Mật khẩu nhập lại chưa khớp';
+  return errors;
+}
+@@tests
+[[{"email": "an@mail.com", "password": "matkhau1", "confirm": "matkhau1"}], {}]
+[[{"email": "", "password": "abc", "confirm": "abc"}], {"email": "Vui lòng nhập email", "password": "Mật khẩu cần ít nhất 8 ký tự"}]
+[[{"email": "an.mail.com", "password": "matkhaudai", "confirm": "khac"}], {"email": "Email chưa đúng định dạng", "password": "Mật khẩu cần ít nhất 1 chữ số", "confirm": "Mật khẩu nhập lại chưa khớp"}]
+~[[{"email": "   ", "password": "matkhau1", "confirm": "matkhau1"}], {"email": "Vui lòng nhập email"}]
+~[[{"email": "an@mail", "password": "matkhau1", "confirm": "matkhau1"}], {"email": "Email chưa đúng định dạng"}]
+~[[{"email": "a@b@c.vn", "password": "matkhau1", "confirm": "matkhau2"}], {"email": "Email chưa đúng định dạng", "confirm": "Mật khẩu nhập lại chưa khớp"}]
+~[[{"email": "sv.an@hcmunre.edu.vn", "password": "12345678", "confirm": "12345678"}], {}]
+
+@@section Phần 3: Dự án ứng dụng việc cần làm
+
+@@lesson Tách dữ liệu khỏi giao diện
+@@slides
+# Bắt đầu dự án
+- Thêm việc, đánh dấu xong, xóa, lọc
+- Câu hỏi quan trọng: dữ liệu nằm ở đâu?
+- Quyết định này ảnh hưởng toàn bộ code
+> Chào mừng bạn đến với phần dự án. Ta sẽ làm ứng dụng quản lý việc cần làm. Trước khi viết dòng code nào, hãy trả lời một câu hỏi. Danh sách việc được lưu ở đâu? Câu trả lời sẽ quyết định code của bạn gọn gàng hay rối tung.
+
+# Khi dữ liệu nằm trong DOM
+```js
+// Đếm việc chưa xong bằng cách… đọc giao diện
+const left = document
+  .querySelectorAll('li:not(.done)').length;
+```
+> Nhiều người mới để dữ liệu nằm luôn trong DOM. Muốn biết còn bao nhiêu việc, họ đếm số thẻ li. Cách này chạy được lúc đầu. Nhưng khi thêm bộ lọc, các mục bị ẩn khiến phép đếm sai. Đổi tên một class cũng làm hỏng logic. Giao diện không phải là nơi để lưu dữ liệu.
+
+# Một nguồn dữ liệu duy nhất
+```js
+let state = { todos: [], filter: 'all' };
+
+function setState(next) {
+  state = { ...state, ...next };
+  render();
+}
+```
+> Cách tốt hơn là giữ mọi dữ liệu trong một object, gọi là state. Giao diện chỉ là hình ảnh phản chiếu của state. Mọi thay đổi đều đi qua hàm setState. Nó cập nhật dữ liệu, rồi gọi render để vẽ lại. Nếu bạn thấy quen, thì đúng rồi đấy. Đây chính là ý tưởng cốt lõi của React.
+
+# Các thao tác là hàm thuần
+```js
+const addTodo = (todos, title) =>
+  [...todos, { id: Date.now(), title, done: false }];
+
+const toggleTodo = (todos, id) =>
+  todos.map((t) => t.id === id ? { ...t, done: !t.done } : t);
+
+const removeTodo = (todos, id) =>
+  todos.filter((t) => t.id !== id);
+```
+> Mỗi thao tác là một hàm thuần. Nó nhận mảng cũ, trả về mảng mới, và không sửa mảng cũ. Thêm thì trải mảng cũ rồi thêm phần tử mới. Đánh dấu xong thì dùng map. Xóa thì dùng filter. Các hàm này không biết gì về DOM, nên rất dễ kiểm tra.
+
+# Vòng lặp của ứng dụng
+- Người dùng bấm: listener nhận sự kiện
+- Gọi hàm thuần, tạo ra state mới
+- setState vẽ lại giao diện
+> Hãy ghi nhớ vòng lặp này. Người dùng thao tác, listener nhận sự kiện. Listener gọi hàm thuần để tạo dữ liệu mới. Dữ liệu mới được đưa vào setState, và giao diện được vẽ lại. Dữ liệu luôn chảy theo một chiều. Giờ bạn hãy tự viết phần xử lý dữ liệu trong bài tập nhé.
+@@content
+Quy tắc của cả dự án: **dữ liệu nằm trong state, giao diện chỉ phản chiếu state**. Không bao giờ đọc DOM để biết dữ liệu.
+
+## Vì sao không lưu dữ liệu trong DOM?
+
+Giả sử bạn đếm số việc còn lại bằng `document.querySelectorAll('li:not(.done)').length`. Đoạn này hỏng ngay khi:
+
+- bộ lọc chỉ hiện các việc đã xong, nên việc chưa xong không có trên trang;
+- ai đó đổi class `done` thành `is-done` để sửa CSS;
+- danh sách được chia trang.
+
+## State và render
+
+```js
+let state = { todos: [], filter: 'all' };
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  render();
+}
+
+function visibleTodos({ todos, filter }) {
+  if (filter === 'active') return todos.filter((t) => !t.done);
+  if (filter === 'done') return todos.filter((t) => t.done);
+  return todos;
+}
+
+function render() {
+  list.replaceChildren(...visibleTodos(state).map(createTodoItem));
+  const left = state.todos.filter((t) => !t.done).length;
+  counter.textContent = `Còn ${left} việc`;
+}
+```
+
+Số việc còn lại được **tính ra** từ `todos`, không lưu riêng. Lưu riêng thì sớm muộn hai con số cũng lệch nhau.
+
+## Các thao tác là hàm thuần
+
+Hàm thuần nhận dữ liệu cũ, trả về dữ liệu mới và không sửa dữ liệu cũ. Chạy thử:
+
+```js
+const toggleTodo = (todos, id) =>
+  todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+
+const before = [{ id: 1, title: 'Học DOM', done: false }];
+const after = toggleTodo(before, 1);
+
+console.log(after[0].done);    // true
+console.log(before[0].done);   // false: mảng cũ còn nguyên
+console.log(before === after); // false
+```
+
+> Mẹo: giữ nguyên dữ liệu cũ giúp bạn làm tính năng "Hoàn tác" gần như miễn phí, chỉ cần nhớ lại state trước đó.
+
+## Nối với sự kiện
+
+```js
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const title = form.elements.title.value.trim();
+  if (!title) return;
+  setState({ todos: addTodo(state.todos, title) });
+  form.reset();
+});
+```
+
+### Ghi nhớ
+- State: nơi duy nhất giữ dữ liệu
+- render: vẽ giao diện từ state
+- Hàm thuần: trả về dữ liệu mới, không sửa dữ liệu cũ
+- Giá trị tính được từ state thì đừng lưu riêng
+@@exercise updateTodos | Bộ xử lý dữ liệu của ứng dụng
+Viết hàm `updateTodos(todos, action)` trả về **mảng mới** theo `action.type`:
+
+- `add`: thêm `{ id: action.id, title, done: false }` vào cuối. `title` được bỏ khoảng trắng hai đầu; nếu rỗng thì không thêm.
+- `toggle`: đảo `done` của việc có `id` bằng `action.id`.
+- `remove`: bỏ việc có `id` bằng `action.id`.
+- `clearDone`: bỏ mọi việc đã xong.
+- Loại khác: trả về danh sách như cũ.
+
+```js
+updateTodos([], { type: 'add', id: 1, title: ' Học DOM ' })
+// [{ id: 1, title: 'Học DOM', done: false }]
+```
+@@starter
+function updateTodos(todos, action) {
+  switch (action.type) {
+    case 'add':
+      // Viết tiếp từ đây
+      return todos;
+    default:
+      return todos;
+  }
+}
+@@solution
+function updateTodos(todos, action) {
+  switch (action.type) {
+    case 'add': {
+      const title = action.title.trim();
+      return title ? [...todos, { id: action.id, title, done: false }] : todos;
+    }
+    case 'toggle':
+      return todos.map((t) => (t.id === action.id ? { ...t, done: !t.done } : t));
+    case 'remove':
+      return todos.filter((t) => t.id !== action.id);
+    case 'clearDone':
+      return todos.filter((t) => !t.done);
+    default:
+      return todos;
+  }
+}
+@@tests
+[[[], {"type": "add", "id": 1, "title": " Học DOM "}], [{"id": 1, "title": "Học DOM", "done": false}]]
+[[[{"id": 1, "title": "A", "done": false}, {"id": 2, "title": "B", "done": false}], {"type": "toggle", "id": 2}], [{"id": 1, "title": "A", "done": false}, {"id": 2, "title": "B", "done": true}]]
+[[[{"id": 1, "title": "A", "done": false}, {"id": 2, "title": "B", "done": false}], {"type": "remove", "id": 1}], [{"id": 2, "title": "B", "done": false}]]
+~[[[{"id": 1, "title": "A", "done": true}], {"type": "add", "id": 2, "title": "   "}], [{"id": 1, "title": "A", "done": true}]]
+~[[[{"id": 1, "title": "A", "done": true}, {"id": 2, "title": "B", "done": false}, {"id": 3, "title": "C", "done": true}], {"type": "clearDone"}], [{"id": 2, "title": "B", "done": false}]]
+~[[[{"id": 1, "title": "A", "done": true}], {"type": "toggle", "id": 1}], [{"id": 1, "title": "A", "done": false}]]
+~[[[{"id": 1, "title": "A", "done": true}], {"type": "xyz"}], [{"id": 1, "title": "A", "done": true}]]
+
+@@lesson Lưu dữ liệu với localStorage
+@@slides
+# Tải lại trang là mất hết?
+- State nằm trong bộ nhớ, mất khi tải lại trang
+- localStorage: lưu ngay trên trình duyệt
+- Chỉ lưu được chuỗi
+> Ứng dụng đã chạy, nhưng thử nhấn F5 xem. Mọi việc biến mất. Vì state chỉ nằm trong bộ nhớ của trang. Trong bài này ta dùng localStorage, một kho nhỏ trên trình duyệt, giữ dữ liệu ngay cả khi bạn tắt máy.
+
+# Lưu và đọc
+```js
+localStorage.setItem('theme', 'dark');
+localStorage.getItem('theme');  // 'dark'
+localStorage.getItem('chua-co'); // null
+
+localStorage.setItem('user', { name: 'An' });
+localStorage.getItem('user');   // '[object Object]'
+```
+> Cách dùng rất đơn giản, setItem để lưu và getItem để đọc. Khóa chưa có thì trả về null. Nhưng hãy nhìn hai dòng cuối. localStorage chỉ lưu chuỗi. Nếu bạn đưa vào một object, nó bị ép thành dòng chữ object Object vô nghĩa, và dữ liệu mất luôn.
+
+# JSON là cầu nối
+```js
+const KEY = 'todos.v1';
+
+function save(todos) {
+  localStorage.setItem(KEY, JSON.stringify(todos));
+}
+
+const raw = localStorage.getItem(KEY);
+const todos = JSON.parse(raw);
+```
+> Giải pháp là JSON. Khi lưu, dùng JSON stringify để biến mảng thành chuỗi. Khi đọc, dùng JSON parse để biến lại thành mảng. Ta đặt tên khóa có kèm phiên bản, là todos chấm v1. Sau này nếu cấu trúc dữ liệu thay đổi, ta chỉ cần đổi sang v2.
+
+# Đọc một cách phòng thủ
+```js
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+```
+> Đừng bao giờ tin dữ liệu trong localStorage. Người dùng có thể sửa nó, hoặc phiên bản cũ của bạn để lại dữ liệu sai cấu trúc. Nếu JSON hỏng, parse sẽ ném lỗi, và cả ứng dụng trắng màn hình mỗi lần mở. Vì vậy ta bọc trong try catch, và kiểm tra kết quả có đúng là mảng hay không.
+
+# Không lưu gì ở đây?
+- Không lưu mật khẩu, số thẻ
+- Mọi đoạn mã chạy trên trang đều đọc được
+- Dung lượng khoảng 5 MB, chỉ ở trình duyệt này
+> Cuối cùng, có những thứ không nên lưu. Mọi đoạn JavaScript chạy trên trang đều đọc được localStorage, kể cả mã độc lọt vào qua lỗ hổng XSS. Nên đừng lưu mật khẩu hay số thẻ ở đây. Dữ liệu cũng chỉ nằm ở trình duyệt này, mở máy khác sẽ không thấy. Muốn đồng bộ, bạn cần một server.
+@@content
+`localStorage` lưu các cặp khóa và giá trị ngay trên trình duyệt, dữ liệu còn nguyên sau khi tải lại trang. Nó chỉ lưu được **chuỗi**, nên ta dùng JSON làm cầu nối.
+
+## Các lệnh chính
+
+```js
+localStorage.setItem('theme', 'dark');
+localStorage.getItem('theme');     // "dark"
+localStorage.getItem('chua-co');   // null
+localStorage.removeItem('theme');
+```
+
+| | localStorage | sessionStorage | Cookie |
+|---|---|---|---|
+| Tồn tại đến khi | Bị xóa | Đóng tab | Hết hạn |
+| Gửi kèm request | Không | Không | Có |
+| Dung lượng | Khoảng 5 MB | Khoảng 5 MB | Khoảng 4 KB |
+
+## JSON: điều gì bị mất khi chuyển đổi?
+
+Không phải giá trị nào cũng đi qua JSON nguyên vẹn. Chạy thử:
+
+```js
+const todo = {
+  title: 'Nộp bài',
+  due: new Date('2026-12-31'),
+  note: undefined,
+  done: false,
+};
+
+const copy = JSON.parse(JSON.stringify(todo));
+
+console.log(copy);
+console.log(typeof copy.due);  // string: không còn là Date
+console.log('note' in copy);   // false: undefined bị bỏ
+```
+
+Vì vậy khi đọc lại ngày tháng, hãy tự đổi: `new Date(copy.due)`.
+
+## Đọc phòng thủ
+
+Dữ liệu trong `localStorage` có thể bị sửa tay, hoặc do phiên bản cũ của ứng dụng để lại.
+
+```js
+const KEY = 'todos.v1';
+
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return []; // JSON hỏng: bắt đầu lại, đừng để trang trắng
+  }
+}
+```
+
+> Dễ sai: `JSON.parse(null)` **không** báo lỗi mà trả về `null`. Nếu chỉ dựa vào `try...catch`, lần mở đầu tiên bạn sẽ nhận `null` và hỏng ở `todos.map`.
+
+## Gắn vào ứng dụng
+
+```js
+let state = { todos: load(), filter: 'all' };
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  localStorage.setItem(KEY, JSON.stringify(state.todos));
+  render();
+}
+```
+
+Vì mọi thay đổi đều đi qua `setState`, bạn chỉ cần thêm **một dòng** để cả ứng dụng tự lưu. Đó là lợi ích của việc tách state ở bài trước.
+
+> Cảnh báo: không lưu mật khẩu, số thẻ hay thông tin nhạy cảm. Mọi script chạy trên trang đều đọc được `localStorage`.
+
+### Ghi nhớ
+- localStorage: chỉ lưu chuỗi, không tự hết hạn
+- JSON.stringify và JSON.parse: cầu nối với object, mảng
+- Date thành chuỗi, undefined bị bỏ khi qua JSON
+- Luôn kiểm tra dữ liệu đọc ra trước khi dùng
+@@exercise parseSavedTodos | Đọc dữ liệu đã lưu một cách an toàn
+Viết hàm `parseSavedTodos(raw)` nhận chuỗi đọc từ `localStorage` (hoặc `null`) và trả về danh sách việc **sạch**, không bao giờ ném lỗi.
+
+- `null`, JSON hỏng, hoặc không phải mảng: trả về `[]`.
+- Bỏ các phần tử không phải object, hoặc thiếu `id` là số, hoặc `title` không phải chuỗi khác rỗng.
+- Mỗi việc trả về chỉ gồm `id`, `title`, `done`; `done` là `true` chỉ khi giá trị gốc đúng bằng `true`.
+
+```js
+parseSavedTodos(null)      // []
+parseSavedTodos('{hỏng')   // []
+parseSavedTodos('[{"id":1,"title":"A","done":true,"x":9}, null]')
+// [{ id: 1, title: 'A', done: true }]
+```
+@@starter
+function parseSavedTodos(raw) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function parseSavedTodos(raw) {
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(data)) return [];
+  return data
+    .filter((t) => t !== null && typeof t === 'object' && typeof t.id === 'number' && typeof t.title === 'string' && t.title !== '')
+    .map(({ id, title, done }) => ({ id, title, done: done === true }));
+}
+@@tests
+[[null], []]
+[["{hỏng"], []]
+[["[{\"id\":1,\"title\":\"A\",\"done\":true,\"x\":9}, null]"], [{"id": 1, "title": "A", "done": true}]]
+~[["{\"id\":1}"], []]
+~[["[{\"id\":\"1\",\"title\":\"A\"},{\"id\":2,\"title\":\"\"},{\"id\":3,\"title\":\"C\",\"done\":\"yes\"}]"], [{"id": 3, "title": "C", "done": false}]]
+~[["[5, \"abc\", [], {\"id\":7,\"title\":\"B\"}]"], [{"id": 7, "title": "B", "done": false}]]
+~[[""], []]
+
+@@lesson Hiệu năng: debounce và vẽ lại hợp lý
+@@slides
+# Khi giao diện bị giật
+- Sự kiện input, scroll chạy rất dày
+- Mỗi lần sửa DOM có thể buộc trình duyệt tính lại bố cục
+- Hai kỹ thuật: debounce và gom thay đổi
+> Ứng dụng của bạn chạy tốt với mười việc. Nhưng với hai nghìn việc, gõ vào ô tìm kiếm bắt đầu thấy khựng. Bài này chỉ ra hai nguyên nhân phổ biến nhất, và cách xử lý từng nguyên nhân.
+
+# Debounce: đợi người dùng dừng tay
+- Gõ "javascript" là 10 sự kiện input
+- Không debounce: 10 lần tìm kiếm
+- Debounce 300 ms: chỉ tìm khi ngừng gõ
+> Khi bạn gõ chữ javascript, trình duyệt phát ra mười sự kiện input. Nếu mỗi sự kiện gọi API một lần, server nhận mười yêu cầu, mà chín yêu cầu đầu đều vô ích. Debounce nghĩa là, đợi đến khi người dùng ngừng gõ một khoảng thời gian, ví dụ ba trăm mili giây, rồi mới làm việc.
+
+# Viết hàm debounce
+```js
+function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+search.addEventListener('input',
+  debounce(() => filter(search.value), 300));
+```
+> Hàm debounce chỉ có vài dòng. Nó nhận một hàm, và trả về một hàm mới. Mỗi lần hàm mới được gọi, nó hủy lịch hẹn cũ, rồi đặt lịch hẹn mới. Chỉ khi không có ai gọi nữa trong ba trăm mili giây, hàm gốc mới thật sự chạy. Biến timer được giữ lại giữa các lần gọi là nhờ closure.
+
+# Layout thrashing
+```js
+// Chậm: đọc và ghi xen kẽ
+for (const el of items) {
+  el.style.height = el.offsetWidth + 'px';
+}
+
+// Nhanh: đọc hết, rồi ghi hết
+const widths = items.map((el) => el.offsetWidth);
+items.forEach((el, i) => {
+  el.style.height = widths[i] + 'px';
+});
+```
+> Nguyên nhân thứ hai khó thấy hơn. Khi bạn vừa ghi kích thước, rồi lại đọc kích thước, trình duyệt buộc phải tính lại bố cục ngay để trả lời chính xác. Làm vậy trong vòng lặp một nghìn phần tử là một nghìn lần tính lại. Cách sửa là tách làm hai lượt. Lượt một đọc hết. Lượt hai ghi hết.
+
+# Đo trước, tối ưu sau
+- Mở DevTools, tab Performance, bấm ghi
+- Thao tác chậm vài giây rồi dừng
+- Sửa đúng chỗ tốn thời gian nhất
+> Lời khuyên cuối cùng. Đừng tối ưu bằng cảm giác. Hãy mở DevTools, vào tab Performance, bấm ghi, rồi thao tác vài giây. Trình duyệt sẽ cho bạn thấy chính xác thời gian đang tốn ở đâu. Đa số ứng dụng nhỏ không cần tối ưu gì cả, và đó là chuyện bình thường.
+@@content
+Hai nguyên nhân thường gặp khiến giao diện bị giật: chạy quá nhiều lần không cần thiết, và buộc trình duyệt tính lại bố cục liên tục.
+
+## Debounce
+
+`debounce` trì hoãn việc chạy hàm cho đến khi không còn lời gọi nào trong một khoảng thời gian. Chạy thử ví dụ này, bạn sẽ chỉ thấy **một** lần tìm kiếm:
+
+```js
+function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+const search = debounce((text) => console.log('Tìm:', text), 300);
+
+search('j');
+search('ja');
+search('java'); // chỉ lời gọi này được chạy
+```
+
+| | Debounce | Throttle |
+|---|---|---|
+| Ý tưởng | Đợi im lặng rồi mới chạy | Chạy tối đa 1 lần mỗi khoảng thời gian |
+| Dùng cho | Ô tìm kiếm, tự động lưu | Cuộn trang, kéo thả |
+
+## Layout thrashing
+
+Khi bạn **đọc** kích thước (`offsetWidth`, `getBoundingClientRect()`) ngay sau khi **ghi** kiểu dáng, trình duyệt phải tính lại bố cục lập tức. Lặp lại việc này trong vòng lặp gọi là layout thrashing.
+
+```js
+// Chậm: ghi rồi đọc, lặp lại n lần
+items.forEach((el) => { el.style.height = `${el.offsetWidth}px`; });
+
+// Nhanh: đọc hết, rồi ghi hết
+const widths = items.map((el) => el.offsetWidth);
+items.forEach((el, i) => { el.style.height = `${widths[i]}px`; });
+```
+
+## Chèn nhiều phần tử
+
+Chèn một lần tốt hơn chèn nhiều lần. `append(...nodes)` và `replaceChildren(...nodes)` đã nhận nhiều phần tử cùng lúc, nên cách `render` trong dự án của bạn vốn đã ổn.
+
+> Mẹo: để tạo hiệu ứng chuyển động, hãy đổi `transform` và `opacity`. Hai thuộc tính này không làm trình duyệt tính lại bố cục, khác với `top`, `left`, `width`.
+
+## Đo trước khi tối ưu
+
+1. Mở DevTools, chọn tab **Performance**, bấm ghi.
+2. Làm lại thao tác chậm trong vài giây rồi dừng.
+3. Tìm các khối dài nhất và sửa đúng chỗ đó.
+
+### Ghi nhớ
+- Debounce: đợi người dùng ngừng thao tác rồi mới chạy
+- Throttle: giới hạn số lần chạy theo thời gian
+- Đọc hết rồi ghi hết để tránh layout thrashing
+- Đo bằng tab Performance trước khi tối ưu
+@@exercise debouncedCalls | Debounce chạy lúc nào?
+Cho mảng `times` gồm thời điểm (ms, tăng dần) mà hàm đã debounce được **gọi**, và `wait` là thời gian chờ. Viết hàm `debouncedCalls(times, wait)` trả về mảng thời điểm mà hàm gốc **thật sự chạy**.
+
+Một lời gọi được chạy ở thời điểm `t + wait` nếu không có lời gọi nào khác đến **trước** thời điểm đó.
+
+```js
+debouncedCalls([0, 100, 200], 300)  // [500]
+debouncedCalls([0, 100, 1000], 300) // [400, 1300]
+```
+
+Lời gọi tiếp theo đến đúng lúc `t + wait` thì lời gọi trước vẫn được chạy.
+@@starter
+function debouncedCalls(times, wait) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function debouncedCalls(times, wait) {
+  return times
+    .filter((t, i) => i === times.length - 1 || times[i + 1] - t >= wait)
+    .map((t) => t + wait);
+}
+@@tests
+[[[0, 100, 200], 300], [500]]
+[[[0, 100, 1000], 300], [400, 1300]]
+[[[], 300], []]
+~[[[50], 200], [250]]
+~[[[0, 300, 600], 300], [300, 600, 900]]
+~[[[0, 299, 598, 2000, 2001], 300], [898, 2301]]
+
+@@lesson Hoàn thiện ứng dụng
+@@slides
+# Ghép mọi mảnh lại
+- State và hàm thuần: bài 8
+- localStorage: bài 9
+- Event delegation: bài 6
+- Tạo phần tử an toàn: bài 4
+> Đây là bài cuối của khóa học. Bạn đã có đủ mọi mảnh ghép. Trong bài này ta ghép chúng lại thành một ứng dụng hoàn chỉnh, chưa tới tám mươi dòng code, không dùng thư viện nào cả. Toàn bộ mã nguồn nằm trong tài liệu bên dưới để bạn sao chép và chạy thử.
+
+# Khung HTML
+```html
+<form id="form">
+  <label for="title">Việc mới</label>
+  <input id="title" name="title" autocomplete="off" />
+  <button type="submit">Thêm</button>
+</form>
+<div id="filters">…</div>
+<ul id="list"></ul>
+<p id="counter" aria-live="polite"></p>
+```
+> Phần HTML rất gọn. Một form để thêm việc, một hàng nút lọc, một danh sách rỗng, và một dòng đếm. Danh sách để rỗng vì JavaScript sẽ điền vào. Thuộc tính aria live giúp trình đọc màn hình thông báo khi số việc thay đổi.
+
+# Trái tim của ứng dụng
+```js
+let state = { todos: load(), filter: 'all' };
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  save(state.todos);
+  render();
+}
+```
+> Đây là trái tim của ứng dụng. State được khởi tạo từ dữ liệu đã lưu. Mỗi lần setState được gọi, ba việc xảy ra theo thứ tự. Cập nhật dữ liệu, lưu lại, và vẽ lại giao diện. Không nơi nào khác trong code được phép tự ý sửa DOM của danh sách.
+
+# Một listener cho cả danh sách
+```js
+list.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+  const id = Number(btn.closest('li').dataset.id);
+  const change = { toggle: toggleTodo, delete: removeTodo };
+  setState({
+    todos: change[btn.dataset.action](state.todos, id),
+  });
+});
+```
+> Sự kiện được xử lý bằng event delegation. Ta tra tên hành động trong một object, lấy ra đúng hàm thuần cần dùng, rồi đưa kết quả vào setState. Muốn thêm hành động mới, ví dụ ghim lên đầu, bạn chỉ thêm một hàm và một dòng trong object này.
+
+# Bước tiếp theo
+- Tự thêm: sửa tiêu đề, kéo thả, hạn chót
+- Học tiếp: bất đồng bộ để gọi API
+- Học tiếp: React, nơi render được tự động hóa
+> Chúc mừng bạn đã đi đến cuối khóa học. Để nhớ lâu, hãy tự thêm một tính năng, ví dụ sửa tiêu đề hoặc đặt hạn chót. Khi đã quen, bạn có thể học bất đồng bộ để gọi API, hoặc học React. Bạn sẽ thấy React quen thuộc lạ thường, vì chính bạn vừa tự viết một phiên bản thu nhỏ của nó. Hẹn gặp lại bạn ở khóa học sau.
+@@content
+Bài này ghép mọi kỹ thuật đã học thành một ứng dụng chạy được, chỉ với một file HTML. Hãy tạo file `index.html`, dán toàn bộ code dưới đây và mở bằng trình duyệt.
+
+## HTML và CSS
+
+```html
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Việc cần làm</title>
+  <style>
+    body { font: 16px/1.6 system-ui, sans-serif; max-width: 32rem; margin: 3rem auto; padding: 0 1rem; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; gap: .5rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid #ddd; }
+    li span { flex: 1; }
+    li.done span { text-decoration: line-through; color: #767676; }
+    [aria-pressed="true"] { font-weight: 700; }
+  </style>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <h1>Việc cần làm</h1>
+  <form id="form">
+    <label for="title">Việc mới</label>
+    <input id="title" name="title" autocomplete="off" />
+    <button type="submit">Thêm</button>
+  </form>
+  <div id="filters">
+    <button type="button" data-filter="all">Tất cả</button>
+    <button type="button" data-filter="active">Chưa xong</button>
+    <button type="button" data-filter="done">Đã xong</button>
+  </div>
+  <ul id="list"></ul>
+  <p id="counter" aria-live="polite"></p>
+</body>
+</html>
+```
+
+## app.js
+
+```js
+const KEY = 'todos.v1';
+const form = document.querySelector('#form');
+const list = document.querySelector('#list');
+const filters = document.querySelector('#filters');
+const counter = document.querySelector('#counter');
+
+/* Dữ liệu: hàm thuần, không đụng tới DOM */
+const addTodo = (todos, title) => [...todos, { id: Date.now(), title, done: false }];
+const toggleTodo = (todos, id) => todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
+const removeTodo = (todos, id) => todos.filter((t) => t.id !== id);
+const visible = ({ todos, filter }) =>
+  todos.filter((t) => filter === 'all' || t.done === (filter === 'done'));
+
+/* Lưu trữ */
+function load() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+/* State */
+let state = { todos: load(), filter: 'all' };
+
+function setState(patch) {
+  state = { ...state, ...patch };
+  localStorage.setItem(KEY, JSON.stringify(state.todos));
+  render();
+}
+
+/* Giao diện */
+function button(text, action) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.dataset.action = action;
+  btn.textContent = text;
+  return btn;
+}
+
+function createItem(todo) {
+  const li = document.createElement('li');
+  li.dataset.id = todo.id;
+  li.classList.toggle('done', todo.done);
+  const label = document.createElement('span');
+  label.textContent = todo.title;
+  li.append(label, button(todo.done ? 'Làm lại' : 'Xong', 'toggle'), button('Xóa', 'delete'));
+  return li;
+}
+
+function createEmptyItem() {
+  const li = document.createElement('li');
+  li.textContent = 'Không có việc nào ở đây.';
+  return li;
+}
+
+function render() {
+  const items = visible(state).map(createItem);
+  list.replaceChildren(...(items.length ? items : [createEmptyItem()]));
+
+  for (const btn of filters.children) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.filter === state.filter));
+  }
+  counter.textContent = `Còn ${state.todos.filter((t) => !t.done).length} việc chưa xong`;
+}
+
+/* Sự kiện */
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const title = form.elements.title.value.trim();
+  if (!title) return;
+  setState({ todos: addTodo(state.todos, title) });
+  form.reset();
+});
+
+list.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-action]');
+  if (!btn) return;
+  const id = Number(btn.closest('li').dataset.id);
+  const change = { toggle: toggleTodo, delete: removeTodo };
+  setState({ todos: change[btn.dataset.action](state.todos, id) });
+});
+
+filters.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-filter]');
+  if (btn) setState({ filter: btn.dataset.filter });
+});
+
+render();
+```
+
+## Tự kiểm tra
+
+1. Thêm việc có tên `<b>đậm</b>`: phải hiện nguyên văn, không in đậm.
+2. Chỉ nhập dấu cách rồi bấm Thêm: không có gì được thêm.
+3. Tải lại trang: danh sách còn nguyên.
+4. Chọn "Đã xong" rồi bấm "Làm lại": việc đó biến khỏi danh sách đang lọc.
+
+## Thử thách mở rộng
+
+- Bấm đúp vào tiêu đề để sửa, nhấn Enter để lưu, Escape để hủy.
+- Thêm hạn chót và tô nổi việc quá hạn.
+- Thêm nút "Hoàn tác" sau khi xóa. Gợi ý: nhớ lại `state.todos` trước đó.
+
+> Mẹo: nếu gặp lỗi, hãy hỏi trợ lý AI ngay trên trang này. Bạn nên kèm thông báo lỗi trong Console và đoạn code liên quan.
+
+### Ghi nhớ
+- Dữ liệu chảy một chiều: sự kiện, state, giao diện
+- setState: nơi duy nhất cập nhật, lưu và vẽ lại
+- Hàm thuần tách khỏi DOM nên dễ kiểm tra
+- React tự động hóa đúng bước render bạn vừa viết tay
+@@quiz 80
+? Trong ứng dụng này, nơi duy nhất giữ dữ liệu là gì?
+- Các thẻ li trên trang
++ Biến state
+- Thuộc tính data-id
+? Thêm việc mới xong, nút Xóa của nó hoạt động ngay vì sao?
+- Vì mỗi nút được gắn listener trong createItem
++ Vì listener nằm ở thẻ ul và sự kiện nổi bọt lên đó
+- Vì trang được tải lại sau khi thêm
+? Tên việc là "<b>đậm</b>" hiện nguyên văn trên trang nhờ đâu?
++ Tiêu đề được gán bằng textContent
+- localStorage tự escape chuỗi
+- Trình duyệt chặn mọi thẻ b
+? Vì sao load() vẫn cần Array.isArray dù đã có try...catch?
+- Vì JSON.parse luôn trả về chuỗi
+- Để chuyển NodeList thành mảng
++ Vì JSON hợp lệ vẫn có thể là null hoặc không phải mảng
+?? Việc nào thuộc trách nhiệm của setState?
++ Cập nhật state
++ Lưu vào localStorage
++ Gọi render để vẽ lại
+- Kiểm tra người dùng đã đăng nhập chưa
