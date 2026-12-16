@@ -179,25 +179,52 @@ describe('Doanh thu & chi trả giảng viên', () => {
     expect(me.body.profile).toMatchObject({ bankAccountNumber: '0123456789', bankAccountName: 'NGUYEN VAN A' });
   });
 
-  it('không chi trả vượt số dư; tạo → chờ → đã trả; số liệu 2 phía khớp nhau', async () => {
-    expect((await request(app).post('/api/admin/payouts').set(authHeader(admin)).send({ instructorId: teacher.id, amount: 700001 })).status).toBe(400);
+  const unpaidOf = async (t) => (await request(app).get(`/api/admin/payouts/sales?unpaid=1&instructorId=${t.id}`).set(authHeader(admin))).body.sales;
+  const pay = (t, itemIds, extra = {}) => request(app).post('/api/admin/payouts').set(authHeader(admin)).send({ instructorId: t.id, itemIds, ...extra });
 
-    const created = await request(app).post('/api/admin/payouts').set(authHeader(admin)).send({ instructorId: teacher.id, amount: 400000, note: 'Tháng 10' });
+  it('đơn vừa thanh toán nằm ngay trong danh sách chờ chi trả, rõ khóa / giảng viên / người mua / từng khoản tiền', async () => {
+    const rows = await unpaidOf(teacher);
+    expect(rows).toHaveLength(2); // đơn đã hủy không có mặt
+    expect(rows[0]).toMatchObject({
+      courseId: course.id, instructorName: 'GV Doanh Thu', orderStatus: 'PAID', payoutId: null,
+      price: 500000, fee: 0, earning: 350000, platformShare: 150000,
+    });
+    expect(rows[0].buyerName).toBeTruthy();
+    expect((await request(app).get('/api/admin/payouts/sales').set(authHeader(teacher))).status).toBe(403);
+  });
+
+  it('chi trả theo đơn: server tính tiền; tạo → chờ → đã trả; đơn và 2 phía khớp nhau', async () => {
+    const [first, second] = await unpaidOf(teacher);
+    expect((await pay(teacher, [])).status).toBe(400);
+    expect((await pay(otherTeacher, [first.id])).status).toBe(400); // chưa có ngân hàng
+    expect((await pay(teacher, [first.id], { expectedAmount: 999 })).status).toBe(409);
+
+    const created = await pay(teacher, [first.id], { expectedAmount: 350000, note: 'Tháng 10' });
     expect(created.status).toBe(201);
+    expect(created.body.amount).toBe(350000);
     let mine = await request(app).get('/api/instructor/revenue').set(authHeader(teacher));
-    expect(mine.body.summary).toMatchObject({ pending: 400000, balance: 300000 });
+    expect(mine.body.summary).toMatchObject({ pending: 350000, balance: 350000 });
+    expect(mine.body.debt).toBe(0);
+    expect((await unpaidOf(teacher)).map((r) => r.id)).toEqual([second.id]);
 
-    expect((await request(app).post('/api/admin/payouts').set(authHeader(admin)).send({ instructorId: teacher.id, amount: 300001 })).status).toBe(400);
+    expect((await pay(teacher, [first.id])).status).toBe(409); // không trả trùng một đơn
+    expect((await pay(teacher, [first.id, second.id])).status).toBe(409);
     expect((await request(app).put(`/api/admin/payouts/${created.body.id}/paid`).set(authHeader(admin)).send({})).status).toBe(400);
     expect((await request(app).put(`/api/admin/payouts/${created.body.id}/paid`).set(authHeader(admin)).send({ bankRef: 'FT123' })).status).toBe(200);
     expect((await request(app).put(`/api/admin/payouts/${created.body.id}/paid`).set(authHeader(admin)).send({ bankRef: 'FT123' })).status).toBe(409);
 
     mine = await request(app).get('/api/instructor/revenue').set(authHeader(teacher));
-    expect(mine.body.summary).toMatchObject({ paidOut: 400000, pending: 0, balance: 300000 });
-    expect(mine.body.payouts[0]).toMatchObject({ status: 'PAID', bankRef: 'FT123', amount: 400000 });
+    expect(mine.body.summary).toMatchObject({ paidOut: 350000, pending: 0, balance: 350000 });
+    expect(mine.body.payouts[0]).toMatchObject({ status: 'PAID', bankRef: 'FT123', amount: 350000 });
+    expect(mine.body.sales.find((x) => x.id === first.id)).toMatchObject({ payoutStatus: 'PAID', payoutBankRef: 'FT123' });
+    expect(mine.body.sales[0]).not.toHaveProperty('buyerName');
+
+    // Chi tiết đơn phía admin: khóa của ai, đã trả giảng viên chưa
+    const detail = await request(app).get(`/api/admin/orders/${first.orderId}`).set(authHeader(admin));
+    expect(detail.body.items[0]).toMatchObject({ instructorName: 'GV Doanh Thu', payoutStatus: 'PAID', payoutBankRef: 'FT123' });
 
     const summary = await request(app).get('/api/admin/payouts/summary').set(authHeader(admin));
-    expect(summary.body.instructors.find((i) => i.id === teacher.id)).toMatchObject({ earned: 700000, paidOut: 400000, balance: 300000 });
+    expect(summary.body.instructors.find((i) => i.id === teacher.id)).toMatchObject({ earned: 700000, paidOut: 350000, balance: 350000, unpaidSales: 1, debt: 0 });
     const { totals } = summary.body;
     expect(totals.platformShare).toBe(totals.gross - totals.fees - totals.earned);
 
@@ -205,17 +232,70 @@ describe('Doanh thu & chi trả giảng viên', () => {
     expect(n.n).toBe(1);
   });
 
-  it('2 admin tạo chi trả cùng lúc không vượt được số dư', async () => {
-    const results = await Promise.all([200000, 200000].map((amount) =>
-      request(app).post('/api/admin/payouts').set(authHeader(admin)).send({ instructorId: teacher.id, amount })));
-    expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+  it('2 admin tạo chi trả cùng lúc → chỉ 1 khoản; không trộn đơn của giảng viên khác', async () => {
+    const [left] = await unpaidOf(teacher);
+    const results = await Promise.all([pay(teacher, [left.id]), pay(teacher, [left.id])]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+
+    const otherCourse = await createCourse({ instructor: otherTeacher, status: 'PUBLISHED', price: 100000 });
+    const order = await createOrder(await createUser(), [otherCourse.id]);
+    await markOrderPaid(order.id);
+    const [foreign] = await unpaidOf(otherTeacher);
+    expect((await pay(teacher, [foreign.id])).status).toBe(409);
   });
 
-  it('hủy khoản đang chờ; không hủy được khoản đã trả', async () => {
+  it('đơn trong khoản chờ chuyển không hủy được; hủy khoản chờ → đơn quay lại chưa chi trả; khoản đã trả không hủy được', async () => {
     const [[pending]] = await pool.query("SELECT id FROM instructor_payouts WHERE status = 'PENDING' LIMIT 1");
     const [[paid]] = await pool.query("SELECT id FROM instructor_payouts WHERE status = 'PAID' LIMIT 1");
+    const { body } = await request(app).get(`/api/admin/payouts/sales?payoutId=${pending.id}`).set(authHeader(admin));
+    expect(body.sales).toHaveLength(1);
+    const blocked = await request(app).put(`/api/admin/orders/${body.sales[0].orderId}/cancel`).set(authHeader(admin));
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.code).toBe('ORDER_IN_PENDING_PAYOUT');
+
     expect((await request(app).delete(`/api/admin/payouts/${pending.id}`).set(authHeader(admin))).status).toBe(200);
+    expect((await unpaidOf(teacher)).map((r) => r.id)).toEqual([body.sales[0].id]);
     expect((await request(app).delete(`/api/admin/payouts/${paid.id}`).set(authHeader(admin))).status).toBe(409);
+  });
+
+  it('đơn bị hủy SAU khi đã chi trả → khấu trừ đúng một lần vào khoản chi trả sau', async () => {
+    const [[paidItem]] = await pool.query(
+      "SELECT oi.order_id FROM order_items oi JOIN instructor_payouts p ON p.id = oi.payout_id AND p.status = 'PAID' WHERE oi.instructor_id = ?", [teacher.id]);
+    expect((await request(app).put(`/api/admin/orders/${paidItem.order_id}/cancel`).set(authHeader(admin))).status).toBe(200);
+    const row = async () => (await request(app).get('/api/admin/payouts/summary').set(authHeader(admin))).body.instructors.find((i) => i.id === teacher.id);
+    expect(await row()).toMatchObject({ balance: 0, debt: 350000, unpaidSales: 1 });
+
+    const [old] = await unpaidOf(teacher);
+    expect((await pay(teacher, [old.id])).status).toBe(400); // 350.000 − 350.000 = 0
+
+    const fresh = await createOrder(await createUser(), [course.id]);
+    await markOrderPaid(fresh.id);
+    const ids = (await unpaidOf(teacher)).map((r) => r.id);
+    const created = await pay(teacher, ids);
+    expect(created.body.amount).toBe(350000); // 2 đơn 700.000 − khấu trừ 350.000
+    expect(await row()).toMatchObject({ balance: 0, debt: 0, pending: 350000, unpaidSales: 0 });
+  });
+
+  it('nhắc giảng viên khai báo ngân hàng: gửi 1 thông báo, nhắc lại không dồn; đã có tài khoản → 409', async () => {
+    const remind = (t) => request(app).post('/api/admin/payouts/remind-bank').set(authHeader(admin)).send({ instructorId: t.id });
+    expect((await remind(otherTeacher)).status).toBe(200);
+    expect((await remind(otherTeacher)).status).toBe(200);
+    expect((await remind(teacher)).status).toBe(409);
+    const [rows] = await pool.query("SELECT body, link FROM notifications WHERE user_id = ? AND type = 'bank_missing'", [otherTeacher.id]);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ link: '/instructor/profile' });
+    expect(rows[0].body).toContain('70.000đ');
+  });
+
+  it('học viên xem đơn của mình: biết khóa của giảng viên nào, không thấy số liệu chia tiền', async () => {
+    const buyer = await createUser();
+    const order = await createOrder(buyer, [course.id]);
+    const one = await request(app).get(`/api/orders/${order.id}`).set(authHeader(buyer));
+    const list = await request(app).get('/api/orders/me').set(authHeader(buyer));
+    for (const item of [one.body.order.items[0], list.body.orders[0].items[0]]) {
+      expect(item).toMatchObject({ course_id: course.id, course_slug: course.slug, instructor_id: teacher.id, instructor_name: 'GV Doanh Thu' });
+      expect(Object.keys(item).join()).not.toMatch(/earning|commission|fee|email/);
+    }
   });
 
   it('tỷ lệ hoa hồng riêng: 0–100 hoặc null; chỉ áp cho giảng viên', async () => {

@@ -1,37 +1,50 @@
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { X, Send, Check, Trash2, Percent } from 'lucide-react';
+import { X, Send, Check, Trash2, Percent, BellRing, ChevronDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
-import { StatusBadge } from '@/components/ui/status-badge.jsx';
+import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const inputCls = 'field';
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '—');
+const fmtTime = (d) => (d ? new Date(d).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—');
+const th = 'px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap';
+const LIVE = { refetchInterval: 30_000 }; // đơn mới thanh toán tự hiện, không cần tải lại trang
+
+const useSales = (params) => useQuery({
+  queryKey: ['admin-payout-sales', params],
+  queryFn: () => api.get('/api/admin/payouts/sales', { params }).then((r) => r.data.sales),
+  ...LIVE,
+});
 
 function invalidate(qc) {
   qc.invalidateQueries({ queryKey: ['admin-payout-summary'] });
   qc.invalidateQueries({ queryKey: ['admin-payouts'] });
+  qc.invalidateQueries({ queryKey: ['admin-payout-sales'] });
 }
 
 /** Đối soát & chi trả doanh thu giảng viên (mô hình marketplace). */
 export default function AdminPayoutsPage() {
   const qc = useQueryClient();
-  const [status, setStatus] = useState('');
+  const [tab, setTab] = useState('UNPAID'); // UNPAID: từng đơn chưa trả · PENDING / PAID: khoản chi trả
   const [creating, setCreating] = useState(null);
   const [paying, setPaying] = useState(null);
   const [rating, setRating] = useState(null);
 
-  const { data: summary } = useQuery({
+  const { data: summary, isError, refetch } = useQuery({
     queryKey: ['admin-payout-summary'],
     queryFn: () => api.get('/api/admin/payouts/summary').then((r) => r.data),
+    ...LIVE,
   });
-  const { data: list } = useQuery({
-    queryKey: ['admin-payouts', status],
-    queryFn: () => api.get('/api/admin/payouts', { params: status ? { status } : {} }).then((r) => r.data.payouts),
+  const remind = useMutation({
+    mutationFn: (i) => api.post('/api/admin/payouts/remind-bank', { instructorId: i.id }),
+    onSuccess: (_, i) => toast.success(`Đã nhắc ${i.name} khai báo tài khoản ngân hàng`),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa gửi được lời nhắc. Thử lại sau giây lát.')),
   });
 
   const cancel = useMutation({
@@ -58,6 +71,9 @@ export default function AdminPayoutsPage() {
           Phí cổng {summary?.paymentFeePercent ?? '—'}% trừ trước khi chia · hoa hồng mặc định {summary?.defaultCommission ?? '—'}%
           · số liệu chốt theo từng đơn tại thời điểm thanh toán.
         </p>
+        <p className="text-[13px] text-ink-2 mt-2 max-w-[80ch]">
+          Học viên trả tiền về tài khoản nền tảng. Chọn đơn để tạo khoản chi trả, chuyển khoản cho giảng viên bằng app ngân hàng, rồi nhập mã giao dịch để ghi nhận.
+        </p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
@@ -69,11 +85,18 @@ export default function AdminPayoutsPage() {
         ))}
       </div>
 
-      <div className="card overflow-x-auto mb-6">
+      {isError && (
+        <div className="card p-6 mb-6 text-center text-[13px] text-ink-2">
+          Không tải được số liệu chi trả.
+          <Button size="sm" variant="ghost" className="ml-3" onClick={() => refetch()}>Thử lại</Button>
+        </div>
+      )}
+
+      <div className="card overflow-x-auto mb-8">
         <table className="w-full text-[13px] min-w-[860px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
-              {['Giảng viên', 'Hoa hồng', 'Thu nhập', 'Đã trả', 'Đang chờ', 'Số dư', 'Tài khoản', ''].map((h) => (
+              {['Giảng viên', 'Hoa hồng', 'Thu nhập', 'Đã trả', 'Chờ chuyển', 'Chưa chi trả', 'Tài khoản', ''].map((h) => (
                 <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -95,15 +118,22 @@ export default function AdminPayoutsPage() {
                 <td className="px-4 py-3 font-mono text-[12px]">{formatVND(i.earned)}</td>
                 <td className="px-4 py-3 font-mono text-[12px] text-ink-3">{formatVND(i.paidOut)}</td>
                 <td className="px-4 py-3 font-mono text-[12px] text-accent">{i.pending ? formatVND(i.pending) : '—'}</td>
-                <td className="px-4 py-3 font-mono text-[13px] font-semibold text-ink">{formatVND(i.balance)}</td>
+                <td className="px-4 py-3 font-mono text-[13px] font-semibold text-ink">
+                  {formatVND(i.balance)}
+                  {i.unpaidSales > 0 && <p className="text-[12px] font-normal text-ink-3">{i.unpaidSales} đơn</p>}
+                  {i.debt > 0 && <p className="text-[12px] font-normal text-warn">đã trừ {formatVND(i.debt)} đơn hủy</p>}
+                </td>
                 <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[200px] truncate" title={i.bank ?? ''}>
                   {i.bank ?? <span className="text-danger">Chưa có</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Button size="sm" variant="ghost" disabled={i.balance <= 0 || !i.bank} onClick={() => setCreating(i)}
-                    title={!i.bank ? 'Giảng viên chưa nhập tài khoản ngân hàng' : ''}>
-                    <Send className="w-3.5 h-3.5" /> Tạo chi trả
-                  </Button>
+                  {i.balance > 0 && (i.bank ? (
+                    <Button size="sm" onClick={() => setCreating(i)}><Send className="w-3.5 h-3.5" /> Chi trả</Button>
+                  ) : (
+                    <Button size="sm" variant="ghost" disabled={remind.isPending} onClick={() => remind.mutate(i)}>
+                      <BellRing className="w-3.5 h-3.5" /> Nhắc nhập ngân hàng
+                    </Button>
+                  ))}
                 </td>
               </tr>
             ))}
@@ -111,64 +141,155 @@ export default function AdminPayoutsPage() {
         </table>
       </div>
 
-      <div className="flex items-center gap-1 mb-3">
-        {[['', 'Tất cả'], ['PENDING', 'Đang chờ'], ['PAID', 'Đã trả']].map(([v, l]) => (
-          <button key={v || 'all'} onClick={() => setStatus(v)}
-            className={cn('px-3 py-1.5 rounded-lg text-[12px] font-medium', status === v ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-2 hover:bg-bg-2')}>
+      <div className="flex flex-wrap items-center gap-1 mb-3">
+        {[['UNPAID', 'Đơn chưa chi trả'], ['PENDING', 'Chờ chuyển khoản'], ['PAID', 'Đã chuyển']].map(([v, l]) => (
+          <button key={v} onClick={() => setTab(v)} aria-pressed={tab === v}
+            className={cn('px-3 py-1.5 rounded-lg text-[12px] font-medium', tab === v ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-2 hover:bg-bg-2')}>
             {l}
           </button>
         ))}
       </div>
-      <div className="card overflow-x-auto">
-        <table className="w-full text-[13px] min-w-[760px]">
-          <thead>
-            <tr className="border-b border-line bg-bg-2">
-              {['Ngày tạo', 'Giảng viên', 'Số tiền', 'Tài khoản', 'Ghi chú', 'Trạng thái', ''].map((h) => (
-                <th key={h} className="px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
-            {(list ?? []).length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
-            )}
-            {(list ?? []).map((p) => (
-              <tr key={p.id}>
-                <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
-                <td className="px-4 py-3 text-ink">{p.instructorName}</td>
-                <td className="px-4 py-3 font-mono text-[13px] font-semibold">{formatVND(p.amount)}</td>
-                <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[220px] truncate" title={p.bank}>{p.bank}</td>
-                <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[160px] truncate">{p.note ?? '—'}</td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={p.status === 'PAID' ? 'paid' : 'pending'} />
-                  {p.bankRef && <p className="font-mono text-[12px] text-ink-3 mt-0.5">{p.bankRef} · {fmtDate(p.paidAt)}</p>}
-                </td>
-                <td className="px-4 py-3">
-                  {p.status === 'PENDING' && (
-                    <div className="flex items-center gap-1 justify-end">
-                      <Button size="sm" onClick={() => setPaying(p)}><Check className="w-3.5 h-3.5" /> Đã chuyển</Button>
-                      <button onClick={() => { if (window.confirm('Hủy khoản chi trả này? Số tiền quay lại số dư chờ chi trả của giảng viên.')) cancel.mutate(p.id); }}
-                        className="p-1.5 rounded text-ink-3 hover:text-danger hover:bg-danger/10" title="Hủy"><Trash2 className="w-3.5 h-3.5" /></button>
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {tab === 'UNPAID' ? <UnpaidSales /> : (
+        <PayoutList status={tab} onPay={setPaying} onCancel={(p) => {
+          if (window.confirm(`Hủy khoản chi trả ${formatVND(p.amount)} cho ${p.instructorName}?\n\nCác đơn trong khoản này quay lại danh sách chưa chi trả.`)) cancel.mutate(p.id);
+        }} />
+      )}
 
-      {creating && <CreatePayoutModal instructor={creating} onClose={() => setCreating(null)} onDone={() => { setCreating(null); invalidate(qc); }} />}
+      {creating && <CreatePayoutModal instructor={creating} onClose={() => setCreating(null)} onDone={() => { setCreating(null); setTab('PENDING'); invalidate(qc); }} />}
       {paying && <MarkPaidModal payout={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); invalidate(qc); }} />}
       {rating && <CommissionModal instructor={rating} defaultRate={summary?.defaultCommission} onClose={() => setRating(null)} onDone={() => { setRating(null); invalidate(qc); }} />}
     </div>
   );
 }
 
-function Modal({ title, onClose, children }) {
+/** Các khóa đã bán mà phần giảng viên còn nằm ở nền tảng — đơn mới thanh toán hiện ngay ở đây. */
+function UnpaidSales() {
+  const { data, isLoading, isError, refetch } = useSales({ unpaid: 1 });
+  return (
+    <div className="card overflow-x-auto">
+      <table className="w-full text-[13px] min-w-[980px]">
+        <thead>
+          <tr className="border-b border-line bg-bg-2">
+            {['Thanh toán lúc', 'Đơn / người mua', 'Khóa học', 'Giảng viên', 'Giá bán', 'Phí cổng', 'Nền tảng giữ', 'Trả giảng viên'].map((h) => <th key={h} className={th}>{h}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {isLoading && <tr><td colSpan={8} className="px-4 py-6 text-center text-[12px] text-ink-3">Đang tải…</td></tr>}
+          {isError && (
+            <tr><td colSpan={8} className="px-4 py-6 text-center text-[13px] text-ink-2">
+              Không tải được danh sách đơn. <Button size="sm" variant="ghost" className="ml-2" onClick={() => refetch()}>Thử lại</Button>
+            </td></tr>
+          )}
+          {data?.length === 0 && <tr><td colSpan={8} className="px-4 py-6 text-center text-[12px] text-ink-3">Không còn đơn nào chưa chi trả</td></tr>}
+          {(data ?? []).map((x) => (
+            <tr key={x.id} className="hover:bg-bg-2">
+              <td className="px-4 py-3 font-mono text-[12px] text-ink-2 whitespace-nowrap">{fmtTime(x.paidAt)}</td>
+              <td className="px-4 py-3">
+                <p className="font-mono text-[12px] text-accent whitespace-nowrap">{x.orderCode}</p>
+                <p className="text-[12px] text-ink-3">{x.buyerName}</p>
+              </td>
+              <td className="px-4 py-3 text-ink">{x.courseTitle}</td>
+              <td className="px-4 py-3 whitespace-nowrap"><Link to={`/instructors/${x.instructorId}`} className="text-ink hover:text-accent">{x.instructorName}</Link></td>
+              <td className="px-4 py-3 font-mono text-[12px]">{formatVND(x.price)}</td>
+              <td className="px-4 py-3 font-mono text-[12px] text-ink-3">{x.fee ? `−${formatVND(x.fee)}` : '—'}</td>
+              <td className="px-4 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">{formatVND(x.platformShare)} ({x.commissionRate}%)</td>
+              <td className="px-4 py-3 font-mono text-[13px] font-semibold text-ink">{formatVND(x.earning)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PayoutList({ status, onPay, onCancel }) {
+  const [open, setOpen] = useState(null);
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['admin-payouts', status],
+    queryFn: () => api.get('/api/admin/payouts', { params: { status } }).then((r) => r.data.payouts),
+  });
+  return (
+    <div className="card overflow-x-auto">
+      <table className="w-full text-[13px] min-w-[860px]">
+        <thead>
+          <tr className="border-b border-line bg-bg-2">
+            {['Ngày tạo', 'Giảng viên', 'Số tiền', 'Gồm', 'Tài khoản', 'Ghi chú', 'Trạng thái', ''].map((h) => <th key={h} className={th}>{h}</th>)}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {isLoading && <tr><td colSpan={8} className="px-4 py-6 text-center text-[12px] text-ink-3">Đang tải…</td></tr>}
+          {isError && (
+            <tr><td colSpan={8} className="px-4 py-6 text-center text-[13px] text-ink-2">
+              Không tải được khoản chi trả. <Button size="sm" variant="ghost" className="ml-2" onClick={() => refetch()}>Thử lại</Button>
+            </td></tr>
+          )}
+          {data?.length === 0 && (
+            <tr><td colSpan={8} className="px-4 py-6 text-center text-[12px] text-ink-3">{status === 'PENDING' ? 'Không có khoản nào chờ chuyển' : 'Chưa chuyển khoản nào'}</td></tr>
+          )}
+          {(data ?? []).map((p) => (
+            <Fragment key={p.id}>
+              <tr>
+                <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
+                <td className="px-4 py-3 text-ink">{p.instructorName}</td>
+                <td className="px-4 py-3 font-mono text-[13px] font-semibold">{formatVND(p.amount)}</td>
+                <td className="px-4 py-3">
+                  {p.itemCount > 0 ? (
+                    <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} aria-expanded={open === p.id}
+                      className="inline-flex items-center gap-1 min-h-6 text-[12px] text-ink-2 hover:text-accent whitespace-nowrap">
+                      {p.itemCount} đơn <ChevronDown className={cn('w-3.5 h-3.5 transition-transform', open === p.id && 'rotate-180')} aria-hidden="true" />
+                    </button>
+                  ) : <span className="text-ink-3">—</span>}
+                </td>
+                <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[220px] truncate" title={p.bank}>{p.bank}</td>
+                <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[160px] truncate">{p.note || '—'}</td>
+                <td className="px-4 py-3">
+                  <PayoutBadge status={p.status} />
+                  {p.bankRef && <p className="font-mono text-[12px] text-ink-3 mt-0.5">{p.bankRef} · {fmtDate(p.paidAt)}</p>}
+                </td>
+                <td className="px-4 py-3">
+                  {p.status === 'PENDING' && (
+                    <div className="flex items-center gap-1 justify-end">
+                      <Button size="sm" onClick={() => onPay(p)}><Check className="w-3.5 h-3.5" /> Đã chuyển</Button>
+                      <button onClick={() => onCancel(p)} aria-label={`Hủy khoản chi trả cho ${p.instructorName}`}
+                        className="p-1.5 rounded text-ink-3 hover:text-danger hover:bg-danger/10" title="Hủy"><Trash2 className="w-3.5 h-3.5" /></button>
+                    </div>
+                  )}
+                </td>
+              </tr>
+              {open === p.id && <tr><td colSpan={8} className="px-4 py-3 bg-bg-2"><PayoutItems payout={p} /></td></tr>}
+            </Fragment>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function PayoutItems({ payout }) {
+  const { data, isLoading, isError } = useSales({ payoutId: payout.id });
+  if (isLoading) return <p className="text-[12px] text-ink-3">Đang tải…</p>;
+  if (isError) return <p className="text-[12px] text-ink-2">Không tải được các đơn trong khoản này.</p>;
+  const diff = data.reduce((t, x) => t + x.earning, 0) - payout.amount;
+  return (
+    <ul className="space-y-1.5 text-[13px]">
+      {data.map((x) => (
+        <li key={x.id} className="flex justify-between gap-4">
+          <span className="text-ink-2">
+            <span className="font-mono text-[12px] text-ink-3">{x.orderCode}</span> · {x.courseTitle} · {x.buyerName}
+            {x.orderStatus === 'CANCELLED' && <span className="text-danger"> · đơn đã hủy</span>}
+          </span>
+          <span className="font-mono shrink-0">{formatVND(x.earning)}</span>
+        </li>
+      ))}
+      {diff > 0 && <li className="flex justify-between gap-4 text-warn"><span>Khấu trừ khoản đã trả trước đó</span><span className="font-mono">−{formatVND(diff)}</span></li>}
+    </ul>
+  );
+}
+
+function Modal({ title, onClose, children, wide }) {
   const titleId = useId();
   return (
-    <Dialog onClose={onClose} aria-labelledby={titleId} className="max-w-md">
+    <Dialog onClose={onClose} aria-labelledby={titleId} className={wide ? 'max-w-[600px]' : 'max-w-md'}>
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
           <h2 id={titleId} className="font-display font-semibold text-[16px] text-ink">{title}</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3"><X className="w-4 h-4" /></button>
@@ -179,22 +300,49 @@ function Modal({ title, onClose, children }) {
 }
 
 function CreatePayoutModal({ instructor, onClose, onDone }) {
-  const [amount, setAmount] = useState(instructor.balance);
+  const qc = useQueryClient();
+  const { data: sales, isLoading, isError, refetch } = useSales({ unpaid: 1, instructorId: instructor.id });
+  const [skipped, setSkipped] = useState(() => new Set()); // mặc định trả hết; admin bỏ chọn đơn muốn để lại
   const [note, setNote] = useState('');
+  const chosen = (sales ?? []).filter((x) => !skipped.has(x.id));
+  const amount = chosen.reduce((t, x) => t + x.earning, 0) - instructor.debt;
+  const toggle = (id) => setSkipped((old) => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
   const m = useMutation({
-    mutationFn: () => api.post('/api/admin/payouts', { instructorId: instructor.id, amount: Number(amount), note }),
-    onSuccess: () => { toast.success('Đã tạo khoản chi trả — chuyển khoản xong thì bấm "Đã chuyển"'); onDone(); },
-    onError: (err) => toast.error(apiMessage(err, 'Chưa tạo được khoản chi trả. Thử lại sau giây lát.')),
+    mutationFn: () => api.post('/api/admin/payouts', {
+      instructorId: instructor.id, itemIds: chosen.map((x) => x.id), expectedAmount: amount, note,
+    }),
+    onSuccess: () => { toast.success('Đã tạo khoản chi trả. Chuyển khoản xong thì bấm "Đã chuyển"'); onDone(); },
+    onError: (err) => { toast.error(apiMessage(err, 'Chưa tạo được khoản chi trả. Thử lại sau giây lát.')); invalidate(qc); },
   });
   return (
-    <Modal title="Tạo khoản chi trả" onClose={onClose}>
-      <p className="text-[13px] text-ink"><b>{instructor.name}</b> · số dư <b>{formatVND(instructor.balance)}</b></p>
-      <p className="text-[12px] text-ink-3">{instructor.bank}</p>
-      <input aria-label="Số tiền chi trả (đ)" type="number" min="1" max={instructor.balance} value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} />
-      <input aria-label="Ghi chú khoản chi trả" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú (vd: Doanh thu tháng 10/2026)" maxLength={500} className={inputCls} />
+    <Modal title={`Chi trả cho ${instructor.name}`} onClose={onClose} wide>
+      <p className="text-[13px] text-ink-2">Chuyển vào: <b className="text-ink">{instructor.bank}</b></p>
+      {isLoading && <p className="text-[13px] text-ink-3">Đang tải các đơn…</p>}
+      {isError && <p className="text-[13px] text-ink-2">Không tải được các đơn. <Button size="sm" variant="ghost" onClick={() => refetch()}>Thử lại</Button></p>}
+      {sales?.length > 0 && (
+        <div className="border border-edge rounded-lg divide-y divide-line max-h-[320px] overflow-y-auto">
+          {sales.map((x) => (
+            <label key={x.id} className="flex items-start gap-3 px-4 py-2.5 text-[13px] cursor-pointer hover:bg-bg-2">
+              <input type="checkbox" checked={!skipped.has(x.id)} onChange={() => toggle(x.id)} className="mt-1 accent-accent" />
+              <span className="flex-1 min-w-0">
+                <span className="block text-ink">{x.courseTitle}</span>
+                <span className="block text-[12px] text-ink-3"><span className="font-mono">{x.orderCode}</span> · {x.buyerName} · {fmtDate(x.paidAt)}</span>
+              </span>
+              <span className="font-mono font-semibold shrink-0">{formatVND(x.earning)}</span>
+            </label>
+          ))}
+        </div>
+      )}
+      {instructor.debt > 0 && (
+        <p className="flex justify-between gap-4 text-[13px] text-warn"><span>Khấu trừ khoản đã trả trước đó</span><span className="font-mono">−{formatVND(instructor.debt)}</span></p>
+      )}
+      <p className="flex justify-between gap-4 text-[14px] font-semibold text-ink">
+        <span>Cần chuyển ({chosen.length} đơn)</span><span className="font-mono">{formatVND(Math.max(0, amount))}</span>
+      </p>
+      <input aria-label="Ghi chú khoản chi trả" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú (vd: Doanh thu tháng 12/2026)" maxLength={500} className={inputCls} />
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
-        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !(Number(amount) > 0)}>Tạo khoản chi trả</Button>
+        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !chosen.length || amount <= 0}>Tạo khoản chi trả</Button>
       </div>
     </Modal>
   );

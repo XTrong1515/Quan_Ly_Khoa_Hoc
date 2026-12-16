@@ -80,7 +80,9 @@ router.get('/video-access',            ctrl.adminListVideoAccess);   // nhật k
 const payout = require('../controllers/payoutController');
 router.get('/payouts/summary',    payout.payoutSummary);
 router.get('/payouts',            payout.listPayouts);
+router.get('/payouts/sales',      payout.listSales);
 router.post('/payouts',           payout.createPayout);
+router.post('/payouts/remind-bank', payout.remindBank);
 router.put('/payouts/:id/paid',   payout.markPayoutPaid);
 router.delete('/payouts/:id',     payout.cancelPayout);
 router.put('/users/:id/commission', payout.setCommission);

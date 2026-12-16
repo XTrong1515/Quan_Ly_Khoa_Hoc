@@ -322,7 +322,10 @@ export default function PaymentPendingPage() {
           <div className="space-y-2.5">
             {(data.items ?? []).map((item) => (
               <div key={item.course_id} className="flex items-center justify-between gap-3 text-[14px]">
-                <span className="text-ink-2 flex-1 leading-snug">{item.course_title}</span>
+                <div className="flex-1 leading-snug">
+                  <p className="text-ink">{item.course_title}</p>
+                  {item.instructor_name && <p className="text-[12px] text-ink-3 mt-0.5">Giảng viên: {item.instructor_name}</p>}
+                </div>
                 <span className="font-mono font-semibold text-ink shrink-0 tabular-nums">{formatVND(item.price)}</span>
               </div>
             ))}

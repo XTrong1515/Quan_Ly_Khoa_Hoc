@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Wallet, TrendingUp, BadgeCheck, Hourglass, AlertTriangle } from 'lucide-react';
-import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { RevenueAreaChart, useChartColors } from '@/components/charts/revenue-area-chart.jsx';
+import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
 import { api } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -38,7 +38,8 @@ export default function InstructorRevenuePage() {
       hint: `sau phí cổng & hoa hồng ${data?.commissionRate ?? '—'}%` },
     { label: 'Đã nhận',                   value: s?.paidOut, icon: BadgeCheck },
     { label: 'Số dư chờ chi trả',          value: s ? s.balance + s.pending : undefined, icon: Hourglass,
-      hint: s?.pending ? `${formatVND(s.pending)} đang được xử lý` : 'chuyển khoản khi quản trị viên đối soát' },
+      hint: data?.debt ? `đã trừ ${formatVND(data.debt)} của đơn bị hủy sau khi chi trả`
+        : s?.pending ? `${formatVND(s.pending)} đang được xử lý` : 'chuyển khoản khi quản trị viên đối soát' },
   ];
 
   return (
@@ -94,6 +95,36 @@ export default function InstructorRevenuePage() {
         />
       </div>
 
+      <div className="card overflow-x-auto mb-4">
+        <p className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Lượt bán gần nhất</p>
+        <table className="w-full min-w-[860px] text-[13px]">
+          <thead>
+            <tr className="border-y border-line bg-bg-2">
+              {['Thanh toán lúc', 'Mã đơn', 'Khóa học', 'Giá bán', 'Phí cổng', 'Hoa hồng', 'Bạn nhận', 'Chi trả'].map((h) => (
+                <th key={h} className="px-4 py-2 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {(data?.sales ?? []).length === 0 && (
+              <tr><td colSpan={8} className="px-4 py-6 text-center text-[12px] text-ink-3">{isLoading ? 'Đang tải…' : 'Chưa có lượt bán nào'}</td></tr>
+            )}
+            {(data?.sales ?? []).map((x) => (
+              <tr key={x.id}>
+                <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2 whitespace-nowrap">{new Date(x.paidAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</td>
+                <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3 whitespace-nowrap">{x.orderCode}</td>
+                <td className="px-4 py-2.5 text-ink">{x.courseTitle}</td>
+                <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2">{formatVND(x.price)}</td>
+                <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3">{x.fee ? `−${formatVND(x.fee)}` : '—'}</td>
+                <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3 whitespace-nowrap">−{formatVND(x.platformShare)} ({x.commissionRate}%)</td>
+                <td className="px-4 py-2.5 font-mono text-[12px] font-semibold text-success">{formatVND(x.earning)}</td>
+                <td className="px-4 py-2.5">{x.earning > 0 ? <PayoutBadge status={x.payoutStatus} /> : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
       <div className="grid lg:grid-cols-2 gap-4">
         <div className="card overflow-x-auto">
           <p className="px-5 pt-4 pb-3 font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Theo khóa học ({RANGES.find(([v]) => v === days)?.[1]})</p>
@@ -140,7 +171,7 @@ export default function InstructorRevenuePage() {
                 <tr key={p.id}>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink">{formatVND(p.amount)}</td>
-                  <td className="px-4 py-2.5"><StatusBadge status={p.status === 'PAID' ? 'paid' : 'pending'} /></td>
+                  <td className="px-4 py-2.5"><PayoutBadge status={p.status} /></td>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3">{p.bankRef ?? '—'}</td>
                 </tr>
               ))}

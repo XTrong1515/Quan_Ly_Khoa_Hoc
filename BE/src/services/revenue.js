@@ -42,6 +42,58 @@ async function balances(instructorIds, conn = pool) {
 
 const balanceOf = async (instructorId, conn) => (await balances([instructorId], conn)).get(instructorId);
 
+/**
+ * Từng khóa đã bán của giảng viên (một dòng = một order_item), kèm khoản chi trả chứa nó.
+ *  - unpaid: chỉ các khóa CÒN PHẢI trả (đơn PAID, có phần giảng viên, chưa nằm trong khoản chi trả nào)
+ *  - payoutId: các khóa trong một khoản chi trả — gồm cả đơn bị hủy sau khi đã chi trả
+ */
+async function sales({ instructorId = null, payoutId = null, unpaid = false, limit = 200 } = {}) {
+  const wheres = ['oi.instructor_id IS NOT NULL']; const params = [];
+  if (instructorId) { wheres.push('oi.instructor_id = ?'); params.push(instructorId); }
+  if (payoutId) { wheres.push('oi.payout_id = ?'); params.push(payoutId); }
+  else wheres.push("o.status = 'PAID'");
+  if (unpaid) wheres.push('oi.payout_id IS NULL AND oi.instructor_earning > 0');
+  const [rows] = await pool.query(
+    `SELECT oi.id, oi.order_id AS orderId, o.order_code AS orderCode, o.status AS orderStatus, o.paid_at AS paidAt,
+            oi.course_id AS courseId, oi.course_title AS courseTitle, b.full_name AS buyerName,
+            oi.instructor_id AS instructorId, i.full_name AS instructorName,
+            oi.price, oi.payment_fee AS fee, oi.commission_rate AS commissionRate, oi.instructor_earning AS earning,
+            p.id AS payoutId, p.status AS payoutStatus, p.paid_at AS payoutPaidAt, p.bank_ref AS payoutBankRef
+     FROM order_items oi
+     JOIN orders o ON o.id = oi.order_id
+     JOIN users b  ON b.id = o.user_id
+     LEFT JOIN users i ON i.id = oi.instructor_id
+     LEFT JOIN instructor_payouts p ON p.id = oi.payout_id
+     WHERE ${wheres.join(' AND ')}
+     ORDER BY o.paid_at DESC, oi.id DESC LIMIT ?`,
+    [...params, limit],
+  );
+  return rows.map((r) => ({
+    ...r, price: money(r.price), fee: money(r.fee), earning: money(r.earning), commissionRate: Number(r.commissionRate),
+    platformShare: money(r.price) - money(r.fee) - money(r.earning),
+  }));
+}
+
+/** Tổng phần giảng viên của các khóa chưa chi trả: Map<instructorId, { unpaid, unpaidSales }>. */
+async function unpaidTotals(instructorIds, conn = pool) {
+  if (!instructorIds.length) return new Map();
+  const [rows] = await conn.query(
+    `SELECT oi.instructor_id AS id, SUM(oi.instructor_earning) AS unpaid, COUNT(*) AS n
+     FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'PAID'
+     WHERE oi.instructor_id IN (?) AND oi.payout_id IS NULL AND oi.instructor_earning > 0
+     GROUP BY oi.instructor_id`,
+    [instructorIds],
+  );
+  const m = new Map(rows.map((r) => [r.id, r]));
+  return new Map(instructorIds.map((id) => [id, { unpaid: money(m.get(id)?.unpaid), unpaidSales: Number(m.get(id)?.n ?? 0) }]));
+}
+
+/**
+ * Khoản phải khấu trừ ở lần chi trả sau = tiền các khóa chưa trả − số dư thật.
+ * > 0 khi đơn bị hủy sau khi đã chi trả, hoặc khi khoản chi trả cũ không gắn được với đơn nào.
+ */
+const debtOf = (unpaid, balance) => Math.max(0, unpaid - balance);
+
 /** Doanh thu theo ngày trong khoảng [from, to] (YYYY-MM-DD), có điền các ngày không bán được = 0. */
 async function dailySeries(instructorId, from, to) {
   const [rows] = await pool.query(
@@ -97,4 +149,4 @@ function parseRange(query, today) {
   return { from, to };
 }
 
-module.exports = { balances, balanceOf, dailySeries, byCourse, parseRange, dbToday, money };
+module.exports = { balances, balanceOf, sales, unpaidTotals, debtOf, dailySeries, byCourse, parseRange, dbToday, money };

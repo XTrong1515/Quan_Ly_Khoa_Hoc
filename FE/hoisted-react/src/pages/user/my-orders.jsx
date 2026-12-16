@@ -8,7 +8,7 @@ import { Seo } from '@/components/seo.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
-import { formatVND } from '@/lib/format';
+import { formatVND, paymentLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const STATUSES = [
@@ -223,17 +223,28 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
       </div>
 
       {expanded && (
-        <div className="border-t border-line px-5 py-4 bg-bg-2 space-y-2">
+        <div className="border-t border-line px-5 py-4 bg-bg-2 space-y-3">
           {order.items?.map((item) => (
             <div key={item.course_id} className="flex justify-between gap-4 text-[13px]">
-              <span className="text-ink-2">{item.course_title}</span>
+              <div className="min-w-0">
+                {item.course_slug
+                  ? <Link to={`/courses/${item.course_slug}`} className="text-ink hover:text-accent">{item.course_title}</Link>
+                  : <span className="text-ink">{item.course_title}</span>}
+                {item.instructor_name && (
+                  <p className="text-[12px] text-ink-3 mt-0.5">
+                    Giảng viên: {item.instructor_id
+                      ? <Link to={`/instructors/${item.instructor_id}`} className="text-ink-2 hover:text-accent">{item.instructor_name}</Link>
+                      : item.instructor_name}
+                  </p>
+                )}
+              </div>
               <span className="font-mono text-ink shrink-0">{formatVND(item.price)}</span>
             </div>
           ))}
           {order.paid_at && (
             <p className="font-mono text-[12px] text-ink-3 pt-2 border-t border-line">
-              Thanh toán lúc: {new Date(order.paid_at).toLocaleString('vi-VN')}
-              {order.transaction_id && ` · TxnID: ${order.transaction_id}`}
+              Thanh toán lúc {new Date(order.paid_at).toLocaleString('vi-VN')} · {paymentLabel(order.payment_method, order.transaction_id)}
+              {order.transaction_id && ` · Mã giao dịch ${order.transaction_id}`}
             </p>
           )}
         </div>

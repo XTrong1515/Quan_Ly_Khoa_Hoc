@@ -580,8 +580,13 @@ async function myOrders(req, res) {
     if (orders.length > 0) {
       const orderIds = orders.map((o) => o.id);
       const [items]  = await pool.query(
-        `SELECT order_id, course_id, course_title, price
-         FROM order_items WHERE order_id IN (${orderIds.map(() => '?').join(',')})`,
+        `SELECT oi.order_id, oi.course_id, oi.course_title, oi.price,
+                CASE WHEN c.status = 'PUBLISHED' THEN c.slug END AS course_slug,
+                i.id AS instructor_id, COALESCE(i.full_name, c.instructor_name) AS instructor_name
+         FROM order_items oi
+         LEFT JOIN courses c ON c.id = oi.course_id
+         LEFT JOIN users i ON i.id = COALESCE(oi.instructor_id, c.instructor_id)
+         WHERE oi.order_id IN (${orderIds.map(() => '?').join(',')}) ORDER BY oi.id`,
         orderIds,
       );
       const itemMap = {};
@@ -615,7 +620,13 @@ async function getOrder(req, res) {
 
     const order  = orders[0];
     const [items] = await pool.query(
-      'SELECT course_id, course_title, price FROM order_items WHERE order_id = ?',
+      `SELECT oi.order_id, oi.course_id, oi.course_title, oi.price,
+              CASE WHEN c.status = 'PUBLISHED' THEN c.slug END AS course_slug,
+              i.id AS instructor_id, COALESCE(i.full_name, c.instructor_name) AS instructor_name
+       FROM order_items oi
+       LEFT JOIN courses c ON c.id = oi.course_id
+       LEFT JOIN users i ON i.id = COALESCE(oi.instructor_id, c.instructor_id)
+       WHERE oi.order_id = ? ORDER BY oi.id`,
       [orderId],
     );
     order.items = items;

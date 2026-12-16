@@ -1047,6 +1047,18 @@ async function adminListOrders(req, res) {
       [...params, lim, offset],
     );
 
+    if (rows.length) {
+      const [items] = await pool.query(
+        `SELECT oi.order_id, oi.course_title AS title, COALESCE(i.full_name, c.instructor_name) AS instructorName
+         FROM order_items oi
+         LEFT JOIN courses c ON c.id = oi.course_id
+         LEFT JOIN users i ON i.id = COALESCE(oi.instructor_id, c.instructor_id)
+         WHERE oi.order_id IN (?) ORDER BY oi.id`,
+        [rows.map((r) => r.id)],
+      );
+      rows.forEach((r) => { r.items = items.filter((i) => i.order_id === r.id).map(({ title, instructorName }) => ({ title, instructorName })); });
+    }
+
     const [statusCounts] = await pool.query(
       `SELECT o.status, COUNT(*) AS cnt FROM orders o JOIN users u ON u.id = o.user_id
        ${countWhere} GROUP BY o.status`,
@@ -1090,8 +1102,16 @@ async function adminGetOrder(req, res) {
     );
     if (!orderRows.length) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
     const [items] = await pool.query(
-      `SELECT oi.*, c.slug AS courseSlug FROM order_items oi
-       LEFT JOIN courses c ON c.id = oi.course_id WHERE oi.order_id = ?`, [id],
+      `SELECT oi.*, c.slug AS courseSlug,
+              COALESCE(oi.instructor_id, c.instructor_id) AS instructorId,
+              COALESCE(i.full_name, c.instructor_name) AS instructorName, i.email AS instructorEmail,
+              (i.bank_name IS NOT NULL AND i.bank_account_number IS NOT NULL AND i.bank_account_name IS NOT NULL) AS instructorBankReady,
+              p.status AS payoutStatus, p.paid_at AS payoutPaidAt, p.bank_ref AS payoutBankRef, p.created_at AS payoutCreatedAt
+       FROM order_items oi
+       LEFT JOIN courses c ON c.id = oi.course_id
+       LEFT JOIN users i ON i.id = COALESCE(oi.instructor_id, c.instructor_id)
+       LEFT JOIN instructor_payouts p ON p.id = oi.payout_id
+       WHERE oi.order_id = ?`, [id],
     );
     return res.json({ order: orderRows[0], items });
   } catch (err) {
@@ -1114,6 +1134,22 @@ async function adminCancelOrder(req, res) {
     if (!['PENDING', 'PAID'].includes(order.status)) {
       await conn.rollback();
       return res.status(409).json({ message: 'Đơn hàng này đã kết thúc, không thể hủy' });
+    }
+
+    // Đơn nằm trong khoản chi trả CHƯA chuyển: hủy ngay sẽ làm admin chuyển thừa tiền → phải hủy khoản đó trước.
+    // Đã chuyển rồi thì vẫn hủy được, phần đã trả được khấu trừ vào lần chi trả sau của giảng viên.
+    const [[waiting]] = await conn.query(
+      `SELECT p.id, u.full_name AS name FROM order_items oi
+       JOIN instructor_payouts p ON p.id = oi.payout_id AND p.status = 'PENDING'
+       JOIN users u ON u.id = p.instructor_id
+       WHERE oi.order_id = ? LIMIT 1`, [id],
+    );
+    if (waiting) {
+      await conn.rollback();
+      return res.status(409).json({
+        message: `Đơn đang nằm trong khoản chi trả chờ chuyển cho ${waiting.name}. Hủy khoản chi trả đó trước khi hủy đơn.`,
+        code: 'ORDER_IN_PENDING_PAYOUT',
+      });
     }
 
     await conn.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [id]);
@@ -1179,18 +1215,25 @@ async function adminExportOrders(req, res) {
     const [rows] = await pool.query(
       `SELECT o.order_code, u.full_name AS userName, u.email,
               o.total_amount, o.status, o.payment_method, o.transaction_id,
-              o.created_at, o.paid_at
+              o.created_at, o.paid_at,
+              (SELECT GROUP_CONCAT(CONCAT(oi.course_title, ' — ', COALESCE(i.full_name, c.instructor_name, 'Nền tảng')) ORDER BY oi.id SEPARATOR '; ')
+               FROM order_items oi LEFT JOIN courses c ON c.id = oi.course_id
+               LEFT JOIN users i ON i.id = COALESCE(oi.instructor_id, c.instructor_id)
+               WHERE oi.order_id = o.id) AS courses,
+              (SELECT SUM(oi.payment_fee) FROM order_items oi WHERE oi.order_id = o.id) AS fee,
+              (SELECT SUM(oi.instructor_earning) FROM order_items oi WHERE oi.order_id = o.id) AS earning
        FROM orders o JOIN users u ON u.id = o.user_id
        ${where} ORDER BY o.created_at DESC LIMIT 5000`,
       params,
     );
 
-    const header = 'Mã đơn,Khách hàng,Email,Số tiền (VND),Trạng thái,Phương thức,Mã GD,Ngày tạo,Ngày thanh toán\n';
+    const header = 'Mã đơn,Khách hàng,Email,Số tiền (VND),Trạng thái,Phương thức,Mã GD,Ngày tạo,Ngày thanh toán,Khóa học — Giảng viên,Phí cổng,Giảng viên nhận\n';
     const body   = rows.map(r =>
       [r.order_code, csvCell(r.userName), csvCell(r.email), r.total_amount, r.status,
        csvCell(r.payment_method), csvCell(r.transaction_id),
        new Date(r.created_at).toLocaleString('vi-VN'),
-       r.paid_at ? new Date(r.paid_at).toLocaleString('vi-VN') : ''].join(','),
+       r.paid_at ? new Date(r.paid_at).toLocaleString('vi-VN') : '',
+       csvCell(r.courses), r.status === 'PAID' ? r.fee : '', r.status === 'PAID' ? (r.earning ?? 0) : ''].join(','),
     ).join('\n');
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');

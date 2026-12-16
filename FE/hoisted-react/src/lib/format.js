@@ -3,6 +3,13 @@ export function formatVND(n) {
   return new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + 'đ';
 }
 
+/** Tên cổng / cách thanh toán của đơn hàng. Đơn admin xác nhận tay có mã giao dịch "ADMIN-<id>". */
+const METHOD_TEXT = { ZALOPAY: 'ZaloPay', VNPAY: 'VNPay', FREE: 'Miễn phí' };
+export function paymentLabel(method, transactionId) {
+  if (String(transactionId ?? '').startsWith('ADMIN-')) return 'Admin xác nhận tay';
+  return METHOD_TEXT[String(method ?? '').toUpperCase()] ?? method ?? '—';
+}
+
 /** Giá khóa học: 0 → "Miễn phí", còn lại như formatVND. API có thể trả DECIMAL dạng chuỗi ("0.00"). */
 export function formatPrice(n) {
   return Number(n) === 0 ? 'Miễn phí' : formatVND(n);

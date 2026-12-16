@@ -104,17 +104,21 @@ async function run() {
     "UPDATE users SET bank_name = 'Vietcombank', bank_account_number = '0123456789', bank_account_name = 'WILL SENTANCE', headline = 'Tác giả JavaScript: The Hard Parts' WHERE id = ?",
     [teacher.id],
   );
-  const [[{ earned }]] = await pool.query(
-    "SELECT COALESCE(SUM(oi.instructor_earning), 0) AS earned FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'PAID' WHERE oi.instructor_id = ?",
+  // Chi trả trọn từng đơn (nửa số đơn cũ nhất) — khoản chi trả luôn gắn với các đơn nó bao gồm
+  const [sold] = await pool.query(
+    `SELECT oi.id, oi.instructor_earning AS earning FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'PAID'
+     WHERE oi.instructor_id = ? AND oi.payout_id IS NULL AND oi.instructor_earning > 0 ORDER BY o.paid_at, oi.id`,
     [teacher.id],
   );
-  const payout = Math.floor(Number(earned) * 0.5 / 1000) * 1000;
+  const settled = sold.slice(0, Math.floor(sold.length / 2));
+  const payout = settled.reduce((t, i) => t + Number(i.earning), 0);
   if (payout > 0) {
-    await pool.query(
+    const [r] = await pool.query(
       `INSERT INTO instructor_payouts (instructor_id, amount, status, bank_snapshot, bank_ref, note, paid_at, created_at)
        VALUES (?, ?, 'PAID', 'Vietcombank · 0123456789 · WILL SENTANCE', 'FT26DEMO0001', 'Chi trả demo', DATE_SUB(NOW(), INTERVAL 7 DAY), DATE_SUB(NOW(), INTERVAL 8 DAY))`,
       [teacher.id, payout],
     );
+    await pool.query('UPDATE order_items SET payout_id = ? WHERE id IN (?)', [r.insertId, settled.map((i) => i.id)]);
   }
 
   console.log(`✔ Học viên demo: ${STUDENT_EMAIL} (đã mua ${teacherCourses.slice(0, 2).length} khóa, hoàn thành ${lessons.length} bài)`);

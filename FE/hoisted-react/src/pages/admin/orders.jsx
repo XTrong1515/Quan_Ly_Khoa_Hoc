@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Download, X, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
@@ -6,7 +7,8 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage, downloadCsv } from '@/lib/api';
-import { formatVND } from '@/lib/format';
+import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
+import { formatVND, paymentLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /* ── Avatar helpers ─────────────────────────────────────────────── */
@@ -146,10 +148,10 @@ export default function AdminOrdersPage() {
 
       {/* Table */}
       <div className="card overflow-x-auto mb-5">
-        <table className="w-full min-w-[920px] text-[13px]">
+        <table className="w-full min-w-[1040px] text-[13px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
-              {['Mã đơn', 'Khách hàng', 'Số khóa', 'Tổng', 'Cổng', 'Thời gian', 'Trạng thái', ''].map(h => (
+              {['Mã đơn', 'Khách hàng', 'Khóa học / giảng viên', 'Tổng', 'Cổng', 'Thời gian', 'Trạng thái', ''].map(h => (
                 <th key={h} className="px-3 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap">{h}</th>
               ))}
             </tr>
@@ -184,9 +186,18 @@ export default function AdminOrdersPage() {
                     </div>
                   </div>
                 </td>
-                <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">{o.itemCount} khóa</td>
+                <td className="px-3 py-3 max-w-[260px]">
+                  {o.items?.[0] && (
+                    <>
+                      <p className="text-ink truncate" title={o.items.map((i) => i.title).join('\n')}>{o.items[0].title}</p>
+                      <p className="text-[12px] text-ink-3 truncate">
+                        {o.items[0].instructorName ?? 'Nền tảng'}{o.items.length > 1 && ` · +${o.items.length - 1} khóa khác`}
+                      </p>
+                    </>
+                  )}
+                </td>
                 <td className="px-3 py-3 font-mono font-semibold text-[12px] whitespace-nowrap">{formatVND(o.total_amount)}</td>
-                <td className="px-3 py-3 font-mono text-[12px] text-ink-2">{o.payment_method}</td>
+                <td className="px-3 py-3 font-mono text-[12px] text-ink-2">{paymentLabel(o.payment_method, o.transaction_id)}</td>
                 <td className="px-3 py-3 font-mono text-[12px] text-ink-3 whitespace-nowrap">
                   {new Date(o.created_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}
                 </td>
@@ -253,7 +264,7 @@ function OrderDetailModal({ orderId, onClose }) {
   });
 
   return (
-    <Dialog onClose={onClose} aria-labelledby="order-detail-title" className="max-w-[520px]">
+    <Dialog onClose={onClose} aria-labelledby="order-detail-title" className="max-w-[640px]">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line">
           <h2 id="order-detail-title" className="font-display font-semibold text-[16px] text-ink">Chi tiết đơn hàng</h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3 transition-colors">
@@ -270,7 +281,8 @@ function OrderDetailModal({ orderId, onClose }) {
                   ['Trạng thái', <StatusBadge key="s" status={data.order.status?.toLowerCase()} />],
                   ['Khách hàng', data.order.userName],
                   ['Email', <span key="e" className="font-mono text-[12px] text-ink-3">{data.order.email}</span>],
-                  ['Phương thức', data.order.payment_method],
+                  ['Thanh toán qua', paymentLabel(data.order.payment_method, data.order.transaction_id)],
+                  data.order.transaction_id && ['Mã giao dịch', <span key="t" className="font-mono text-[12px] break-all">{data.order.transaction_id}</span>],
                   ['Tổng tiền', <span key="p" className="font-mono font-semibold">{formatVND(data.order.total_amount)}</span>],
                   ['Ngày tạo', new Date(data.order.created_at).toLocaleString('vi-VN')],
                   data.order.status === 'PENDING' && data.order.expires_at &&
@@ -283,18 +295,85 @@ function OrderDetailModal({ orderId, onClose }) {
                   </div>
                 ))}
               </div>
-              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">Sản phẩm</p>
+              <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">Khóa học trong đơn</p>
               <div className="border border-edge rounded-lg divide-y divide-line">
-                {data.items?.map(item => (
-                  <div key={item.id} className="flex items-center justify-between px-4 py-2.5 text-[13px]">
-                    <span className="text-ink">{item.course_title}</span>
-                    <span className="font-mono font-semibold">{formatVND(item.price)}</span>
-                  </div>
-                ))}
+                {data.items?.map((item) => <OrderItem key={item.id} item={item} status={data.order.status} />)}
               </div>
+              {data.order.status === 'PAID' && <MoneyFlow items={data.items ?? []} />}
             </>
           )}
         </div>
     </Dialog>
+  );
+}
+
+const num = (v) => Number(v) || 0;
+
+function OrderItem({ item, status }) {
+  const paid = status === 'PAID';
+  const toTeacher = num(item.instructor_earning);
+  // Đơn hủy sau khi đã chi trả vẫn phải thấy khoản đã chuyển cho giảng viên
+  const showPayout = (paid && toTeacher > 0) || Boolean(item.payoutStatus);
+  return (
+    <div className="px-4 py-3 text-[13px]">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          {item.courseSlug
+            ? <Link to={`/courses/${item.courseSlug}`} className="font-medium text-ink hover:text-accent">{item.course_title}</Link>
+            : <span className="font-medium text-ink">{item.course_title}</span>}
+          <p className="text-[12px] text-ink-3 mt-0.5">
+            Giảng viên:{' '}
+            {item.instructorId
+              ? <Link to={`/instructors/${item.instructorId}`} className="text-ink-2 hover:text-accent">{item.instructorName}</Link>
+              : item.instructorName ?? 'Khóa của nền tảng'}
+            {item.instructorEmail && <span className="font-mono"> · {item.instructorEmail}</span>}
+          </p>
+        </div>
+        <span className="font-mono font-semibold shrink-0">{formatVND(item.price)}</span>
+      </div>
+      {showPayout && (
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-2">
+          <PayoutBadge status={item.payoutStatus} />
+          <span>
+            <b className="font-mono text-ink">{formatVND(toTeacher)}</b> cho {item.instructorName}
+            {item.payoutStatus === 'PAID' && ` · ${new Date(item.payoutPaidAt).toLocaleDateString('vi-VN')} · mã GD ${item.payoutBankRef}`}
+            {paid && !item.payoutStatus && !num(item.instructorBankReady) && ' · giảng viên chưa có tài khoản ngân hàng'}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Tiền của đơn đi đâu: khách trả → phí cổng → nền tảng giữ → phần giảng viên (số đã chốt lúc thanh toán). */
+function MoneyFlow({ items }) {
+  const fee = items.reduce((t, i) => t + num(i.payment_fee), 0);
+  const teacher = items.reduce((t, i) => t + num(i.instructor_earning), 0);
+  const total = items.reduce((t, i) => t + num(i.price), 0);
+  const waiting = items.some((i) => num(i.instructor_earning) > 0 && i.payoutStatus !== 'PAID');
+  const rows = [
+    ['Khách đã trả, tiền về tài khoản nền tảng', total, 'font-semibold text-ink'],
+    ['Phí cổng thanh toán', -fee, 'text-ink-2'],
+    ['Nền tảng giữ (hoa hồng)', total - fee - teacher, 'text-ink-2'],
+    ['Phần của giảng viên', teacher, 'font-semibold text-ink'],
+  ];
+  return (
+    <div className="mt-5">
+      <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">Tiền của đơn này</p>
+      <dl className="rounded-lg bg-bg-2 px-4 py-3 space-y-1.5 text-[13px]">
+        {rows.map(([label, value, cls]) => (
+          <div key={label} className="flex justify-between gap-4">
+            <dt className="text-ink-2">{label}</dt>
+            <dd className={cn('font-mono tabular-nums', cls)}>{value < 0 ? `−${formatVND(-value)}` : formatVND(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      {waiting && (
+        <p className="mt-3 text-[13px] text-ink-2">
+          Phần của giảng viên đang nằm ở nền tảng.{' '}
+          <Link to="/admin/payouts" className="font-semibold text-accent hover:underline">Mở trang chi trả</Link>
+        </p>
+      )}
+    </div>
   );
 }

@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T21:31:28.450Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T21:43:15.114Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -462,10 +462,13 @@ CREATE TABLE `order_items` (
   `instructor_id` int DEFAULT NULL,
   `commission_rate` decimal(5,2) DEFAULT NULL COMMENT '% nền tảng giữ lại',
   `instructor_earning` decimal(12,2) DEFAULT NULL,
+  `payout_id` int DEFAULT NULL COMMENT 'khoản chi trả giảng viên chứa khóa này; NULL = chưa chi trả',
   PRIMARY KEY (`id`),
   KEY `order_id` (`order_id`),
   KEY `course_id` (`course_id`),
   KEY `idx_instructor` (`instructor_id`),
+  KEY `fk_order_items_payout` (`payout_id`),
+  CONSTRAINT `fk_order_items_payout` FOREIGN KEY (`payout_id`) REFERENCES `instructor_payouts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `order_items_ibfk_1` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
   CONSTRAINT `order_items_ibfk_2` FOREIGN KEY (`course_id`) REFERENCES `courses` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

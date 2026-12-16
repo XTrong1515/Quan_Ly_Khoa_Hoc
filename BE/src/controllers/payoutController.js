@@ -2,6 +2,9 @@ const pool = require('../config/db');
 const revenue = require('../services/revenue');
 const { defaultCommission, paymentFeePercent } = require('../services/orders');
 const { createNotification } = require('./notificationController');
+const { notifyLatest } = require('../services/notify');
+
+const MAX_PAYOUT_ITEMS = 500;
 
 /* ══════════════════════ Giảng viên ══════════════════════ */
 
@@ -10,8 +13,10 @@ async function myRevenue(req, res) {
   try {
     const { from, to } = revenue.parseRange(req.query, await revenue.dbToday());
     const [[me]] = await pool.query('SELECT commission_rate, bank_name, bank_account_number, bank_account_name FROM users WHERE id = ?', [req.user.id]);
-    const [summary, series, courses, [payouts]] = await Promise.all([
+    const [summary, totals, sales, series, courses, [payouts]] = await Promise.all([
       revenue.balanceOf(req.user.id),
+      revenue.unpaidTotals([req.user.id]),
+      revenue.sales({ instructorId: req.user.id, limit: 50 }),
       revenue.dailySeries(req.user.id, from, to),
       revenue.byCourse(req.user.id, from, to),
       pool.query(
@@ -26,6 +31,9 @@ async function myRevenue(req, res) {
       commissionRate: me.commission_rate === null ? defaultCommission() : Number(me.commission_rate),
       paymentFeePercent: paymentFeePercent(), // tỷ lệ hiện hành cho đơn MỚI; đơn cũ đã chụp tỷ lệ lúc bán
       summary,
+      debt: revenue.debtOf(totals.get(req.user.id).unpaid, summary.balance), // sẽ trừ vào lần chi trả sau
+      // Không gửi danh tính người mua: giảng viên chỉ cần biết khóa nào bán, được bao nhiêu, đã nhận chưa
+      sales: sales.map(({ buyerName, instructorName, ...row }) => row),
       series,
       courses,
       payouts: payouts.map((p) => ({ ...p, amount: revenue.money(p.amount) })),
@@ -90,13 +98,16 @@ async function payoutSummary(req, res) {
       `SELECT id, full_name AS name, email, commission_rate, bank_name, bank_account_number, bank_account_name
        FROM users WHERE role = 'INSTRUCTOR' ORDER BY full_name`,
     );
-    const map = await revenue.balances(instructors.map((i) => i.id));
+    const ids = instructors.map((i) => i.id);
+    const [map, unpaid] = await Promise.all([revenue.balances(ids), revenue.unpaidTotals(ids)]);
     const rows = instructors.map((i) => ({
       id: i.id, name: i.name, email: i.email,
       commissionRate: i.commission_rate === null ? defaultCommission() : Number(i.commission_rate),
       customRate: i.commission_rate !== null,
       bank: bankLine(i),
       ...map.get(i.id),
+      unpaidSales: unpaid.get(i.id).unpaidSales,
+      debt: revenue.debtOf(unpaid.get(i.id).unpaid, map.get(i.id).balance),
     })).sort((a, b) => b.balance - a.balance);
 
     const totals = rows.reduce((t, r) => ({
@@ -122,7 +133,8 @@ async function listPayouts(req, res) {
     const [rows] = await pool.query(
       `SELECT p.id, p.instructor_id AS instructorId, u.full_name AS instructorName, u.email,
               p.amount, p.status, p.period_from AS periodFrom, p.period_to AS periodTo,
-              p.bank_snapshot AS bank, p.bank_ref AS bankRef, p.note, p.paid_at AS paidAt, p.created_at AS createdAt
+              p.bank_snapshot AS bank, p.bank_ref AS bankRef, p.note, p.paid_at AS paidAt, p.created_at AS createdAt,
+              (SELECT COUNT(*) FROM order_items oi WHERE oi.payout_id = p.id) AS itemCount
        FROM instructor_payouts p JOIN users u ON u.id = p.instructor_id
        ${status ? 'WHERE p.status = ?' : ''}
        ORDER BY p.status = 'PENDING' DESC, p.id DESC LIMIT 200`,
@@ -135,41 +147,105 @@ async function listPayouts(req, res) {
   }
 }
 
-/* POST /api/admin/payouts  { instructorId, amount, periodFrom?, periodTo?, note? } */
+/* GET /api/admin/payouts/sales?unpaid=1 | ?instructorId= | ?payoutId= — từng khóa đã bán đứng sau các con số */
+async function listSales(req, res) {
+  const int = (v) => { const n = parseInt(v, 10); return Number.isInteger(n) && n > 0 ? n : null; };
+  try {
+    const rows = await revenue.sales({
+      instructorId: int(req.query.instructorId), payoutId: int(req.query.payoutId),
+      unpaid: req.query.unpaid === '1', limit: MAX_PAYOUT_ITEMS,
+    });
+    return res.json({ sales: rows });
+  } catch (err) {
+    console.error('[admin/payouts/sales]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/* POST /api/admin/payouts/remind-bank  { instructorId } — giảng viên chưa có tài khoản thì không chi trả được */
+async function remindBank(req, res) {
+  const id = parseInt(req.body?.instructorId, 10);
+  if (!Number.isInteger(id)) return res.status(400).json({ message: 'Thiếu giảng viên' });
+  try {
+    const [[u]] = await pool.query(
+      "SELECT id, bank_name, bank_account_number, bank_account_name FROM users WHERE id = ? AND role = 'INSTRUCTOR'", [id],
+    );
+    if (!u) return res.status(404).json({ message: 'Không tìm thấy giảng viên' });
+    if (bankLine(u)) return res.status(409).json({ message: 'Giảng viên đã có tài khoản ngân hàng' });
+    const { balance } = await revenue.balanceOf(id);
+    await notifyLatest(id, {
+      type: 'bank_missing',
+      title: 'Cần tài khoản ngân hàng để nhận tiền',
+      body: `Bạn có ${Math.max(0, balance).toLocaleString('vi-VN')}đ chờ chi trả nhưng chưa khai báo tài khoản ngân hàng. Cập nhật để nhận tiền.`,
+      link: '/instructor/profile',
+    });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[admin/payouts/remind-bank]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/**
+ * POST /api/admin/payouts  { instructorId, itemIds: [order_items.id], expectedAmount?, note? }
+ * Số tiền do server tính = Σ phần giảng viên của các khóa được chọn − khoản phải khấu trừ.
+ * expectedAmount là số admin đang nhìn thấy: lệch (đơn vừa bị hủy / vừa được trả) → 409, không tạo.
+ */
 async function createPayout(req, res) {
   const instructorId = parseInt(req.body?.instructorId, 10);
-  const amount = Math.round(Number(req.body?.amount));
-  const iso = /^\d{4}-\d{2}-\d{2}$/;
-  const periodFrom = iso.test(req.body?.periodFrom ?? '') ? req.body.periodFrom : null;
-  const periodTo = iso.test(req.body?.periodTo ?? '') ? req.body.periodTo : null;
+  const itemIds = Array.isArray(req.body?.itemIds)
+    ? [...new Set(req.body.itemIds.map(Number))].filter((n) => Number.isInteger(n) && n > 0) : [];
+  const expected = req.body?.expectedAmount === undefined ? null : Math.round(Number(req.body.expectedAmount));
   const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : null;
   if (!Number.isInteger(instructorId)) return res.status(400).json({ message: 'Thiếu giảng viên' });
-  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ message: 'Số tiền phải lớn hơn 0' });
+  if (!itemIds.length) return res.status(400).json({ message: 'Chọn ít nhất một đơn để chi trả' });
+  if (itemIds.length > MAX_PAYOUT_ITEMS) return res.status(400).json({ message: `Mỗi lần chi trả tối đa ${MAX_PAYOUT_ITEMS} đơn` });
 
   const conn = await pool.getConnection();
+  const fail = async (status, body) => { await conn.rollback(); return res.status(status).json(body); };
   try {
     await conn.beginTransaction();
-    // Khóa dòng giảng viên → 2 admin tạo payout cùng lúc không vượt quá số dư
+    // Khóa dòng giảng viên → 2 admin tạo chi trả cùng lúc không trả trùng một đơn
     const [[u]] = await conn.query(
       "SELECT id, full_name, bank_name, bank_account_number, bank_account_name FROM users WHERE id = ? AND role = 'INSTRUCTOR' FOR UPDATE",
       [instructorId],
     );
-    if (!u) { await conn.rollback(); return res.status(404).json({ message: 'Không tìm thấy giảng viên' }); }
+    if (!u) return await fail(404, { message: 'Không tìm thấy giảng viên' });
     const bank = bankLine(u);
-    if (!bank) { await conn.rollback(); return res.status(400).json({ message: 'Giảng viên chưa cập nhật tài khoản ngân hàng' }); }
+    if (!bank) return await fail(400, { message: 'Giảng viên chưa cập nhật tài khoản ngân hàng' });
+
+    // Khóa luôn các đơn → admin khác không hủy đơn giữa chừng
+    const [items] = await conn.query(
+      `SELECT oi.id, oi.instructor_earning AS earning, DATE_FORMAT(o.paid_at, '%Y-%m-%d') AS day
+       FROM orders o JOIN order_items oi ON oi.order_id = o.id
+       WHERE oi.id IN (?) AND oi.instructor_id = ? AND oi.payout_id IS NULL AND oi.instructor_earning > 0 AND o.status = 'PAID'
+       FOR UPDATE`,
+      [itemIds, instructorId],
+    );
+    if (items.length !== itemIds.length) {
+      return await fail(409, { message: 'Có đơn vừa được chi trả hoặc vừa bị hủy. Tải lại danh sách rồi thử lại.' });
+    }
 
     const { balance } = await revenue.balanceOf(instructorId, conn);
-    if (amount > balance) {
-      await conn.rollback();
-      return res.status(400).json({ message: `Vượt số dư hiện có (${balance.toLocaleString('vi-VN')}đ)`, balance });
+    const { unpaid } = (await revenue.unpaidTotals([instructorId], conn)).get(instructorId);
+    const debt = revenue.debtOf(unpaid, balance);
+    const amount = items.reduce((t, i) => t + revenue.money(i.earning), 0) - debt;
+    if (amount <= 0) {
+      return await fail(400, { message: `Các đơn đã chọn chưa đủ bù khoản cần khấu trừ ${debt.toLocaleString('vi-VN')}đ. Chọn thêm đơn.` });
     }
+    if (expected !== null && expected !== amount) {
+      return await fail(409, { message: `Số tiền đã thay đổi, hiện là ${amount.toLocaleString('vi-VN')}đ. Tải lại rồi thử lại.`, amount });
+    }
+
+    const days = items.map((i) => i.day).filter(Boolean).sort();
     const [r] = await conn.query(
       `INSERT INTO instructor_payouts (instructor_id, amount, period_from, period_to, bank_snapshot, note, created_by)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [instructorId, amount, periodFrom, periodTo, bank, note, req.user.id],
+      [instructorId, amount, days[0] ?? null, days.at(-1) ?? null, bank, note, req.user.id],
     );
+    await conn.query('UPDATE order_items SET payout_id = ? WHERE id IN (?)', [r.insertId, itemIds]);
     await conn.commit();
-    return res.status(201).json({ id: r.insertId });
+    return res.status(201).json({ id: r.insertId, amount });
   } catch (err) {
     await conn.rollback();
     console.error('[admin/payouts/create]', err);
@@ -178,6 +254,7 @@ async function createPayout(req, res) {
     conn.release();
   }
 }
+
 
 /* PUT /api/admin/payouts/:id/paid  { bankRef } */
 async function markPayoutPaid(req, res) {
@@ -236,5 +313,5 @@ async function setCommission(req, res) {
 
 module.exports = {
   myRevenue, getProfile, updateProfile,
-  payoutSummary, listPayouts, createPayout, markPayoutPaid, cancelPayout, setCommission,
+  payoutSummary, listPayouts, listSales, remindBank, createPayout, markPayoutPaid, cancelPayout, setCommission,
 };

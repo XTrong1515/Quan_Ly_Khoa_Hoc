@@ -16,6 +16,9 @@ const MAP = {
   hidden:    { color: 'text-ink-2 bg-bg-2 border-edge',          label: 'Đã ẩn' },
   review:    { color: 'text-warn bg-warn/10 border-warn/25',    label: 'Đang duyệt' },
   pending_review: { color: 'text-warn bg-warn/10 border-warn/25', label: 'Chờ duyệt' },
+  payout_none:    { color: 'text-warn bg-warn/10 border-warn/25',          label: 'Chưa chi trả' },
+  payout_pending: { color: 'text-accent bg-accent/10 border-accent/25',    label: 'Chờ chuyển khoản' },
+  payout_paid:    { color: 'text-success bg-success/10 border-success/25', label: 'Đã chuyển' },
   rejected:  { color: 'text-danger bg-danger/10 border-danger/25',    label: 'Bị từ chối' },
 };
 
