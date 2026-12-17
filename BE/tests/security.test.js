@@ -95,6 +95,34 @@ describe('Đăng ký / mật khẩu', () => {
   });
 });
 
+describe('Token không phải chuỗi — MySQL so cột chuỗi với số nên [0] khớp token bất kỳ bắt đầu bằng chữ', () => {
+  const liveToken = async (user) => {
+    const token = `a${crypto.randomBytes(32).toString('hex').slice(1)}`; // 'a…' = 0 → true trong MySQL
+    await pool.query('INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))', [user.id, token]);
+    return token;
+  };
+
+  it.each([['[0]', [0]], ['0', 0], ['true', true], ['{ token: 1 }', { token: 1 }], ['[[0]]', [[0]]]])(
+    'reset-password với token %s → 400, mật khẩu nạn nhân không đổi',
+    async (_label, token) => {
+      const victim = await createUser({ role: 'ADMIN' });
+      await liveToken(victim);
+      const res = await request(app).post('/api/auth/reset-password').send({ token, password: 'KeTanCong#2026' });
+      expect(res.status).toBe(400);
+      expect((await request(app).post('/api/auth/login').send({ email: victim.email, password: victim.password })).status).toBe(200);
+    },
+  );
+
+  it('logout với refreshToken không phải chuỗi không đăng xuất phiên của người khác', async () => {
+    const user = await createUser();
+    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: user.password });
+    for (const refreshToken of [[0], { token: 1 }, true]) {
+      expect((await request(app).post('/api/auth/logout').send({ refreshToken })).status).toBe(200);
+    }
+    expect((await request(app).post('/api/auth/refresh').send({ refreshToken: login.body.refreshToken })).status).toBe(200);
+  });
+});
+
 describe('SQL injection', () => {
   it.each([
     ["' OR '1'='1"],

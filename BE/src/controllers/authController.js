@@ -10,6 +10,8 @@ const SALT_ROUNDS = 12;
 
 /* ── Helpers ──────────────────────────────────────────────────── */
 const isText = (value) => typeof value === 'string' && value.trim().length > 0;
+// Token phải là chuỗi đúng dạng trước khi vào SQL: gửi [0] thì MySQL so cột chuỗi với SỐ 0 → khớp token của người khác
+const isResetToken = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 
 
 /* ── POST /api/auth/register ──────────────────────────────────── */
@@ -110,7 +112,7 @@ async function login(req, res) {
 /* ── POST /api/auth/refresh ───────────────────────────────────── */
 async function refresh(req, res) {
   const { refreshToken } = req.body;
-  if (!refreshToken) return res.status(400).json({ message: 'Thiếu refresh token' });
+  if (!isText(refreshToken)) return res.status(400).json({ message: 'Thiếu refresh token' });
 
   try {
     const decoded = verifyRefresh(refreshToken);
@@ -141,7 +143,7 @@ async function refresh(req, res) {
 /* ── POST /api/auth/logout ────────────────────────────────────── */
 async function logout(req, res) {
   const { refreshToken } = req.body;
-  if (refreshToken) {
+  if (isText(refreshToken)) {
     await pool.query('UPDATE refresh_tokens SET revoked = TRUE WHERE token = ?', [refreshToken]);
   }
   return res.json({ message: 'Đăng xuất thành công' });
@@ -209,6 +211,9 @@ async function forgotPassword(req, res) {
 async function resetPassword(req, res) {
   const { token, password } = req.body;
   if (!token || !password) return res.status(400).json({ message: 'Thiếu token hoặc mật khẩu mới' });
+  if (!isResetToken(token)) {
+    return res.status(400).json({ message: 'Link đặt lại mật khẩu không hợp lệ hoặc đã hết hạn' });
+  }
   const pwError = passwordError(password);
   if (pwError) return res.status(400).json({ message: pwError });
 
