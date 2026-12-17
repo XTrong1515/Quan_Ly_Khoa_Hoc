@@ -1,8 +1,9 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Logo } from '../logo.jsx';
 import { useAuth } from '@/store/auth';
 import { api } from '@/lib/api';
+import { returnState } from '@/lib/return-to';
 
 const LEVELS = [
   ['BEGINNER', 'Khóa cơ bản'],
@@ -19,17 +20,18 @@ function FooterColumn({ title, children }) {
   );
 }
 
-function FooterLink({ to, children }) {
+function FooterLink({ to, state, children }) {
   return (
     <li>
-      <Link to={to} className="inline-block py-1 hover:text-accent transition-colors">{children}</Link>
+      <Link to={to} state={state} className="inline-block py-1 hover:text-accent transition-colors">{children}</Link>
     </li>
   );
 }
 
-/* Chỉ liên kết tới trang có thật. Cột "Chủ đề" lấy từ danh mục đang có khóa học (dùng chung cache với trang chủ). */
+/* Chỉ liên kết tới trang có thật. Cột "Chủ đề" lấy từ danh mục đang có khóa học (dùng chung cache với trang chủ); API lỗi thì ẩn cột. */
 export function Footer() {
   const { role } = useAuth();
+  const location = useLocation();
   const { data } = useQuery({
     queryKey: ['home'],
     queryFn: () => api.get('/api/home').then((r) => r.data),
@@ -68,8 +70,8 @@ export function Footer() {
           <FooterLink to="/become-instructor">Trở thành giảng viên</FooterLink>
           {role === 'guest' ? (
             <>
-              <FooterLink to="/register">Tạo tài khoản</FooterLink>
-              <FooterLink to="/login">Đăng nhập</FooterLink>
+              <FooterLink to="/register" state={returnState(location)}>Tạo tài khoản</FooterLink>
+              <FooterLink to="/login" state={returnState(location)}>Đăng nhập</FooterLink>
             </>
           ) : (
             <>

@@ -1,15 +1,17 @@
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Search, ShoppingCart, Moon, Sun, LogOut, BookOpen, Settings, ChevronDown, X, Heart, Sparkles, GraduationCap, Menu } from 'lucide-react';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useId } from 'react';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Logo } from '../logo.jsx';
 import { NotificationsBell } from './notifications-bell.jsx';
 import { IconButton } from '@/components/ui/icon-button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
 import { useTheme } from '@/store/theme';
 import { api } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
+import { returnState } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
 import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
 
@@ -20,13 +22,17 @@ const LINKS = [
   { to: '/become-instructor', label: 'Giảng dạy' },
 ];
 
+// Ctrl+K trên Windows / Linux, ⌘K trên máy Apple — cả hai đều được SearchBox bắt
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
 
 export function Nav() {
   const items = useCart((s) => s.items);
   const { user, role, logout } = useAuth();
   const { mode, toggle } = useTheme();
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const loginState = returnState(location); // đăng nhập xong quay lại đúng trang đang xem
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false); // menu thu gọn trên điện thoại
   const menuRef = useRef(null);
@@ -40,6 +46,17 @@ export function Nav() {
     document.addEventListener('mousedown', handle);
     return () => document.removeEventListener('mousedown', handle);
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuRef.current?.querySelector('button')?.focus();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
 
   const handleLogout = () => {
     logout();
@@ -85,10 +102,10 @@ export function Nav() {
 
         {role === 'guest' ? (
           <div className="hidden sm:flex items-center gap-1.5">
-            <Link to="/login" className="press h-[32px] px-3 inline-flex items-center text-[13px] font-semibold rounded-sm border border-edge bg-bg-1 text-ink hover:bg-bg-2 whitespace-nowrap">
+            <Link to="/login" state={loginState} className="press h-[32px] px-3 inline-flex items-center text-[13px] font-semibold rounded-sm border border-edge bg-bg-1 text-ink hover:bg-bg-2 whitespace-nowrap">
               Đăng nhập
             </Link>
-            <Link to="/register" className="press h-[32px] px-3 inline-flex items-center text-[13px] font-semibold rounded-md bg-accent text-accent-ink hover:bg-accent/90 whitespace-nowrap">
+            <Link to="/register" state={loginState} className="press h-[32px] px-3 inline-flex items-center text-[13px] font-semibold rounded-md bg-accent text-accent-ink hover:bg-accent/90 whitespace-nowrap">
               Đăng ký
             </Link>
           </div>
@@ -96,7 +113,7 @@ export function Nav() {
           <div className="relative" ref={menuRef}>
             <button
               onClick={() => setMenuOpen((v) => !v)}
-              className="flex items-center gap-1 focus:outline-none"
+              className="flex items-center gap-1 rounded-sm"
               title={user?.name}
               aria-label={`Menu tài khoản ${user?.name ?? ''}`.trim()}
               aria-expanded={menuOpen}
@@ -214,10 +231,10 @@ export function Nav() {
           </button>
           {role === 'guest' && (
             <div className="sm:hidden grid grid-cols-2 gap-2 pt-2 border-t border-line">
-              <Link to="/login" className="press h-11 inline-flex items-center justify-center text-[14px] font-semibold rounded-sm border border-edge bg-bg-1 text-ink">
+              <Link to="/login" state={loginState} className="press h-11 inline-flex items-center justify-center text-[14px] font-semibold rounded-sm border border-edge bg-bg-1 text-ink">
                 Đăng nhập
               </Link>
-              <Link to="/register" className="press h-11 inline-flex items-center justify-center text-[14px] font-semibold rounded-md bg-accent text-accent-ink hover:bg-accent/90">
+              <Link to="/register" state={loginState} className="press h-11 inline-flex items-center justify-center text-[14px] font-semibold rounded-md bg-accent text-accent-ink hover:bg-accent/90">
                 Đăng ký
               </Link>
             </div>
@@ -233,6 +250,7 @@ function SearchBox({ className }) {
   const navigate = useNavigate();
   const inputRef = useRef(null);
   const containerRef = useRef(null);
+  const listId = useId(); // ô tìm kiếm có 2 bản (desktop + menu điện thoại)
 
   const [value, setValue] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -267,7 +285,7 @@ function SearchBox({ className }) {
     return () => document.removeEventListener('mousedown', handle);
   }, []);
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ['nav-search', debounced],
     queryFn: () =>
       api.get('/api/courses', { params: { search: debounced, limit: 6, page: 1 } }).then(r => r.data),
@@ -321,8 +339,15 @@ function SearchBox({ className }) {
     }
   };
 
+  // Esc khi focus đang ở nút trong danh sách (ô nhập tự xử lý ở handleKeyDown)
+  const handleEscape = (e) => {
+    if (e.key !== 'Escape' || !showDropdown || e.target === inputRef.current) return;
+    inputRef.current?.focus();
+    setOpen(false);
+  };
+
   return (
-    <div ref={containerRef} className={cn('relative', className)}>
+    <div ref={containerRef} className={cn('relative', className)} onKeyDown={handleEscape}>
       <Search className="absolute left-3 top-3 w-4 h-4 text-ink-3 pointer-events-none z-10" />
       <input
         ref={inputRef}
@@ -332,6 +357,11 @@ function SearchBox({ className }) {
         onKeyDown={handleKeyDown}
         className="input pl-10 pr-16 w-full"
         aria-label="Tìm khóa học"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={showDropdown}
+        aria-controls={showDropdown && courses.length ? listId : undefined}
+        aria-activedescendant={showDropdown && activeIdx >= 0 ? `${listId}-${activeIdx}` : undefined}
         placeholder="Tìm khóa học, JS, React…"
         autoComplete="off"
       />
@@ -344,7 +374,7 @@ function SearchBox({ className }) {
         </button>
       ) : (
         <span className="absolute right-2 top-[9px] font-mono text-[11px] font-semibold text-ink-2 bg-bg-2 border border-edge/40 rounded-sm px-1 leading-[16px] pointer-events-none">
-          ⌘K
+          {SHORTCUT}
         </span>
       )}
 
@@ -353,15 +383,23 @@ function SearchBox({ className }) {
           {isFetching && courses.length === 0 && (
             <p className="px-4 py-3 font-mono text-[12px] text-ink-3">Đang tìm…</p>
           )}
-          {!isFetching && courses.length === 0 && (
+          {isError && courses.length === 0 && (
+            <QueryError className="border-0 rounded-none shadow-none p-4" message="Chưa tìm được lúc này." onRetry={refetch} />
+          )}
+          {!isFetching && !isError && courses.length === 0 && (
             <p className="px-4 py-3 font-mono text-[12px] text-ink-3">
               Không có khóa học nào khớp "{debounced}"
             </p>
           )}
-          {courses.map((c, i) => (
+          {courses.length > 0 && <div id={listId} role="listbox" aria-label="Khóa học gợi ý">{courses.map((c, i) => (
             <button
               key={c.id}
-              onMouseDown={() => commit(c.slug)}
+              id={`${listId}-${i}`}
+              type="button"
+              role="option"
+              aria-selected={i === activeIdx}
+              tabIndex={-1}
+              onClick={() => commit(c.slug)}
               className={cn(
                 'w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors border-b border-line last:border-0',
                 i === activeIdx ? 'bg-bg-2' : 'hover:bg-bg-2',
@@ -378,9 +416,10 @@ function SearchBox({ className }) {
                 {formatPrice(c.price)}
               </span>
             </button>
-          ))}
+          ))}</div>}
           <button
-            onMouseDown={commitSearch}
+            type="button"
+            onClick={commitSearch}
             className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 text-[13px] text-accent font-medium hover:bg-bg-2 transition-colors border-t border-line">
             <Search className="w-3.5 h-3.5" />
             {total > courses.length

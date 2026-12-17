@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { GripVertical, Edit2, Trash2, X, Plus } from 'lucide-react';
+import { Edit2, Trash2, X, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -28,7 +29,7 @@ function useCategories() {
   });
 }
 
-const EMPTY_FORM = { name: '', slug: '', description: '', icon: '', color: '#1D4ED8', visible: true };
+const EMPTY_FORM = { name: '', slug: '', description: '', icon: '', color: '#1D4ED8' };
 
 function autoSlug(name) {
   return name.toLowerCase()
@@ -49,7 +50,7 @@ export default function AdminCategoriesPage() {
   const [errors, setErrors]       = useState({});
   const [saving, setSaving]       = useState(false);
 
-  const { data, isLoading } = useCategories();
+  const { data, isLoading, isError, refetch } = useCategories();
   const categories  = data?.categories ?? [];
   const totalCourses = categories.reduce((s, c) => s + (c.courseCount ?? 0), 0);
 
@@ -65,7 +66,7 @@ export default function AdminCategoriesPage() {
 
   const openEdit = (cat) => {
     setEditingId(cat.id);
-    setForm({ name: cat.name, slug: cat.slug, description: cat.description ?? '', icon: cat.icon ?? '', color: cat.color ?? '#1D4ED8', visible: cat.visible !== false });
+    setForm({ name: cat.name, slug: cat.slug, description: cat.description ?? '', icon: cat.icon ?? '', color: cat.color ?? '#1D4ED8' });
     setErrors({});
   };
 
@@ -113,7 +114,7 @@ export default function AdminCategoriesPage() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="display text-[32px]">Quản lý danh mục</h1>
-            {!isLoading && (
+            {data && (
               <span className="font-mono text-[11px] text-ink-3">
                 {categories.length} danh mục · {totalCourses} khóa
               </span>
@@ -129,10 +130,10 @@ export default function AdminCategoriesPage() {
 
       {/* Two-panel layout */}
       <div className={cn('flex gap-6', editingId ? 'items-start' : '')}>
-        {/* Left: drag list */}
+        {/* Left: list */}
         <div className={cn('min-w-0', editingId ? 'flex-1' : 'w-full')}>
           <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-3">
-            Kéo để sắp xếp lại thứ tự hiển thị
+            Sắp xếp theo tên
           </p>
 
           {isLoading && (
@@ -141,7 +142,9 @@ export default function AdminCategoriesPage() {
             </div>
           )}
 
-          {!isLoading && categories.length === 0 && (
+          {isError && <QueryError className="mb-2" message="Không tải được danh mục." onRetry={refetch} />}
+
+          {!isLoading && !isError && categories.length === 0 && (
             <div className="card py-16 text-center">
               <p className="text-ink-3 text-[13px]">Chưa có danh mục nào</p>
             </div>
@@ -154,9 +157,6 @@ export default function AdminCategoriesPage() {
                   'card flex items-center gap-3 px-4 py-3.5 transition-colors cursor-default',
                   editingId === cat.id ? 'border-accent/40 bg-accent/5' : 'hover:bg-bg-2',
                 )}>
-                {/* Drag handle */}
-                <GripVertical className="w-4 h-4 text-ink-3 shrink-0 cursor-grab active:cursor-grabbing" />
-
                 {/* Icon */}
                 <div className="w-10 h-10 rounded-sm border border-edge grid place-items-center shrink-0 font-mono font-semibold text-[15px] select-none"
                   style={{ background: cat.color || '#1D4ED8', color: inkOn(cat.color || '#1D4ED8') }}>
@@ -207,7 +207,7 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
               <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
                 {editingId === 'new' ? 'Thêm mới' : 'Đang sửa'}
               </p>
-              <button onClick={closePanel} className="p-1 rounded hover:bg-bg-2 text-ink-3 transition-colors">
+              <button onClick={closePanel} aria-label="Đóng" className="p-1 rounded hover:bg-bg-2 text-ink-3 transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -319,25 +319,6 @@ Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu tr�
                     placeholder="Tự nhập"
                   />
                 </div>
-              </div>
-
-              {/* Visible toggle */}
-              <div className="flex items-center justify-between py-1">
-                <div>
-                  <p className="text-[13px] text-ink font-medium">Hiển thị trên trang chủ</p>
-                </div>
-                <button
-                  onClick={() => setForm(f => ({ ...f, visible: !f.visible }))}
-                  className={cn(
-                    'relative w-10 h-5.5 rounded-full transition-colors',
-                    form.visible ? 'bg-accent' : 'bg-bg-3',
-                  )}
-                  style={{ height: '22px' }}>
-                  <span className={cn(
-                    'absolute top-0.5 w-4.5 h-4.5 bg-white rounded-full shadow transition-transform',
-                    form.visible ? 'translate-x-[22px]' : 'translate-x-0.5',
-                  )} style={{ width: '18px', height: '18px' }} />
-                </button>
               </div>
 
               {/* Buttons */}

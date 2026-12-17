@@ -4,6 +4,7 @@ import { Check, Ban, X, ExternalLink, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -16,7 +17,7 @@ export default function AdminInstructorApplicationsPage() {
   const qc = useQueryClient();
   const [status, setStatus] = useState('PENDING');
   const [rejecting, setRejecting] = useState(null);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-applications', status],
     queryFn: () => api.get('/api/admin/instructor-applications', { params: status ? { status } : {} }).then((r) => r.data),
   });
@@ -51,7 +52,8 @@ export default function AdminInstructorApplicationsPage() {
       </div>
 
       {isLoading && <p className="font-mono text-[12px] text-ink-3">Đang tải…</p>}
-      {!isLoading && (data?.applications ?? []).length === 0 && <p className="text-[13px] text-ink-3 py-6">{status === 'PENDING' ? 'Không có đơn nào đang chờ duyệt.' : status ? 'Không có đơn nào trong mục này.' : 'Chưa có ai nộp đơn giảng viên.'}</p>}
+      {isError && <QueryError className="mb-3" message="Không tải được danh sách đơn đăng ký." onRetry={refetch} />}
+      {!isLoading && !isError && (data?.applications ?? []).length === 0 && <p className="text-[13px] text-ink-3 py-6">{status === 'PENDING' ? 'Không có đơn nào đang chờ duyệt.' : status ? 'Không có đơn nào trong mục này.' : 'Chưa có ai nộp đơn giảng viên.'}</p>}
 
       <div className="space-y-3">
         {(data?.applications ?? []).map((a) => (

@@ -150,12 +150,15 @@ function RequireAuth({ children }) {
 }
 function RequireAdmin({ children }) {
   const { role } = useAuth();
+  const location = useLocation();
+  if (role === 'guest') return <Navigate to="/login" replace state={{ from: location }} />;
   if (role !== 'admin') return <Navigate to="/" replace />;
   return children;
 }
 function RequireInstructor({ children }) {
   const { role } = useAuth();
-  if (role === 'guest') return <Navigate to="/login" replace />;
+  const location = useLocation();
+  if (role === 'guest') return <Navigate to="/login" replace state={{ from: location }} />;
   if (role !== 'instructor') return <Navigate to="/" replace />;
   return children;
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, ArrowUpRight, CheckCircle2, Search, Star,
   ChevronRight, Users, BookOpen, Sparkles, Terminal,
@@ -10,9 +10,11 @@ import { CourseCard } from '@/components/course-card.jsx';
 import { Reveal } from '@/components/reveal.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { levelLabel } from '@/lib/format';
+import { returnState } from '@/lib/return-to';
 import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 
 function useHomeData() {
@@ -196,13 +198,14 @@ function CourseSkeleton() {
 /* ── Page ───────────────────────────────────────────────────────── */
 
 export default function HomePage() {
-  const { data, isLoading } = useHomeData();
+  const { data, isLoading, isError, refetch } = useHomeData();
   const { data: stats } = usePlatformStats();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState(0);
 
-  // Không dùng dữ liệu mẫu: API lỗi thì hiện trạng thái rỗng, không hiện khóa học / số liệu giả
+  // Không dùng dữ liệu mẫu: API lỗi thì mục khóa học báo lỗi + thử lại, các mục phụ (chủ đề, giảng viên, nhận xét, số liệu) ẩn đi
   // Danh mục chưa có khóa nào thì không mời bấm vào trang rỗng
   const categories = (data?.categories ?? EMPTY).filter((c) => Number(c.count) > 0);
   // Chỉ trích những nhận xét có nội dung ("hay", "ok" không giúp người đọc quyết định)
@@ -377,7 +380,7 @@ export default function HomePage() {
                       )}
                       <div className="text-xs leading-tight">
                         {ratingIsMeaningful && (
-                          <div className="flex items-center gap-0.5"
+                          <div className="flex items-center gap-0.5" role="img"
                             aria-label={`${stats.avgRating} trên 5 sao từ ${formatCount(stats.totalReviews)} lượt đánh giá`}>
                             {[1, 2, 3, 4, 5].map((i) => (
                               <Star key={i} aria-hidden="true"
@@ -536,13 +539,13 @@ export default function HomePage() {
           id="courses-heading"
           action={
             <div className="flex flex-wrap items-center gap-4">
-              <div className="flex gap-1 bg-bg-1 border border-edge rounded-lg p-1" role="tablist" aria-label="Bộ lọc khóa học">
+              <div className="flex gap-1 bg-bg-1 border border-edge rounded-lg p-1" role="group" aria-label="Bộ lọc khóa học">
                 {/* Không còn khóa miễn phí nào → ẩn tab "Miễn phí" thay vì cho bấm ra danh sách rỗng */}
                 {COURSE_TABS.map((tab, i) => (i === 2 && stats?.freeCourses === 0 ? null : (
                   <button
                     key={tab}
-                    role="tab"
-                    aria-selected={activeTab === i}
+                    type="button"
+                    aria-pressed={activeTab === i}
                     onClick={() => setActiveTab(i)}
                     className={cn(
                       'px-3 sm:px-4 py-1.5 rounded-md text-[13px] font-medium transition-colors duration-150 cursor-pointer',
@@ -562,6 +565,8 @@ export default function HomePage() {
 
         {isLoading ? (
           <CourseSkeleton />
+        ) : isError && allCourses.length === 0 ? (
+          <QueryError className="p-12 text-sm" message="Không tải được danh sách khóa học." onRetry={refetch} />
         ) : visibleCourses.length === 0 ? (
           <div className="card p-12 text-center">
             <p className="text-sm text-ink-2 mb-3">Chưa có khóa học nào trong mục này.</p>
@@ -675,7 +680,7 @@ export default function HomePage() {
               <Reveal key={r.id} delay={i * 90} className="w-full md:w-[calc((100%-2rem)/3)]">
                 <figure className="card p-7 h-full flex flex-col gap-4 relative transition-colors">
                   <Quote className="absolute top-6 right-6 w-8 h-8 text-accent/15" aria-hidden="true" />
-                  <div className="flex items-center gap-0.5" aria-label={`${r.rating} trên 5 sao`}>
+                  <div className="flex items-center gap-0.5" role="img" aria-label={`${r.rating} trên 5 sao`}>
                     {Array.from({ length: r.rating }).map((_, si) => (
                       <Star key={si} className="w-4 h-4 fill-accent text-accent" aria-hidden="true" />
                     ))}
@@ -754,7 +759,7 @@ export default function HomePage() {
                 nên bắt đầu từ khóa nào.
               </p>
               <div className="flex flex-wrap gap-3 justify-center">
-                <Link to="/register">
+                <Link to="/register" state={returnState(location)}>
                   <Button size="lg" className="shadow">
                     Tạo tài khoản miễn phí
                   </Button>

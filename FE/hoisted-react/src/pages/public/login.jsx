@@ -11,6 +11,7 @@ import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { useAuth } from '@/store/auth';
 import { api, apiMessage } from '@/lib/api';
+import { returnPath } from '@/lib/return-to';
 
 const schema = z.object({
   email: z.string().email('Email không hợp lệ'),
@@ -33,7 +34,7 @@ export default function LoginPage() {
   const { data: platformStats } = usePlatformStats();
 
   // Trang cần quay lại (bị chặn vì chưa đăng nhập) — không có thì về trang chính theo vai trò
-  const from = location.state?.from?.pathname;
+  const from = returnPath(location.state);
   const ROLE_HOME = { admin: '/admin', instructor: '/instructor' };
 
   const {
@@ -136,7 +137,7 @@ export default function LoginPage() {
           <span className="lg:hidden"><Logo size={16} /></span>
           <div className="ml-auto flex items-center gap-2.5 text-[13px] text-ink-3">
             Chưa có tài khoản?
-            <Link to="/register" className="text-accent font-semibold hover:underline underline-offset-2">
+            <Link to="/register" state={location.state} className="text-accent font-semibold hover:underline underline-offset-2">
               Đăng ký →
             </Link>
           </div>
@@ -206,7 +207,7 @@ export default function LoginPage() {
 
           <p className="mt-6 font-mono text-[12px] text-ink-3 text-center">
             Chưa có tài khoản?{' '}
-            <Link to="/register" className="text-accent underline underline-offset-2">
+            <Link to="/register" state={location.state} className="text-accent underline underline-offset-2">
               Tạo miễn phí →
             </Link>
           </p>

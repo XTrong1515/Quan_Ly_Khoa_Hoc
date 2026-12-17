@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,6 +11,7 @@ import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { useAuth } from '@/store/auth';
 import { api, apiMessage } from '@/lib/api';
+import { returnPath } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
 
 /* ── Validation schema (Zod) ─────────────────────────────────── */
@@ -61,6 +62,7 @@ function usePlatformStats() {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const register_action = useAuth((s) => s.register);
   const [showPw, setShowPw] = useState(false);
   const { data: platformStats } = usePlatformStats();
@@ -83,7 +85,7 @@ export default function RegisterPage() {
     try {
       await register_action({ name: data.name, email: data.email, password: data.password });
       toast.success('Đã tạo tài khoản. Chào mừng bạn đến với LearningJS!');
-      navigate('/me');
+      navigate(returnPath(location.state) ?? '/me', { replace: true });
     } catch (err) {
       toast.error(apiMessage(err, 'Không tạo được tài khoản. Thử lại sau giây lát.'));
     }
@@ -179,7 +181,7 @@ export default function RegisterPage() {
           <span className="lg:hidden"><Logo size={16} /></span>
           <div className="ml-auto flex items-center gap-2.5 text-[13px] text-ink-3">
             Đã có tài khoản?
-            <Link to="/login" className="text-accent font-semibold hover:underline underline-offset-2">
+            <Link to="/login" state={location.state} className="text-accent font-semibold hover:underline underline-offset-2">
               Đăng nhập →
             </Link>
           </div>
@@ -291,7 +293,7 @@ export default function RegisterPage() {
 
           <p className="mt-6 font-mono text-[12px] text-ink-3 text-center">
             Đã có tài khoản?{' '}
-            <Link to="/login" className="text-accent underline underline-offset-2">Đăng nhập →</Link>
+            <Link to="/login" state={location.state} className="text-accent underline underline-offset-2">Đăng nhập →</Link>
           </p>
         </form>
       </div>

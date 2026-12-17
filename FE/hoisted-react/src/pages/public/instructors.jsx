@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { PageFallback } from '@/components/page-fallback.jsx';
 import { Seo } from '@/components/seo.jsx';
@@ -9,7 +9,7 @@ import { compactCount } from '@/lib/format';
 
 /** Danh sách giảng viên đang có khóa học xuất bản. */
 export default function InstructorsPage() {
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['instructors'],
     queryFn: () => api.get('/api/instructors').then((r) => r.data.instructors),
     staleTime: 5 * 60 * 1000,
@@ -18,13 +18,8 @@ export default function InstructorsPage() {
   if (isLoading) return <PageFallback />;
 
   let list;
-  if (!data) {
-    list = (
-      <div className="mt-10">
-        <p className="mb-4 text-sm text-ink-2">Không tải được danh sách giảng viên. Kiểm tra kết nối rồi thử lại.</p>
-        <Button variant="ghost" onClick={() => refetch()}>Thử lại</Button>
-      </div>
-    );
+  if (!data || (isError && data.length === 0)) {
+    list = <QueryError className="mt-10" message="Không tải được danh sách giảng viên." onRetry={refetch} />;
   } else if (data.length === 0) {
     list = <p className="mt-10 text-sm text-ink-2">Chưa có giảng viên nào xuất bản khóa học.</p>;
   } else {

@@ -10,6 +10,7 @@ import { Reveal } from '@/components/reveal.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { levelLabel } from '@/lib/format';
@@ -65,7 +66,7 @@ export default function CourseListingPage() {
   };
 
   const { data, isLoading, isFetching, isError, refetch } = useCourses(queryParams);
-  const { data: categories = [], isPending: categoriesPending } = useCategories();
+  const { data: categories = [], isPending: categoriesPending, isError: categoriesError, refetch: refetchCategories } = useCategories();
 
   const stateParams = () => {
     const p = new URLSearchParams();
@@ -155,6 +156,9 @@ export default function CourseListingPage() {
       </div>
 
       <FilterSection title="Danh mục">
+        {categoriesError && categories.length === 0 && (
+          <QueryError className="p-3 flex flex-col items-center gap-2 [&>button]:ml-0" message="Không tải được danh mục." onRetry={refetchCategories} />
+        )}
         {categories.map((c) => (
           <FilterCheckbox
             key={c.slug}
@@ -303,7 +307,7 @@ export default function CourseListingPage() {
                 </button>
                 {filterPanel}
                 <Button className="w-full justify-center mt-4" onClick={() => setSidebarOpen(false)}>
-                  Xem {total} kết quả
+                  {isError || isLoading ? 'Xem kết quả' : `Xem ${total} kết quả`}
                 </Button>
             </Dialog>
           )}
@@ -317,7 +321,8 @@ export default function CourseListingPage() {
                 {isFetching && !isLoading && (
                   <Loader2 className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none text-accent" aria-hidden="true" />
                 )}
-                <span><b className="text-ink">{total}</b> kết quả</span>
+                {/* Lỗi / đang tải: không nói "0 kết quả" khi chưa biết */}
+                {isLoading ? <span>Đang tải…</span> : !isError && <span><b className="text-ink">{total}</b> kết quả</span>}
               </p>
               <div className="flex items-center gap-2.5">
                 <button

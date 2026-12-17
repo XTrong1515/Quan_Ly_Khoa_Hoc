@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { IconButton } from '@/components/ui/icon-button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
+import { returnState } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 
@@ -16,17 +18,27 @@ import { useAuth } from '@/store/auth';
 export function NotificationsBell({ align = 'right' }) {
   const { role } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
     if (!open) return;
     const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      ref.current?.querySelector('button')?.focus(); // trả focus về nút chuông
+    };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
-  const { data, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['notifications'],
     queryFn: () => api.get('/api/notifications').then(r => r.data),
     enabled: role !== 'guest',
@@ -64,7 +76,7 @@ export function NotificationsBell({ align = 'right' }) {
           title={role === 'guest' ? 'Đăng nhập để xem thông báo' : 'Thông báo'}
           aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
           aria-expanded={open}
-          onClick={() => (role === 'guest' ? navigate('/login') : setOpen(v => !v))}>
+          onClick={() => (role === 'guest' ? navigate('/login', { state: returnState(location) }) : setOpen(v => !v))}>
           <Bell className="w-4 h-4" />
         </IconButton>
         {unreadCount > 0 && (
@@ -92,7 +104,11 @@ export function NotificationsBell({ align = 'right' }) {
 
           {/* List */}
           <div className="max-h-80 overflow-y-auto">
-            {notifications.length === 0 ? (
+            {notifications.length === 0 && isError ? (
+              <QueryError className="border-0 rounded-none shadow-none" message="Không tải được thông báo." onRetry={refetch} />
+            ) : isLoading ? (
+              <p className="px-4 py-6 text-center text-[12px] text-ink-3">Đang tải…</p>
+            ) : notifications.length === 0 ? (
               <p className="px-4 py-6 text-center text-[12px] text-ink-3">
                 Chưa có thông báo nào. Câu trả lời thảo luận, đơn hàng… sẽ hiện ở đây.
               </p>
@@ -108,7 +124,7 @@ export function NotificationsBell({ align = 'right' }) {
                 >
                   <div className="flex items-start gap-2.5">
                     {!n.isRead && (
-                      <span className="mt-1.5 w-2 h-2 bg-accent shrink-0" />
+                      <span className="mt-1.5 w-2 h-2 bg-accent shrink-0"><span className="sr-only">Chưa đọc</span></span>
                     )}
                     <div className={cn('flex-1 min-w-0', n.isRead && 'pl-4')}>
                       <p className="text-[13px] font-medium text-ink leading-snug line-clamp-1">

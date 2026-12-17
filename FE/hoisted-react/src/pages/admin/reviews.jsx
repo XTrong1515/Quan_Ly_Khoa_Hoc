@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -22,7 +23,7 @@ export default function AdminReviewsPage() {
   const [page, setPage]     = useState(1);
 
   const params = { type, status, page, limit: 15 };
-  const { data, isLoading } = useReviews(params);
+  const { data, isLoading, isError, refetch } = useReviews(params);
   const reviews    = data?.reviews ?? [];
   const totalPages = data?.totalPages ?? 1;
 
@@ -42,7 +43,7 @@ export default function AdminReviewsPage() {
       <div className="flex gap-3 mb-5 flex-wrap">
         <div className="flex gap-1 border border-edge rounded-sm p-1 bg-bg-1">
           {[{ v: 'course', l: 'Khóa học' }, { v: 'site', l: 'Website' }].map(({ v, l }) => (
-            <button key={v} onClick={() => { setType(v); setPage(1); }}
+            <button key={v} onClick={() => { setType(v); setPage(1); }} aria-pressed={type === v}
               className={cn(
                 'px-3 py-1 rounded-sm text-[13px] font-semibold transition-colors',
                 type === v ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:text-ink hover:bg-bg-2',
@@ -65,7 +66,9 @@ export default function AdminReviewsPage() {
           <div key={i} className="card p-4 animate-pulse h-24 bg-bg-3" />
         ))}
 
-        {!isLoading && reviews.length === 0 && (
+        {isError && <QueryError message="Không tải được danh sách đánh giá." onRetry={refetch} />}
+
+        {!isLoading && !isError && reviews.length === 0 && (
           <div className="py-16 text-center card">
             <p className="text-[13px] text-ink-3">{status ? 'Không có đánh giá nào ở trạng thái này.' : 'Chưa có đánh giá nào.'}</p>
           </div>
@@ -93,6 +96,7 @@ export default function AdminReviewsPage() {
                   <button
                     onClick={() => statusMutation.mutate({ id: r.id, status: r.status === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE' })}
                     disabled={statusMutation.isPending}
+                    aria-label={`${r.status === 'VISIBLE' ? 'Ẩn' : 'Hiện'} đánh giá của ${r.userName}`}
                     className={cn(
                       'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[12px] font-medium transition-colors',
                       r.status === 'VISIBLE'
@@ -107,7 +111,7 @@ export default function AdminReviewsPage() {
               </div>
 
               {/* Stars */}
-              <div className="flex items-center gap-1 mb-1.5">
+              <div className="flex items-center gap-1 mb-1.5" role="img" aria-label={`${r.rating} trên 5 sao`}>
                 {[1,2,3,4,5].map(s => (
                   <Star key={s} className={cn('w-3.5 h-3.5', s <= r.rating ? 'fill-accent text-accent' : 'text-line')} />
                 ))}
@@ -141,9 +145,9 @@ export default function AdminReviewsPage() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 mt-5">
-          <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>←</Button>
+          <Button size="sm" variant="ghost" aria-label="Trang trước" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>←</Button>
           <span className="font-mono text-[13px] text-ink-2">{page} / {totalPages}</span>
-          <Button size="sm" variant="ghost" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>→</Button>
+          <Button size="sm" variant="ghost" aria-label="Trang sau" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>→</Button>
         </div>
       )}
     </div>

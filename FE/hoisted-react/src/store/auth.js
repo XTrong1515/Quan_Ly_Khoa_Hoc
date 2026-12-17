@@ -37,14 +37,15 @@ export const useAuth = create(
         set({ user: { ...get().user, ...updatedUser }, role });
       },
 
-      logout: () => {
+      // keepCart: bị đăng xuất ngoài ý muốn (hết phiên, thiết bị thứ 3) — cùng một người sẽ đăng nhập lại, đừng xóa giỏ
+      logout: ({ keepCart = false } = {}) => {
         const { refreshToken } = get();
         if (refreshToken) api.post('/api/auth/logout', { refreshToken }).catch(() => {});
         setToken(null);
         // Clear cache before resetting state so no stale user data lingers
         queryClient.clear();
         // Giỏ hàng lưu ở localStorage: người đăng nhập sau trên cùng máy không thấy giỏ của người trước
-        useCart.getState().clear();
+        if (!keepCart) useCart.getState().clear();
         set({ user: null, role: 'guest', token: null, refreshToken: null });
       },
     }),
@@ -62,13 +63,13 @@ export const useAuth = create(
 // Bị đăng xuất ngoài ý muốn (refresh thất bại: tài khoản vừa đăng nhập trên thiết bị thứ 3, đổi mật khẩu ở nơi
 // khác, phiên hết hạn) → báo lý do, thay vì âm thầm đưa về trang đăng nhập.
 registerLogout(() => {
-  const wasSignedIn = !!useAuth.getState().user;
-  useAuth.getState().logout();
-  if (wasSignedIn) {
-    toast.warning('Bạn đã bị đăng xuất', {
-      id: 'session-ended',
-      description: 'Tài khoản vừa đăng nhập trên thiết bị khác (tối đa 2 thiết bị) hoặc đã đổi mật khẩu. Hãy đăng nhập lại.',
-      duration: 10_000,
-    });
-  }
+  // Khách gõ sai mật khẩu cũng nhận 401 → interceptor gọi vào đây. Không có phiên nào để kết thúc,
+  // và tuyệt đối không được xóa giỏ hàng họ vừa chọn.
+  if (!useAuth.getState().user) return;
+  useAuth.getState().logout({ keepCart: true });
+  toast.warning('Bạn đã bị đăng xuất', {
+    id: 'session-ended',
+    description: 'Phiên đã hết hạn, tài khoản vừa đăng nhập trên thiết bị khác (tối đa 2 thiết bị) hoặc đã đổi mật khẩu. Hãy đăng nhập lại.',
+    duration: 10_000,
+  });
 });
