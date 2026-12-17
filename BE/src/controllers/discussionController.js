@@ -59,18 +59,25 @@ async function createDiscussion(req, res) {
 
   try {
     // Validate parentId belongs to the same lesson
+    let reopen = false;
     if (parentId) {
       const [[parent]] = await pool.query(
-        'SELECT id FROM lesson_discussions WHERE id = ? AND lesson_id = ? AND parent_id IS NULL LIMIT 1',
+        'SELECT id, user_id, resolved_at FROM lesson_discussions WHERE id = ? AND lesson_id = ? AND parent_id IS NULL LIMIT 1',
         [parentId, lessonId],
       );
       if (!parent) return res.status(400).json({ message: 'Comment cha không hợp lệ' });
+      reopen = !!parent.resolved_at && parent.user_id === userId;
     }
 
     const [result] = await pool.query(
       'INSERT INTO lesson_discussions (lesson_id, user_id, parent_id, content) VALUES (?, ?, ?, ?)',
       [lessonId, userId, parentId || null, content.trim()],
     );
+
+    // Người hỏi nhắn thêm sau khi đã đánh dấu giải đáp = vẫn còn vướng → đưa lại vào hộp thư của giảng viên
+    if (reopen) {
+      await pool.query('UPDATE lesson_discussions SET resolved_at = NULL, updated_at = updated_at WHERE id = ?', [parentId]);
+    }
 
     const [[row]] = await pool.query(
       `SELECT ${COMMENT_COLUMNS} ${COMMENT_FROM} WHERE d.id = ?`,

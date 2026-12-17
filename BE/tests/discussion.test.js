@@ -164,6 +164,22 @@ describe('Hộp thư câu hỏi của giảng viên', () => {
     expect((await request(app).get('/api/instructor/questions/summary').set(H(teacher))).body).toEqual({ open: 0, answered: 0, resolved: 1 });
   });
 
+  test('người hỏi nhắn thêm vào câu đã giải đáp → mở lại; người khác nhắn thì vẫn đã giải đáp', async () => {
+    const id = (await ask(asker, 'Câu hỏi')).body.discussion.id;
+    await ask(teacher, 'Trả lời', id);
+    await request(app).put(`/api/discussions/${id}/resolved`).set(H(asker)).send({ resolved: true });
+    const counts = async () => (await inbox(teacher)).body.counts;
+
+    await ask(friend, 'Cảm ơn cô', id);
+    await ask(teacher, 'Không có gì', id);
+    expect(await counts()).toEqual({ open: 0, answered: 0, resolved: 1 });
+
+    await ask(asker, 'Em vẫn bị lỗi ạ', id);
+    expect(await counts()).toEqual({ open: 1, answered: 0, resolved: 0 });
+    const [[row]] = await pool.query('SELECT updated_at = created_at AS untouched FROM lesson_discussions WHERE id = ?', [id]);
+    expect(row.untouched).toBe(1); // mở lại không được hiện thành "đã chỉnh sửa"
+  });
+
   test('chỉ thấy câu hỏi của khóa mình, kể cả khi truyền thẳng thread', async () => {
     const id = (await ask(asker, 'Câu hỏi')).body.discussion.id;
     expect((await inbox(other)).body).toMatchObject({ questions: [], counts: { open: 0 } });

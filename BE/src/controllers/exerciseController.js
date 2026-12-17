@@ -285,11 +285,34 @@ async function getForAuthor(req, res) {
   }
 }
 
+/** Vì sao lời giải mẫu không qua được đề — nêu test sai đầu tiên để người soạn sửa đúng chỗ. */
+function solutionProblem(run, tests) {
+  const i = run.results.findIndex((r) => !r.passed);
+  if (i < 0) return `Lời giải mẫu chưa chạy được: ${run.error ?? run.status}`;
+  const r = run.results[i];
+  const why = r.status === 'WRONG_ANSWER' ? `cần ${display(tests[i].expected)}, lời giải trả về ${display(r.actual)}` : (r.error ?? r.status);
+  return `Lời giải mẫu không qua Test #${i + 1}: ${why}`;
+}
+
 /* PUT {apiBase}/lessons/:id/exercise — tạo / cập nhật (thay toàn bộ test case) */
 async function saveForAuthor(req, res) {
   const { data, error } = parseExercisePayload(req.body);
   if (error) return res.status(400).json({ message: error });
   const lessonId = parseInt(req.params.id, 10);
+
+  // Đề mà chính lời giải mẫu không qua được thì học viên kẹt vĩnh viễn ở bài này (bài sau bị khóa)
+  if (data.solutionCode.trim()) {
+    try {
+      const run = await runJob(data, data.solutionCode, data.tests);
+      if (run.status !== 'ACCEPTED') {
+        return res.status(422).json({ message: `${solutionProblem(run, data.tests)} — chưa lưu bài tập`, result: shapeForAuthor(run, data.tests) });
+      }
+    } catch (err) {
+      return runnerFailure(res, err, '[exercise/save:solution]', 'Chưa chạy được lời giải mẫu nên chưa lưu bài tập');
+    }
+  } else if (['PUBLISHED', 'PENDING_REVIEW'].includes(req.course?.status)) {
+    return res.status(422).json({ message: 'Khóa học đang bán hoặc chờ duyệt: cần lời giải mẫu để kiểm tra đề trước khi lưu' });
+  }
 
   const conn = await pool.getConnection();
   try {

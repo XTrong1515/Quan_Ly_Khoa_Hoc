@@ -14,7 +14,7 @@ async function myEnrollments(req, res) {
     const [rows] = await pool.query(
       `SELECT
          e.id, e.progress_percent, e.enrolled_at, e.completed_at,
-         c.id AS courseId, c.title, c.slug, c.thumbnail_url, c.glyph, c.thumb,
+         c.id AS courseId, c.title, c.slug, c.status, c.thumbnail_url, c.glyph, c.thumb,
          c.instructor_name, c.total_lessons, c.total_duration_minutes,
          (SELECT l.id
           FROM lessons l ${SECTION_JOIN}
@@ -23,7 +23,14 @@ async function myEnrollments(req, res) {
             AND (lp.is_completed IS NULL OR lp.is_completed = 0)
           ORDER BY ${LESSON_ORDER}
           LIMIT 1
-         ) AS nextLessonId
+         ) AS nextLessonId,
+         -- Khóa đã lưu trữ không còn trang công khai, khóa học xong không còn nextLessonId → mở lại từ bài đầu
+         (SELECT l.id
+          FROM lessons l ${SECTION_JOIN}
+          WHERE l.course_id = c.id AND l.hidden_at IS NULL
+          ORDER BY ${LESSON_ORDER}
+          LIMIT 1
+         ) AS firstLessonId
        FROM enrollments e
        JOIN courses c ON c.id = e.course_id
        WHERE e.user_id = ? ${condition}

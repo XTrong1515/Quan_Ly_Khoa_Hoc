@@ -76,4 +76,4 @@ async function lockedLessonIds(userId) {
   return new Set([...byCourse.values()].flatMap((ls) => ls.slice(lastOpenIndex(ls) + 1).map((l) => l.id)));
 }
 
-module.exports = { LESSON_ORDER, SECTION_JOIN, lastOpenIndex, lessonLock, lockedLessons, lockedLessonIds };
+module.exports = { LESSON_ORDER, SECTION_JOIN, isEnabled, lastOpenIndex, lessonLock, lockedLessons, lockedLessonIds };

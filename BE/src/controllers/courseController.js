@@ -1,5 +1,5 @@
 const pool = require('../config/db');
-const { LESSON_ORDER, SECTION_JOIN } = require('../services/lesson-access');
+const { LESSON_ORDER, SECTION_JOIN, isEnabled: sequentialLessons } = require('../services/lesson-access');
 
 const COURSE_COLS = `
   co.id, co.title, co.slug, co.short_description,
@@ -131,10 +131,37 @@ async function countIncludes(courseId) {
   return Object.fromEntries(Object.entries(row).map(([key, n]) => [key, Number(n ?? 0)]));
 }
 
-/* ── GET /api/courses/:slug ───────────────────────────────────── */
+const REVIEWS_PER_PAGE = 10;
+
+/** Đánh giá đang hiển thị, mới nhất trước. */
+async function listReviews(courseId, page = 1) {
+  const [rows] = await pool.query(
+    `SELECT r.id, r.rating, r.comment, r.created_at, r.instructor_reply AS reply, r.replied_at AS repliedAt,
+            u.full_name AS userName, u.avatar_url AS userAvatar
+     FROM reviews r
+     JOIN users u ON u.id = r.user_id
+     WHERE r.course_id = ? AND r.status = 'VISIBLE'
+     ORDER BY r.created_at DESC, r.id DESC LIMIT ? OFFSET ?`,
+    [courseId, REVIEWS_PER_PAGE, (page - 1) * REVIEWS_PER_PAGE],
+  );
+  return rows;
+}
+
+/** Số đánh giá theo từng mức sao — tính trên mọi đánh giá, không phải trang đang xem. */
+async function countRatings(courseId) {
+  const [rows] = await pool.query(
+    "SELECT rating, COUNT(*) AS n FROM reviews WHERE course_id = ? AND status = 'VISIBLE' GROUP BY rating", [courseId],
+  );
+  const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+  for (const r of rows) counts[r.rating] = Number(r.n);
+  return counts;
+}
+
+/* ── GET /api/courses/:slug  (?reviewsPage=2… → chỉ { reviews }) ── */
 async function detail(req, res) {
   const { slug } = req.params;
   const userId   = req.user?.id ?? null;
+  const reviewsPage = Math.max(1, parseInt(req.query.reviewsPage, 10) || 1);
 
   try {
     const [courseRows] = await pool.query(
@@ -148,7 +175,10 @@ async function detail(req, res) {
     if (!courseRows.length) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
     const course = courseRows[0];
 
-    const [[lessonRows], [reviews], includes] = await Promise.all([
+    // "Xem thêm đánh giá": chỉ cần trang đánh giá kế tiếp
+    if (reviewsPage > 1) return res.json({ reviews: await listReviews(course.id, reviewsPage) });
+
+    const [[lessonRows], reviews, ratingCounts, includes] = await Promise.all([
       pool.query(
         // Không trả video_url: link video chỉ cấp qua /api/lessons/:id (đã mua) hoặc /:id/preview (bài xem thử)
         `SELECT l.id, cs.title AS section_title, l.title, l.order_index AS position,
@@ -157,15 +187,8 @@ async function detail(req, res) {
          WHERE l.course_id = ? AND l.hidden_at IS NULL ORDER BY ${LESSON_ORDER}`,
         [course.id],
       ),
-      pool.query(
-        `SELECT r.id, r.rating, r.comment, r.created_at, r.instructor_reply AS reply, r.replied_at AS repliedAt,
-                u.full_name AS userName, u.avatar_url AS userAvatar
-         FROM reviews r
-         JOIN users u ON u.id = r.user_id
-         WHERE r.course_id = ? AND r.status = 'VISIBLE'
-         ORDER BY r.created_at DESC LIMIT 10`,
-        [course.id],
-      ),
+      listReviews(course.id),
+      countRatings(course.id),
       countIncludes(course.id),
     ]);
 
@@ -192,7 +215,7 @@ async function detail(req, res) {
         `SELECT u.id, u.full_name AS name, u.avatar_url AS avatar, u.headline, u.bio,
                 (SELECT COUNT(*) FROM courses WHERE instructor_id = u.id AND status = 'PUBLISHED') AS courseCount,
                 (SELECT COALESCE(SUM(student_count), 0) FROM courses WHERE instructor_id = u.id AND status = 'PUBLISHED') AS studentCount
-         FROM users u WHERE u.id = ?`,
+         FROM users u WHERE u.id = ? AND u.status = 'ACTIVE'`,
         [course.instructor_id],
       );
       // SUM() trả DECIMAL → mysql2 trả chuỗi
@@ -201,7 +224,7 @@ async function detail(req, res) {
     const isOwner = userId !== null && course.instructor_id === userId;
     delete course.instructor_id;
 
-    return res.json({ course, lessons: lessonRows, includes, reviews, isEnrolled, nextLessonId, isOwner, instructor });
+    return res.json({ course, lessons: lessonRows, includes, reviews, ratingCounts, sequential: sequentialLessons(), isEnrolled, nextLessonId, isOwner, instructor });
   } catch (err) {
     console.error('[courses/detail]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });

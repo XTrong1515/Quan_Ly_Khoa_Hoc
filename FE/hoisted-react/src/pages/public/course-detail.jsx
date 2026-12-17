@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
-import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Star, Clock, BookOpen, Users, ChevronDown, ChevronRight, Play,
@@ -13,6 +13,7 @@ import { CourseThumb } from '@/components/course-thumb.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { returnState } from '@/lib/return-to';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
 import { formatVND, formatPrice, formatHours, hasRating, levelLabel, timeAgo } from '@/lib/format';
@@ -43,6 +44,7 @@ export default function CourseDetailPage() {
   // Nút "Thêm vào giỏ" biến mất sau khi bấm → chuyển focus sang "Xem giỏ hàng" thay vì rơi về <body>
   const cartLinkRef = useRef(null);
   const navigate       = useNavigate();
+  const location       = useLocation();
   const queryClient    = useQueryClient();
   const { data: wishlistIds = [] } = useWishlistIds();
   const wishlistToggle = useWishlistToggle();
@@ -133,7 +135,11 @@ export default function CourseDetailPage() {
     );
   }
 
-  const { course, lessons = [], includes, reviews = [], isEnrolled = false, isOwner = false, instructor, nextLessonId } = data;
+  const {
+    course, lessons = [], includes, reviews = [], ratingCounts, sequential = true, isEnrolled = false, isOwner = false, instructor, nextLessonId,
+  } = data;
+  // Số đánh giá thật (mọi trang), không phải số đang tải về
+  const reviewTotal = ratingCounts ? Object.values(ratingCounts).reduce((s, n) => s + n, 0) : Number(course.review_count) || reviews.length;
   const instructorName = instructor?.name ?? course.instructor;
   const isFree       = parseFloat(course.price) === 0;
   const inCart       = items.some((i) => i.courseId === course.id);
@@ -144,7 +150,7 @@ export default function CourseDetailPage() {
     : 0;
 
   const handleWishlist = () => {
-    if (role === 'guest') { toast.error('Đăng nhập để lưu khóa học vào danh sách yêu thích'); navigate('/login'); return; }
+    if (role === 'guest') { toast.error('Đăng nhập để lưu khóa học vào danh sách yêu thích'); navigate('/login', { state: returnState(location) }); return; }
     wishlistToggle.mutate({ courseId: course.id, isWishlisted });
   };
 
@@ -160,20 +166,20 @@ export default function CourseDetailPage() {
   const handleEnrollFree = () => {
     if (role === 'guest') {
       toast.error('Đăng nhập để đăng ký khóa học miễn phí này');
-      navigate('/login');
+      navigate('/login', { state: returnState(location) });
       return;
     }
     enrollFreeMutation.mutate(course.id);
   };
   const handleGoLearn = () => navigate(`/learn/${course.id}/${nextLessonId ?? lessons[0]?.id}`);
 
-  // Group lessons by section
-  const sections = Object.groupBy(lessons, (l) => l.section_title ?? 'Phần 1');
+  // Group lessons by section — bài chưa thuộc phần nào nằm cuối, cùng tên nhóm với trình phát bài học
+  const sections = Object.groupBy(lessons, (l) => l.section_title ?? 'Bài học khác');
 
   const TABS = [
     { id: 'overview',   label: 'Mô tả' },
     { id: 'curriculum', label: `Nội dung (${lessons.length})` },
-    { id: 'reviews',    label: `Đánh giá (${reviews.length})` },
+    { id: 'reviews',    label: `Đánh giá (${reviewTotal})` },
     { id: 'instructor', label: 'Giảng viên' },
   ];
 
@@ -188,7 +194,7 @@ export default function CourseDetailPage() {
 
       {/* Preview modal (UC04) */}
       {previewLesson && (
-        <PreviewModal lesson={previewLesson} onClose={() => setPreviewLesson(null)} />
+        <PreviewModal lesson={previewLesson} isEnrolled={isEnrolled} isFree={isFree} onClose={() => setPreviewLesson(null)} />
       )}
 
       <div className="relative">
@@ -298,6 +304,9 @@ export default function CourseDetailPage() {
                     {previewCount} bài học xem thử miễn phí — bấm "Xem thử" để mở
                   </p>
                 )}
+                {sequential && lessons.length > 1 && (
+                  <p className="text-[13px] text-ink-3 mb-4">Các bài mở lần lượt theo thứ tự dưới đây: học xong bài trước thì bài sau mới mở.</p>
+                )}
                 {Object.entries(sections).length === 0 ? (
                   <div className="card p-8 text-center">
                     <p className="text-sm text-ink-2">Giảng viên chưa đăng bài học nào cho khóa này.</p>
@@ -310,6 +319,7 @@ export default function CourseDetailPage() {
                       title={sectionTitle}
                       lessons={sectionLessons}
                       isEnrolled={isEnrolled}
+                      isFree={isFree}
                       onPreview={setPreviewLesson}
                     />
                   ))
@@ -320,7 +330,8 @@ export default function CourseDetailPage() {
             {tab === 'reviews' && (
               <>
                 {isEnrolled && <WriteReviewSection courseId={course.id} instructorName={instructorName} />}
-                <ReviewsList reviews={reviews} course={course} instructorName={instructorName} />
+                <ReviewsList key={course.id} slug={course.slug} reviews={reviews} ratingCounts={ratingCounts} total={reviewTotal}
+                  course={course} instructorName={instructorName} />
               </>
             )}
 
@@ -452,7 +463,7 @@ export default function CourseDetailPage() {
                   </button>
                 )}
 
-                <CourseIncludes includes={includes} />
+                <CourseIncludes includes={includes} sequential={sequential} />
               </div>
             </div>
           </aside>
@@ -463,7 +474,7 @@ export default function CourseDetailPage() {
 }
 
 /* ── Khóa học có gì: số liệu đếm từ nội dung thật, mục nào không có thì không hiện ── */
-function CourseIncludes({ includes }) {
+function CourseIncludes({ includes, sequential }) {
   const { lessons = 0, videos = 0, documents = 0, attachments = 0, quizzes = 0, exercises = 0 } = includes ?? {};
   const items = [
     lessons > 0 && (videos === lessons ? `${lessons} bài học có video` : `${lessons} bài học${videos ? `, ${videos} bài có video` : ''}`),
@@ -471,6 +482,7 @@ function CourseIncludes({ includes }) {
     attachments > 0 && `${attachments} tài liệu tải về`,
     quizzes > 0 && `${quizzes} quiz, đạt mới tính hoàn thành bài`,
     exercises > 0 && `${exercises} bài tập code chấm tự động`,
+    sequential && lessons > 1 && 'Học lần lượt: xong bài trước mới mở bài sau',
     'Truy cập trọn đời, không gia hạn',
   ].filter(Boolean);
 
@@ -490,7 +502,7 @@ function CourseIncludes({ includes }) {
 }
 
 /* ── Section Accordion (curriculum tab) ────────────────────────── */
-function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
+function SectionAccordion({ index, title, lessons, isEnrolled, isFree, onPreview }) {
   const [open, setOpen] = useState(index === 1);
   const totalMin = lessons.reduce((s, l) => s + (l.duration_minutes ?? 0), 0);
 
@@ -531,9 +543,10 @@ function SectionAccordion({ index, title, lessons, isEnrolled, onPreview }) {
                   <Play className="w-3 h-3" aria-hidden="true" /> Xem thử
                 </button>
               ) : isEnrolled ? (
-                <Play className="w-3.5 h-3.5 text-ink-3 flex-shrink-0" aria-label="Đã mở khóa" />
+                // Đã có khóa nhưng bài có thể chưa tới lượt (mở lần lượt) → không ghi "đã mở khóa"
+                <Play className="w-3.5 h-3.5 text-ink-3 flex-shrink-0" aria-label="Có trong khóa học của bạn" />
               ) : (
-                <Lock className="w-3.5 h-3.5 text-ink-3 flex-shrink-0" aria-label="Cần mua khóa học" />
+                <Lock className="w-3.5 h-3.5 text-ink-3 flex-shrink-0" aria-label={isFree ? 'Cần đăng ký khóa học' : 'Cần mua khóa học'} />
               )}
             </div>
           ))}
@@ -558,7 +571,21 @@ function InstructorReply({ name, reply, repliedAt }) {
   );
 }
 
-function ReviewsList({ reviews, course, instructorName }) {
+function ReviewsList({ slug, reviews: firstPage, ratingCounts, total, course, instructorName }) {
+  // Trang 1 đi kèm chi tiết khóa học; "Xem thêm" tải tiếp từng trang 10 đánh giá
+  const [more, setMore] = useState({ items: [], page: 1, ended: false });
+  useEffect(() => { setMore({ items: [], page: 1, ended: false }); }, [firstPage]);
+  const loadMore = useMutation({
+    mutationFn: (page) => api.get(`/api/courses/${slug}`, { params: { reviewsPage: page } }).then((r) => ({ page, list: r.data.reviews ?? [] })),
+    onSuccess: ({ page, list }) => setMore((m) => {
+      const seen = new Set([...firstPage, ...m.items].map((r) => r.id));
+      return { items: [...m.items, ...list.filter((r) => !seen.has(r.id))], page, ended: list.length === 0 };
+    }),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa tải thêm được đánh giá. Thử lại sau giây lát.')),
+  });
+  const reviews = [...firstPage, ...more.items];
+  const hasMore = !more.ended && reviews.length < total;
+
   if (!reviews.length) {
     return (
       <div className="card p-10 text-center">
@@ -568,10 +595,12 @@ function ReviewsList({ reviews, course, instructorName }) {
     );
   }
 
+  // Phân bố tính trên mọi đánh giá (máy chủ đếm), không chỉ trang đang xem
   const dist = [5, 4, 3, 2, 1].map((s) => ({
     star: s,
-    n: reviews.filter((r) => Math.round(r.rating) === s).length,
+    n: ratingCounts?.[s] ?? reviews.filter((r) => Math.round(r.rating) === s).length,
   }));
+  const distTotal = dist.reduce((sum, d) => sum + d.n, 0) || 1;
 
   return (
     <div>
@@ -584,7 +613,7 @@ function ReviewsList({ reviews, course, instructorName }) {
               <Star key={s} className={cn('w-4 h-4', s <= Math.round(course.rating) ? 'fill-accent text-accent' : 'text-line')} aria-hidden="true" />
             ))}
           </div>
-          <div className="font-mono text-[11px] text-ink-3 mt-2">{reviews.length} đánh giá hiển thị</div>
+          <div className="font-mono text-[11px] text-ink-3 mt-2">{total} đánh giá</div>
         </div>
         <div className="space-y-1.5" aria-hidden="true">
           {dist.map(({ star, n }) => (
@@ -593,7 +622,7 @@ function ReviewsList({ reviews, course, instructorName }) {
               <div className="flex-1 h-2 rounded-full bg-bg-2 overflow-hidden">
                 <div
                   className="h-full rounded-full bg-accent"
-                  style={{ width: `${(n / reviews.length) * 100}%` }}
+                  style={{ width: `${(n / distTotal) * 100}%` }}
                 />
               </div>
               <span className="font-mono text-[12px] text-ink-3 w-6">{n}</span>
@@ -631,6 +660,13 @@ function ReviewsList({ reviews, course, instructorName }) {
           </div>
         ))}
       </div>
+      {hasMore && (
+        <div className="mt-4 text-center">
+          <Button variant="ghost" disabled={loadMore.isPending} onClick={() => loadMore.mutate(more.page + 1)}>
+            {loadMore.isPending ? 'Đang tải…' : `Xem thêm đánh giá (còn ${total - reviews.length})`}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -648,6 +684,8 @@ function WriteReviewSection({ courseId, instructorName }) {
     staleTime: 60_000,
   });
   const existing = myData?.review ?? null;
+  // Bị quản trị viên ẩn: chỉ người viết còn thấy; sửa nội dung cũng không tự hiện lại
+  const isHidden = existing?.status === 'HIDDEN';
 
   // Pre-fill form when existing review loads
   useEffect(() => {
@@ -664,7 +702,11 @@ function WriteReviewSection({ courseId, instructorName }) {
 
   const submitMutation = useMutation({
     mutationFn: () => api.post(`/api/courses/${courseId}/reviews`, { rating, comment }),
-    onSuccess: () => { toast.success(existing ? 'Đã cập nhật đánh giá' : 'Đã đăng đánh giá của bạn'); invalidate(); },
+    onSuccess: () => {
+      if (isHidden) toast.success('Đã lưu. Đánh giá vẫn đang bị ẩn nên người khác chưa thấy.');
+      else toast.success(existing ? 'Đã cập nhật đánh giá' : 'Đã đăng đánh giá của bạn');
+      invalidate();
+    },
     onError: (err) => toast.error(apiMessage(err, 'Chưa đăng được đánh giá. Nội dung vẫn còn — thử lại.')),
   });
 
@@ -684,6 +726,11 @@ function WriteReviewSection({ courseId, instructorName }) {
         <h3 className="font-display font-semibold text-[15px] mb-4">
           {existing ? 'Đánh giá của bạn' : 'Viết đánh giá'}
         </h3>
+        {isHidden && (
+          <p role="status" className="mb-4 rounded-lg border border-warn/25 bg-warn/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-2">
+            Đánh giá này đã bị quản trị viên ẩn: chỉ bạn thấy, không tính vào điểm khóa học. Sửa nội dung không làm nó hiện lại.
+          </p>
+        )}
 
         {/* Star picker */}
         <div className="flex gap-1 mb-4">
@@ -723,7 +770,7 @@ function WriteReviewSection({ courseId, instructorName }) {
         <div className="flex items-center justify-between">
           <span className="font-mono text-[11px] text-ink-3">{comment.length}/1000</span>
           <div className="flex gap-2">
-            {existing && (
+            {existing && !isHidden && (
               <Button size="sm" variant="ghost"
                 disabled={deleteMutation.isPending}
                 onClick={() => window.confirm('Xóa đánh giá của bạn cho khóa học này?') && deleteMutation.mutate()}>
@@ -744,7 +791,7 @@ function WriteReviewSection({ courseId, instructorName }) {
 }
 
 /* ── Preview modal (UC04) ────────────────────────────────────────── */
-function PreviewModal({ lesson, onClose }) {
+function PreviewModal({ lesson, isEnrolled, isFree, onClose }) {
   // Link video chỉ cấp qua endpoint preview (danh sách bài học công khai không chứa link)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['lesson-preview', lesson.id],
@@ -788,7 +835,9 @@ function PreviewModal({ lesson, onClose }) {
           <span className="font-mono text-[12px] text-ink-3">
             {lesson.duration_minutes ? `${lesson.duration_minutes} phút` : ''}
           </span>
-          <span className="text-[12px] text-ink-3">Mua khóa học để mở toàn bộ bài học</span>
+          <span className="text-[12px] text-ink-3">
+            {isEnrolled ? 'Bạn đã có khóa này — bấm "Vào học" để học tiếp' : isFree ? 'Đăng ký miễn phí để học cả khóa' : 'Mua khóa học để học cả khóa'}
+          </span>
         </div>
     </Dialog>
   );

@@ -34,7 +34,8 @@ export function CourseCard({ course }) {
           disabled={toggle.isPending}
           className={cn(
             'absolute top-5 right-5 w-8 h-8 rounded-sm border border-edge bg-bg-1 shadow-sm grid place-items-center transition-all',
-            'opacity-0 group-hover:opacity-100',
+            // Màn hình cảm ứng không có hover → luôn hiện; bàn phím: hiện khi được focus
+            'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
             isWishlisted && 'opacity-100',
           )}
           title={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}

@@ -85,3 +85,11 @@ test('khóa đã ngừng bán: học viên vẫn được báo nhưng không kè
   expect((await reply(teacher, await reviewId())).status).toBe(200);
   expect((await notes(learner))[0].link).toBeNull();
 });
+
+test('người viết biết đánh giá của mình đang bị ẩn', async () => {
+  const mine = async () => (await request(app).get(`/api/courses/${course.id}/reviews/me`).set(H(learner))).body.review;
+  await rate();
+  expect((await mine()).status).toBe('VISIBLE');
+  await pool.query("UPDATE reviews SET status = 'HIDDEN'");
+  expect((await mine()).status).toBe('HIDDEN');
+});

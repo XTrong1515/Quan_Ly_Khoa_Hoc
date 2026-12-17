@@ -77,8 +77,13 @@ async function attachMedia(req, res) {
     }
     if (current?.oldKey && current.oldKey !== key) await storage.deleteObject(current.oldKey);
 
-    // Video mới → mã hóa HLS ở nền (trong lúc chờ, học viên xem bản MP4 qua link có hạn)
+    // Video mới → mã hóa HLS ở nền (trong lúc chờ, học viên thấy "video đang xử lý")
     if (kind === 'video') {
+      if (current?.oldKey !== key) {
+        // video_seconds = NULL: trình phát còn mở video cũ không báo thêm được phần đã xem cho video mới
+        await pool.query('UPDATE lessons SET video_seconds = NULL WHERE id = ?', [lessonId]);
+        await resetWatch(lessonId);
+      }
       await pool.query("UPDATE lessons SET hls_status = 'PROCESSING', hls_error = NULL WHERE id = ?", [lessonId]);
       hls.enqueue(lessonId);
     }
@@ -88,6 +93,14 @@ async function attachMedia(req, res) {
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
+
+/** Video đổi thì phần đã xem của video cũ không còn nghĩa — trừ bài đã hoàn thành (không bắt học lại). */
+const resetWatch = (lessonId) => pool.query(
+  `UPDATE lesson_progress
+   SET watched_ranges = NULL, watch_credit_ms = 0, watch_reported_at = NULL, last_watched_seconds = 0
+   WHERE lesson_id = ? AND is_completed = 0`,
+  [lessonId],
+);
 
 /* ── DELETE /lessons/:id/media/:kind ──────────────────────────── */
 async function removeMedia(req, res) {
@@ -101,6 +114,7 @@ async function removeMedia(req, res) {
     if (cols.name) sets.push(`${cols.name} = NULL`);
     if (req.params.kind === 'video') sets.push("hls_status = 'NONE'", 'hls_prefix = NULL', 'hls_key = NULL', 'hls_error = NULL', 'video_seconds = NULL');
     await pool.query(`UPDATE lessons SET ${sets.join(', ')} WHERE id = ?`, [lessonId]);
+    if (req.params.kind === 'video') await resetWatch(lessonId);
     await storage.deleteObject(current?.oldKey);
     if (req.params.kind === 'video') await storage.deletePrefix(current?.hlsPrefix);
     return res.json({ ok: true });

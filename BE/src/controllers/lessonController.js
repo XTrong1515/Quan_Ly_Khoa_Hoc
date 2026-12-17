@@ -61,7 +61,7 @@ async function detail(req, res) {
     const [lessonRows] = await pool.query(
       `SELECT l.id, l.title, l.video_key, l.hls_status, l.video_seconds, l.content, l.duration_minutes,
               l.attachment_url, l.attachment_key, l.attachment_name, l.is_preview,
-              c.title AS courseTitle, c.slug AS courseSlug, c.glyph AS courseGlyph, c.thumb AS courseThumb,
+              c.title AS courseTitle, c.slug AS courseSlug, c.status AS courseStatus, c.glyph AS courseGlyph, c.thumb AS courseThumb,
               u.id AS instructorId, u.full_name AS instructorName, u.avatar_url AS instructorAvatar, u.headline AS instructorHeadline
        FROM lessons l
        JOIN courses c ON c.id = l.course_id
@@ -163,6 +163,7 @@ async function detail(req, res) {
         courseId,
         courseTitle: lesson.courseTitle,
         courseSlug: lesson.courseSlug,
+        courseStatus: lesson.courseStatus, // khác PUBLISHED → không có trang công khai để dẫn link tới
         courseGlyph: lesson.courseGlyph,
         courseThumb: lesson.courseThumb,
         instructor: lesson.instructorId ? {

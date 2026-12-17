@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft, ArrowRight, Check, Paperclip,
-  PanelRightClose, PanelRightOpen, Heart, AlertTriangle, Lock, X, Maximize2, Minimize2, RefreshCw, FileText,
+  PanelRightClose, PanelRightOpen, AlertTriangle, Lock, X, Maximize2, Minimize2, RefreshCw, FileText, Trophy,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -26,7 +26,6 @@ import { findSkipped, nextAction, useLessonMarks, useMinWidth } from '@/lib/less
 import { readingMinutes } from '@/lib/lesson-text';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
-import { useWishlistIds, useWishlistToggle } from '@/hooks/useWishlist';
 
 const DESKTOP_MIN_WIDTH = 1024;
 // Chiều cao ngoài video: thanh trên + thanh việc tiếp theo + tên bài → video không chiếm trọn màn hình,
@@ -150,7 +149,7 @@ export default function LessonPlayerPage() {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const playerRef = useRef(null);
   const videoFrameRef = useRef(null); // khung video + watermark — đơn vị được phóng toàn màn hình
   const frameFullscreen = useFrameFullscreen(videoFrameRef);
@@ -188,11 +187,6 @@ export default function LessonPlayerPage() {
   }
   function onResizeUp() { resizeDrag.current.active = false; }
 
-  const numericCourseId = parseInt(courseId, 10);
-  const { data: wishlistIds = [] } = useWishlistIds();
-  const wishlistToggle = useWishlistToggle();
-  const isWishlisted = wishlistIds.includes(numericCourseId);
-
   const { data, isLoading, isError, error, refetch: refetchLesson } = useQuery({
     queryKey: ['lesson', lessonId],
     queryFn: () => api.get(`/api/lessons/${lessonId}`).then(r => r.data),
@@ -218,9 +212,10 @@ export default function LessonPlayerPage() {
     staleTime: 0,
   });
 
-  // Bài có quiz / bài tập: đạt mới tính hoàn thành (BE trả 409 nếu bấm thẳng)
+  // Bài có quiz / bài tập: đạt mới tính hoàn thành (BE trả 409 nếu bấm thẳng).
+  // Quiz: đạt một lần là đủ (như máy chủ) — làm lại trượt không biến bài thành "chưa xong".
   const hasQuiz = !!quizData?.quiz?.questions?.length;
-  const quizUnpassed = hasQuiz && !quizData.quiz.latestAttempt?.passed;
+  const quizUnpassed = hasQuiz && !quizData.quiz.everPassed;
   const exerciseUnsolved = !!(exerciseData?.exercise && !exerciseData.exercise.solved);
   const isStaffView = !!data?.staffView;
 
@@ -242,11 +237,12 @@ export default function LessonPlayerPage() {
     },
     !!data?.lesson?.content?.trim() && { id: 'doc', label: 'Tài liệu', go: 'Đọc tài liệu', verb: 'đọc hết tài liệu', done: marks.doc },
     hasExercise && {
-      id: 'exercise', label: 'Bài tập', go: 'Làm bài tập', required: true, done: !exerciseUnsolved,
+      // Bài đã hoàn thành rồi mới thêm bài tập / quiz: không bắt học lại (máy chủ cũng không khóa lại)
+      id: 'exercise', label: 'Bài tập', go: 'Làm bài tập', required: !isCompleted, done: !exerciseUnsolved,
       waitHint: 'Nộp bài đúng hết test để hoàn thành bài học.',
     },
     hasQuiz && {
-      id: 'quiz', label: 'Quiz', go: 'Làm quiz', required: true, done: !quizUnpassed,
+      id: 'quiz', label: 'Quiz', go: 'Làm quiz', required: !isCompleted, done: !quizUnpassed,
       waitHint: `Đạt ${quizData.quiz.passScore}% quiz để mở bài tiếp theo.`,
     },
   ].filter(Boolean);
@@ -300,6 +296,8 @@ export default function LessonPlayerPage() {
 
   /** Bài vừa hoàn thành → mục lục mở bài kế, "Học tiếp" / "Vào học" trỏ bài mới. */
   const refreshProgress = () => {
+    // Khóa chưa xong mà vừa có tiến độ mới → lần tải lại tới cho biết đã học hết khóa chưa (hiện bảng chúc mừng)
+    if (!courseDone) awaitingFinishRef.current = courseId;
     queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] });
     queryClient.invalidateQueries({ queryKey: ['enrollments'] });
     queryClient.invalidateQueries({ queryKey: ['course'] });
@@ -341,6 +339,17 @@ export default function LessonPlayerPage() {
   // Bài cuối cùng đang mở = bài phải học xong để mở bài kế; missing: phần bắt buộc còn thiếu của bài đang xem
   const blocker = allLessons.findLast((l) => !l.locked) ?? null;
   const missing = steps.filter((s) => s.required && !s.done);
+
+  // Học xong bài cuối cùng của khóa ngay trong phiên này → bảng hoàn thành khóa (chỉ một lần, không hiện lại khi xem lại bài cũ)
+  const courseDone = !isStaffView && allLessons.length > 0 && allLessons.every((l) => l.isCompleted);
+  const awaitingFinishRef = useRef(null);
+  const [finishedOpen, setFinishedOpen] = useState(false);
+  useEffect(() => {
+    if (courseDone && awaitingFinishRef.current === courseId) {
+      awaitingFinishRef.current = null;
+      setFinishedOpen(true);
+    }
+  }, [courseDone, courseId]);
 
   const handleReady = () => {
     if (resumeAtRef.current !== null) {
@@ -448,9 +457,19 @@ export default function LessonPlayerPage() {
   const currentLessonId = parseInt(lessonId, 10);
   const currentSection = sections.find(s => s.lessons.some(l => l.id === currentLessonId));
   const currentStep = steps.find(s => s.id === mainView);
-  const action = gatesKnown
+  // Khóa đã ngừng bán / đang sửa không còn trang công khai (404) → đưa về nơi người xem quản lý khóa của mình
+  const isPublished = lesson.courseStatus === 'PUBLISHED';
+  const courseHref = isPublished ? `/courses/${lesson.courseSlug}`
+    : !isStaffView ? '/me' : role === 'admin' ? '/admin/courses' : '/instructor/courses';
+  const reviewHref = isPublished ? `/courses/${lesson.courseSlug}?tab=reviews` : null;
+  const baseAction = gatesKnown
     ? nextAction({ steps, currentId: mainView, isCompleted, isStaff: isStaffView, lessons: allLessons, currentIdx })
     : { kind: 'wait', hint: '' };
+  const action = baseAction.kind === 'finished' && reviewHref
+    ? { ...baseAction, side: { to: reviewHref, label: 'Đánh giá khóa học' } }
+    : baseAction;
+  // Bài chỉ có bài tập / quiz (không video, không tài liệu): tài liệu đính kèm không còn chỗ nào khác để mở
+  const attachmentHere = lesson.hasAttachment && !lesson.hasVideo && !lesson.content?.trim();
 
   const handlePrimary = () => {
     if (action.kind === 'step') setView(action.step.id);
@@ -458,7 +477,11 @@ export default function LessonPlayerPage() {
     else if (action.kind === 'lesson') handleSelectLesson(action.lesson.id);
     else if (action.kind === 'finished') navigate('/me');
   };
-  const handleSide = (side) => (side.step ? setView(side.step.id) : handleSelectLesson(side.lesson.id));
+  const handleSide = (side) => {
+    if (side.to) navigate(side.to);
+    else if (side.step) setView(side.step.id);
+    else handleSelectLesson(side.lesson.id);
+  };
 
   return (
     <div className="h-screen flex flex-col bg-bg overflow-hidden">
@@ -466,7 +489,7 @@ export default function LessonPlayerPage() {
       {/* ── Top bar ── */}
       <header className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-edge bg-bg-1 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
         <div className="flex h-14 min-w-0 items-center">
-          <Link to={`/courses/${lesson.courseSlug}`} aria-label={`Về trang khóa học ${lesson.courseTitle}`}
+          <Link to={courseHref} aria-label={isPublished ? `Về trang khóa học ${lesson.courseTitle}` : `Rời bài học, về danh sách khóa học (${lesson.courseTitle})`}
             className="group -ml-1 flex min-w-0 items-center gap-1.5 rounded-md py-1 pr-2">
             <ChevronLeft className="h-4 w-4 shrink-0 text-ink-3 group-hover:text-ink" aria-hidden="true" />
             <span className="min-w-0">
@@ -481,23 +504,6 @@ export default function LessonPlayerPage() {
 
         <div className="flex items-center gap-1 justify-self-end lg:col-start-3">
           <LessonAssistant lessonId={currentLessonId} lessonTitle={lesson.title} open={assistantOpen} onOpenChange={setAssistantOpen} />
-
-          {/* Wishlist toggle */}
-          <button
-            type="button"
-            onClick={() => wishlistToggle.mutate({ courseId: numericCourseId, isWishlisted })}
-            disabled={wishlistToggle.isPending}
-            title={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
-            aria-label={isWishlisted ? 'Xóa khỏi yêu thích' : 'Thêm vào yêu thích'}
-            className={cn(
-              'hidden sm:grid w-8 h-8 rounded-md border place-items-center transition-colors ml-1',
-              isWishlisted
-                ? 'border-danger/40 text-danger bg-danger/5 hover:bg-danger/10'
-                : 'border-edge text-ink-3 hover:text-ink hover:bg-bg-2',
-            )}
-          >
-            <Heart className={cn('w-4 h-4', isWishlisted && 'fill-danger')} />
-          </button>
 
           <button
             type="button"
@@ -621,6 +627,7 @@ export default function LessonPlayerPage() {
           {mainView === 'exercise' && (
             <>
               <h1 className="sr-only">{lesson.title}: bài tập</h1>
+              {attachmentHere && <AttachmentBar lesson={lesson} onDownload={handleDownload} />}
               {/* Desktop: khung làm bài lấp đầy cột, chừa một dải ở đáy để biết còn phần thảo luận bên dưới */}
               <div className="border-b border-line lg:h-[calc(100%-56px)] lg:min-h-[480px]">
                 <Suspense fallback={<p className="p-6 text-[13px] text-ink-3">Đang tải bài tập…</p>}>
@@ -637,11 +644,13 @@ export default function LessonPlayerPage() {
           {hasQuiz && (mainView === 'quiz' || quizMountedFor === lessonId) && (
             <div hidden={mainView !== 'quiz'} className="mx-auto max-w-5xl px-4 py-8 sm:px-8">
               <h1 className="sr-only">{lesson.title}: quiz</h1>
+              {attachmentHere && <AttachmentButton lesson={lesson} onDownload={handleDownload} className="mb-5" />}
               <QuizPanel
                 key={quizData.quiz.id}
                 quiz={quizData.quiz}
-                mode={isStaffView ? 'staff' : quizUnpassed ? 'locked' : 'passed'}
+                mode={isStaffView ? 'staff' : !quizUnpassed ? 'passed' : isCompleted ? 'optional' : 'locked'}
                 onPassed={handleQuizPassed}
+                onChanged={async () => (await refetchQuiz()).data?.quiz ?? null}
                 onReviewDoc={lesson.content?.trim() ? () => setView('doc') : null}
               />
               <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
@@ -651,7 +660,14 @@ export default function LessonPlayerPage() {
           {steps.length === 0 && gatesKnown && (
             <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8">
               <h1 className="font-display text-[24px] font-semibold text-ink">{lesson.title}</h1>
-              <p className="mt-2 text-[15px] text-ink-2">Giảng viên chưa thêm video hay tài liệu cho bài này.</p>
+              {lesson.hasAttachment ? (
+                <>
+                  <p className="mt-2 text-[15px] text-ink-2">Nội dung bài này nằm trong tài liệu đính kèm.</p>
+                  <AttachmentButton lesson={lesson} onDownload={handleDownload} className="mt-4" />
+                </>
+              ) : (
+                <p className="mt-2 text-[15px] text-ink-2">Giảng viên chưa thêm video hay tài liệu cho bài này.</p>
+              )}
               <DiscussionSection lessonId={lessonId} canModerate={isStaffView} />
             </div>
           )}
@@ -732,6 +748,48 @@ export default function LessonPlayerPage() {
           )}
         </WarningModal>
       )}
+
+      {/* ── Vừa học hết khóa ── */}
+      {finishedOpen && (
+        <WarningModal
+          icon={Trophy}
+          title="Bạn đã học hết khóa này"
+          onClose={() => setFinishedOpen(false)}
+          actions={(
+            <>
+              <Link to="/me"><Button variant={reviewHref ? 'ghost' : 'primary'}>Về khóa học của tôi</Button></Link>
+              {reviewHref && <Link to={reviewHref}><Button>Đánh giá khóa học</Button></Link>}
+            </>
+          )}
+        >
+          <p className="text-sm text-ink-2 leading-[1.65]">
+            Bạn đã hoàn thành mọi bài của <strong className="text-ink">“{lesson.courseTitle}”</strong>. Các bài vẫn mở để bạn xem lại bất cứ lúc nào.
+          </p>
+          {reviewHref && (
+            <p className="mt-2 text-sm text-ink-2 leading-[1.65]">Vài dòng nhận xét của bạn giúp người học sau chọn được khóa phù hợp.</p>
+          )}
+        </WarningModal>
+      )}
+    </div>
+  );
+}
+
+/* ── Tài liệu đính kèm (PDF…) — mở qua link ngắn hạn ── */
+function AttachmentButton({ lesson, onDownload, className }) {
+  return (
+    <Button size="sm" variant="ghost" onClick={onDownload} title="Mở tài liệu đính kèm" className={cn('max-w-[260px]', className)}>
+      <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span className="truncate">{lesson.attachmentName || 'Tài liệu đính kèm'}</span>
+    </Button>
+  );
+}
+
+/** Dải mỏng trên khung làm bài tập: khung đó lấp đầy cột nên không còn chỗ nào khác cho tài liệu đính kèm. */
+function AttachmentBar({ lesson, onDownload }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2 sm:px-5">
+      <span className="text-[13px] text-ink-3">Bài này có tài liệu đính kèm</span>
+      <AttachmentButton lesson={lesson} onDownload={onDownload} />
     </div>
   );
 }
@@ -753,12 +811,7 @@ function VideoIntro({ lesson, sectionTitle, position, total, docDone, onDownload
             </Link>
           )}
         </div>
-        {lesson.hasAttachment && (
-          <Button size="sm" variant="ghost" onClick={onDownload} title="Mở tài liệu đính kèm" className="max-w-[260px]">
-            <Paperclip className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{lesson.attachmentName || 'Tài liệu đính kèm'}</span>
-          </Button>
-        )}
+        {lesson.hasAttachment && <AttachmentButton lesson={lesson} onDownload={onDownload} />}
       </div>
       {lesson.content?.trim() && (
         <button type="button" onClick={onRead}
@@ -779,10 +832,24 @@ function VideoIntro({ lesson, sectionTitle, position, total, docDone, onDownload
 const QUIZ_MODE = {
   staff: { text: 'Xem trước — kết quả không được lưu', cls: 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' },
   locked: { text: 'Bắt buộc để hoàn thành bài học', cls: 'bg-warn/10 text-warn border border-warn/25' },
+  // Quiz thêm vào sau khi bài đã hoàn thành: làm để ôn, không bắt buộc
+  optional: { text: 'Không bắt buộc — bài đã hoàn thành', cls: 'bg-bg-2 text-ink-2 border border-edge' },
   passed: { text: 'Đã đạt', cls: 'bg-success text-success-ink border border-edge' },
 };
 
-function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
+/**
+ * Giữ câu đã chọn khi quiz vừa được giảng viên sửa: chỉ những câu y nguyên (đề, loại, đáp án) và còn đủ đáp án.
+ * Câu đã đổi phải chọn lại — chấm tiếp trên đáp án cũ là tính sai oan.
+ */
+function keepUnchangedAnswers(answers, before, after) {
+  const sig = (q) => JSON.stringify([q.question, q.type, q.options.map((o) => [o.id, o.text])]);
+  const old = new Map(before.questions.map((q) => [q.id, sig(q)]));
+  return Object.fromEntries(after.questions
+    .filter((q) => answers[q.id]?.length && old.get(q.id) === sig(q))
+    .map((q) => [q.id, answers[q.id]]));
+}
+
+function QuizPanel({ quiz, mode = 'locked', onPassed, onChanged, onReviewDoc }) {
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -836,6 +903,14 @@ function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
       if (data.retryAfterSeconds) setRetryAt(Date.now() + data.retryAfterSeconds * 1000);
       if (data.passed) onPassed();
     } catch (err) {
+      if (err?.response?.data?.code === 'QUIZ_CHANGED') {
+        toast.message('Giảng viên vừa sửa quiz này', {
+          description: 'Câu hỏi đã được tải lại. Câu nào bị sửa cần chọn lại đáp án rồi nộp lần nữa.', duration: 8000,
+        });
+        const fresh = await onChanged?.();
+        setAnswers((prev) => (fresh ? keepUnchangedAnswers(prev, quiz, fresh) : {}));
+        return;
+      }
       const retryAfter = err?.response?.data?.retryAfterSeconds;
       if (retryAfter) setRetryAt(Date.now() + retryAfter * 1000);
       toast.error(apiMessage(err, 'Chưa nộp được quiz. Câu trả lời vẫn được giữ — thử nộp lại.'));
@@ -847,7 +922,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
       <div className="min-w-0">
         <h2 className="font-display font-semibold text-[17px] leading-snug text-ink">{quiz.title || 'Quiz'}</h2>
         <p className="mt-0.5 text-[13px] text-ink-3">
-          {quiz.questions.length} câu · cần đạt {quiz.passScore}% để hoàn thành bài học
+          {quiz.questions.length} câu · cần đạt {quiz.passScore}%{mode === 'locked' ? ' để hoàn thành bài học' : ''}
         </p>
       </div>
       <span className={cn('shrink-0 rounded-sm px-2.5 py-1 text-[12px] font-medium', modeInfo.cls)}>
@@ -859,6 +934,8 @@ function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
   /* ── Result view ── */
   if (showResult) {
     const passed = showResult.passed ?? (showResult.score >= quiz.passScore);
+    // Đã qua từ trước, lần làm lại này trượt: vẫn tính là đã qua quiz
+    const passedBefore = !passed && quiz.everPassed && !result;
     return (
       <div className="pb-5">
         {header}
@@ -872,7 +949,9 @@ function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
           <div className="flex-1 min-w-[180px]">
             <p className={cn('flex items-center gap-1.5 text-[14px] font-semibold', passed ? 'text-success' : 'text-ink')}>
               {passed && <Check className="w-4 h-4" aria-hidden="true" />}
-              {passed ? 'Đã qua quiz' : `Chưa đạt — cần ${quiz.passScore}% để qua`}
+              {passed ? 'Đã qua quiz' : passedBefore
+                ? `Lần làm lại này chưa đạt ${quiz.passScore}% — bạn đã qua quiz từ trước nên bài vẫn tính là xong`
+                : `Chưa đạt — cần ${quiz.passScore}% để qua`}
             </p>
             {showResult.total != null && (
               <p className="mt-0.5 font-mono text-[12px] text-ink-3 tabular-nums">
@@ -884,7 +963,7 @@ function QuizPanel({ quiz, mode = 'locked', onPassed, onReviewDoc }) {
           <Button size="sm" variant="ghost"
             disabled={!passed && waitSeconds > 0}
             onClick={() => { setResult(null); setRetrying(true); setAnswers({}); }}>
-            {passed ? 'Làm lại quiz' : waitSeconds > 0 ? `Làm lại sau ${waitSeconds} giây` : 'Làm lại để đạt'}
+            {!passed && waitSeconds > 0 ? `Làm lại sau ${waitSeconds} giây` : passed || passedBefore ? 'Làm lại quiz' : 'Làm lại để đạt'}
           </Button>
         </div>
       </div>

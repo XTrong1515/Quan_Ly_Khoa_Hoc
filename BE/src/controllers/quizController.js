@@ -26,6 +26,10 @@ function optionsError(type, options) {
   return null;
 }
 
+/** Điểm đạt 0 thì nộp trống cũng qua, trên 100 thì không ai qua được. */
+const PASS_SCORE_ERROR = 'Điểm đạt phải là số nguyên từ 1 đến 100';
+const validPassScore = (score) => Number.isInteger(score) && score >= 1 && score <= 100;
+
 async function loadQuestionsWithOptions(quizId, includeCorrect = false) {
   const [rows] = await pool.query(
     `SELECT q.id AS qid, q.question, q.type, q.position,
@@ -71,6 +75,7 @@ async function getQuizAdmin(req, res) {
 async function createQuiz(req, res) {
   const lessonId = parseInt(req.params.lessonId, 10);
   const { title = '', passScore = 70 } = req.body;
+  if (!validPassScore(passScore)) return res.status(400).json({ message: PASS_SCORE_ERROR });
   try {
     const [[lesson]] = await pool.query('SELECT id FROM lessons WHERE id = ? LIMIT 1', [lessonId]);
     if (!lesson) return res.status(404).json({ message: 'Không tìm thấy bài học' });
@@ -93,6 +98,7 @@ async function createQuiz(req, res) {
 async function updateQuiz(req, res) {
   const quizId = parseInt(req.params.id, 10);
   const { title, passScore = 70 } = req.body;
+  if (!validPassScore(passScore)) return res.status(400).json({ message: PASS_SCORE_ERROR });
   try {
     await pool.query('UPDATE quizzes SET title = ?, pass_score = ? WHERE id = ?', [title || null, passScore, quizId]);
     return res.json({ ok: true });
@@ -158,7 +164,23 @@ async function addQuestion(req, res) {
   } finally { conn.release(); }
 }
 
+/**
+ * Ghép đáp án gửi lên với đáp án đang lưu để giữ nguyên id: học viên đang mở quiz vẫn nộp được, và lịch sử
+ * làm bài (thống kê, lộ trình học) vẫn trỏ đúng đáp án. Theo id nếu client có gửi; không thì theo nội dung
+ * rồi mới tới vị trí (chỉ theo vị trí thì bỏ một đáp án là các đáp án sau lệch id hết).
+ * Trả mảng song song với `options`: id đang lưu, hoặc null = đáp án mới.
+ */
+function matchOptionIds(options, current) {
+  const free = new Map(current.map((o) => [o.id, o]));
+  const claim = (id) => (free.delete(id) ? id : null);
+  const ids = options.map((o) => claim(Number(o.id)));
+  if (ids.some(Boolean)) return ids; // client có gửi id → đáp án không kèm id là đáp án mới
+  options.forEach((o, i) => { ids[i] = claim([...free.values()].find((c) => c.text === o.text)?.id); });
+  return ids.map((id, i) => id ?? claim(current[i]?.id));
+}
+
 /* ── ADMIN: PUT /api/admin/quiz-questions/:id ───────────────────── */
+// body: { question, type, options: [{id?, text, isCorrect}] }
 async function updateQuestion(req, res) {
   const questionId = parseInt(req.params.id, 10);
   const { question, type = 'single', options = [] } = req.body;
@@ -170,12 +192,21 @@ async function updateQuestion(req, res) {
   try {
     await conn.beginTransaction();
     await conn.query('UPDATE quiz_questions SET question = ?, type = ? WHERE id = ?', [question.trim(), type, questionId]);
-    await conn.query('DELETE FROM quiz_options WHERE question_id = ?', [questionId]);
-    for (const opt of options) {
-      await conn.query(
-        'INSERT INTO quiz_options (question_id, option_text, is_correct) VALUES (?, ?, ?)',
-        [questionId, opt.text, opt.isCorrect ? 1 : 0],
-      );
+    const [current] = await conn.query(
+      'SELECT id, option_text AS text FROM quiz_options WHERE question_id = ? ORDER BY id FOR UPDATE', [questionId],
+    );
+    const ids = matchOptionIds(options, current);
+    const removed = current.map((o) => o.id).filter((id) => !ids.includes(id));
+    if (removed.length) await conn.query('DELETE FROM quiz_options WHERE id IN (?)', [removed]);
+    for (const [i, opt] of options.entries()) {
+      if (ids[i]) {
+        await conn.query('UPDATE quiz_options SET option_text = ?, is_correct = ? WHERE id = ?', [opt.text, opt.isCorrect ? 1 : 0, ids[i]]);
+      } else {
+        await conn.query(
+          'INSERT INTO quiz_options (question_id, option_text, is_correct) VALUES (?, ?, ?)',
+          [questionId, opt.text, opt.isCorrect ? 1 : 0],
+        );
+      }
     }
     await conn.commit();
     return res.json({ ok: true });
@@ -214,7 +245,12 @@ async function getQuizForUser(req, res) {
     const [[latestAttempt]] = await pool.query(
       `SELECT id, score, passed, submitted_at FROM quiz_attempts
        WHERE quiz_id = ? AND user_id = ?
-       ORDER BY submitted_at DESC LIMIT 1`,
+       ORDER BY submitted_at DESC, id DESC LIMIT 1`,
+      [quiz.id, userId],
+    );
+    // Đạt một lần là đủ (như unmetRequirement): làm lại trượt không biến quiz thành "chưa đạt"
+    const [[{ everPassed }]] = await pool.query(
+      'SELECT COALESCE(MAX(passed), 0) AS everPassed FROM quiz_attempts WHERE quiz_id = ? AND user_id = ?',
       [quiz.id, userId],
     );
 
@@ -225,6 +261,7 @@ async function getQuizForUser(req, res) {
         passScore: quiz.pass_score,
         questions,
         latestAttempt: latestAttempt ?? null,
+        everPassed: !!Number(everPassed),
         retryAfterSeconds: await retryWaitSeconds(quiz.id, userId),
       },
     });
@@ -290,15 +327,20 @@ async function submitAttempt(req, res) {
       if (r.is_correct) correctMap[r.questionId].add(r.optionId);
     }
 
+    // Giảng viên vừa sửa quiz trong lúc học viên đang làm: chấm tiếp là tính sai oan → bắt tải lại, không lưu lượt làm
+    const pickedIds = (a) => (Array.isArray(a?.optionIds) ? a.optionIds : [a?.optionId]).filter((id) => id != null);
+    const outdated = answers.some((a) => pickedIds(a).some((id) => !validOptions[a.questionId]?.has(id)));
+    if (outdated) {
+      return res.status(409).json({ code: 'QUIZ_CHANGED', message: 'Quiz vừa được giảng viên cập nhật — vui lòng xem lại câu hỏi và làm lại' });
+    }
+
     const questionIds = Object.keys(correctMap).map(Number);
     let correctCount = 0;
     const results = [];
     const picks = []; // { questionId, optionId } đã kiểm tra thuộc đúng câu hỏi
 
     for (const qId of questionIds) {
-      const userAnswer = answers.find(a => a.questionId === qId);
-      const rawIds = Array.isArray(userAnswer?.optionIds) ? userAnswer.optionIds : [userAnswer?.optionId];
-      const chosen = new Set(rawIds.filter((id) => validOptions[qId].has(id)));
+      const chosen = new Set(pickedIds(answers.find((a) => a?.questionId === qId)));
       chosen.forEach((optionId) => picks.push({ questionId: qId, optionId }));
 
       // Đúng khi chọn ĐÚNG VÀ ĐỦ tập đáp án đúng (câu nhiều đáp án không được tính khi mới chọn trúng 1)

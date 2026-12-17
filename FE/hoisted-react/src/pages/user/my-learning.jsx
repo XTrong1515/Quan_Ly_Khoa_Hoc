@@ -140,29 +140,41 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
     lessons: e.total_lessons,
     hours: +(e.total_duration_minutes / 60).toFixed(1),
   };
-  const href = e.nextLessonId
-    ? `/learn/${e.courseId}/${e.nextLessonId}`
-    : `/courses/${e.slug}`;
+  // Học hết rồi thì "Xem lại" từ bài đầu. Khóa đã ngừng bán / đang sửa không còn trang công khai (404)
+  // → mọi link đi thẳng vào bài học, người đã mua vẫn học được.
+  const lessonId = e.nextLessonId ?? e.firstLessonId;
+  const learnHref = lessonId ? `/learn/${e.courseId}/${lessonId}` : null;
+  const isPublished = e.status === 'PUBLISHED';
+  const courseHref = isPublished ? `/courses/${e.slug}` : learnHref;
+  const href = learnHref ?? courseHref;
   const pct = Math.round(e.progress_percent);
+  const thumb = (
+    <>
+      <CourseThumb course={course} className="rounded-none border-0 border-b" />
+      {isCompleted && (
+        <span className="absolute top-3 right-3 flex items-center gap-1.5 h-6 px-2 rounded-sm bg-success text-success-ink border border-edge font-mono text-[11px] font-semibold">
+          <CheckCircle className="w-3 h-3" aria-hidden="true" /> 100%
+        </span>
+      )}
+    </>
+  );
+  const titleCls = 'font-display font-semibold text-[15px] text-ink leading-[1.375] sm:min-h-[2.75em] line-clamp-2 mb-1.5 block';
 
   return (
     <div className="card h-full flex flex-col overflow-hidden group hover:shadow-lg transition-all duration-200">
-      <Link to={`/courses/${e.slug}`} className="relative block">
-        <CourseThumb course={course} className="rounded-none border-0 border-b" />
-        {isCompleted && (
-          <span className="absolute top-3 right-3 flex items-center gap-1.5 h-6 px-2 rounded-sm bg-success text-success-ink border border-edge font-mono text-[11px] font-semibold">
-            <CheckCircle className="w-3 h-3" aria-hidden="true" /> 100%
-          </span>
-        )}
-      </Link>
+      {courseHref
+        ? <Link to={courseHref} className="relative block">{thumb}</Link>
+        : <div className="relative">{thumb}</div>}
       <div className="p-4 flex flex-col flex-1">
-        <Link
-          to={`/courses/${e.slug}`}
-          className="font-display font-semibold text-[15px] text-ink leading-[1.375] sm:min-h-[2.75em] hover:text-accent transition-colors line-clamp-2 mb-1.5 block"
-        >
-          {e.title}
-        </Link>
-        <p className="text-[13px] text-ink-3 mb-4">{e.instructor_name}</p>
+        {courseHref ? (
+          <Link to={courseHref} className={cn(titleCls, 'hover:text-accent transition-colors')}>{e.title}</Link>
+        ) : (
+          <h3 className={titleCls}>{e.title}</h3>
+        )}
+        <p className="text-[13px] text-ink-3 mb-4">
+          {e.instructor_name}
+          {!isPublished && <span className="block mt-0.5 text-[12px]">Khóa đã ngừng bán — bạn vẫn học được</span>}
+        </p>
 
         <div className="mb-4">
           <div className="flex justify-between mb-1.5">
@@ -174,13 +186,17 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
           <Progress value={e.progress_percent} />
         </div>
 
-        <Link to={href} className="mt-auto">
-          <Button size="sm" className="w-full justify-center" variant="ghost">
-            {isCompleted
-              ? <><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Xem lại</>
-              : <><Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Tiếp tục học</>}
-          </Button>
-        </Link>
+        {href ? (
+          <Link to={href} className="mt-auto">
+            <Button size="sm" className="w-full justify-center" variant="ghost">
+              {isCompleted
+                ? <><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Xem lại</>
+                : <><Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Tiếp tục học</>}
+            </Button>
+          </Link>
+        ) : (
+          <p className="mt-auto text-[13px] text-ink-3">Giảng viên đang cập nhật bài học cho khóa này.</p>
+        )}
       </div>
     </div>
   );

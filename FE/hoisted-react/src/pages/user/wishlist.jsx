@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Heart, Trash2, ShoppingCart, Check } from 'lucide-react';
+import { Heart, Trash2, ShoppingCart, Check, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
@@ -31,6 +31,17 @@ export default function WishlistPage() {
     },
     onError: (err) => toast.error(apiMessage(err, 'Chưa xóa được khóa học khỏi yêu thích. Thử lại sau giây lát.')),
   });
+
+  // Khóa đã mua / đã đăng ký: "Vào học" thay vì "Thêm vào giỏ" (cùng cache với trang Khóa học của tôi)
+  const { data: enrolled } = useQuery({
+    queryKey: ['enrollments', 'all'],
+    queryFn: () => api.get('/api/enrollments/me').then(r => r.data),
+    staleTime: 60_000,
+  });
+  const learnHrefOf = new Map((enrolled?.enrollments ?? []).map((e) => {
+    const lessonId = e.nextLessonId ?? e.firstLessonId;
+    return [e.courseId, lessonId ? `/learn/${e.courseId}/${lessonId}` : '/me'];
+  }));
 
   const courses = data?.courses ?? [];
   const cartIds = new Set(items.map((i) => i.courseId));
@@ -79,6 +90,7 @@ export default function WishlistPage() {
                 <WishlistItem
                   course={c}
                   inCart={cartIds.has(c.id)}
+                  learnHref={learnHrefOf.get(c.id)}
                   onAddCart={() => { add(c.id); toast.success(`Đã thêm "${c.title}" vào giỏ`); }}
                   onRemove={() => removeMutation.mutate(c.id)}
                   removing={removeMutation.isPending}
@@ -92,7 +104,7 @@ export default function WishlistPage() {
   );
 }
 
-function WishlistItem({ course, inCart, onAddCart, onRemove, removing }) {
+function WishlistItem({ course, inCart, learnHref, onAddCart, onRemove, removing }) {
   const isFree = Number(course.price) === 0;
 
   return (
@@ -114,7 +126,11 @@ function WishlistItem({ course, inCart, onAddCart, onRemove, removing }) {
       </div>
 
       <div className="flex items-center gap-2 flex-shrink-0">
-        {isFree ? (
+        {learnHref ? (
+          <Link to={learnHref}>
+            <Button size="sm"><Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" /> Vào học</Button>
+          </Link>
+        ) : isFree ? (
           <Link to={`/courses/${course.slug}`}>
             <Button size="sm" variant="ghost">Xem khóa học</Button>
           </Link>

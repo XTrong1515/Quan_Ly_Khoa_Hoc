@@ -120,7 +120,8 @@ async function myReview(req, res) {
 
   try {
     const [rows] = await pool.query(
-      `SELECT id, rating, comment, created_at, instructor_reply AS reply, replied_at AS repliedAt
+      // status: người viết cần biết đánh giá của mình đang bị ẩn (người khác không thấy)
+      `SELECT id, rating, comment, status, created_at, instructor_reply AS reply, replied_at AS repliedAt
        FROM reviews WHERE user_id = ? AND course_id = ? LIMIT 1`,
       [userId, courseId],
     );

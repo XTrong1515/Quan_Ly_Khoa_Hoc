@@ -66,7 +66,11 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
       toast.success('Đã lưu bài tập');
       qc.invalidateQueries({ queryKey });
       onClose();
-    } catch (err) { toast.error(apiMessage(err, 'Chưa lưu được bài tập. Nội dung vẫn còn trong form — thử lại.')); }
+    } catch (err) {
+      // 422: lời giải mẫu không qua đề → hiện kết quả từng test để sửa đúng chỗ
+      if (err?.response?.data?.result) setCheck(err.response.data.result);
+      toast.error(apiMessage(err, 'Chưa lưu được bài tập. Nội dung vẫn còn trong form — thử lại.'));
+    }
     finally { setBusy(false); }
   };
 

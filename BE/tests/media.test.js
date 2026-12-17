@@ -129,6 +129,41 @@ describe('Bước 3 — gắn file đã upload vào bài học', () => {
     expect(storage.deleteObject).toHaveBeenCalledWith(first);
   });
 
+  it('thay / gỡ video → xóa phần đã xem của bài chưa xong (video khác thì phải xem lại); bài đã xong giữ nguyên', async () => {
+    const done = await createUser();
+    await enroll(done, course.id);
+    const seed = async () => {
+      await pool.query('DELETE FROM lesson_progress WHERE lesson_id = ?', [lesson.id]);
+      await pool.query(
+        `INSERT INTO lesson_progress (enrollment_id, lesson_id, is_completed, last_watched_seconds, watched_ranges, watch_credit_ms)
+         SELECT id, ?, user_id = ?, 90, '[[0,90]]', 5000 FROM enrollments WHERE course_id = ? AND user_id IN (?, ?)`,
+        [lesson.id, done.id, course.id, done.id, student.id],
+      );
+      await pool.query('UPDATE lessons SET video_seconds = 100 WHERE id = ?', [lesson.id]);
+    };
+    const progressOf = async (user) => (await pool.query(
+      `SELECT p.last_watched_seconds AS at, p.watched_ranges AS ranges, p.watch_credit_ms AS credit
+       FROM lesson_progress p JOIN enrollments e ON e.id = p.enrollment_id WHERE p.lesson_id = ? AND e.user_id = ?`, [lesson.id, user.id]))[0][0];
+    const reset = { at: 0, ranges: null, credit: 0 };
+
+    storage.headObject.mockResolvedValue({ size: 5000, contentType: 'video/mp4' });
+    const [[{ key: current }]] = await pool.query('SELECT video_key AS `key` FROM lessons WHERE id = ?', [lesson.id]);
+    await seed();
+    expect((await attach({ kind: 'video', key: current })).status).toBe(200); // gắn lại đúng file cũ: không mất gì
+    expect((await progressOf(student)).at).toBe(90);
+
+    expect((await attach({ kind: 'video', key: `${prefix(lesson, 'video')}other.mp4` })).status).toBe(200);
+    expect(await progressOf(student)).toEqual(reset);
+    expect((await progressOf(done)).at).toBe(90);
+    expect((await pool.query('SELECT video_seconds AS s FROM lessons WHERE id = ?', [lesson.id]))[0][0].s).toBeNull();
+
+    await seed();
+    expect((await request(app).delete(`/api/instructor/lessons/${lesson.id}/media/video`).set(authHeader(teacher))).status).toBe(200);
+    expect(await progressOf(student)).toEqual(reset);
+    expect((await attach({ kind: 'video', key: current })).status).toBe(200);
+    await pool.query('DELETE FROM lesson_progress WHERE lesson_id = ?', [lesson.id]);
+  });
+
   it('gắn PDF kèm tên file gốc', async () => {
     storage.headObject.mockResolvedValue({ size: 2000, contentType: 'application/pdf' });
     const key = `${prefix(lesson, 'attachment')}doc.pdf`;

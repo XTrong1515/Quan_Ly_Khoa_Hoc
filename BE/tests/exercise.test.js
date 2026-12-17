@@ -162,6 +162,32 @@ describe('API bài tập', () => {
       expect(got.body.exercise.solutionCode).toContain('return a + b');
     });
 
+    it('lời giải mẫu không qua được test → 422, nêu test sai, không lưu gì', async () => {
+      const target = await createLesson(course.id);
+      const put = (overrides) => request(app).put(`/api/instructor/lessons/${target.id}/exercise`).set(H(teacher)).send(exerciseBody(overrides));
+      const bad = await put({ testCases: [{ input: '[1, 2]', expected: '3' }, { input: '[2, 2]', expected: '5' }] });
+      expect(bad.status).toBe(422);
+      expect(bad.body.message).toMatch(/Test #2/);
+      expect(bad.body.message).toContain('5');
+      expect(bad.body.result).toMatchObject({ status: 'WRONG_ANSWER', passed: 1, total: 2 });
+      const broken = await put({ solutionCode: 'function sum(a, b { return a + b }' });
+      expect(broken.status).toBe(422);
+      expect(broken.body.message).toMatch(/Lời giải/);
+      const got = await request(app).get(`/api/instructor/lessons/${target.id}/exercise`).set(H(teacher));
+      expect(got.body.exercise).toBeNull();
+      await pool.query('DELETE FROM lessons WHERE id = ?', [target.id]);
+    });
+
+    it('thiếu lời giải: bản nháp vẫn lưu được, khóa đang bán / chờ duyệt thì không', async () => {
+      const admin = await createUser({ role: 'ADMIN' }); // khóa chờ duyệt chỉ admin còn sửa được
+      for (const [status, expected] of [['DRAFT', 200], ['REJECTED', 200], ['PENDING_REVIEW', 422], ['PUBLISHED', 422]]) {
+        const c = await createCourse({ instructor: teacher, status });
+        const l = await createLesson(c.id);
+        const res = await request(app).put(`/api/admin/lessons/${l.id}/exercise`).set(H(admin)).send(exerciseBody({ solutionCode: '  ' }));
+        expect([status, res.status]).toEqual([status, expected]);
+      }
+    });
+
     it('kiểm tra đề: lời giải đúng → ACCEPTED; đề sai expected → báo test sai', async () => {
       const ok = await request(app).post(`/api/instructor/lessons/${lesson.id}/exercise/validate`).set(H(teacher)).send({});
       expect(ok.status).toBe(200);
