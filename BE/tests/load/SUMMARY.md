@@ -1,20 +1,22 @@
-# Kiểm thử tải — tóm tắt cho báo cáo (26/10/2026)
+# Kiểm thử tải — tóm tắt cho báo cáo (cập nhật 17/12/2026)
 
-Chạy: `cd BE && npm run load-test` · autocannon, 15 s / kịch bản · server 1 tiến trình Node (NODE_ENV=production), pool MySQL 10 kết nối · Windows 11 x64, Node 22 · dữ liệu: 10 khóa học sao từ DB dev.
+Chạy: `cd BE && npm run load-test` · autocannon, 15 s / kịch bản · server 1 tiến trình Node (NODE_ENV=production), pool MySQL 10 kết nối · Windows 11 x64, Node 22 · dữ liệu sao từ DB dev.
 Chi tiết từng lần chạy: `BEFORE-bcryptjs.md`, `AFTER-native-bcrypt.md`, `results/*.json`. Số liệu dao động ~±25% giữa các lần chạy trên máy cá nhân → nên lấy nhiều lần.
 
-## 1. Năng lực các endpoint đọc (sau tối ưu)
+## 1. Năng lực các endpoint đọc (đo 17/12/2026, dữ liệu 15 khóa)
 
-| Endpoint | 50 kết nối | 200 kết nối | Lỗi |
+| Endpoint | 50 kết nối | 200 kết nối | Lỗi / non-2xx |
 |---|---|---|---|
-| `GET /api/courses` (danh sách) | ~1.300–1.360 req/s · p99 ~100 ms | ~1.260–1.420 req/s · p99 200–340 ms | 0 |
-| `GET /api/courses/:slug` (chi tiết) | ~1.000 req/s · p99 ~90 ms | ~1.000–1.070 req/s · p99 225–330 ms | 0 |
-| `GET /api/home` | ~600–940 req/s · p99 110–240 ms | ~870–930 req/s · p99 310–520 ms | 0 |
-| `GET /api/lessons/:id` (đã mua, có kiểm tra quyền) | ~760–800 req/s · p99 90–190 ms | ~780–790 req/s · p99 330–370 ms | 0 |
+| `GET /api/courses` (danh sách) | ~1.570 req/s · p99 69 ms | ~1.600 req/s · p99 180 ms | 0 |
+| `GET /api/courses/:slug` (chi tiết) | ~850 req/s · p99 168 ms | ~800 req/s · p99 448 ms | 0 |
+| `GET /api/home` | ~900 req/s · p99 111 ms | ~890 req/s · p99 410 ms | 0 |
+| `GET /api/lessons/:id` (đã mua, có kiểm tra quyền) | ~480 req/s · p99 347 ms | ~600 req/s · p99 441 ms | 0 |
 
-Nhận xét: từ 50 → 200 kết nối throughput gần như không đổi, độ trễ tăng tuyến tính → 1 tiến trình Node đã bão hòa (request xếp hàng), không phát sinh lỗi. Hướng mở rộng: chạy nhiều tiến trình (PM2 cluster / nhiều container sau load balancer), cache trang chủ/danh mục.
+Nhận xét: từ 50 → 200 kết nối throughput không tăng đáng kể, độ trễ tăng theo → 1 tiến trình Node đã bão hòa (request xếp hàng), không phát sinh lỗi. Vào bài học chậm nhất vì mỗi request kiểm ghi danh, khóa học tuần tự và yêu cầu hoàn thành. Hướng mở rộng: chạy nhiều tiến trình (PM2 cluster / nhiều container sau load balancer), cache trang chủ / danh mục.
 
-## 2. Điểm nghẽn tìm được & tối ưu: hash mật khẩu
+Số `GET /api/lessons/:id` đo ngày 26/10 (~760–800 req/s) là trước khi có học tuần tự và thời lượng xem tối thiểu, nên không so trực tiếp được.
+
+## 2. Điểm nghẽn tìm được & tối ưu: hash mật khẩu (so sánh đo ngày 26/10/2026)
 
 bcryptjs (JavaScript thuần) tính bcrypt cost 12 **trên luồng chính** của Node → khi nhiều người đăng nhập, toàn bộ server bị chặn.
 Đổi sang `@node-rs/bcrypt` (native, chạy trên thread pool libuv) — cùng định dạng hash `$2a$/$2b$`, không phải đổi dữ liệu (`src/utils/hash.js`).

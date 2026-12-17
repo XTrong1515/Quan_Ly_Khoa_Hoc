@@ -15,6 +15,7 @@ const mysql = require('mysql2/promise');
 const bcrypt = require('bcryptjs');
 const { SOURCE_DB, TEST_DB, connectionConfig } = require('../tests/setup/test-db');
 const copySchema = require('../tests/setup/global-setup');
+const { LESSON_ORDER, SECTION_JOIN } = require('../src/services/lesson-access');
 
 const PORT = Number(process.env.LOAD_PORT) || 3199;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -33,9 +34,14 @@ async function prepareDb() {
     INSERT INTO \`${TEST_DB}\`.lessons         SELECT * FROM \`${SOURCE_DB}\`.lessons;
     SET FOREIGN_KEY_CHECKS = 1;`);
   const [[course]] = await conn.query(
-    `SELECT c.id, c.slug, (SELECT l.id FROM \`${TEST_DB}\`.lessons l WHERE l.course_id = c.id ORDER BY l.order_index LIMIT 1) AS lessonId
-     FROM \`${TEST_DB}\`.courses c WHERE c.status = 'PUBLISHED'
+    `SELECT c.id, c.slug FROM \`${TEST_DB}\`.courses c WHERE c.status = 'PUBLISHED'
      ORDER BY (SELECT COUNT(*) FROM \`${TEST_DB}\`.lessons l WHERE l.course_id = c.id) DESC LIMIT 1`,
+  );
+  // Bài ĐẦU khóa theo thứ tự chương — học viên mới bị khóa (403) mọi bài sau đó khi học tuần tự
+  await conn.changeUser({ database: TEST_DB });
+  const [[lesson]] = await conn.query(
+    `SELECT l.id FROM lessons l ${SECTION_JOIN} WHERE l.course_id = ? AND l.hidden_at IS NULL ORDER BY ${LESSON_ORDER} LIMIT 1`,
+    [course.id],
   );
   const email = 'load.tester@test.local';
   const [u] = await conn.query(
@@ -45,7 +51,7 @@ async function prepareDb() {
   await conn.query(`INSERT INTO \`${TEST_DB}\`.enrollments (user_id, course_id) VALUES (?, ?)`, [u.insertId, course.id]);
   const [[{ n }]] = await conn.query(`SELECT COUNT(*) AS n FROM \`${TEST_DB}\`.courses`);
   await conn.end();
-  return { email, slug: course.slug, lessonId: course.lessonId, courseCount: n };
+  return { email, slug: course.slug, lessonId: lesson.id, courseCount: n };
 }
 
 function startServer() {
@@ -54,6 +60,7 @@ function startServer() {
     env: {
       ...process.env, DB_NAME: TEST_DB, PORT: String(PORT), NODE_ENV: 'production', DOTENV_CONFIG_QUIET: 'true',
       AUTH_LOGIN_RATE_LIMIT: '1000000', AUTH_REFRESH_RATE_LIMIT: '1000000',
+      MAX_DEVICES: '0', // cùng một tài khoản đăng nhập liên tục → giới hạn thiết bị sẽ thu hồi phiên đang dùng để đo
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -107,6 +114,11 @@ const run = (opts) => autocannon({ url: `${BASE}${opts.path}`, duration: DURATIO
 
     for (const s of scenarios) {
       for (const connections of s.levels ?? LEVELS) {
+        // Endpoint trả lỗi thì số req/s vô nghĩa → dừng thay vì ghi vào báo cáo
+        if (!s.method) {
+          const res = await fetch(`${BASE}${s.path}`, { headers: s.headers });
+          if (!res.ok) throw new Error(`${s.name}: ${s.path} trả ${res.status} — ${await res.text()}`);
+        }
         const r = await run({ ...s, connections });
         const row = {
           scenario: s.name, path: s.path, connections,
