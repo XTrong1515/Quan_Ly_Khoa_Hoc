@@ -1,8 +1,8 @@
 const crypto = require('crypto');
 const pool   = require('../config/db');
-const { createNotification } = require('./notificationController');
-const { markOrderPaid, paymentFeePercent } = require('../services/orders');
+const { markOrderPaid } = require('../services/orders');
 const zalopay = require('../services/payments/zalopay');
+const { recordAttempt, applyPaymentResult, checkOpenAttempts, ORDER_COLS } = require('../services/payments/settlement');
 
 const VNPAY_URL  = process.env.VNPAY_URL  || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
 const TMN_CODE   = process.env.VNPAY_TMN_CODE   || '';
@@ -93,9 +93,9 @@ class GatewayError extends Error {}
 async function resolvePaymentUrl(order, req) {
   const gateway = activeGateway();
   if (gateway === 'zalopay') {
-    let url;
+    let url; let appTransId;
     try {
-      ({ paymentUrl: url } = await zalopay.createPaymentUrl({
+      ({ paymentUrl: url, appTransId } = await zalopay.createPaymentUrl({
         orderId: order.id, orderCode: order.order_code, userId: req.user.id,
         amountVND: order.total_amount, orderExpiresAt: order.expires_at,
       }));
@@ -103,6 +103,8 @@ async function resolvePaymentUrl(order, req) {
       console.error('[orders/zalopay-create]', err.message);
       throw new GatewayError('Không tạo được giao dịch ZaloPay. Thử lại sau giây lát.');
     }
+    // Ghi lại giao dịch TRƯỚC khi đưa link cho học viên: trả tiền xong đóng trình duyệt thì server vẫn hỏi lại được cổng
+    await recordAttempt({ orderId: order.id, provider: 'ZALOPAY', ref: appTransId, amount: order.total_amount });
     await pool.query("UPDATE orders SET payment_method = 'ZALOPAY' WHERE id = ? AND status = 'PENDING'", [order.id]);
     return url;
   }
@@ -144,61 +146,14 @@ function verifyVNPaySignature(params) {
   return computed.length === received.length && crypto.timingSafeEqual(computed, received);
 }
 
+/** Một giao dịch VNPay = mã đơn + mã GD (mọi lần mở cổng của một đơn dùng chung vnp_TxnRef). */
+const vnpayRef = (params) => `${params.vnp_TxnRef}:${params.vnp_TransactionNo ?? ''}`;
+
 const vnpayAmountMatches = (order, params) => Number(params.vnp_Amount) === Math.round(Number(order.total_amount)) * 100;
 
 // vnp_TransactionStatus chỉ vắng trong dev mock; dữ liệu thật đã được chữ ký bảo vệ
 const vnpaySucceeded = (params) => params.vnp_ResponseCode === '00'
   && (params.vnp_TransactionStatus === undefined || params.vnp_TransactionStatus === '00');
-
-/** VNPay báo đã thu tiền nhưng đơn đã hủy → không tự mở khóa học, báo admin đối soát (chỉ 1 lần cho mỗi đơn). */
-async function flagPaidAfterCancel(order, transactionId) {
-  const [r] = await pool.query(
-    "UPDATE orders SET transaction_id = ? WHERE id = ? AND status = 'CANCELLED' AND transaction_id IS NULL",
-    [transactionId ?? 'UNKNOWN', order.id],
-  );
-  if (!r.affectedRows) return;
-  console.error(`[orders/payment] Đơn ${order.order_code} đã hủy nhưng VNPay báo thu tiền (GD ${transactionId})`);
-  const [admins] = await pool.query("SELECT id FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE'");
-  await Promise.all(admins.map(({ id }) => createNotification(id, {
-    type:  'payment_after_cancel',
-    title: 'Cần đối soát: đơn đã hủy nhưng VNPay báo thu tiền',
-    body:  `Đơn #${order.order_code} — mã GD ${transactionId ?? 'không rõ'}. Kiểm tra và hoàn tiền cho học viên.`,
-    link:  '/admin/orders',
-  })));
-}
-
-/** Áp kết quả thanh toán lên đơn. Dùng chung cho return URL và IPN — gọi lặp lại không xử lý trùng. */
-async function applyPaymentResult(order, { success, transactionId }) {
-  if (order.status === 'CANCELLED' && success) return flagPaidAfterCancel(order, transactionId);
-  if (order.status !== 'PENDING') return undefined;
-
-  if (!success) {
-    await pool.query(
-      "UPDATE orders SET status = 'FAILED', transaction_id = ? WHERE id = ? AND status = 'PENDING'",
-      [transactionId ?? null, order.id],
-    );
-    return undefined;
-  }
-
-  // markOrderPaid chỉ chuyển đơn còn PENDING → return URL và IPN đến cùng lúc không xử lý trùng
-  // Tiền đi qua cổng thanh toán → trừ phí cổng trước khi chia cho giảng viên
-  const { changed } = await markOrderPaid(order.id, {
-    transactionId: transactionId ?? null,
-    paymentFeeRate: paymentFeePercent(),
-  });
-  if (changed) {
-    // Fire-and-forget notification — outside transaction so it never blocks payment
-    setImmediate(() => {
-      createNotification(order.user_id, {
-        type:  'order_paid',
-        title: 'Thanh toán thành công',
-        body:  `Đơn hàng #${order.order_code} đã được xác nhận. Bắt đầu học ngay!`,
-        link:  '/me',
-      });
-    });
-  }
-  return undefined;
-}
 
 /** Các khóa có mua được không. Trả { courses } hoặc { reject: { status, message } }. */
 async function checkPurchasable(db, userId, ids) {
@@ -228,7 +183,7 @@ async function createOrder(req, res) {
   const userId = req.user.id;
 
   if (!Array.isArray(courseIds) || courseIds.length === 0) {
-    return res.status(400).json({ message: 'courseIds không được rỗng' });
+    return res.status(400).json({ message: 'Giỏ hàng chưa có khóa học nào mua được' });
   }
 
   const ids = [...new Set(courseIds.map(Number))];
@@ -308,7 +263,7 @@ async function createOrder(req, res) {
 
     // Toàn khóa 0đ: VNPay không nhận giao dịch 0đ → hoàn tất luôn, vẫn đi qua markOrderPaid như mọi đơn
     if (totalAmount === 0) {
-      await markOrderPaid(orderId, { transactionId: 'FREE' });
+      await markOrderPaid(orderId, { transactionId: 'FREE', paymentMethod: 'FREE' });
       return res.status(201).json({ orderId, orderCode, paymentUrl: null, expiresAt, free: true });
     }
 
@@ -336,13 +291,15 @@ async function vnpayIpn(req, res) {
     if (!verifyVNPaySignature(params)) return reply('97', 'Invalid signature');
 
     const [[order]] = await pool.query(
-      'SELECT id, user_id, order_code, status, total_amount FROM orders WHERE order_code = ?',
+      `SELECT ${ORDER_COLS} FROM orders WHERE order_code = ?`,
       [params.vnp_TxnRef],
     );
     if (!order) return reply('01', 'Order not found');
     if (!vnpayAmountMatches(order, params)) return reply('04', 'Invalid amount');
 
-    await applyPaymentResult(order, { success: vnpaySucceeded(params), transactionId: params.vnp_TransactionNo });
+    await applyPaymentResult(order, {
+      success: vnpaySucceeded(params), transactionId: params.vnp_TransactionNo, provider: 'VNPAY', ref: vnpayRef(params),
+    });
     return order.status === 'PENDING' ? reply('00', 'Confirm Success') : reply('02', 'Order already confirmed');
   } catch (err) {
     console.error('[orders/ipn]', err);
@@ -367,14 +324,13 @@ async function zalopayCallback(req, res) {
 
     const orderId = zalopay.orderIdFrom(data.app_trans_id);
     if (!orderId) return reject('order not found', ` — ${data.app_trans_id}`);
-    const [[order]] = await pool.query(
-      'SELECT id, user_id, order_code, status, total_amount FROM orders WHERE id = ?',
-      [orderId],
-    );
+    const [[order]] = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = ?`, [orderId]);
     if (!order) return reject('order not found', ` — ${data.app_trans_id}`);
     if (Number(data.amount) !== Math.round(Number(order.total_amount))) return reject('invalid amount', ` — ${order.order_code}`);
 
-    await applyPaymentResult(order, { success: true, transactionId: String(data.zp_trans_id) });
+    await applyPaymentResult(order, {
+      success: true, transactionId: String(data.zp_trans_id), provider: 'ZALOPAY', ref: data.app_trans_id,
+    });
     console.log(`[orders/zalopay-callback] ${order.order_code} ← GD ${data.zp_trans_id} (${order.status === 'PENDING' ? 'PAID' : `đã ${order.status}`})`);
     return order.status === 'PENDING' ? reply(1, 'success') : reply(2, 'already processed');
   } catch (err) {
@@ -394,10 +350,7 @@ async function verifyZaloPayReturn(req, res) {
   if (!orderId) return res.status(400).json({ message: 'Mã giao dịch ZaloPay không hợp lệ' });
 
   try {
-    const [[order]] = await pool.query(
-      'SELECT id, user_id, order_code, status, total_amount FROM orders WHERE id = ?',
-      [orderId],
-    );
+    const [[order]] = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = ?`, [orderId]);
     if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
     if (order.user_id !== req.user.id) return res.status(403).json({ message: 'Không có quyền' });
 
@@ -413,25 +366,67 @@ async function verifyZaloPayReturn(req, res) {
       if (result.amount !== Math.round(Number(order.total_amount))) {
         return res.status(400).json({ message: 'Số tiền thanh toán không khớp đơn hàng' });
       }
-      await applyPaymentResult(order, { success: true, transactionId: result.zpTransId });
+      await applyPaymentResult(order, { success: true, transactionId: result.zpTransId, provider: 'ZALOPAY', ref: appTransId });
     }
     // Một lần mở cổng thất bại không đánh FAILED cả đơn: học viên có thể mở lại cổng và trả bằng giao dịch khác
 
-    const [[current]] = await pool.query('SELECT status FROM orders WHERE id = ?', [order.id]);
+    const outcome = await paymentOutcome(order.id, result.zpTransId);
     // Sandbox vẫn trả "đang xử lý" một lúc sau khi học viên bấm hủy → dùng status trên redirect
     // (đã ký key2) để báo thất bại sớm. Không bao giờ dùng nó để mở khóa học.
     const cancelledOnGateway = zalopay.verifyRedirect(req.body) && String(req.body.status) !== '1';
-    let status = current.status;
-    if (status === 'PENDING') status = result.state === 'FAILED' || cancelledOnGateway ? 'FAILED' : 'PROCESSING';
-    return res.json({
-      success: current.status === 'PAID',
-      status,
-      orderCode: order.order_code,
-      orderId: order.id,
-      amount: Number(order.total_amount),
-    });
+    if (outcome.status === 'PENDING') outcome.status = result.state === 'FAILED' || cancelledOnGateway ? 'FAILED' : 'PROCESSING';
+    return res.json({ ...outcome, orderCode: order.order_code, orderId: order.id, amount: Number(order.total_amount) });
   } catch (err) {
     console.error('[orders/verify-zalopay]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/**
+ * Kết quả để trang quay về hiển thị, theo trạng thái THẬT của đơn:
+ *  - PAID_AFTER_CANCEL: đã nhận tiền nhưng đơn đã hủy → không được báo "thất bại, hãy trả lại"
+ *  - duplicate: khóa học đã mở, nhưng giao dịch này là lần trả thừa
+ *  - courseIds: để giỏ hàng chỉ bỏ đúng các khóa trong đơn
+ */
+async function paymentOutcome(orderId, transactionId) {
+  const [[order]] = await pool.query('SELECT status FROM orders WHERE id = ?', [orderId]);
+  const [items] = await pool.query('SELECT course_id FROM order_items WHERE order_id = ?', [orderId]);
+  const [[issue]] = transactionId ? await pool.query(
+    "SELECT kind, resolution FROM payment_issues WHERE order_id = ? AND transaction_id = ? AND kind <> 'CANCELLED_PAID'",
+    [orderId, String(transactionId)],
+  ) : [[]];
+  const success = order.status === 'PAID';
+  return {
+    success,
+    status: !success && issue?.kind === 'AFTER_CANCEL' ? 'PAID_AFTER_CANCEL' : order.status,
+    duplicate: issue?.kind === 'DUPLICATE',
+    refunded: issue?.resolution === 'REFUNDED',
+    courseIds: items.map((i) => i.course_id),
+  };
+}
+
+const ALREADY_PAID = { message: 'ZaloPay xác nhận đơn này đã được thanh toán, khóa học của bạn đã mở.', code: 'ORDER_ALREADY_PAID' };
+
+/** Hỏi lại cổng về các giao dịch còn mở rồi trả trạng thái mới nhất của đơn. */
+async function syncOrder(order) {
+  const { unreachable } = await checkOpenAttempts(order);
+  const [[current]] = await pool.query('SELECT status FROM orders WHERE id = ?', [order.id]);
+  return { status: current.status, unreachable };
+}
+
+/* ── POST /api/orders/:id/check — "Tôi đã thanh toán, kiểm tra lại" ── */
+async function checkMyOrder(req, res) {
+  const orderId = parseInt(req.params.id, 10);
+  try {
+    const [[order]] = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = ? AND user_id = ?`, [orderId, req.user.id]);
+    if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+    const { status, unreachable } = await syncOrder(order);
+    if (status === 'PENDING' && unreachable) {
+      return res.status(502).json({ message: 'Chưa liên lạc được với ZaloPay để xác nhận giao dịch. Thử lại sau ít phút.' });
+    }
+    return res.json({ status });
+  } catch (err) {
+    console.error('[orders/check]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
@@ -441,15 +436,18 @@ async function cancelMyOrder(req, res) {
   const orderId = parseInt(req.params.id, 10);
   const userId  = req.user.id;
   try {
+    const [[order]] = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = ? AND user_id = ?`, [orderId, userId]);
+    if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+    // Có thể vừa trả tiền ở tab ZaloPay → hỏi lại cổng trước khi hủy. Cổng không phản hồi thì vẫn cho hủy:
+    // tiền về sau đó sẽ được job ghi nhận và báo admin (settlement.js).
+    if (order.status === 'PENDING' && (await syncOrder(order)).status === 'PAID') return res.status(409).json(ALREADY_PAID);
     const [r] = await pool.query(
-      "UPDATE orders SET status = 'CANCELLED' WHERE id = ? AND user_id = ? AND status = 'PENDING'",
-      [orderId, userId],
+      "UPDATE orders SET status = 'CANCELLED', cancel_reason = 'Bạn đã hủy đơn' WHERE id = ? AND status = 'PENDING'",
+      [orderId],
     );
-    if (r.affectedRows) return res.json({ ok: true });
-    const [[order]] = await pool.query('SELECT id FROM orders WHERE id = ? AND user_id = ?', [orderId, userId]);
-    return order
-      ? res.status(409).json({ message: 'Chỉ hủy được đơn đang chờ thanh toán' })
-      : res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+    return r.affectedRows
+      ? res.json({ ok: true })
+      : res.status(409).json({ message: 'Chỉ hủy được đơn đang chờ thanh toán' });
   } catch (err) {
     console.error('[orders/cancel]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -482,7 +480,7 @@ async function verifyPayment(req, res) {
     }
 
     const [orders] = await pool.query(
-      'SELECT id, user_id, order_code, status, total_amount FROM orders WHERE order_code = ?',
+      `SELECT ${ORDER_COLS} FROM orders WHERE order_code = ?`,
       [orderCode],
     );
     if (orders.length === 0) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
@@ -493,10 +491,11 @@ async function verifyPayment(req, res) {
       return res.status(400).json({ message: 'Số tiền thanh toán không khớp đơn hàng' });
     }
 
-    await applyPaymentResult(order, { success: vnpaySucceeded(params), transactionId });
+    await applyPaymentResult(order, {
+      success: vnpaySucceeded(params), transactionId, provider: vnpayConfigured() ? 'VNPAY' : 'MOCK', ref: vnpayRef(params),
+    });
 
-    const [[current]] = await pool.query('SELECT status FROM orders WHERE id = ?', [order.id]);
-    return res.json({ success: current.status === 'PAID', status: current.status, orderCode, orderId: order.id });
+    return res.json({ ...await paymentOutcome(order.id, transactionId || vnpayRef(params)), orderCode, orderId: order.id });
   } catch (err) {
     console.error('[orders/verify]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -510,7 +509,7 @@ async function payOrder(req, res) {
 
   try {
     const [orders] = await pool.query(
-      'SELECT id, order_code, status, total_amount, expires_at FROM orders WHERE id = ? AND user_id = ?',
+      `SELECT ${ORDER_COLS}, expires_at FROM orders WHERE id = ? AND user_id = ?`,
       [orderId, userId],
     );
     if (orders.length === 0) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
@@ -520,8 +519,13 @@ async function payOrder(req, res) {
       return res.status(400).json({ message: 'Đơn hàng không còn ở trạng thái chờ thanh toán' });
     }
 
+    // Lần trả trước có thể đã thành công mà học viên không quay về → không mở thêm giao dịch (thu tiền 2 lần)
+    if ((await syncOrder(order)).status === 'PAID') return res.status(409).json(ALREADY_PAID);
+
     if (order.expires_at && new Date(order.expires_at).getTime() <= Date.now()) {
-      await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ? AND status = 'PENDING'", [orderId]);
+      await pool.query(
+        "UPDATE orders SET status = 'CANCELLED', cancel_reason = 'Quá 24h chưa thanh toán' WHERE id = ? AND status = 'PENDING'", [orderId],
+      );
       return res.status(410).json({ message: 'Đơn hàng đã hết hạn thanh toán (quá 24h) và đã bị hủy' });
     }
 
@@ -529,7 +533,9 @@ async function payOrder(req, res) {
     const [items] = await pool.query('SELECT course_id FROM order_items WHERE order_id = ?', [orderId]);
     const { reject } = await checkPurchasable(pool, userId, items.map((i) => i.course_id));
     if (reject) {
-      await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ? AND status = 'PENDING'", [orderId]);
+      await pool.query(
+        "UPDATE orders SET status = 'CANCELLED', cancel_reason = ? WHERE id = ? AND status = 'PENDING'", [reject.message, orderId],
+      );
       return res.status(409).json({ message: `${reject.message}. Đơn hàng đã được hủy, vui lòng đặt đơn mới.` });
     }
 
@@ -540,6 +546,15 @@ async function payOrder(req, res) {
     console.error('[orders/pay]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
+}
+
+/** Khoản tiền đang chờ xử lý / đã hoàn của đơn — học viên cần biết tiền của mình đang ở đâu. */
+async function issuesOf(orderIds) {
+  const [rows] = await pool.query(
+    `SELECT order_id AS orderId, kind, amount, status, resolution, refund_ref AS refundRef, resolved_at AS resolvedAt
+     FROM payment_issues WHERE order_id IN (?) ORDER BY id`, [orderIds],
+  );
+  return rows.map((r) => ({ ...r, amount: Number(r.amount) }));
 }
 
 /* ── GET /api/orders/me ───────────────────────────────────────── */
@@ -565,7 +580,7 @@ async function myOrders(req, res) {
     const [[countRows], [orders]] = await Promise.all([
       pool.query(`SELECT COUNT(*) AS total FROM orders o WHERE ${where}`, params),
       pool.query(
-        `SELECT o.id, o.order_code, o.total_amount, o.status,
+        `SELECT o.id, o.order_code, o.total_amount, o.status, o.cancel_reason,
                 o.payment_method, o.transaction_id, o.paid_at, o.created_at, o.expires_at
          FROM orders o
          WHERE ${where}
@@ -594,7 +609,8 @@ async function myOrders(req, res) {
         if (!itemMap[i.order_id]) itemMap[i.order_id] = [];
         itemMap[i.order_id].push(i);
       });
-      orders.forEach((o) => { o.items = itemMap[o.id] ?? []; });
+      const issues = await issuesOf(orderIds);
+      orders.forEach((o) => { o.items = itemMap[o.id] ?? []; o.issues = issues.filter((i) => i.orderId === o.id); });
     }
 
     return res.json({ orders, total, page: p, limit: lim, totalPages: Math.ceil(total / lim) });
@@ -611,7 +627,7 @@ async function getOrder(req, res) {
 
   try {
     const [orders] = await pool.query(
-      `SELECT id, order_code, total_amount, status, payment_method,
+      `SELECT id, order_code, total_amount, status, payment_method, cancel_reason,
               transaction_id, paid_at, created_at, expires_at
        FROM orders WHERE id = ? AND user_id = ?`,
       [orderId, userId],
@@ -630,6 +646,7 @@ async function getOrder(req, res) {
       [orderId],
     );
     order.items = items;
+    order.issues = await issuesOf([orderId]);
 
     return res.json({ order });
   } catch (err) {
@@ -644,18 +661,21 @@ async function myTransactions(req, res) {
 
   try {
     const [rows] = await pool.query(
-      `SELECT id, order_code, total_amount AS amount, status,
-              payment_method, transaction_id, paid_at, created_at
-       FROM orders
-       WHERE user_id = ? AND status IN ('PAID', 'FAILED')
-       ORDER BY created_at DESC`,
+      // Đơn đã trả rồi bị hủy vẫn là một giao dịch của học viên → không được biến mất khỏi lịch sử
+      `SELECT o.id, o.order_code, o.total_amount AS amount, o.status,
+              o.payment_method, o.transaction_id, o.paid_at, o.created_at
+       FROM orders o
+       WHERE o.user_id = ? AND (o.status IN ('PAID', 'FAILED') OR o.paid_at IS NOT NULL
+             OR EXISTS (SELECT 1 FROM payment_issues pi WHERE pi.order_id = o.id))
+       ORDER BY o.created_at DESC`,
       [userId],
     );
-    return res.json({ transactions: rows });
+    const issues = rows.length ? await issuesOf(rows.map((r) => r.id)) : [];
+    return res.json({ transactions: rows.map((r) => ({ ...r, issues: issues.filter((i) => i.orderId === r.id) })) });
   } catch (err) {
     console.error('[transactions/me]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
 
-module.exports = { createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, cancelMyOrder, myOrders, getOrder, myTransactions };
+module.exports = { createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder, cancelMyOrder, myOrders, getOrder, myTransactions };

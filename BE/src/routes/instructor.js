@@ -1,8 +1,10 @@
 const router = require('express').Router();
 const { authMiddleware, requireRole } = require('../middleware/auth');
 const { requireOwnership, requireLessonsOwnership, requireEditableContent: editable } = require('../middleware/ownership');
+const { notifyPublishedChange: changed } = require('../middleware/published-change');
 const ctrl  = require('../controllers/instructorController');
 const admin = require('../controllers/adminController');
+const section = require('../controllers/sectionController');
 const quiz  = require('../controllers/quizController');
 const media = require('../controllers/mediaController');
 const payout = require('../controllers/payoutController');
@@ -18,6 +20,7 @@ router.use(authMiddleware, requireRole('INSTRUCTOR'));
 
 const ownCourse   = requireOwnership('course');
 const ownLesson   = requireOwnership('lesson');
+const ownSection  = requireOwnership('section');
 const ownQuiz     = requireOwnership('quiz');
 const ownQuestion = requireOwnership('question');
 
@@ -56,19 +59,26 @@ router.get('/courses/:id/announcements',  ownCourse, announcement.listCourseAnno
 router.post('/courses/:id/announcements', ownCourse, announcement.createAnnouncement);
 router.delete('/courses/:id/announcements/:announcementId', ownCourse, announcement.deleteAnnouncement);
 
-// Bài học (reorder trước /:id). `editable`: khóa khi đang chờ duyệt / đã lưu trữ
+// Phần (chương) của khóa học
+router.post('/courses/:courseId/sections',        requireOwnership('course', 'courseId'), editable, section.createSection);
+router.put('/courses/:courseId/sections/reorder', requireOwnership('course', 'courseId'), editable, section.reorderSections);
+router.put('/sections/:id',                       ownSection, editable, section.renameSection);
+router.delete('/sections/:id',                    ownSection, editable, section.deleteSection);
+
+// Bài học (reorder trước /:id). `editable`: khóa khi đang chờ duyệt / đã lưu trữ.
+// `changed`: khóa đang bán thì báo admin để hậu kiểm (bài mới tạo đang ẩn nên chưa báo, lúc hiện mới báo)
 router.get('/courses/:courseId/lessons',  requireOwnership('course', 'courseId'), admin.adminListLessons);
 router.post('/courses/:courseId/lessons', requireOwnership('course', 'courseId'), editable, ctrl.requireOwnSection, admin.adminCreateLesson);
 router.put('/lessons/reorder',            requireLessonsOwnership, admin.adminReorderLessons);
-router.put('/lessons/:id',                ownLesson, editable, ctrl.requireOwnSection, admin.adminUpdateLesson);
+router.put('/lessons/:id',                ownLesson, editable, ctrl.requireOwnSection, changed('sửa'), admin.adminUpdateLesson);
 // Xóa thật chỉ khi bài chưa có dữ liệu học viên (adminDeleteLesson kiểm tra) — có rồi thì ẩn bài
-router.delete('/lessons/:id',             ownLesson, editable, admin.adminDeleteLesson);
-router.put('/lessons/:id/visibility',     ownLesson, editable, admin.adminSetLessonVisibility);
+router.delete('/lessons/:id',             ownLesson, editable, changed('xóa'), admin.adminDeleteLesson);
+router.put('/lessons/:id/visibility',     ownLesson, editable, changed('ẩn / hiện', { always: true }), admin.adminSetLessonVisibility);
 
 // Bài tập lập trình
 router.get('/lessons/:id/exercise',           ownLesson, exercise.getForAuthor);
-router.put('/lessons/:id/exercise',           ownLesson, editable, exercise.saveForAuthor);
-router.delete('/lessons/:id/exercise',        ownLesson, editable, exercise.deleteForAuthor);
+router.put('/lessons/:id/exercise',           ownLesson, editable, codeRunLimiter, changed('sửa bài tập của'), exercise.saveForAuthor); // lưu = chạy lời giải mẫu
+router.delete('/lessons/:id/exercise',        ownLesson, editable, changed('xóa bài tập của'), exercise.deleteForAuthor);
 router.post('/lessons/:id/exercise/validate', ownLesson, codeRunLimiter, exercise.validateForAuthor);
 
 // Trợ lý AI cho giảng viên (chat stream SSE, lịch sử riêng với trợ lý học viên)
@@ -85,17 +95,17 @@ router.post('/lessons/:id/ai/content', ownLesson, aiGenerateLimiter, ai.generate
 
 // Video / tài liệu trên object storage
 router.post('/lessons/:id/uploads',       ownLesson, editable, media.createUpload);
-router.put('/lessons/:id/media',          ownLesson, editable, media.attachMedia);
-router.delete('/lessons/:id/media/:kind', ownLesson, editable, media.removeMedia);
+router.put('/lessons/:id/media',          ownLesson, editable, changed('đổi video / tài liệu của'), media.attachMedia);
+router.delete('/lessons/:id/media/:kind', ownLesson, editable, changed('gỡ video / tài liệu của'), media.removeMedia);
 router.post('/lessons/:id/hls',           ownLesson, editable, media.reencodeHls);
 
 // Quiz
 router.get('/lessons/:lessonId/quiz',  requireOwnership('lesson', 'lessonId'), quiz.getQuizAdmin);
-router.post('/lessons/:lessonId/quiz', requireOwnership('lesson', 'lessonId'), editable, quiz.createQuiz);
-router.put('/quizzes/:id',             ownQuiz, editable, quiz.updateQuiz);
-router.delete('/quizzes/:id',          ownQuiz, editable, quiz.deleteQuiz);
-router.post('/quizzes/:id/questions',  ownQuiz, editable, quiz.addQuestion);
-router.put('/quiz-questions/:id',      ownQuestion, editable, quiz.updateQuestion);
-router.delete('/quiz-questions/:id',   ownQuestion, editable, quiz.deleteQuestion);
+router.post('/lessons/:lessonId/quiz', requireOwnership('lesson', 'lessonId'), editable, changed('thêm quiz vào'), quiz.createQuiz);
+router.put('/quizzes/:id',             ownQuiz, editable, changed('sửa quiz của'), quiz.updateQuiz);
+router.delete('/quizzes/:id',          ownQuiz, editable, changed('xóa quiz của'), quiz.deleteQuiz);
+router.post('/quizzes/:id/questions',  ownQuiz, editable, changed('sửa quiz của'), quiz.addQuestion);
+router.put('/quiz-questions/:id',      ownQuestion, editable, changed('sửa quiz của'), quiz.updateQuestion);
+router.delete('/quiz-questions/:id',   ownQuestion, editable, changed('sửa quiz của'), quiz.deleteQuestion);
 
 module.exports = router;

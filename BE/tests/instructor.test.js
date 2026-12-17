@@ -144,10 +144,10 @@ describe('Quy trình gửi duyệt → duyệt / từ chối', () => {
     expect(await statusOf(course.id)).toBe('DRAFT');
   });
 
-  it('bài chỉ có video (chưa có nội dung) vẫn gửi duyệt được', async () => {
+  it('bài chỉ có video đã mã hóa xong (chưa có nội dung) vẫn gửi duyệt được', async () => {
     const course = await createCourse({ instructor: teacherA });
     const lesson = await createLesson(course.id);
-    await pool.query("UPDATE lessons SET video_key = 'courses/x/lessons/y/video.mp4' WHERE id = ?", [lesson.id]);
+    await pool.query("UPDATE lessons SET video_key = 'courses/x/lessons/y/video.mp4', hls_status = 'READY' WHERE id = ?", [lesson.id]);
     expect((await request(app).post(`/api/instructor/courses/${course.id}/submit`).set(authHeader(teacherA))).status).toBe(200);
   });
 
@@ -169,6 +169,7 @@ describe('Quy trình gửi duyệt → duyệt / từ chối', () => {
 
   it('admin duyệt → PUBLISHED, hiện công khai kèm thông tin giảng viên, giảng viên được báo', async () => {
     const course = await createCourse({ instructor: teacherA, status: 'PENDING_REVIEW' });
+    await createLesson(course.id, { content: '## Bài 1' }); // duyệt cũng theo luật nội dung (services/lesson-content)
     const res = await request(app).put(`/api/admin/courses/${course.id}/approve`).set(authHeader(admin));
     expect(res.status).toBe(200);
     expect(await statusOf(course.id)).toBe('PUBLISHED');

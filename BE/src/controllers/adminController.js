@@ -2,9 +2,11 @@ const pool = require('../config/db');
 const { createNotification } = require('./notificationController');
 const storage = require('../utils/storage');
 const { markOrderPaid } = require('../services/orders');
+const { announcePaid, checkOpenAttempts, vnd, ORDER_COLS } = require('../services/payments/settlement');
 const revenue = require('../services/revenue');
 const { passwordError } = require('../utils/password');
 const lessonIndex = require('../services/ai/lesson-index');
+const { HAS_CONTENT, VIDEO_NOT_READY, courseProblem, lessonProblem } = require('../services/lesson-content');
 
 /* ─────────────────────────────────────────────────────────────────
    UC20 — Dashboard
@@ -19,8 +21,8 @@ async function dashboard(req, res) {
     const [statsRows] = await pool.query(`
       SELECT
         (SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'PAID')                              AS totalRevenue,
-        (SELECT COUNT(*) FROM users)                                                                            AS totalUsers,
-        (SELECT COUNT(*) FROM users WHERE created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY))                       AS newUsersThisWeek,
+        (SELECT COUNT(*) FROM users WHERE role = 'USER')                                                        AS totalUsers,
+        (SELECT COUNT(*) FROM users WHERE role = 'USER' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY))                       AS newUsersThisWeek,
         (SELECT COUNT(*) FROM courses WHERE status != 'ARCHIVED')                                              AS totalCourses,
         (SELECT COUNT(*) FROM orders)                                                                          AS totalOrders,
         (SELECT COUNT(*) FROM orders WHERE status = 'PENDING')                                                 AS pendingOrders,
@@ -59,7 +61,7 @@ async function dashboard(req, res) {
       daily(`SELECT DATE_FORMAT(paid_at, '%Y-%m-%d') AS date, SUM(total_amount) AS value FROM orders
              WHERE status = 'PAID' AND paid_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY) GROUP BY date`),
       daily(`SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS date, COUNT(*) AS value FROM users
-             WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY) GROUP BY date`),
+             WHERE role = 'USER' AND created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY) GROUP BY date`),
       daily(`SELECT DATE_FORMAT(enrolled_at, '%Y-%m-%d') AS date, COUNT(*) AS value FROM enrollments
              WHERE enrolled_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY) GROUP BY date`),
       daily(`SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS date, COUNT(*) AS value FROM orders
@@ -76,6 +78,7 @@ async function dashboard(req, res) {
 
     const [recentOrders] = await pool.query(`
       SELECT o.id, o.order_code, o.total_amount, o.status, o.created_at,
+             (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) AS itemCount,
              u.full_name AS userName, u.email
       FROM orders o
       JOIN users u ON u.id = o.user_id
@@ -111,6 +114,7 @@ async function adminListCourses(req, res) {
   if (status) { wheres.push('c.status = ?'); params.push(status.toUpperCase()); }
   if (category) { wheres.push('c.category_id = ?'); params.push(Number(category) || 0); }
   if (level) { wheres.push('c.level = ?'); params.push(level.toUpperCase()); }
+  if (req.query.courseId) { wheres.push('c.id = ?'); params.push(Number(req.query.courseId) || 0); } // link từ thông báo
 
   const where   = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
   const orderBy = {
@@ -229,6 +233,19 @@ async function _resolveInstructor(instructorId) {
     "SELECT id, full_name AS name FROM users WHERE id = ? AND role = 'INSTRUCTOR'", [instructorId],
   );
   return rows[0];
+}
+
+/** GET /api/admin/instructors — mọi giảng viên, cho ô chọn giảng viên của khóa học. */
+async function adminListInstructors(_req, res) {
+  try {
+    const [instructors] = await pool.query(
+      "SELECT id, full_name AS name, email, status FROM users WHERE role = 'INSTRUCTOR' ORDER BY full_name, id",
+    );
+    return res.json({ instructors });
+  } catch (err) {
+    console.error('[admin/instructors]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
 }
 
 const COURSE_STATUSES = ['DRAFT', 'PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'ARCHIVED'];
@@ -361,14 +378,16 @@ async function adminUpdateCourse(req, res) {
   }
 
   try {
-    if (req.body.status === 'PUBLISHED') {
-      // Khóa đang bán thì sửa thông tin vẫn được; chỉ chặn việc đưa khóa rỗng lên bán
-      const [[current]] = await pool.query(
-        'SELECT status, (SELECT COUNT(*) FROM lessons WHERE course_id = ? AND hidden_at IS NULL) AS lessons FROM courses WHERE id = ?', [id, id],
-      );
-      if (current && current.status !== 'PUBLISHED' && !current.lessons) {
-        return res.status(400).json({ message: 'Khóa học cần ít nhất 1 bài học trước khi xuất bản' });
+    const [[current]] = await pool.query('SELECT title, slug, status, instructor_id FROM courses WHERE id = ?', [id]);
+    if (!current) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+    const newStatus = req.body.status !== undefined && req.body.status !== current.status ? req.body.status : null;
+    if (newStatus) {
+      if (current.status === 'PENDING_REVIEW') return res.status(409).json({ message: PENDING_ONLY_REVIEW });
+      if (['PENDING_REVIEW', 'REJECTED'].includes(newStatus)) {
+        return res.status(409).json({ message: 'Trạng thái này chỉ có khi giảng viên gửi duyệt hoặc khóa bị từ chối, không đặt tay được' });
       }
+      const problem = newStatus === 'PUBLISHED' ? await courseProblem(id) : null;
+      if (problem) return res.status(400).json(problem);
     }
     if (req.body.instructorId !== undefined) {
       const instructor = await _resolveInstructor(req.body.instructorId);
@@ -377,7 +396,15 @@ async function adminUpdateCourse(req, res) {
       if (instructor) { updates.push('instructor_name = ?'); params.push(instructor.name); }
     }
     params.push(id);
-    await pool.query(`UPDATE courses SET ${updates.join(', ')} WHERE id = ?`, params);
+    // Giảng viên có thể gửi duyệt đúng lúc này → điều kiện trạng thái nằm ngay trong câu UPDATE
+    const [result] = await pool.query(
+      `UPDATE courses SET ${updates.join(', ')} WHERE id = ?${newStatus ? ' AND status = ?' : ''}`,
+      newStatus ? [...params, current.status] : params,
+    );
+    if (newStatus && !result.affectedRows) {
+      return res.status(409).json({ message: 'Trạng thái khóa học vừa thay đổi. Tải lại trang rồi thử lại.' });
+    }
+    if (newStatus) await _notifyStatusChange(id, newStatus);
     if (req.body.title !== undefined) {
       // Tên khóa nằm trong văn bản được embed của mọi bài → đánh chỉ mục lại (bài không đổi nội dung thì bỏ qua)
       const [lessonRows] = await pool.query('SELECT id FROM lessons WHERE course_id = ?', [id]);
@@ -391,6 +418,20 @@ async function adminUpdateCourse(req, res) {
   }
 }
 
+const PENDING_ONLY_REVIEW = 'Khóa học đang chờ duyệt: hãy Duyệt hoặc Từ chối thay vì đổi trạng thái';
+
+/** Admin đổi trạng thái ngoài quy trình duyệt → báo giảng viên sở hữu. */
+async function _notifyStatusChange(courseId, status) {
+  const [[course]] = await pool.query('SELECT title, slug, instructor_id FROM courses WHERE id = ?', [courseId]);
+  if (!course?.instructor_id) return;
+  const [title, hint, link] = {
+    PUBLISHED: ['Quản trị viên đã xuất bản khóa học của bạn', 'đang được bán.', `/courses/${course.slug}`],
+    ARCHIVED:  ['Quản trị viên đã ngừng bán khóa học của bạn', 'đã rời danh mục. Học viên đã mua vẫn học tiếp.', '/instructor/courses'],
+    DRAFT:     ['Quản trị viên đã chuyển khóa học của bạn về Nháp', 'không còn được bán. Muốn bán lại, hãy gửi duyệt.', '/instructor/courses'],
+  }[status];
+  await createNotification(course.instructor_id, { type: 'course_status_changed', title, body: `"${course.title}" ${hint}`, link });
+}
+
 /**
  * "Xóa" khóa học = ngừng bán (ARCHIVED), không xóa dữ liệu: khóa biến khỏi danh mục và không mua được nữa,
  * người đã mua vẫn học tiếp (xem enrollmentController / requireEnrollment). Đơn hàng, doanh thu, đánh giá giữ nguyên.
@@ -398,8 +439,17 @@ async function adminUpdateCourse(req, res) {
 async function adminDeleteCourse(req, res) {
   const id = parseInt(req.params.id, 10);
   try {
+    const [result] = await pool.query(
+      "UPDATE courses SET status = 'ARCHIVED' WHERE id = ? AND status NOT IN ('PENDING_REVIEW', 'ARCHIVED')", [id],
+    );
+    if (result.affectedRows) {
+      await _notifyStatusChange(id, 'ARCHIVED');
+    } else {
+      const [[course]] = await pool.query('SELECT status FROM courses WHERE id = ?', [id]);
+      if (!course) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+      if (course.status !== 'ARCHIVED') return res.status(409).json({ message: PENDING_ONLY_REVIEW });
+    }
     const [[{ students }]] = await pool.query('SELECT COUNT(*) AS students FROM enrollments WHERE course_id = ?', [id]);
-    await pool.query("UPDATE courses SET status = 'ARCHIVED' WHERE id = ?", [id]);
     return res.json({ ok: true, status: 'ARCHIVED', students });
   } catch (err) {
     console.error('[admin/courses/delete]', err);
@@ -415,16 +465,26 @@ async function _reviewCourse(req, res, decision) {
     return res.status(400).json({ message: 'Vui lòng nhập lý do từ chối' });
   }
 
+  // Giảng viên có thể rút lại, sửa rồi gửi lại trong lúc admin đang xem → chỉ quyết định trên đúng bản đã xem
+  const resubmitted = {
+    code: 'COURSE_RESUBMITTED',
+    message: 'Giảng viên đã gửi lại khóa học sau khi bạn mở danh sách. Tải lại và xem nội dung mới trước khi quyết định.',
+  };
   try {
+    const [[pending]] = await pool.query("SELECT submitted_at FROM courses WHERE id = ? AND status = 'PENDING_REVIEW'", [id]);
+    if (!pending) return res.status(409).json({ message: 'Khóa học không ở trạng thái chờ duyệt' });
+    const seen = req.body?.submittedAt;
+    if (seen && new Date(seen).getTime() !== pending.submitted_at?.getTime()) return res.status(409).json(resubmitted);
+    const problem = decision === 'PUBLISHED' ? await courseProblem(id) : null;
+    if (problem) return res.status(409).json({ ...problem, message: `Chưa duyệt được. ${problem.message}` });
+
     const [result] = await pool.query(
       `UPDATE courses
        SET status = ?, reject_reason = ?, reviewed_at = NOW(), reviewed_by = ?
-       WHERE id = ? AND status = 'PENDING_REVIEW'`,
-      [decision, decision === 'REJECTED' ? reason.slice(0, 500) : null, req.user.id, id],
+       WHERE id = ? AND status = 'PENDING_REVIEW' AND submitted_at <=> ?`,
+      [decision, decision === 'REJECTED' ? reason.slice(0, 500) : null, req.user.id, id, pending.submitted_at],
     );
-    if (!result.affectedRows) {
-      return res.status(409).json({ message: 'Khóa học không ở trạng thái chờ duyệt' });
-    }
+    if (!result.affectedRows) return res.status(409).json(resubmitted);
 
     const [[course]] = await pool.query('SELECT title, slug, instructor_id FROM courses WHERE id = ?', [id]);
     if (course?.instructor_id) {
@@ -489,6 +549,7 @@ async function adminListLessons(req, res) {
       `SELECT l.id, l.title, l.duration_minutes, l.order_index, l.is_preview, l.hidden_at,
               l.attachment_url, l.section_id,
               l.video_key, l.attachment_key, l.attachment_name, l.content, l.hls_status, l.hls_error,
+              ${HAS_CONTENT} AS has_content, ${VIDEO_NOT_READY} AS video_not_ready,
               cs.title AS sectionTitle
        FROM lessons l
        LEFT JOIN course_sections cs ON cs.id = l.section_id
@@ -531,19 +592,23 @@ async function adminCreateLesson(req, res) {
   const attachmentUrl = attachment.value;
 
   try {
-    const [maxRows] = await pool.query(
-      'SELECT COALESCE(MAX(order_index), 0) + 1 AS next FROM lessons WHERE course_id = ?', [courseId],
+    const [[course]] = await pool.query(
+      `SELECT c.status, (SELECT COALESCE(MAX(order_index), 0) + 1 FROM lessons WHERE course_id = c.id) AS next
+       FROM courses c WHERE c.id = ?`, [courseId],
     );
+    if (!course) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+    // Khóa đang bán: bài mới còn trống, hiện ngay thì học viên gặp bài rỗng và tụt % → tạo ẩn, soạn xong mới hiện
+    const hidden = course.status === 'PUBLISHED';
     const [result] = await pool.query(
-      `INSERT INTO lessons (course_id, section_id, title, content, duration_minutes, order_index, is_preview, attachment_url)
-       VALUES (?,?,?,?,?,?,?,?)`,
-      [courseId, sectionId ?? null, title, content ?? null,
-       durationMinutes, maxRows[0].next, isPreview ? 1 : 0, attachmentUrl ?? null],
+      `INSERT INTO lessons (course_id, section_id, title, content, duration_minutes, order_index, is_preview, attachment_url, hidden_at)
+       VALUES (?,?,?,?,?,?,?,?,${hidden ? 'NOW()' : 'NULL'})`,
+      [courseId, sectionId || null, title, content ?? null,
+       durationMinutes, course.next, isPreview ? 1 : 0, attachmentUrl ?? null],
     );
     await _updateCourseTotals(courseId);
     await _recomputeEnrollmentProgress(courseId);
     lessonIndex.scheduleIndex(result.insertId); // tìm kiếm ngữ nghĩa / RAG — chạy nền, không chặn response
-    return res.status(201).json({ id: result.insertId });
+    return res.status(201).json({ id: result.insertId, hidden });
   } catch (err) {
     console.error('[admin/lessons/create]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -675,6 +740,7 @@ async function adminDeleteLesson(req, res) {
 /**
  * PUT {apiBase}/lessons/:id/visibility  { hidden: boolean } — ẩn / hiện bài học (xóa mềm).
  * Bài ẩn: học viên không thấy, không mở được, không tính vào tổng số bài và % tiến độ. Dữ liệu cũ giữ nguyên.
+ * Khóa đang bán: bài phải sẵn sàng (services/lesson-content) mới hiện được. shown_at = mốc tính "bài mới".
  */
 async function adminSetLessonVisibility(req, res) {
   const lessonId = parseInt(req.params.id, 10);
@@ -687,8 +753,11 @@ async function adminSetLessonVisibility(req, res) {
     if (hidden) {
       const guard = await _lastVisibleLessonGuard(lesson);
       if (guard) return res.status(409).json({ message: guard });
+    } else if (lesson.courseStatus === 'PUBLISHED') {
+      const problem = await lessonProblem(lessonId);
+      if (problem) return res.status(409).json(problem);
     }
-    await pool.query(`UPDATE lessons SET hidden_at = ${hidden ? 'NOW()' : 'NULL'} WHERE id = ?`, [lessonId]);
+    await pool.query(`UPDATE lessons SET ${hidden ? 'hidden_at = NOW()' : 'hidden_at = NULL, shown_at = NOW()'} WHERE id = ?`, [lessonId]);
     await _updateCourseTotals(lesson.course_id);
     await _recomputeEnrollmentProgress(lesson.course_id);
     return res.json({ ok: true, hidden });
@@ -833,6 +902,31 @@ async function adminCreateUser(req, res) {
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ message: 'Email đã tồn tại' });
     console.error('[admin/users/create]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/**
+ * GET /api/admin/users/impact?ids=1,2 — hệ quả khi khóa tài khoản / đổi quyền, cho hộp thoại xác nhận:
+ * số khóa đang bán hoặc chờ duyệt, và số tiền giảng viên chưa nhận (số dư + khoản chi trả đang chờ).
+ */
+async function adminUsersImpact(req, res) {
+  const ids = [...new Set(String(req.query.ids ?? '').split(',').map(Number))].filter((n) => Number.isInteger(n) && n > 0).slice(0, 50);
+  if (!ids.length) return res.status(400).json({ message: 'Danh sách người dùng không hợp lệ' });
+  try {
+    const [rows] = await pool.query(
+      `SELECT u.id, u.full_name AS name, u.email, u.role,
+              (SELECT COUNT(*) FROM courses c WHERE c.instructor_id = u.id AND c.status IN ('PUBLISHED', 'PENDING_REVIEW')) AS activeCourses
+       FROM users u WHERE u.id IN (?)`, [ids],
+    );
+    const users = await Promise.all(rows.map(async (u) => {
+      if (u.role !== 'INSTRUCTOR') return { ...u, unpaid: 0 };
+      const { balance, pending } = await revenue.balanceOf(u.id);
+      return { ...u, unpaid: balance + pending };
+    }));
+    return res.json({ users });
+  } catch (err) {
+    console.error('[admin/users/impact]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
@@ -1039,8 +1133,9 @@ async function adminListOrders(req, res) {
     );
     const [rows] = await pool.query(
       `SELECT o.id, o.order_code, o.total_amount, o.status, o.payment_method,
-              o.transaction_id, o.created_at, o.paid_at, o.expires_at,
+              o.transaction_id, o.created_at, o.paid_at, o.expires_at, o.cancel_reason,
               (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) AS itemCount,
+              (SELECT COUNT(*) FROM payment_issues pi WHERE pi.order_id = o.id AND pi.status = 'OPEN') AS openIssues,
               u.full_name AS userName, u.email
        FROM orders o JOIN users u ON u.id = o.user_id
        ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`,
@@ -1072,8 +1167,9 @@ async function adminListOrders(req, res) {
         (SELECT COUNT(*) FROM orders WHERE DATE(created_at) = CURDATE())                          AS todayOrders,
         (SELECT COUNT(*) FROM orders WHERE status = 'PENDING')                                     AS pendingCount,
         (SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()) AS todayRevenue,
-        (SELECT COUNT(*) FROM orders WHERE status = 'FAILED' AND DATE(created_at) = CURDATE())     AS todayFailed,
-        (SELECT COUNT(*) FROM orders WHERE status IN ('PAID','FAILED') AND DATE(created_at) = CURDATE()) AS todayResolved
+        (SELECT COUNT(*) FROM payment_issues WHERE status = 'OPEN')                                AS openIssues,
+        (SELECT COUNT(*) FROM payment_attempts WHERE status = 'FAILED' AND DATE(created_at) = CURDATE()) AS todayFailed,
+        (SELECT COUNT(*) FROM payment_attempts WHERE status IN ('PAID','FAILED') AND DATE(created_at) = CURDATE()) AS todayResolved
     `);
     todayStats.failRate = todayStats.todayResolved > 0
       ? Number(((todayStats.todayFailed / todayStats.todayResolved) * 100).toFixed(1))
@@ -1113,20 +1209,37 @@ async function adminGetOrder(req, res) {
        LEFT JOIN instructor_payouts p ON p.id = oi.payout_id
        WHERE oi.order_id = ?`, [id],
     );
-    return res.json({ order: orderRows[0], items });
+    const [attempts] = await pool.query(
+      `SELECT provider, provider_ref AS ref, status, transaction_id AS transactionId, created_at AS createdAt
+       FROM payment_attempts WHERE order_id = ? ORDER BY id DESC LIMIT 20`, [id],
+    );
+    const [issues] = await pool.query(
+      `SELECT id, kind, amount, transaction_id AS transactionId, status, resolution, refund_ref AS refundRef, note
+       FROM payment_issues WHERE order_id = ? ORDER BY id`, [id],
+    );
+    return res.json({ order: orderRows[0], items, attempts, issues });
   } catch (err) {
     console.error('[admin/orders/detail]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
 
+/**
+ * PUT /api/admin/orders/:id/cancel  { reason?, refundRef? }
+ * Đơn đã trả tiền: gỡ khóa học và ghi một khoản cần hoàn (payment_issues) — có refundRef nghĩa là đã hoàn xong.
+ * Không có bước này thì học viên mất khóa học mà không ai biết tiền đã trả lại hay chưa.
+ */
 async function adminCancelOrder(req, res) {
   const id = parseInt(req.params.id, 10);
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 255) : '';
+  const refundRef = typeof req.body?.refundRef === 'string' ? req.body.refundRef.trim().slice(0, 100) : '';
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     // Khóa dòng đơn → không chen ngang markOrderPaid, 2 lần hủy đồng thời không trừ số học viên 2 lần
-    const [[order]] = await conn.query('SELECT id, user_id, order_code, status FROM orders WHERE id = ? FOR UPDATE', [id]);
+    const [[order]] = await conn.query(
+      'SELECT id, user_id, order_code, status, total_amount, payment_method, transaction_id FROM orders WHERE id = ? FOR UPDATE', [id],
+    );
     if (!order) {
       await conn.rollback();
       return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
@@ -1134,6 +1247,10 @@ async function adminCancelOrder(req, res) {
     if (!['PENDING', 'PAID'].includes(order.status)) {
       await conn.rollback();
       return res.status(409).json({ message: 'Đơn hàng này đã kết thúc, không thể hủy' });
+    }
+    if (order.status === 'PAID' && !reason) {
+      await conn.rollback();
+      return res.status(400).json({ message: 'Ghi lý do hủy đơn đã thanh toán — học viên sẽ nhận được lý do này' });
     }
 
     // Đơn nằm trong khoản chi trả CHƯA chuyển: hủy ngay sẽ làm admin chuyển thừa tiền → phải hủy khoản đó trước.
@@ -1152,7 +1269,22 @@ async function adminCancelOrder(req, res) {
       });
     }
 
-    await conn.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ?", [id]);
+    await conn.query("UPDATE orders SET status = 'CANCELLED', cancel_reason = ? WHERE id = ?", [reason || 'Quản trị viên đã hủy đơn', id]);
+
+    const needsRefund = order.status === 'PAID' && Number(order.total_amount) > 0;
+    let lostSales = [];
+    if (needsRefund) {
+      await conn.query(
+        `INSERT INTO payment_issues (order_id, kind, amount, provider, transaction_id, note, status, resolution, refund_ref, resolved_by, resolved_at)
+         VALUES (?, 'CANCELLED_PAID', ?, ?, ?, ?, ?, ?, ?, ?, IF(?, NOW(), NULL))`,
+        [id, order.total_amount, order.payment_method, order.transaction_id ?? order.order_code, reason,
+          refundRef ? 'RESOLVED' : 'OPEN', refundRef ? 'REFUNDED' : null, refundRef || null, refundRef ? req.user.id : null, Boolean(refundRef)],
+      );
+      [lostSales] = await conn.query(
+        `SELECT instructor_id AS instructorId, SUM(instructor_earning) AS earning, GROUP_CONCAT(course_title SEPARATOR ', ') AS courses
+         FROM order_items WHERE order_id = ? AND instructor_id IS NOT NULL AND instructor_earning > 0 GROUP BY instructor_id`, [id],
+      );
+    }
 
     if (order.status === 'PAID') {
       const [items] = await conn.query('SELECT course_id FROM order_items WHERE order_id = ?', [id]);
@@ -1187,12 +1319,22 @@ async function adminCancelOrder(req, res) {
     createNotification(order.user_id, {
       type:  'order_cancelled',
       title: 'Đơn hàng đã bị hủy',
-      body:  order.status === 'PAID'
-        ? `Đơn hàng #${order.order_code} đã bị quản trị viên hủy và khóa học đã được gỡ khỏi tài khoản của bạn.`
-        : `Đơn hàng #${order.order_code} đã bị quản trị viên hủy.`,
+      body:  [
+        `Đơn hàng #${order.order_code} đã bị quản trị viên hủy${order.status === 'PAID' ? ' và khóa học đã được gỡ khỏi tài khoản của bạn' : ''}.`,
+        reason && `Lý do: ${reason}.`,
+        needsRefund && (refundRef ? `Đã hoàn ${vnd(order.total_amount)} (mã GD ${refundRef}).` : `Khoản ${vnd(order.total_amount)} đang chờ hoàn lại.`),
+      ].filter(Boolean).join(' '),
       link:  '/me/orders',
     });
-    return res.json({ ok: true });
+    for (const s of lostSales) {
+      createNotification(s.instructorId, {
+        type:  'sale_cancelled',
+        title: 'Một lượt mua đã bị hủy',
+        body:  `Đơn chứa "${s.courses}" đã bị hủy, phần ${vnd(s.earning)} của bạn được trừ khỏi số dư.`,
+        link:  '/instructor/revenue',
+      });
+    }
+    return res.json({ ok: true, refundPending: needsRefund && !refundRef });
   } catch (err) {
     await conn.rollback();
     console.error('[admin/orders/cancel]', err);
@@ -1249,23 +1391,19 @@ async function adminExportOrders(req, res) {
 async function adminConfirmOrder(req, res) {
   const id = parseInt(req.params.id, 10);
   try {
-    const [orderRows] = await pool.query('SELECT * FROM orders WHERE id = ?', [id]);
-    if (!orderRows.length) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
-    const order = orderRows[0];
+    const [[order]] = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = ?`, [id]);
+    if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
 
-    const { changed } = await markOrderPaid(id, { transactionId: `ADMIN-${req.user.id}` });
-    if (!changed) {
-      return res.status(400).json({ message: 'Đơn hàng không còn ở trạng thái chờ thanh toán' });
+    // Học viên có thể đã trả qua cổng mà server chưa hay → ghi nhận đúng giao dịch thật (có phí cổng), không phải "xác nhận tay"
+    await checkOpenAttempts(order);
+    const { changed } = await markOrderPaid(id, { transactionId: `ADMIN-${req.user.id}`, paymentMethod: 'MANUAL' });
+    if (changed) {
+      announcePaid(order, `Đơn hàng #${order.order_code} đã được admin xác nhận thanh toán. Bắt đầu học ngay!`);
+      return res.json({ ok: true });
     }
-
-    createNotification(order.user_id, {
-      type:  'order_paid',
-      title: 'Thanh toán thành công',
-      body:  `Đơn hàng #${order.order_code} đã được admin xác nhận thanh toán. Bắt đầu học ngay!`,
-      link:  '/me',
-    });
-
-    return res.json({ ok: true });
+    const [[now]] = await pool.query('SELECT status FROM orders WHERE id = ?', [id]);
+    if (order.status === 'PENDING' && now.status === 'PAID') return res.json({ ok: true, paidByGateway: true });
+    return res.status(400).json({ message: 'Đơn hàng không còn ở trạng thái chờ thanh toán' });
   } catch (err) {
     console.error('[admin/orders/confirm]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -1348,10 +1486,10 @@ async function adminUpdateReviewStatus(req, res) {
 module.exports = {
   dashboard,
   adminListCourses, adminExportCourses, adminGetCourse, adminCreateCourse, adminUpdateCourse, adminDeleteCourse, adminReorderCourses,
-  adminApproveCourse, adminRejectCourse,
+  adminApproveCourse, adminRejectCourse, adminListInstructors,
   adminListLessons, adminCreateLesson, adminUpdateLesson, adminReorderLessons, adminDeleteLesson, adminSetLessonVisibility,
   adminListCategories, adminCreateCategory, adminUpdateCategory, adminDeleteCategory,
-  adminListUsers, adminCreateUser, adminUpdateUserStatus, adminUpdateUserRole,
+  adminListUsers, adminCreateUser, adminUpdateUserStatus, adminUpdateUserRole, adminUsersImpact,
   adminBulkUsers, adminExportUsers, adminGetUserEnrollments, adminListVideoAccess,
   adminListOrders, adminExportOrders, adminGetOrder, adminCancelOrder, adminConfirmOrder,
   adminListReviews, adminUpdateReviewStatus,

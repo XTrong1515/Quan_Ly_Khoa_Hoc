@@ -1,23 +1,20 @@
 const pool = require('../config/db');
 const { clip } = require('../services/notify');
+const { LESSON_READY } = require('../services/lesson-content');
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 phút
 
-/** Chờ bao lâu từ lúc tạo bài mới báo: giảng viên kịp soạn nốt, và nhiều bài đăng liền nhau gộp thành một tin. */
+/** Chờ bao lâu từ lúc bài hiện với học viên mới báo: giảng viên kịp sửa nốt, và nhiều bài đăng liền nhau gộp thành một tin. */
 const delayMinutes = () => {
   const n = Number(process.env.NEW_LESSON_NOTIFY_MINUTES);
   return process.env.NEW_LESSON_NOTIFY_MINUTES && Number.isFinite(n) && n >= 0 ? n : 30;
 };
 
-// Bài "mở ra học được": video (nếu có) đã mã hóa xong, và có ít nhất một phần nội dung
+// Lúc học viên bắt đầu thấy bài: bài của khóa đang bán được tạo ẩn rồi mới hiện
+const VISIBLE_SINCE = 'COALESCE(l.shown_at, l.created_at)';
 const READY = `
   c.status = 'PUBLISHED' AND l.hidden_at IS NULL AND l.announced_at IS NULL
-  AND l.created_at <= DATE_SUB(NOW(), INTERVAL ? MINUTE)
-  AND (l.video_key IS NULL OR l.hls_status = 'READY')
-  AND (l.video_key IS NOT NULL OR TRIM(COALESCE(l.content, '')) <> ''
-       OR l.attachment_key IS NOT NULL OR l.attachment_url IS NOT NULL
-       OR EXISTS (SELECT 1 FROM quizzes q JOIN quiz_questions qq ON qq.quiz_id = q.id WHERE q.lesson_id = l.id)
-       OR EXISTS (SELECT 1 FROM coding_exercises e WHERE e.lesson_id = l.id))`;
+  AND ${VISIBLE_SINCE} <= DATE_SUB(NOW(), INTERVAL ? MINUTE) AND ${LESSON_READY}`;
 
 /** Báo các bài mới của một khóa. Đánh dấu + tạo thông báo trong cùng transaction nên không báo trùng, không sót. */
 async function announceCourse(courseId) {
@@ -35,11 +32,11 @@ async function announceCourse(courseId) {
     const ids = lessons.map((l) => l.id);
     await conn.query('UPDATE lessons SET announced_at = NOW() WHERE id IN (?)', [ids]);
 
-    // Chỉ người ghi danh TRƯỚC khi bài được tạo: ai mua sau thì bài đó không phải là "mới" với họ
+    // Chỉ người ghi danh TRƯỚC khi bài hiện ra: ai mua sau thì bài đó không phải là "mới" với họ
     const [pairs] = await conn.query(
       `SELECT e.user_id AS userId, l.id AS lessonId
        FROM lessons l
-       JOIN enrollments e ON e.course_id = l.course_id AND e.enrolled_at < l.created_at
+       JOIN enrollments e ON e.course_id = l.course_id AND e.enrolled_at < ${VISIBLE_SINCE}
        JOIN users u ON u.id = e.user_id AND u.status = 'ACTIVE'
        WHERE l.id IN (?)`,
       [ids],

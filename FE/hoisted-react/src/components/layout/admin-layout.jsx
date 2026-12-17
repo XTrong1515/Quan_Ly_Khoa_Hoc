@@ -13,6 +13,7 @@ import { PageFallback } from '@/components/page-fallback.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { Logo } from '@/components/logo.jsx';
 import { ChatWidget } from '@/components/ai/chat-widget.jsx';
+import { useWorkQueue } from '@/components/admin/work-queue.jsx';
 import { ASSISTANTS } from '@/components/ai/assistants.js';
 
 const ADMIN_NAV = [
@@ -203,7 +204,14 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant, ba
 }
 
 export function AdminLayout() {
-  return <ConsoleLayout navGroups={ADMIN_NAV} home="/admin" consoleLabel="Quản trị" roleLabel="admin" />;
+  const { data } = useWorkQueue();
+  const badges = {
+    '/admin/orders': data?.paymentIssues,
+    '/admin/courses': data?.courseReviews,
+    '/admin/instructor-applications': data?.applications,
+    '/admin/payouts': data?.payoutsToTransfer,
+  };
+  return <ConsoleLayout badges={badges} navGroups={ADMIN_NAV} home="/admin" consoleLabel="Quản trị" roleLabel="admin" />;
 }
 
 export function InstructorLayout() {

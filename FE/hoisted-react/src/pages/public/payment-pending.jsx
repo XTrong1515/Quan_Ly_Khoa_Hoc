@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
+import { useCart } from '@/store/cart';
+import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { cn } from '@/lib/utils';
 
 /* ── Real-time countdown (1s tick) ──────────────────────────────── */
@@ -102,6 +104,27 @@ export default function PaymentPendingPage() {
     refetchOnWindowFocus: false,
   });
 
+  // Đơn có thể được chốt bởi callback / job chứ không qua trang kết quả → bỏ khóa đã mua khỏi giỏ ở đây nữa
+  const removeFromCart = useCart((s) => s.remove);
+  useEffect(() => {
+    if (data?.status === 'PAID') (data.items ?? []).forEach((i) => removeFromCart(i.course_id));
+  }, [data, removeFromCart]);
+
+  const refreshOrder = () => {
+    qc.invalidateQueries({ queryKey: ['order', orderId] });
+    qc.invalidateQueries({ queryKey: ['my-orders'] });
+  };
+
+  // Đã trả ở app / tab ZaloPay nhưng trang không quay về → tự hỏi lại, không bắt trả lần nữa
+  const checkMutation = useMutation({
+    mutationFn: () => api.post(`/api/orders/${orderId}/check`).then((r) => r.data),
+    onSuccess: ({ status }) => {
+      if (status === 'PENDING') toast.info('ZaloPay chưa ghi nhận thanh toán cho đơn này. Nếu vừa trả xong, đợi một phút rồi kiểm tra lại.');
+      refreshOrder();
+    },
+    onError: (err) => toast.error(apiMessage(err, 'Chưa kiểm tra được giao dịch. Thử lại sau giây lát.')),
+  });
+
   const payMutation = useMutation({
     mutationFn: () => api.post(`/api/orders/${orderId}/pay`).then((r) => r.data),
     onSuccess: ({ paymentUrl }) => {
@@ -109,20 +132,20 @@ export default function PaymentPendingPage() {
       else navigate(paymentUrl);
     },
     onError: (err) => {
-      toast.error(apiMessage(err, 'Không mở được cổng ZaloPay. Thử lại sau giây lát.'));
-      qc.invalidateQueries({ queryKey: ['order', orderId] });
-      qc.invalidateQueries({ queryKey: ['my-orders'] });
+      if (err.response?.data?.code === 'ORDER_ALREADY_PAID') toast.success(err.response.data.message);
+      else toast.error(apiMessage(err, 'Không mở được cổng ZaloPay. Thử lại sau giây lát.'));
+      refreshOrder();
     },
   });
 
   const cancelMutation = useMutation({
     mutationFn: () => api.post(`/api/orders/${orderId}/cancel`).then((r) => r.data),
-    onSuccess: () => {
-      toast.success('Đã hủy đơn hàng');
-      qc.invalidateQueries({ queryKey: ['order', orderId] });
-      qc.invalidateQueries({ queryKey: ['my-orders'] });
+    onSuccess: () => { toast.success('Đã hủy đơn hàng'); refreshOrder(); },
+    onError: (err) => {
+      if (err.response?.data?.code === 'ORDER_ALREADY_PAID') toast.success(err.response.data.message);
+      else toast.error(apiMessage(err, 'Chưa hủy được đơn hàng. Thử lại sau giây lát.'));
+      refreshOrder();
     },
-    onError: (err) => toast.error(apiMessage(err, 'Chưa hủy được đơn hàng. Thử lại sau giây lát.')),
   });
 
   const remainingMs = useCountdown(data?.expires_at ?? null);
@@ -187,9 +210,8 @@ export default function PaymentPendingPage() {
   /* ── Cancelled / expired state ── */
   if (isCancelled || isExpired) {
     const failed = data.status === 'FAILED';
-    // CANCELLED đến từ job hết hạn 24h, từ học viên hoặc quản trị viên — DB không lưu ai hủy.
-    // Hạn chưa tới thì chắc chắn không phải do hết hạn → câu trung tính cho trường hợp đó
-    const cancelledEarly = data.status === 'CANCELLED' && data.expires_at && new Date(data.expires_at).getTime() > Date.now();
+    // Tiền đã về cho đơn đã hủy → không mời "đặt đơn mới" khi khoản đó còn đang xử lý
+    const moneyPending = (data.issues ?? []).some((i) => i.status === 'OPEN');
     return (
       <>
         <Seo title={failed ? 'Thanh toán không thành công — LearningJS' : 'Đơn hàng đã hủy — LearningJS'} />
@@ -199,7 +221,7 @@ export default function PaymentPendingPage() {
           title={failed ? 'Thanh toán không thành công' : 'Đơn hàng đã hủy'}
           actions={
             <>
-              <Link to="/cart"><Button size="lg">Về giỏ hàng</Button></Link>
+              {!moneyPending && <Link to="/cart"><Button size="lg">Về giỏ hàng</Button></Link>}
               <Link to="/me/orders"><Button size="lg" variant="ghost">← Đơn hàng của tôi</Button></Link>
             </>
           }
@@ -209,17 +231,14 @@ export default function PaymentPendingPage() {
               Cổng thanh toán báo giao dịch cho đơn <span className="font-mono font-semibold text-ink">{data.order_code}</span> không
               thành công. Đặt đơn mới từ giỏ hàng; nếu tài khoản vẫn bị trừ tiền, giữ lại mã đơn này để đối soát.
             </>
-          ) : cancelledEarly ? (
-            <>
-              Đơn hàng <span className="font-mono font-semibold text-ink">{data.order_code}</span> đã được hủy trước khi thanh toán.
-              Đặt đơn mới từ giỏ hàng nếu bạn vẫn muốn mua.
-            </>
           ) : (
             <>
-              Đơn hàng <span className="font-mono font-semibold text-ink">{data.order_code}</span> đã bị hủy và không thanh toán
-              được nữa (đơn chưa thanh toán sau 24 giờ sẽ tự động hủy). Thêm khóa học vào giỏ để đặt đơn mới.
+              Đơn hàng <span className="font-mono font-semibold text-ink">{data.order_code}</span> không thanh toán được nữa.
+              {data.cancel_reason && <> Lý do: {data.cancel_reason}.</>}
+              {!moneyPending && ' Đặt đơn mới từ giỏ hàng nếu bạn vẫn muốn mua.'}
             </>
           )}
+          <PaymentIssueNotes issues={data.issues} className="mx-auto mt-4 max-w-[46ch] text-left" />
         </StatusScreen>
       </>
     );
@@ -348,6 +367,13 @@ export default function PaymentPendingPage() {
           <CreditCard className="w-4 h-4" aria-hidden="true" />
           {payMutation.isPending ? 'Đang chuyển đến ZaloPay…' : 'Thanh toán qua ZaloPay'}
         </Button>
+
+        {data.payment_method === 'ZALOPAY' && (
+          <Button size="lg" variant="ghost" className="w-full justify-center mb-4"
+            disabled={checkMutation.isPending} onClick={() => checkMutation.mutate()}>
+            {checkMutation.isPending ? 'Đang hỏi ZaloPay…' : 'Tôi đã thanh toán, kiểm tra lại'}
+          </Button>
+        )}
 
         <Button
           size="sm"

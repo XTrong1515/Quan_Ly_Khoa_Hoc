@@ -4,6 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { Wallet, TrendingUp, BadgeCheck, Hourglass, AlertTriangle } from 'lucide-react';
 import { RevenueAreaChart, useChartColors } from '@/components/charts/revenue-area-chart.jsx';
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -23,7 +24,7 @@ const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '—');
 export default function InstructorRevenuePage() {
   const [days, setDays] = useState(30);
   const chart = useChartColors();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['instructor-revenue', days],
     queryFn: () => api.get('/api/instructor/revenue', { params: rangeParams(days) }).then((r) => r.data),
     placeholderData: keepPreviousData,
@@ -33,7 +34,7 @@ export default function InstructorRevenuePage() {
   const rangeEarned = (data?.series ?? []).reduce((t, d) => t + d.earned, 0);
   const cards = [
     { label: 'Tổng bán (đã thanh toán)', value: s?.gross, icon: TrendingUp,
-      hint: `${s?.sales ?? 0} lượt mua${s?.fees ? ` · phí cổng ${formatVND(s.fees)}` : ''}` },
+      hint: s && `${s.sales ?? 0} lượt mua${s.fees ? ` · phí cổng ${formatVND(s.fees)}` : ''}` },
     { label: 'Thu nhập của bạn',          value: s?.earned, icon: Wallet,
       hint: `sau phí cổng & hoa hồng ${data?.commissionRate ?? '—'}%` },
     { label: 'Đã nhận',                   value: s?.paidOut, icon: BadgeCheck },
@@ -42,6 +43,16 @@ export default function InstructorRevenuePage() {
         : s?.pending ? `${formatVND(s.pending)} đang được xử lý` : 'chuyển khoản khi quản trị viên đối soát' },
   ];
 
+  // Không có số liệu nào để hiện → chỉ báo lỗi, không vẽ bảng 0đ / "chưa có lượt bán"
+  if (isError && !data) {
+    return (
+      <div className="p-5 sm:p-8">
+        <h1 className="display text-[32px] mb-6">Doanh thu</h1>
+        <QueryError message="Không tải được doanh thu." onRetry={refetch} />
+      </div>
+    );
+  }
+
   return (
     <div className="p-5 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
@@ -49,6 +60,8 @@ export default function InstructorRevenuePage() {
           <h1 className="display text-[32px]">Doanh thu</h1>
         </div>
       </div>
+
+      {isError && <QueryError className="mb-5" message="Không cập nhật được doanh thu — số liệu bên dưới có thể đã cũ." onRetry={refetch} />}
 
       {data && !data.bankReady && (
         <div className="flex items-center gap-2 mb-5 px-4 py-3 rounded-lg bg-accent/10 text-accent font-medium shadow-sm text-[13px]">
@@ -77,11 +90,11 @@ export default function InstructorRevenuePage() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Thu nhập theo ngày</p>
-            <p className="font-mono font-semibold text-[18px] text-ink mt-1">{formatVND(rangeEarned)}</p>
+            <p className="font-mono font-semibold text-[18px] text-ink mt-1">{data ? formatVND(rangeEarned) : '…'}</p>
           </div>
           <div className="flex gap-1">
             {RANGES.map(([v, l]) => (
-              <button key={v} onClick={() => setDays(v)}
+              <button key={v} onClick={() => setDays(v)} aria-pressed={days === v}
                 className={cn('px-2.5 py-1 rounded-md text-[12px] font-medium transition-colors',
                   days === v ? 'bg-accent text-accent-ink ring-1 ring-inset ring-accent/30' : 'text-ink-3 hover:text-ink hover:bg-bg-2')}>
                 {l}
@@ -138,7 +151,7 @@ export default function InstructorRevenuePage() {
             </thead>
             <tbody className="divide-y divide-line">
               {(data?.courses ?? []).length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có lượt mua trong khoảng này</td></tr>
+                <tr><td colSpan={5} className="px-4 py-6 text-center text-[12px] text-ink-3">{isLoading ? 'Đang tải…' : 'Chưa có lượt mua trong khoảng này'}</td></tr>
               )}
               {(data?.courses ?? []).map((c) => (
                 <tr key={c.id}>
@@ -165,12 +178,14 @@ export default function InstructorRevenuePage() {
             </thead>
             <tbody className="divide-y divide-line">
               {(data?.payouts ?? []).length === 0 && (
-                <tr><td colSpan={4} className="px-4 py-6 text-center text-[12px] text-ink-3">Chưa có khoản chi trả</td></tr>
+                <tr><td colSpan={4} className="px-4 py-6 text-center text-[12px] text-ink-3">{isLoading ? 'Đang tải…' : 'Chưa có khoản chi trả'}</td></tr>
               )}
               {(data?.payouts ?? []).map((p) => (
                 <tr key={p.id}>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
-                  <td className="px-4 py-2.5 font-mono text-[12px] text-ink">{formatVND(p.amount)}</td>
+                  <td className="px-4 py-2.5 font-mono text-[12px] text-ink">
+                    {p.amount < 0 ? <>−{formatVND(-p.amount)} <span className="font-sans text-ink-3">bạn chuyển lại</span></> : formatVND(p.amount)}
+                  </td>
                   <td className="px-4 py-2.5"><PayoutBadge status={p.status} /></td>
                   <td className="px-4 py-2.5 font-mono text-[12px] text-ink-3">{p.bankRef ?? '—'}</td>
                 </tr>
@@ -181,7 +196,7 @@ export default function InstructorRevenuePage() {
       </div>
 
       <p className="mt-5 text-[12px] leading-relaxed text-ink-3 max-w-[80ch]">
-        Doanh thu chỉ tính đơn đã thanh toán. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? 0}%) trước khi chia hoa hồng;
+        Doanh thu chỉ tính đơn đã thanh toán. Đơn trả qua cổng bị trừ phí cổng (hiện {data?.paymentFeePercent ?? '—'}%) trước khi chia hoa hồng;
         phí và tỷ lệ hoa hồng được chốt tại thời điểm bán — thay đổi sau này không ảnh hưởng đơn cũ.
       </p>
     </div>

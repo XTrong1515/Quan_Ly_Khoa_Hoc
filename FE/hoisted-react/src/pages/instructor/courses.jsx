@@ -7,6 +7,7 @@ import {
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { AnnouncementDialog } from '@/components/instructor/announcement-dialog.jsx';
 import { CourseBadge, CurriculumPanel, CourseModal, LEVEL_LABELS } from '@/components/course-editor.jsx';
 import { api, apiMessage } from '@/lib/api';
@@ -37,8 +38,9 @@ export default function InstructorCoursesPage() {
   const [expandedId, setExpandedId] = useState(null);
   const [announceTo, setAnnounceTo] = useState(null); // khóa đang soạn thông báo
   const [confirm, setConfirm]       = useState(null); // { kind: 'delete' | 'archive' | 'withdraw', course }
+  const [justCreated, setJustCreated] = useState(null); // id khóa vừa tạo → mở mục lục kèm form thêm bài
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['instructor-courses', { search, status }],
     queryFn: () => api.get(`${API}/courses`, { params: { search, status } }).then(r => r.data),
     staleTime: 30_000,
@@ -117,7 +119,8 @@ export default function InstructorCoursesPage() {
       </div>
 
       {isLoading && <p className="font-mono text-[12px] text-ink-3 py-8 text-center">Đang tải…</p>}
-      {!isLoading && courses.length === 0 && (
+      {isError && <QueryError message="Không tải được danh sách khóa học." onRetry={refetch} />}
+      {!isLoading && !isError && courses.length === 0 && (
         <div className="card p-10 text-center">
           <p className="text-ink-2 text-[14px] mb-3">
             {status || search ? 'Không có khóa học phù hợp.' : 'Bạn chưa có khóa học nào.'}
@@ -235,7 +238,8 @@ export default function InstructorCoursesPage() {
 
             {expandedId === c.id && (
               <div className="bg-bg-2 px-5 pb-5 pt-0 border-t border-line">
-                <CurriculumPanel apiBase={API} courseId={c.id} courseTitle={c.title} />
+                <CurriculumPanel apiBase={API} courseId={c.id} courseTitle={c.title} courseStatus={c.status}
+                  startAdding={justCreated === c.id} />
               </div>
             )}
           </div>
@@ -301,7 +305,12 @@ export default function InstructorCoursesPage() {
           initial={modal.data}
           categories={categories}
           onClose={() => setModal(null)}
-          onSaved={() => { setModal(null); invalidate(qc); }}
+          onSaved={({ mode, id }) => {
+            setModal(null);
+            invalidate(qc);
+            // Khóa mới chưa có bài: mở luôn mục lục với form thêm bài đầu tiên
+            if (mode === 'create') { setSearch(''); setStatus(''); setJustCreated(id); setExpandedId(id); }
+          }}
         />
       )}
     </div>

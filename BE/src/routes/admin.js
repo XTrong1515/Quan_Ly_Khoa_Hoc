@@ -24,16 +24,25 @@ router.put('/courses/:id/approve', ctrl.adminApproveCourse);
 router.put('/courses/:id/reject',  ctrl.adminRejectCourse);
 
 // UC22 — Lesson CRUD (reorder before /:id to avoid param conflict)
+// requireOwnership: admin được bỏ qua kiểm tra chủ, chỉ để lấy req.course (phần học phải thuộc đúng khóa)
+const { requireOwnership } = require('../middleware/ownership');
+const { requireOwnSection } = require('../controllers/instructorController');
 router.get('/courses/:courseId/lessons',  ctrl.adminListLessons);
-router.post('/courses/:courseId/lessons', ctrl.adminCreateLesson);
+router.post('/courses/:courseId/lessons', requireOwnership('course', 'courseId'), requireOwnSection, ctrl.adminCreateLesson);
 router.put('/lessons/reorder',            ctrl.adminReorderLessons);
-router.put('/lessons/:id',                ctrl.adminUpdateLesson);
+router.put('/lessons/:id',                requireOwnership('lesson'), requireOwnSection, ctrl.adminUpdateLesson);
 router.delete('/lessons/:id',             ctrl.adminDeleteLesson);
 router.put('/lessons/:id/visibility',     ctrl.adminSetLessonVisibility);
 
-// Video / tài liệu trên object storage (requireOwnership: admin bypass, chỉ để lấy courseId)
+// Phần (chương) của khóa học
+const section = require('../controllers/sectionController');
+router.post('/courses/:courseId/sections',        requireOwnership('course', 'courseId'), section.createSection);
+router.put('/courses/:courseId/sections/reorder', requireOwnership('course', 'courseId'), section.reorderSections);
+router.put('/sections/:id',                       requireOwnership('section'), section.renameSection);
+router.delete('/sections/:id',                    requireOwnership('section'), section.deleteSection);
+
+// Video / tài liệu trên object storage
 const media = require('../controllers/mediaController');
-const { requireOwnership } = require('../middleware/ownership');
 router.post('/lessons/:id/uploads',        requireOwnership('lesson'), media.createUpload);
 router.put('/lessons/:id/media',           requireOwnership('lesson'), media.attachMedia);
 router.delete('/lessons/:id/media/:kind',  requireOwnership('lesson'), media.removeMedia);
@@ -56,7 +65,7 @@ router.put('/instructor-applications/:id/reject',  applications.rejectApplicatio
 // Bài tập lập trình
 const exercise = require('../controllers/exerciseController');
 router.get('/lessons/:id/exercise',           requireOwnership('lesson'), exercise.getForAuthor);
-router.put('/lessons/:id/exercise',           requireOwnership('lesson'), exercise.saveForAuthor);
+router.put('/lessons/:id/exercise',           requireOwnership('lesson'), codeRunLimiter, exercise.saveForAuthor); // lưu = chạy lời giải mẫu
 router.delete('/lessons/:id/exercise',        requireOwnership('lesson'), exercise.deleteForAuthor);
 router.post('/lessons/:id/exercise/validate', requireOwnership('lesson'), codeRunLimiter, exercise.validateForAuthor);
 
@@ -70,6 +79,8 @@ router.delete('/categories/:id', ctrl.adminDeleteCategory);
 router.get('/users',                  ctrl.adminListUsers);
 router.post('/users',                 ctrl.adminCreateUser);
 router.get('/users/export',           ctrl.adminExportUsers);
+router.get('/users/impact',           ctrl.adminUsersImpact);   // hệ quả khi khóa / đổi quyền
+router.get('/instructors',            ctrl.adminListInstructors);
 router.post('/users/bulk',            ctrl.adminBulkUsers);
 router.put('/users/:id/status',       ctrl.adminUpdateUserStatus);
 router.put('/users/:id/role',         ctrl.adminUpdateUserRole);
@@ -83,9 +94,16 @@ router.get('/payouts',            payout.listPayouts);
 router.get('/payouts/sales',      payout.listSales);
 router.post('/payouts',           payout.createPayout);
 router.post('/payouts/remind-bank', payout.remindBank);
+router.post('/payouts/recover',   payout.recoverDebt);
 router.put('/payouts/:id/paid',   payout.markPayoutPaid);
 router.delete('/payouts/:id',     payout.cancelPayout);
 router.put('/users/:id/commission', payout.setCommission);
+
+// Việc đang chờ admin + khoản tiền cần hoàn / mở lại khóa học
+const paymentIssue = require('../controllers/paymentIssueController');
+router.get('/work-queue',                  paymentIssue.workQueue);
+router.get('/payment-issues',              paymentIssue.listIssues);
+router.put('/payment-issues/:id/resolve',  paymentIssue.resolveIssue);
 
 // UC25 — Order management
 router.get('/orders',            ctrl.adminListOrders);

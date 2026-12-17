@@ -1,17 +1,19 @@
 import { useState, useRef, useEffect, useId, Children, isValidElement, cloneElement } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
   Plus, Edit2, Trash2, X, ChevronDown, ChevronUp,
-  GripVertical, ImageIcon, Link2, Upload, ListChecks, Code2, Loader2, Eye, EyeOff,
+  GripVertical, ImageIcon, Link2, Upload, ListChecks, Code2, Loader2, Eye, EyeOff, PlayCircle,
 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { RichContent } from '@/components/rich-content.jsx';
@@ -41,11 +43,11 @@ const courseSchema = z.object({
   originalPrice:    z.coerce.number().min(0).optional(),
   level:            z.enum(['BEGINNER','INTERMEDIATE','ADVANCED']),
   categoryId:       z.coerce.number().min(1, 'Chọn danh mục'),
-  instructorName:   z.string().optional(),
+  instructorId:     z.string().optional(),
+  description:      z.string().max(20000, 'Tối đa 20.000 ký tự').optional(),
   glyph:            z.string().optional(),
   thumb:            z.string().optional(),
   tag:              z.string().optional(),
-  status:           z.enum(['DRAFT','PENDING_REVIEW','PUBLISHED','REJECTED','ARCHIVED']).optional(),
   thumbnailUrl:     z.string().optional(),
 });
 
@@ -72,25 +74,49 @@ export function CourseBadge({ glyph, thumb, tag }) {
 }
 
 /* ── Curriculum panel ───────────────────────────────────────────── */
-export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
+const READ_ONLY_NOTE = {
+  PENDING_REVIEW: 'Khóa học đang chờ duyệt: nội dung tạm khóa để quản trị viên duyệt đúng bản bạn đã gửi. Rút yêu cầu duyệt nếu cần sửa.',
+  ARCHIVED: 'Khóa học đã lưu trữ: nội dung không sửa được. Bấm Khôi phục để đưa khóa về Nháp rồi sửa.',
+};
+const WARN_CHIP = 'font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-warn/40 bg-warn/10 text-warn uppercase shrink-0';
+const ICON_BTN = 'p-1.5 rounded hover:bg-bg-3 text-ink-3 disabled:opacity-30 transition-colors';
+
+/**
+ * startAdding: mở sẵn form thêm bài (vừa tạo khóa học xong).
+ * courseStatus: giảng viên chỉ xem khi khóa chờ duyệt / lưu trữ (máy chủ cũng chặn: 409).
+ */
+export function CurriculumPanel({ apiBase, courseId, courseTitle, courseStatus, startAdding = false }) {
   const qc = useQueryClient();
-  const [addOpen, setAddOpen]       = useState(false);
+  const readOnly  = apiBase === '/api/instructor' && !!READ_ONLY_NOTE[courseStatus];
+  const published = courseStatus === 'PUBLISHED';
+  const [addOpen, setAddOpen]       = useState(startAdding && !readOnly);
   const [editLesson, setEditLesson] = useState(null);
+  const [openAfterCreate, setOpenAfterCreate] = useState(null); // id bài vừa tạo → mở form sửa để tải video / PDF
   const [quizLesson, setQuizLesson] = useState(null);
   const [exerciseLesson, setExerciseLesson] = useState(null);
   const [dragOver, setDragOver]     = useState(null);
   // Xóa bài: bước 1 xác nhận xóa; nếu bài đã có học viên học (409) → bước 2 đề nghị ẩn bài thay vì xóa
   const [confirmDelete, setConfirmDelete] = useState(null);   // lesson
   const [offerHide, setOfferHide]         = useState(null);   // { lesson, learners }
+  const [sectionForm, setSectionForm]     = useState(null);   // { id?: number, title: string } — thêm / đổi tên phần
+  const [deleteSection, setDeleteSection] = useState(null);   // section kèm items
   const dragSrc = useRef(null);
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['course-lessons', apiBase, courseId],
+  const queryKey = ['course-lessons', apiBase, courseId];
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey,
     queryFn: () => api.get(`${apiBase}/courses/${courseId}/lessons`).then(r => r.data),
     staleTime: 30_000,
   });
   const lessons  = data?.lessons  ?? [];
   const sections = data?.sections ?? [];
+
+  // Bài vừa tạo: đợi danh sách tải lại (có video_key, hls_status…) rồi mở luôn ở chế độ sửa
+  useEffect(() => {
+    if (!openAfterCreate || !data) return;
+    const row = data.lessons.find(l => l.id === openAfterCreate);
+    if (row) { setEditLesson(row); setOpenAfterCreate(null); }
+  }, [openAfterCreate, data]);
 
   // Đổi bài học → làm mới cả danh sách khóa (dòng "n bài" trên thẻ khóa học), không chỉ curriculum
   const lessonsChanged = () => {
@@ -98,8 +124,13 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
     qc.invalidateQueries({ queryKey: [apiBase === '/api/admin' ? 'admin-courses' : 'instructor-courses'] });
   };
 
+  // Có phần thì bài chưa thuộc phần nào gom vào "Bài học khác" ở cuối — đúng thứ tự học viên thấy
+  const loose = lessons.filter(l => !sections.some(s => s.id === l.section_id));
   const grouped = sections.length
-    ? sections.map(s => ({ ...s, items: lessons.filter(l => l.section_id === s.id) }))
+    ? [
+        ...sections.map(s => ({ ...s, items: lessons.filter(l => l.section_id === s.id) })),
+        ...(loose.length ? [{ id: null, title: 'Bài học khác', loose: true, items: loose }] : []),
+      ]
     : [{ id: null, title: null, items: lessons }];
 
   const deleteMutation = useMutation({
@@ -121,7 +152,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
     mutationFn: ({ lesson, hidden }) => api.put(`${apiBase}/lessons/${lesson.id}/visibility`, { hidden }),
     onSuccess: (_res, { hidden }) => {
       setOfferHide(null);
-      toast.success(hidden ? 'Đã ẩn bài học với học viên' : 'Bài học hiển thị lại với học viên');
+      toast.success(hidden ? 'Đã ẩn bài học với học viên' : 'Bài học đã hiện với học viên');
       lessonsChanged();
     },
     onError: (err) => toast.error(apiMessage(err, 'Chưa đổi được trạng thái hiển thị của bài học. Thử lại sau giây lát.')),
@@ -133,20 +164,47 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
     onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự bài học. Tải lại trang để xem thứ tự hiện tại.')),
   });
 
-  const moveLesson = (lesson, dir) => {
-    const idx = lessons.findIndex(l => l.id === lesson.id);
-    const swapIdx = idx + dir;
-    if (swapIdx < 0 || swapIdx >= lessons.length) return;
+  const sectionMutation = useMutation({
+    mutationFn: ({ id, title }) => (id
+      ? api.put(`${apiBase}/sections/${id}`, { title })
+      : api.post(`${apiBase}/courses/${courseId}/sections`, { title })),
+    onSuccess: (_res, { id }) => { setSectionForm(null); toast.success(id ? 'Đã đổi tên phần' : 'Đã thêm phần'); lessonsChanged(); },
+    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được phần. Tên vẫn còn trong ô, thử lại sau giây lát.')),
+  });
+  const sectionOrderMutation = useMutation({
+    mutationFn: (ids) => api.put(`${apiBase}/courses/${courseId}/sections/reorder`, { ids }),
+    onSuccess: () => lessonsChanged(),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự phần. Tải lại trang để xem thứ tự hiện tại.')),
+  });
+  const deleteSectionMutation = useMutation({
+    mutationFn: (section) => api.delete(`${apiBase}/sections/${section.id}`),
+    onSuccess: () => { setDeleteSection(null); toast.success('Đã xóa phần. Các bài học bên trong được giữ lại.'); lessonsChanged(); },
+    onError: (err) => toast.error(apiMessage(err, 'Chưa xóa được phần. Thử lại sau giây lát.')),
+  });
+
+  const moveSection = (idx, dir) => {
+    const ids = sections.map(s => s.id);
+    const swap = idx + dir;
+    if (swap < 0 || swap >= ids.length) return;
+    [ids[idx], ids[swap]] = [ids[swap], ids[idx]];
+    sectionOrderMutation.mutate(ids);
+  };
+
+  // Chỉ đổi chỗ với bài kề bên trong cùng nhóm — không nhảy sang phần khác
+  const moveLesson = (items, idx, dir) => {
+    const lesson = items[idx];
+    const other  = items[idx + dir];
+    if (!other) return;
     reorderMutation.mutate([
-      { id: lesson.id,           order_index: lessons[swapIdx].order_index },
-      { id: lessons[swapIdx].id, order_index: lesson.order_index },
+      { id: lesson.id, order_index: other.order_index },
+      { id: other.id,  order_index: lesson.order_index },
     ]);
   };
 
   const handleDrop = (sectionItems, srcIdx, dstIdx) => {
     setDragOver(null);
     dragSrc.current = null;
-    if (srcIdx === dstIdx) return;
+    if (srcIdx === null || srcIdx === dstIdx) return;
     const newOrder = [...sectionItems];
     const [moved] = newOrder.splice(srcIdx, 1);
     newOrder.splice(dstIdx, 0, moved);
@@ -155,147 +213,228 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
     reorderMutation.mutate(updates);
   };
 
+  const sectionInput = sectionForm && (
+    <form
+      onSubmit={(e) => { e.preventDefault(); if (sectionForm.title.trim()) sectionMutation.mutate(sectionForm); }}
+      className="flex flex-1 items-center gap-2">
+      <input value={sectionForm.title} onChange={e => setSectionForm(f => ({ ...f, title: e.target.value }))}
+        aria-label="Tên phần" placeholder="vd: Phần 1 — Nền tảng" maxLength={255} autoFocus className={cn(inputCls(), 'h-8 text-[13px]')} />
+      <Button size="sm" type="submit" disabled={!sectionForm.title.trim() || sectionMutation.isPending}>Lưu</Button>
+      <Button size="sm" type="button" variant="ghost" onClick={() => setSectionForm(null)}>Hủy</Button>
+    </form>
+  );
+
   return (
     <div className="mt-4">
       {/* Curriculum header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">
           Nội dung bài học · {courseTitle}
         </p>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setAddOpen(v => !v)}
-            className="flex items-center gap-1.5 font-mono text-[11px] text-accent hover:underline">
-            <Plus className="w-3 h-3" /> Bài học
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setSectionForm({ title: '' })}
+              className="flex items-center gap-1.5 font-mono text-[11px] text-accent hover:underline">
+              <Plus className="w-3 h-3" aria-hidden="true" /> Phần
+            </button>
+            <button type="button" onClick={() => setAddOpen(v => !v)}
+              className="flex items-center gap-1.5 font-mono text-[11px] text-accent hover:underline">
+              <Plus className="w-3 h-3" aria-hidden="true" /> Bài học
+            </button>
+          </div>
+        )}
       </div>
 
+      {readOnly && (
+        <p className="mb-3 px-3 py-2 rounded-lg border border-edge bg-bg-1 text-[12px] text-ink-2">{READ_ONLY_NOTE[courseStatus]}</p>
+      )}
+      {!readOnly && published && (
+        <p className="mb-3 text-[12px] text-ink-3">
+          Khóa đang bán: bài mới được tạo ở trạng thái ẩn. Soạn xong thì bấm "Hiện với học viên"; học viên đã mua sẽ được báo có bài mới.
+        </p>
+      )}
+
+      {!readOnly && sectionForm && !sectionForm.id && (
+        <div className="mb-3 flex items-center px-4 py-3 bg-bg-2 border border-edge rounded-lg">{sectionInput}</div>
+      )}
+
       {/* Add lesson form */}
-      {addOpen && (
+      {addOpen && !readOnly && (
         <LessonForm
-          apiBase={apiBase} courseId={courseId} sections={sections}
+          apiBase={apiBase} courseId={courseId} sections={sections} defaultSectionId={sections.at(-1)?.id ?? ''}
           onCancel={() => setAddOpen(false)}
-          onSaved={() => { setAddOpen(false); lessonsChanged(); }}
+          onSaved={(created) => { setAddOpen(false); setOpenAfterCreate(created.id); lessonsChanged(); }}
         />
       )}
 
       {/* Edit lesson form */}
-      {editLesson && (
+      {editLesson && !readOnly && (
         <LessonForm
+          key={editLesson.id}
           apiBase={apiBase} courseId={courseId} sections={sections} initial={editLesson}
           onCancel={() => setEditLesson(null)}
-          onSaved={() => { setEditLesson(null); qc.invalidateQueries({ queryKey: ['course-lessons', apiBase, courseId] }); }}
+          onSaved={() => { setEditLesson(null); lessonsChanged(); }}
         />
       )}
 
       {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>}
+      {isError && <QueryError message="Không tải được danh sách bài học." onRetry={refetch} className="mb-3" />}
 
       {/* Sections */}
-      <div className="border border-edge rounded-lg overflow-hidden bg-bg">
-        {grouped.map((section) => (
-          <div key={section.id ?? 'root'}>
-            {section.title && (
-              <div className="flex items-center gap-3 px-4 py-2.5 bg-bg-2 border-b border-line">
-                <GripVertical className="w-3.5 h-3.5 text-ink-3" />
-                <span className="text-[13px] font-semibold text-ink">{section.title}</span>
-                <span className="font-mono text-[11px] text-ink-3 ml-auto">{section.items.length} bài</span>
-              </div>
-            )}
-            {section.items.map((l, idx) => (
-              <div key={l.id}
-                draggable
-                onDragStart={() => { dragSrc.current = idx; }}
-                onDragOver={(e) => { e.preventDefault(); setDragOver(idx); }}
-                onDragLeave={() => setDragOver(null)}
-                onDrop={() => handleDrop(section.items, dragSrc.current, idx)}
-                onDragEnd={() => { setDragOver(null); dragSrc.current = null; }}
-                className={cn(
-                  'flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 sm:gap-3 px-3 sm:px-4 py-2.5 border-b border-line last:border-0 transition-colors group',
-                  dragOver === idx ? 'bg-accent/10 border-accent/30' : 'hover:bg-bg-2',
-                )}>
-                <GripVertical className="w-3.5 h-3.5 text-ink-3 cursor-grab active:cursor-grabbing shrink-0" />
-                <span className="font-mono text-[11px] text-ink-3 w-5 shrink-0">
-                  {String(l.order_index).padStart(2, '0')}
-                </span>
-                {/* min-w-0: thiếu thì ở màn hẹp tên bài bị ép về 0 px bởi các nhãn và nút bên phải */}
-                <span className={cn('flex-1 min-w-0 text-[13px] truncate',
-                  l.hidden_at ? 'text-ink-3 line-through decoration-ink-3/60' : l.is_preview ? 'text-accent' : 'text-ink')}>
-                  {l.title}
-                </span>
-                {l.hidden_at && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-edge bg-bg-3 text-ink-2 uppercase shrink-0"
-                    title="Học viên không thấy bài này; tiến độ, quiz, bài nộp và thảo luận cũ vẫn được giữ">
-                    <EyeOff className="w-3 h-3" aria-hidden="true" /> Đã ẩn
-                  </span>
-                )}
-                {!!l.is_preview && (
-                  <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-accent text-accent-ink ring-1 ring-inset ring-accent/30 uppercase shrink-0">
-                    Xem thử
-                  </span>
-                )}
-                {l.video_key && (
-                  <span className="font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-edge bg-bg-1 text-ink-2 uppercase shrink-0" title="Video lưu trên storage">
-                    Video
-                  </span>
-                )}
-                {l.attachment_key && (
-                  <span className="font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-edge bg-bg-1 text-ink-2 uppercase shrink-0" title={l.attachment_name ?? 'PDF'}>
-                    PDF
-                  </span>
-                )}
-                <span className="font-mono text-[11px] text-ink-3 shrink-0">{l.duration_minutes}m</span>
-                <div className="flex items-center gap-0.5 shrink-0 max-sm:w-full max-sm:justify-end lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
-                  <button onClick={() => moveLesson(l, -1)} disabled={idx === 0} title="Lên trên" aria-label="Chuyển bài học lên trên"
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 disabled:opacity-30 transition-colors">
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => moveLesson(l, 1)} disabled={idx === section.items.length - 1} title="Xuống dưới" aria-label="Chuyển bài học xuống dưới"
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 disabled:opacity-30 transition-colors">
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => setEditLesson(l)} title="Sửa bài học" aria-label="Sửa bài học"
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 transition-colors">
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => setQuizLesson(l)} title="Quiz của bài học" aria-label={`Quiz của bài "${l.title}"`}
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-accent transition-colors">
-                    <ListChecks className="w-3.5 h-3.5" />
-                  </button>
-                  <button onClick={() => setExerciseLesson(l)} title="Bài tập lập trình" aria-label={`Bài tập lập trình của bài "${l.title}"`}
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-accent transition-colors">
-                    <Code2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => visibilityMutation.mutate({ lesson: l, hidden: !l.hidden_at })}
-                    disabled={visibilityMutation.isPending}
-                    title={l.hidden_at ? 'Hiện lại với học viên' : 'Ẩn với học viên'}
-                    aria-label={l.hidden_at ? `Hiện lại bài học "${l.title}"` : `Ẩn bài học "${l.title}"`}
-                    className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-ink disabled:opacity-40 transition-colors">
-                    {l.hidden_at ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                  </button>
-                  <button
-                    onClick={() => setConfirmDelete(l)}
-                    title="Xóa bài học" aria-label={`Xóa bài học "${l.title}"`}
-                    className="p-1 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors">
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+      {data && (
+        <div className="border border-edge rounded-lg overflow-hidden bg-bg">
+          {grouped.map((section, sIdx) => (
+            <div key={section.id ?? 'loose'}>
+              {section.title && (
+                <div className="flex items-center gap-2 px-4 py-2.5 bg-bg-2 border-b border-line">
+                  {sectionForm?.id && sectionForm.id === section.id ? sectionInput : (
+                    <>
+                      <span className={cn('text-[13px] font-semibold', section.loose ? 'text-ink-2' : 'text-ink')}>{section.title}</span>
+                      <span className="font-mono text-[11px] text-ink-3 ml-auto">{section.items.length} bài</span>
+                      {!readOnly && !section.loose && (
+                        <div className="flex items-center gap-0.5">
+                          <button type="button" onClick={() => moveSection(sIdx, -1)} disabled={sIdx === 0 || sectionOrderMutation.isPending}
+                            aria-label={`Chuyển phần "${section.title}" lên trên`} title="Lên trên" className={ICON_BTN}>
+                            <ChevronUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => moveSection(sIdx, 1)} disabled={sIdx === sections.length - 1 || sectionOrderMutation.isPending}
+                            aria-label={`Chuyển phần "${section.title}" xuống dưới`} title="Xuống dưới" className={ICON_BTN}>
+                            <ChevronDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => setSectionForm({ id: section.id, title: section.title })}
+                            aria-label={`Đổi tên phần "${section.title}"`} title="Đổi tên" className={ICON_BTN}>
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button type="button" onClick={() => setDeleteSection(section)}
+                            aria-label={`Xóa phần "${section.title}"`} title="Xóa phần"
+                            className="p-1.5 rounded hover:bg-danger/10 text-ink-3 hover:text-danger">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
-              </div>
-            ))}
-            {section.items.length === 0 && section.title && (
-              <p className="px-4 py-3 text-[11px] text-ink-3">Chưa có bài học trong phần này</p>
-            )}
-          </div>
-        ))}
+              )}
+              {section.items.map((l, idx) => (
+                <div key={l.id}
+                  draggable={!readOnly}
+                  onDragStart={() => { dragSrc.current = idx; }}
+                  onDragOver={(e) => { if (readOnly) return; e.preventDefault(); setDragOver(`${sIdx}-${idx}`); }}
+                  onDragLeave={() => setDragOver(null)}
+                  onDrop={() => { if (!readOnly) handleDrop(section.items, dragSrc.current, idx); }}
+                  onDragEnd={() => { setDragOver(null); dragSrc.current = null; }}
+                  className={cn(
+                    'flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 sm:gap-3 px-3 sm:px-4 py-2.5 border-b border-line last:border-0 transition-colors group',
+                    dragOver === `${sIdx}-${idx}` ? 'bg-accent/10 border-accent/30' : 'hover:bg-bg-2',
+                  )}>
+                  {!readOnly && <GripVertical className="w-3.5 h-3.5 text-ink-3 cursor-grab active:cursor-grabbing shrink-0" />}
+                  <span className="font-mono text-[11px] text-ink-3 w-5 shrink-0">
+                    {String(l.order_index).padStart(2, '0')}
+                  </span>
+                  {/* min-w-0: thiếu thì ở màn hẹp tên bài bị ép về 0 px bởi các nhãn và nút bên phải */}
+                  <span className={cn('flex-1 min-w-0 text-[13px] truncate',
+                    l.hidden_at ? 'text-ink-3 line-through decoration-ink-3/60' : l.is_preview ? 'text-accent' : 'text-ink')}>
+                    {l.title}
+                  </span>
+                  {l.hidden_at && (
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-edge bg-bg-3 text-ink-2 uppercase shrink-0"
+                      title="Học viên không thấy bài này; tiến độ, quiz, bài nộp và thảo luận cũ vẫn được giữ">
+                      <EyeOff className="w-3 h-3" aria-hidden="true" /> Đã ẩn
+                    </span>
+                  )}
+                  {!l.has_content && !l.video_not_ready && (
+                    <span className={WARN_CHIP} title="Chưa có nội dung, video, tài liệu, quiz hay bài tập: chưa gửi duyệt / hiện với học viên được">
+                      Chưa có nội dung
+                    </span>
+                  )}
+                  {!!l.video_not_ready && (
+                    <span className={WARN_CHIP} title="Video đang mã hóa hoặc mã hóa lỗi: học viên chưa xem được">
+                      Video chưa sẵn sàng
+                    </span>
+                  )}
+                  {!!l.is_preview && (
+                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-accent text-accent-ink ring-1 ring-inset ring-accent/30 uppercase shrink-0">
+                      Xem thử
+                    </span>
+                  )}
+                  {l.video_key && (
+                    <span className="font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-edge bg-bg-1 text-ink-2 uppercase shrink-0" title="Video lưu trên storage">
+                      Video
+                    </span>
+                  )}
+                  {l.attachment_key && (
+                    <span className="font-mono text-[11px] font-medium px-1.5 py-px rounded-sm border border-edge bg-bg-1 text-ink-2 uppercase shrink-0" title={l.attachment_name ?? 'PDF'}>
+                      PDF
+                    </span>
+                  )}
+                  <span className="font-mono text-[11px] text-ink-3 shrink-0">{l.duration_minutes}m</span>
+                  {!readOnly && l.hidden_at && published && (
+                    <button type="button"
+                      onClick={() => visibilityMutation.mutate({ lesson: l, hidden: false })}
+                      disabled={visibilityMutation.isPending}
+                      className="shrink-0 px-2 py-1 rounded-md border border-accent text-accent text-[11px] font-medium hover:bg-accent/10 disabled:opacity-50">
+                      Hiện với học viên
+                    </button>
+                  )}
+                  <div className="flex items-center gap-0.5 shrink-0 max-sm:w-full max-sm:justify-end lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
+                    <Link to={`/learn/${courseId}/${l.id}`} target="_blank" rel="noopener"
+                      title="Xem như học viên" aria-label={`Xem bài "${l.title}" như học viên`}
+                      className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-ink transition-colors">
+                      <PlayCircle className="w-3.5 h-3.5" />
+                    </Link>
+                    {!readOnly && (
+                      <>
+                        <button onClick={() => moveLesson(section.items, idx, -1)} disabled={idx === 0} title="Lên trên" aria-label="Chuyển bài học lên trên" className={ICON_BTN}>
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => moveLesson(section.items, idx, 1)} disabled={idx === section.items.length - 1} title="Xuống dưới" aria-label="Chuyển bài học xuống dưới" className={ICON_BTN}>
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => setEditLesson(l)} title="Sửa bài học" aria-label="Sửa bài học" className={ICON_BTN}>
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => setQuizLesson(l)} title="Quiz của bài học" aria-label={`Quiz của bài "${l.title}"`}
+                          className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-accent transition-colors">
+                          <ListChecks className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => setExerciseLesson(l)} title="Bài tập lập trình" aria-label={`Bài tập lập trình của bài "${l.title}"`}
+                          className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-accent transition-colors">
+                          <Code2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => visibilityMutation.mutate({ lesson: l, hidden: !l.hidden_at })}
+                          disabled={visibilityMutation.isPending}
+                          title={l.hidden_at ? 'Hiện với học viên' : 'Ẩn với học viên'}
+                          aria-label={l.hidden_at ? `Hiện bài học "${l.title}" với học viên` : `Ẩn bài học "${l.title}"`}
+                          className="p-1.5 rounded hover:bg-bg-3 text-ink-3 hover:text-ink disabled:opacity-40 transition-colors">
+                          {l.hidden_at ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                        </button>
+                        <button
+                          onClick={() => setConfirmDelete(l)}
+                          title="Xóa bài học" aria-label={`Xóa bài học "${l.title}"`}
+                          className="p-1 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {section.items.length === 0 && section.title && (
+                <p className="px-4 py-3 text-[11px] text-ink-3">Chưa có bài học trong phần này</p>
+              )}
+            </div>
+          ))}
 
-        {!isLoading && lessons.length === 0 && !grouped[0]?.title && (
-          <p className="px-4 py-4 text-[12px] text-ink-3">Chưa có bài học</p>
-        )}
-      </div>
+          {lessons.length === 0 && !sections.length && (
+            <p className="px-4 py-4 text-[12px] text-ink-3">Chưa có bài học</p>
+          )}
+        </div>
+      )}
 
       {exerciseLesson && (
-        <ExerciseEditorModal apiBase={apiBase} lesson={exerciseLesson} onClose={() => setExerciseLesson(null)} />
+        <ExerciseEditorModal apiBase={apiBase} lesson={exerciseLesson} onClose={() => { setExerciseLesson(null); lessonsChanged(); }} />
       )}
 
       {confirmDelete && (
@@ -310,6 +449,23 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
             <b className="text-ink">"{confirmDelete.title}"</b> cùng video, tài liệu, quiz và bài tập của nó sẽ bị xóa vĩnh viễn.
           </p>
           <p className="mt-2">Nếu đã có học viên học bài này, hệ thống sẽ không xóa mà đề nghị ẩn bài để giữ lịch sử của họ.</p>
+        </ConfirmDialog>
+      )}
+
+      {deleteSection && (
+        <ConfirmDialog
+          title="Xóa phần?"
+          confirmLabel="Xóa phần"
+          destructive
+          pending={deleteSectionMutation.isPending}
+          onClose={() => setDeleteSection(null)}
+          onConfirm={() => deleteSectionMutation.mutate(deleteSection)}>
+          <p>Chỉ phần <b className="text-ink">"{deleteSection.title}"</b> bị xóa.</p>
+          <p className="mt-2">
+            {deleteSection.items.length
+              ? `${deleteSection.items.length} bài học bên trong được giữ nguyên và chuyển xuống nhóm "Bài học khác".`
+              : 'Phần này chưa có bài học nào.'}
+          </p>
         </ConfirmDialog>
       )}
 
@@ -335,7 +491,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
         <QuizEditorModal
           apiBase={apiBase}
           lesson={quizLesson}
-          onClose={() => setQuizLesson(null)}
+          onClose={() => { setQuizLesson(null); lessonsChanged(); }}
         />
       )}
     </div>
@@ -343,10 +499,10 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle }) {
 }
 
 /* ── Lesson inline form ─────────────────────────────────────────── */
-function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved }) {
+function LessonForm({ apiBase, courseId, sections, initial, defaultSectionId = '', onCancel, onSaved }) {
   const [title,     setTitle]     = useState(initial?.title          ?? '');
   const [duration,  setDuration]  = useState(initial?.duration_minutes ?? 0);
-  const [sectionId, setSectionId] = useState(initial?.section_id     ?? '');
+  const [sectionId, setSectionId] = useState(initial ? (initial.section_id ?? '') : defaultSectionId);
   const [isPreview, setIsPreview] = useState(!!initial?.is_preview);
   const [content,   setContent]   = useState(initial?.content        ?? '');
   const [saving,    setSaving]    = useState(false);
@@ -359,11 +515,14 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
       if (initial) {
         await api.put(`${apiBase}/lessons/${initial.id}`, payload);
         toast.success('Đã cập nhật bài học');
+        onSaved();
       } else {
-        await api.post(`${apiBase}/courses/${courseId}/lessons`, payload);
-        toast.success('Đã thêm bài học');
+        const { data } = await api.post(`${apiBase}/courses/${courseId}/lessons`, payload);
+        toast.success(data.hidden
+          ? 'Đã thêm bài học (đang ẩn với học viên). Tải video / tài liệu lên ngay bên dưới.'
+          : 'Đã thêm bài học. Tải video / tài liệu lên ngay bên dưới.');
+        onSaved(data);
       }
-      onSaved();
     } catch (err) {
       toast.error(apiMessage(err, 'Chưa lưu được bài học. Nội dung vẫn còn trong form — thử lại.'));
     } finally { setSaving(false); }
@@ -386,7 +545,7 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
         <div className="w-[140px]">
           <label htmlFor="lesson-section" className="field-label">Phần</label>
           <select id="lesson-section" value={sectionId} onChange={e => setSectionId(e.target.value)} className={inputCls()}>
-            <option value="">Không thuộc phần nào</option>
+            <option value="">Bài học khác (không thuộc phần nào)</option>
             {sections.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}
           </select>
         </div>
@@ -410,7 +569,7 @@ function LessonForm({ apiBase, courseId, sections, initial, onCancel, onSaved })
         <MediaField apiBase={apiBase} courseId={courseId} lesson={initial} kind="attachment" />
       </div>
     ) : (
-      <p className="mt-2 text-[11px] text-ink-3">Lưu bài học trước, sau đó mở "Sửa" để tải video / tài liệu PDF lên.</p>
+      <p className="mt-2 text-[11px] text-ink-3">Lưu bài học rồi tải video / tài liệu PDF lên: form tự chuyển sang chế độ sửa.</p>
     )}
     </div>
   );
@@ -518,10 +677,10 @@ function MediaField({ apiBase, courseId, lesson, kind }) {
 }
 
 const HLS_LABEL = {
-  PROCESSING: { text: 'Đang mã hóa HLS… (học viên tạm xem bản MP4)', cls: 'text-ink-3' },
-  READY:      { text: '🔒 Đã mã hóa HLS AES-128', cls: 'text-success' },
-  FAILED:     { text: 'Mã hóa HLS lỗi — học viên xem bản MP4', cls: 'text-danger' },
-  NONE:       { text: 'Chưa mã hóa HLS', cls: 'text-ink-3' },
+  PROCESSING: { text: 'Đang mã hóa video… học viên chưa xem được cho tới khi xong', cls: 'text-ink-3' },
+  READY:      { text: 'Đã mã hóa HLS AES-128, học viên xem được', cls: 'text-success' },
+  FAILED:     { text: 'Mã hóa video lỗi: học viên chưa xem được. Mã hóa lại hoặc tải file khác', cls: 'text-danger' },
+  NONE:       { text: 'Chưa mã hóa: học viên chưa xem được', cls: 'text-ink-3' },
 };
 
 /** Trạng thái mã hóa video — dùng chung cache danh sách bài học, tự hỏi lại mỗi 4 s khi đang xử lý. */
@@ -563,12 +722,46 @@ const THUMB_MODES = [
 ];
 
 /**
- * variant='instructor': ẩn trường do admin quyết định (trạng thái, giảng viên, tag);
+ * variant='instructor': ẩn trường do admin quyết định (giảng viên, tag);
  * khóa học đã xuất bản thì khóa tên / slug / giá / danh mục (BE cũng chặn).
+ * Trạng thái không sửa ở đây: admin đổi ở cột Trạng thái hoặc Duyệt / Từ chối.
+ * Sửa: đọc lại khóa từ API — danh sách không có mô tả, giá gốc, ảnh bìa… nên form sẽ trống các trường đó.
+ * onSaved({ mode, id })
  */
-export function CourseModal({ apiBase, variant = 'admin', mode, initial, categories, onClose, onSaved }) {
+export function CourseModal(props) {
+  const { apiBase, mode, initial, onClose } = props;
+  const editing = mode === 'edit' && !!initial?.id;
+  const { data, isError, refetch } = useQuery({
+    queryKey: ['course-edit', apiBase, initial?.id],
+    queryFn: () => api.get(`${apiBase}/courses/${initial.id}`).then(r => r.data.course),
+    enabled: editing,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  if (editing && !data) {
+    return (
+      <Dialog onClose={onClose} aria-label="Đang tải khóa học" className="max-w-[420px] p-5">
+        {isError
+          ? <QueryError message="Không tải được thông tin khóa học." onRetry={refetch} className="border-0 p-2" />
+          : <p className="font-mono text-[12px] text-ink-3">Đang tải thông tin khóa học…</p>}
+        <div className="mt-4 flex justify-end"><Button variant="ghost" size="sm" onClick={onClose}>Đóng</Button></div>
+      </Dialog>
+    );
+  }
+  return <CourseForm {...props} initial={editing ? { ...initial, ...data } : initial} />;
+}
+
+function CourseForm({ apiBase, variant = 'admin', mode, initial, categories, onClose, onSaved }) {
   const isAdmin = variant === 'admin';
   const locked  = !isAdmin && initial?.status === 'PUBLISHED';
+  const [preview, setPreview] = useState(false); // mô tả: soạn / xem trước
+  const { data: instructorData, isError: instructorsError } = useQuery({
+    queryKey: ['admin-instructors'],
+    queryFn: () => api.get('/api/admin/instructors').then(r => r.data.instructors),
+    enabled: isAdmin,
+    staleTime: 60_000,
+  });
+  const instructors = instructorData ?? [];
   const { register, handleSubmit, setValue, watch, formState: { errors, isSubmitting, isDirty } } = useForm({
     resolver: zodResolver(courseSchema),
     defaultValues: mode === 'edit' && initial ? {
@@ -576,11 +769,12 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
       shortDescription: initial.short_description ?? '',
       price: initial.price, originalPrice: initial.original_price ?? 0,
       level: initial.level, categoryId: initial.categoryId ?? initial.category_id,
-      instructorName: initial.instructor_name ?? '',
+      instructorId: initial.instructor_id ? String(initial.instructor_id) : '',
+      description: initial.description ?? '',
       glyph: initial.glyph ?? '', thumb: initial.thumb ?? 'yellow',
-      tag: initial.tag ?? '', status: initial.status,
+      tag: initial.tag ?? '',
       thumbnailUrl: initial.thumbnail_url ?? '',
-    } : { level: 'BEGINNER', status: 'DRAFT', thumb: 'yellow', price: 0, thumbnailUrl: '' },
+    } : { level: 'BEGINNER', thumb: 'yellow', price: 0, thumbnailUrl: '', instructorId: '', description: '' },
   });
 
   // Determine initial thumb mode when editing
@@ -639,19 +833,24 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
       return;
     }
     // Clear thumbnailUrl when using default glyph/color mode
+    const { instructorId, ...rest } = values;
     const payload = {
-      ...values,
+      ...rest,
       thumbnailUrl: thumbMode === 'default' ? null : (values.thumbnailUrl || null),
     };
+    // Chỉ gửi giảng viên khi đổi: khóa cũ chỉ có tên (chưa gắn tài khoản) không bị xóa mất tên
+    const chosen = instructorId ? Number(instructorId) : null;
+    if (isAdmin && chosen !== (initial?.instructor_id ?? null)) payload.instructorId = chosen;
     try {
       if (mode === 'create') {
-        await api.post(`${apiBase}/courses`, payload);
-        toast.success('Đã tạo khóa học');
+        const { data } = await api.post(`${apiBase}/courses`, payload);
+        toast.success(isAdmin ? 'Đã tạo khóa học' : 'Đã tạo khóa học. Thêm bài học đầu tiên ngay bên dưới.');
+        onSaved({ mode, id: data.id });
       } else {
         await api.put(`${apiBase}/courses/${initial.id}`, payload);
         toast.success('Đã cập nhật khóa học');
+        onSaved({ mode, id: initial.id });
       }
-      onSaved();
     } catch (err) {
       toast.error(apiMessage(err, 'Chưa lưu được khóa học. Thử lại sau giây lát.'));
     }
@@ -815,13 +1014,18 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
 
             {isAdmin && (
               <>
-                <Field label="Giảng viên">
-                  <input {...register('instructorName')} className={inputCls()} placeholder="Tên giảng viên" />
-                </Field>
-
-                <Field label="Trạng thái *" error={errors.status?.message}>
-                  <select {...register('status')} className={inputCls(errors.status)}>
-                    {STATUSES.filter(s => mode !== 'create' || !['PUBLISHED', 'PENDING_REVIEW'].includes(s)).map(s => <option key={s} value={s}>{s}</option>)}
+                <Field label="Giảng viên" className="col-span-2"
+                  error={instructorsError ? 'Không tải được danh sách giảng viên, đóng form rồi mở lại.' : undefined}>
+                  <select {...register('instructorId')} className={inputCls()}>
+                    {!initial?.instructor_id && (
+                      <option value="">{initial?.instructor_name ? `Chưa gắn tài khoản (đang ghi: ${initial.instructor_name})` : 'Chưa gán giảng viên'}</option>
+                    )}
+                    {initial?.instructor_id && !instructors.some(i => i.id === initial.instructor_id) && (
+                      <option value={String(initial.instructor_id)}>{initial.instructor_name ?? `#${initial.instructor_id}`}</option>
+                    )}
+                    {instructors.map(i => (
+                      <option key={i.id} value={String(i.id)}>{i.name} · {i.email}{i.status === 'LOCKED' ? ' (đã khóa)' : ''}</option>
+                    ))}
                   </select>
                 </Field>
               </>
@@ -831,6 +1035,33 @@ export function CourseModal({ apiBase, variant = 'admin', mode, initial, categor
               <textarea {...register('shortDescription')} rows={2} className={cn(inputCls(), 'resize-none')}
                 placeholder="Một câu nói rõ học xong khóa này làm được gì…" />
             </Field>
+
+            <div className="col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="course-description" className="field-label">Mô tả chi tiết (Markdown)</label>
+                <div className="flex gap-1 mb-1.5" role="group" aria-label="Chế độ mô tả">
+                  {[[false, 'Soạn'], [true, 'Xem trước']].map(([value, label]) => (
+                    <button key={label} type="button" onClick={() => setPreview(value)} aria-pressed={preview === value}
+                      className={cn('px-2 py-0.5 rounded text-[11px] font-medium',
+                        preview === value ? 'bg-accent text-accent-ink' : 'text-ink-2 hover:bg-bg-2')}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {preview ? (
+                <div className="min-h-[140px] max-h-[320px] overflow-y-auto rounded-sm border border-edge bg-bg-1 px-3 py-2 text-[14px]">
+                  {watch('description')?.trim()
+                    ? <RichContent content={watch('description')} />
+                    : <p className="text-[13px] text-ink-3">Chưa có mô tả.</p>}
+                </div>
+              ) : (
+                <textarea id="course-description" {...register('description')} rows={7} className={cn(inputCls(errors.description), 'resize-y font-mono text-[13px]')}
+                  placeholder={'## Khóa học này dành cho ai\n…\n\n## Bạn sẽ làm được gì\n- …'} />
+              )}
+              {errors.description && <p className="mt-1 text-[12px] text-danger">{errors.description.message}</p>}
+              <p className="mt-1 text-[11px] text-ink-3">Hiện ở tab "Tổng quan" của trang khóa học. Số bài, video, quiz… được đếm tự động, không cần ghi vào đây.</p>
+            </div>
           </div>
 
           <div className="flex justify-end gap-2 pt-4 mt-4 border-t border-line">
@@ -1057,7 +1288,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
                           className="min-w-0 flex-1 text-[13px] font-medium text-ink leading-snug [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_pre]:my-2 [&_pre]:text-[12px]" />
                       </div>
                       <div className="flex items-center gap-0.5 shrink-0">
-                        <button onClick={() => setQForm({ id: q.id, question: q.question, type: q.type, options: q.options.map(o => ({ text: o.text, isCorrect: o.isCorrect })) })}
+                        <button onClick={() => setQForm({ id: q.id, question: q.question, type: q.type, options: q.options.map(o => ({ id: o.id, text: o.text, isCorrect: o.isCorrect })) })}
                           className="p-1 rounded hover:bg-bg-2 text-ink-3 transition-colors">
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>

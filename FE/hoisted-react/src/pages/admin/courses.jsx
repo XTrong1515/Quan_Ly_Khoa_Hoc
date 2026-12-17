@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import {
   CourseBadge, CurriculumPanel, CourseModal, inputCls,
   LEVELS, LEVEL_LABELS, STATUSES,
@@ -49,8 +50,17 @@ export default function AdminCoursesPage() {
   const [search, setSearch]     = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [level, setLevel]       = useState('');
-  const [searchParams] = useSearchParams();
-  const [status, setStatus]     = useState(() => searchParams.get('status') ?? '');
+  // Bộ lọc trạng thái và "một khóa" nằm trên URL: link trong thông báo (?status=PENDING_REVIEW, ?course=12) mở đúng chỗ,
+  // kể cả khi đang đứng sẵn ở trang này
+  const [searchParams, setSearchParams] = useSearchParams();
+  const status = searchParams.get('status') ?? '';
+  const courseFilter = searchParams.get('course') ?? '';
+  const setParam = (key, value) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (value) next.set(key, value); else next.delete(key);
+    return next;
+  });
+  const setStatus = (value) => setParam('status', value);
   const [sort, setSort]         = useState('manual');
   const [page, setPage]         = useState(1);
   const [modal, setModal]       = useState(null);
@@ -60,8 +70,11 @@ export default function AdminCoursesPage() {
   const [dragOverId, setDragOverId] = useState(null);
   const dragSrcIdx = useRef(null);
 
-  const params   = { search, category: catFilter, level, status, sort, page, limit: 15 };
-  const { data, isLoading } = useCourses(params);
+  // Mở từ thông báo về một khóa → bung sẵn mục lục của khóa đó
+  useEffect(() => { if (courseFilter) setExpandedId(Number(courseFilter)); }, [courseFilter]);
+
+  const params   = { search, category: catFilter, level, status, sort, page, limit: 15, courseId: courseFilter || undefined };
+  const { data, isLoading, isError, refetch } = useCourses(params);
   const { data: catData }   = useCategories();
   const courses     = data?.courses ?? [];
   const totalPages  = data?.totalPages ?? 1;
@@ -82,10 +95,14 @@ export default function AdminCoursesPage() {
     onError: (err) => toast.error(apiMessage(err, 'Chưa ngừng bán được khóa học. Thử lại sau giây lát.')),
   });
 
+  // Gửi kèm thời điểm gửi duyệt admin đang thấy: giảng viên đã gửi lại bản khác thì máy chủ trả 409
   const approveMutation = useMutation({
-    mutationFn: (id) => api.put(`${API}/courses/${id}/approve`),
+    mutationFn: (course) => api.put(`${API}/courses/${course.id}/approve`, { submittedAt: course.submitted_at }),
     onSuccess: () => { toast.success('Đã duyệt — khóa học đã xuất bản'); invalidateCourseQueries(qc); },
-    onError: (err) => toast.error(apiMessage(err, 'Chưa duyệt được khóa học. Thử lại sau giây lát.')),
+    onError: (err) => {
+      toast.error(apiMessage(err, 'Chưa duyệt được khóa học. Thử lại sau giây lát.'));
+      if (err.response?.data?.code === 'COURSE_RESUBMITTED') invalidateCourseQueries(qc);
+    },
   });
 
   const reorderMutation = useMutation({
@@ -147,6 +164,15 @@ export default function AdminCoursesPage() {
         ))}
       </div>
 
+      {courseFilter && (
+        <div className="flex items-center gap-3 mb-4 px-4 py-2.5 bg-bg-2 border border-edge rounded-lg text-[13px] text-ink-2">
+          Đang xem một khóa học từ thông báo.
+          <button type="button" onClick={() => setParam('course', '')} className="ml-auto font-medium text-accent hover:underline">
+            Xem tất cả khóa học
+          </button>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="flex items-center gap-3 mb-5 flex-wrap">
         <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -196,7 +222,8 @@ export default function AdminCoursesPage() {
             {isLoading && (
               <tr><td colSpan={9} className="px-4 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải…</td></tr>
             )}
-            {!isLoading && courses.length === 0 && (
+            {isError && <QueryError colSpan={9} message="Không tải được danh sách khóa học." onRetry={refetch} />}
+            {!isLoading && !isError && courses.length === 0 && (
               <tr><td colSpan={9} className="px-4 py-8 text-center text-[13px] text-ink-3">{search || catFilter || level || status ? 'Không có khóa học nào khớp bộ lọc. Thử đổi từ khóa hoặc bỏ bớt bộ lọc.' : 'Chưa có khóa học nào. Bấm "Tạo khóa học" để bắt đầu.'}</td></tr>
             )}
             {courses.map((c, cIdx) => (
@@ -255,7 +282,7 @@ export default function AdminCoursesPage() {
                       </span>
                     ) : <span className="text-ink-3">—</span>}
                   </td>
-                  <td className="px-4 py-3"><StatusDropdown course={c} /></td>
+                  <td className="px-4 py-3"><StatusDropdown course={c} onArchive={() => setArchiveTarget(c)} /></td>
                   <td className="px-4 py-3">
                     <span className={cn(
                       // Cấp độ không phải trạng thái → không dùng xanh lá / đỏ; cùng một kiểu chip viền
@@ -269,7 +296,7 @@ export default function AdminCoursesPage() {
                       {c.status === 'PENDING_REVIEW' && (
                         <>
                           <button
-                            onClick={() => approveMutation.mutate(c.id)}
+                            onClick={() => approveMutation.mutate(c)}
                             disabled={approveMutation.isPending}
                             className="flex items-center gap-1 px-2 py-1 rounded-md whitespace-nowrap bg-success/15 text-success text-[11px] font-semibold hover:bg-success/25 transition-colors disabled:opacity-50"
                             title="Duyệt & xuất bản">
@@ -302,7 +329,7 @@ export default function AdminCoursesPage() {
                         title="Chỉnh sửa" aria-label={`Chỉnh sửa khóa học "${c.title}"`}>
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      {c.status !== 'ARCHIVED' && (
+                      {!['ARCHIVED', 'PENDING_REVIEW'].includes(c.status) && (
                         <button
                           onClick={() => setArchiveTarget(c)}
                           className="p-1.5 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors"
@@ -317,7 +344,7 @@ export default function AdminCoursesPage() {
                 {expandedId === c.id && (
                   <tr key={`curriculum-${c.id}`}>
                     <td colSpan={9} className="bg-bg-2 px-6 pb-5 pt-0">
-                      <CurriculumPanel apiBase={API} courseId={c.id} courseTitle={c.title} />
+                      <CurriculumPanel apiBase={API} courseId={c.id} courseTitle={c.title} courseStatus={c.status} />
                     </td>
                   </tr>
                 )}
@@ -346,8 +373,9 @@ export default function AdminCoursesPage() {
           <p className="mt-2">
             {archiveTarget.student_count > 0
               ? <>{archiveTarget.student_count} học viên đã mua <b className="text-ink">vẫn học tiếp</b> bình thường. Đơn hàng, doanh thu và đánh giá được giữ nguyên.</>
-              : 'Đơn hàng, doanh thu và đánh giá được giữ nguyên. Có thể đổi trạng thái lại trong mục Chỉnh sửa.'}
+              : 'Đơn hàng, doanh thu và đánh giá được giữ nguyên. Có thể đổi lại ở cột Trạng thái.'}
           </p>
+          {archiveTarget.instructor_name && <p className="mt-2">Giảng viên {archiveTarget.instructor_name} sẽ được thông báo.</p>}
         </ConfirmDialog>
       )}
 
@@ -374,13 +402,14 @@ export default function AdminCoursesPage() {
 }
 
 /* ── Inline status dropdown ─────────────────────────────────────── */
+// Chờ duyệt chỉ đi qua Duyệt / Từ chối; Lưu trữ đi qua hộp xác nhận ngừng bán. Mỗi lần đổi, giảng viên được báo.
 const STATUS_OPTIONS = [
   { value: 'PUBLISHED', label: 'Đã xuất bản', dot: 'bg-success' },
   { value: 'DRAFT',     label: 'Nháp',      dot: 'bg-ink-3'   },
   { value: 'ARCHIVED',  label: 'Lưu trữ',   dot: 'bg-ink-3'   },
 ];
 
-function StatusDropdown({ course }) {
+function StatusDropdown({ course, onArchive }) {
   const qc  = useQueryClient();
   const ref = useRef(null);
   const [open, setOpen] = useState(false);
@@ -395,7 +424,7 @@ function StatusDropdown({ course }) {
   const mutation = useMutation({
     mutationFn: (status) => api.put(`/api/admin/courses/${course.id}`, { status }),
     onSuccess: (_, status) => {
-      toast.success(`Đã chuyển sang "${STATUS_OPTIONS.find(o => o.value === status)?.label}"`);
+      toast.success(`Đã chuyển sang "${STATUS_LABELS[status]}". Giảng viên đã được thông báo.`);
       qc.invalidateQueries({ queryKey: ['admin-courses'] });
       qc.invalidateQueries({ queryKey: ['home'] });
       qc.invalidateQueries({ queryKey: ['courses'] });
@@ -404,6 +433,10 @@ function StatusDropdown({ course }) {
     },
     onError: (err) => toast.error(apiMessage(err, 'Chưa đổi được trạng thái khóa học. Thử lại sau giây lát.')),
   });
+
+  if (course.status === 'PENDING_REVIEW') {
+    return <span title="Khóa chờ duyệt: dùng nút Duyệt hoặc Từ chối"><StatusBadge status="pending_review" /></span>;
+  }
 
   return (
     <div ref={ref} className="relative">
@@ -423,7 +456,10 @@ function StatusDropdown({ course }) {
             return (
               <button
                 key={opt.value}
-                onClick={() => { if (!active) mutation.mutate(opt.value); }}
+                onClick={() => {
+                  if (active) return;
+                  if (opt.value === 'ARCHIVED') { setOpen(false); onArchive(); } else mutation.mutate(opt.value);
+                }}
                 disabled={active || mutation.isPending}
                 className={cn(
                   'w-full flex items-center gap-2.5 px-3 py-2 text-[12px] transition-colors text-left',
@@ -446,9 +482,12 @@ function StatusDropdown({ course }) {
 function RejectModal({ course, onClose, onDone }) {
   const [reason, setReason] = useState('');
   const mutation = useMutation({
-    mutationFn: () => api.put(`${API}/courses/${course.id}/reject`, { reason }),
+    mutationFn: () => api.put(`${API}/courses/${course.id}/reject`, { reason, submittedAt: course.submitted_at }),
     onSuccess: () => { toast.success('Đã từ chối và gửi lý do cho giảng viên'); onDone(); },
-    onError: (err) => toast.error(apiMessage(err, 'Chưa gửi được quyết định từ chối. Thử lại sau giây lát.')),
+    onError: (err) => {
+      toast.error(apiMessage(err, 'Chưa gửi được quyết định từ chối. Thử lại sau giây lát.'));
+      if (err.response?.data?.code === 'COURSE_RESUBMITTED') onDone();
+    },
   });
 
   return (

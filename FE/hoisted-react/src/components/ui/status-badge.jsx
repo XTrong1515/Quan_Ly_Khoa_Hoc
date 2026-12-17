@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 const MAP = {
   paid:      { color: 'text-success bg-success/10 border-success/25',  label: 'Đã thanh toán' },
   // Nhãn nền nhạt + chữ màu trạng thái (đạt AA ở cả hai giao diện); trạng thái chờ dùng warn
-  pending:   { color: 'text-warn bg-warn/10 border-warn/25',    label: 'Đang chờ' },
+  pending:   { color: 'text-warn bg-warn/10 border-warn/25',    label: 'Chờ thanh toán' },
   failed:    { color: 'text-danger bg-danger/10 border-danger/25',    label: 'Thất bại' },
   cancelled: { color: 'text-ink-2 bg-bg-2 border-edge',          label: 'Đã hủy' },
   refund:    { color: 'text-ink-2 bg-bg-2 border-edge',          label: 'Hoàn tiền' },

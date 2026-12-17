@@ -6,14 +6,17 @@ const pool = require('../config/db');
  * Không phải chủ → 404 (không tiết lộ tài nguyên của người khác có tồn tại hay không).
  * ADMIN được bỏ qua kiểm tra.
  */
+const LESSON_INFO = 'l.title AS lessonTitle, l.hidden_at IS NOT NULL AS lessonHidden'; // cho notifyPublishedChange
 const OWNER_SQL = {
   course:   'SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status FROM courses c WHERE c.id = ?',
-  lesson:   `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status
+  section:  `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status
+             FROM course_sections s JOIN courses c ON c.id = s.course_id WHERE s.id = ?`,
+  lesson:   `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status, ${LESSON_INFO}
              FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ?`,
-  quiz:     `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status
+  quiz:     `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status, ${LESSON_INFO}
              FROM quizzes q JOIN lessons l ON l.id = q.lesson_id JOIN courses c ON c.id = l.course_id
              WHERE q.id = ?`,
-  question: `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status
+  question: `SELECT c.id AS courseId, c.instructor_id AS ownerId, c.status, ${LESSON_INFO}
              FROM quiz_questions qq JOIN quizzes q ON q.id = qq.quiz_id
              JOIN lessons l ON l.id = q.lesson_id JOIN courses c ON c.id = l.course_id
              WHERE qq.id = ?`,
@@ -22,7 +25,8 @@ const OWNER_SQL = {
 const NOT_FOUND = { message: 'Không tìm thấy' };
 
 /**
- * requireOwnership('lesson', 'lessonId') — đọc req.params[param], gắn req.course = { courseId, ownerId, status }.
+ * requireOwnership('lesson', 'lessonId') — đọc req.params[param], gắn req.course = { courseId, ownerId, status }
+ * (bài học / quiz / câu hỏi có thêm lessonTitle, lessonHidden).
  */
 function requireOwnership(entity, param = 'id') {
   const sql = OWNER_SQL[entity];

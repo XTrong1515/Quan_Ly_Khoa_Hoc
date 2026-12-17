@@ -33,16 +33,21 @@ function splitRevenue(price, { instructorId, commissionRate }) {
  *  - chụp instructor_id / commission_rate / instructor_earning vào order_items
  *  - paymentFeeRate (% phí cổng, mặc định 0): phí trừ khỏi giá TRƯỚC khi chia — chỉ thanh toán qua cổng truyền vào;
  *    admin xác nhận chuyển khoản, đơn 0đ, seed giữ 0
+ *  - paymentMethod: ghi đè orders.payment_method (MANUAL / FREE / cổng đã thu tiền); null = giữ nguyên
+ *  - fromStatuses: chỉ khác mặc định khi admin mở lại khóa cho đơn đã hủy mà tiền đã về (payment_issues)
  *  - tạo enrollment, tăng courses.student_count cho mỗi enrollment MỚI
- * Trả { changed: false } nếu đơn không còn PENDING; { changed: true, order } nếu vừa chuyển.
+ * Trả { changed: false } nếu đơn không còn ở trạng thái cho phép; { changed: true, order } nếu vừa chuyển.
  */
-async function markOrderPaid(orderId, { transactionId = null, paymentFeeRate = 0 } = {}) {
+async function markOrderPaid(orderId, {
+  transactionId = null, paymentFeeRate = 0, paymentMethod = null, fromStatuses = ['PENDING'],
+} = {}) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
     const [upd] = await conn.query(
-      "UPDATE orders SET status = 'PAID', transaction_id = ?, paid_at = NOW() WHERE id = ? AND status = 'PENDING'",
-      [transactionId, orderId],
+      `UPDATE orders SET status = 'PAID', transaction_id = ?, paid_at = NOW(), cancel_reason = NULL,
+              payment_method = COALESCE(?, payment_method) WHERE id = ? AND status IN (?)`,
+      [transactionId, paymentMethod, orderId, fromStatuses],
     );
     if (!upd.affectedRows) {
       await conn.rollback();

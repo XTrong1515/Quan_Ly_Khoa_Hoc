@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useSearchParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle, XCircle, Loader2, PartyPopper, Receipt } from 'lucide-react';
+import { CheckCircle, XCircle, Loader2, PartyPopper, Receipt, ShieldCheck } from 'lucide-react';
 import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
 import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
+import { returnState } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
 
 /* Centered result screen with grid backdrop and glowing status icon */
@@ -36,9 +37,10 @@ export default function PaymentResultPage() {
   const [searchParams] = useSearchParams();
   const navigate        = useNavigate();
   const { role }        = useAuth();
-  const { clear }       = useCart();
+  const location        = useLocation();
+  const removeFromCart  = useCart((s) => s.remove);
 
-  const [state, setState] = useState('verifying'); // 'verifying' | 'success' | 'failed' | 'processing' | 'error'
+  const [state, setState] = useState('verifying'); // 'verifying' | 'success' | 'failed' | 'received' | 'processing' | 'error'
   const [errorMsg, setErrorMsg] = useState('');
   const [orderInfo, setOrderInfo] = useState(null);
   const verifiedRef = useRef(false);
@@ -65,7 +67,8 @@ export default function PaymentResultPage() {
     verifiedRef.current = true;
 
     if (role === 'guest') {
-      navigate('/login', { replace: true });
+      // Mang theo ?apptransid=… — mất nó thì tiền đã trả mà đơn không được xác nhận
+      navigate('/login', { replace: true, state: returnState(location) });
       return;
     }
 
@@ -90,8 +93,10 @@ export default function PaymentResultPage() {
       .then(({ data }) => {
         setOrderInfo(data);
         if (data.success) {
-          clear(); // remove paid courses from cart
+          (data.courseIds ?? []).forEach(removeFromCart); // chỉ bỏ khóa trong đơn này, khóa khác vẫn nằm trong giỏ
           setState('success');
+        } else if (data.status === 'PAID_AFTER_CANCEL') {
+          setState('received');
         } else if (data.status === 'PROCESSING') {
           // ZaloPay có thể cần vài giây để chốt giao dịch → tự hỏi lại vài lần trước khi nhờ học viên bấm
           if (attempt < 4) retryTimer.current = setTimeout(() => verify(attempt + 1), 3000);
@@ -164,6 +169,38 @@ export default function PaymentResultPage() {
               </div>
             </dl>
           </div>
+          {orderInfo?.duplicate && !orderInfo.refunded && (
+            <p className="mx-auto mt-4 max-w-[46ch] text-[14px] leading-relaxed text-warn" role="alert">
+              Đơn này đã được thanh toán trước đó, nên lần trả vừa rồi là khoản thừa. Quản trị viên đã nhận được thông báo để hoàn lại cho bạn.
+            </p>
+          )}
+        </ResultScreen>
+      </>
+    );
+  }
+
+  // Tiền đã về nhưng đơn đã hủy: tuyệt đối không bảo học viên trả lại lần nữa
+  if (state === 'received') {
+    return (
+      <>
+        <Seo title="Đã nhận thanh toán — LearningJS" />
+        <ResultScreen
+          tone="neutral"
+          icon={ShieldCheck}
+          title={orderInfo?.refunded ? 'Đã hoàn tiền cho bạn' : 'Đã nhận tiền, đang xử lý'}
+          actions={<Link to="/me/orders"><Button size="lg">Theo dõi đơn hàng</Button></Link>}
+        >
+          <p className="text-ink-2 leading-relaxed">
+            {orderInfo?.refunded ? (
+              <>Khoản thanh toán cho đơn <span className="font-mono text-ink">{orderCode}</span> đã được hoàn lại.</>
+            ) : (
+              <>
+                Chúng tôi đã nhận {amount !== null && <b className="text-ink">{formatVND(amount)}</b>} cho đơn{' '}
+                <span className="font-mono text-ink">{orderCode}</span>, nhưng đơn này đã bị hủy trước khi tiền tới.
+                <b className="text-ink"> Đừng thanh toán lại.</b> Quản trị viên sẽ mở khóa học hoặc hoàn tiền, và bạn sẽ nhận được thông báo.
+              </>
+            )}
+          </p>
         </ResultScreen>
       </>
     );

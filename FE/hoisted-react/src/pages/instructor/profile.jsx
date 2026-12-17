@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 
 const inputCls = 'field';
@@ -10,7 +11,7 @@ const labelCls = 'field-label';
 /** Hồ sơ giảng viên: thông tin hiển thị trên trang khóa học + tài khoản nhận doanh thu. */
 export default function InstructorProfilePage() {
   const qc = useQueryClient();
-  const { data } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['instructor-profile'],
     queryFn: () => api.get('/api/instructor/profile').then((r) => r.data.profile),
   });
@@ -33,7 +34,8 @@ export default function InstructorProfilePage() {
     <div className="p-5 sm:p-8 max-w-3xl">
       <h1 className="display text-[32px] mb-6">Hồ sơ giảng viên</h1>
 
-      {!form ? <p className="font-mono text-[12px] text-ink-3">Đang tải…</p> : (
+      {!form && isError && <QueryError message="Không tải được hồ sơ giảng viên." onRetry={refetch} />}
+      {!form ? (!isError && <p className="font-mono text-[12px] text-ink-3">Đang tải…</p>) : (
         <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="space-y-6">
           <section className="card p-5 space-y-4">
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em]">Hiển thị trên trang khóa học</p>

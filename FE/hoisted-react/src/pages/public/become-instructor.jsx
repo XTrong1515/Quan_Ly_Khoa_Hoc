@@ -8,6 +8,7 @@ import { Seo } from '@/components/seo.jsx';
 import { api, setToken } from '@/lib/api';
 import { useAuth } from '@/store/auth';
 import { ApplicationForm } from '@/components/application-form.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 
 const BENEFITS = [
   { icon: GraduationCap, title: 'Công cụ soạn khóa học', text: 'Video bảo mật, tài liệu PDF, quiz và bài tập code chấm tự động.' },
@@ -20,21 +21,24 @@ export default function BecomeInstructorPage() {
   const navigate = useNavigate();
   const { role, user, refreshToken } = useAuth();
   const [switching, setSwitching] = useState(false);
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['my-instructor-application'],
     queryFn: () => api.get('/api/instructor-applications/me').then((r) => r.data),
     enabled: role !== 'guest',
   });
   const application = data?.application;
+  // Vai trò THẬT do máy chủ trả: vai trò lưu ở trình duyệt có thể đã cũ (vừa được duyệt, admin vừa đổi quyền)
+  const serverRole = data?.role;
+  const staff = serverRole === 'INSTRUCTOR' || serverRole === 'ADMIN';
 
-  // Đơn đã duyệt: xin access token mới (role mới nằm trong token) — không bắt đăng nhập lại
+  // Quyền vừa đổi: xin access token mới rồi cập nhật vai trò theo máy chủ — không bắt đăng nhập lại
   const enterInstructorArea = async () => {
     setSwitching(true);
     try {
       const { data: t } = await api.post('/api/auth/refresh', { refreshToken });
       setToken(t.accessToken);
-      useAuth.setState({ token: t.accessToken, role: 'instructor', user: { ...user, role: 'INSTRUCTOR' } });
-      navigate('/instructor');
+      useAuth.setState({ token: t.accessToken, role: serverRole.toLowerCase(), user: { ...user, role: serverRole } });
+      navigate(serverRole === 'ADMIN' ? '/admin/courses' : '/instructor');
     } catch {
       toast.error('Phiên đăng nhập đã cũ. Đăng nhập lại để vào khu vực giảng viên.');
     } finally { setSwitching(false); }
@@ -51,25 +55,28 @@ export default function BecomeInstructorPage() {
         </div>
       </div>
     );
-  } else if (role === 'instructor' || role === 'admin') {
-    body = (
-      <div className="card p-6 flex items-center gap-3">
-        <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
-        <p className="flex-1 text-[14px] text-ink">Tài khoản của bạn đã có quyền giảng viên.</p>
-        <Link to={role === 'admin' ? '/admin/courses' : '/instructor'}><Button>Vào khu vực quản lý</Button></Link>
-      </div>
-    );
   } else if (isLoading) {
     body = <p className="text-[12px] text-ink-3">Đang tải trạng thái đơn…</p>;
-  } else if (application?.status === 'APPROVED') {
+  } else if (isError) {
+    body = <QueryError message="Không tải được trạng thái đơn đăng ký." onRetry={refetch} />;
+  } else if (staff) {
+    // Trình duyệt còn giữ vai trò cũ → làm mới token trước khi vào, nếu không trang quản lý chặn lại
+    const fresh = role === serverRole.toLowerCase();
+    const area = serverRole === 'ADMIN' ? '/admin/courses' : '/instructor';
     body = (
       <div className="card p-6 flex flex-wrap items-center gap-3">
         <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
-        <p className="flex-1 text-[14px] text-ink">Đơn của bạn đã được duyệt — chào mừng giảng viên mới!</p>
-        <Button onClick={enterInstructorArea} disabled={switching}>{switching ? 'Đang chuyển…' : 'Vào khu vực giảng viên'}</Button>
+        <p className="flex-1 text-[14px] text-ink">
+          {application?.status === 'APPROVED' && !fresh
+            ? 'Đơn của bạn đã được duyệt — chào mừng giảng viên mới!'
+            : 'Tài khoản của bạn đã có quyền giảng viên.'}
+        </p>
+        {fresh
+          ? <Link to={area}><Button>Vào khu vực quản lý</Button></Link>
+          : <Button onClick={enterInstructorArea} disabled={switching}>{switching ? 'Đang chuyển…' : 'Vào khu vực quản lý'}</Button>}
       </div>
     );
-  } else if (application?.status === 'PENDING') {
+  } else if (!data?.canApply && application?.status === 'PENDING') {
     body = (
       <div className="card p-6 flex items-start gap-3">
         <Clock className="w-5 h-5 text-accent shrink-0 mt-0.5" />
@@ -84,6 +91,11 @@ export default function BecomeInstructorPage() {
   } else {
     body = (
       <div className="space-y-4">
+        {application?.status === 'APPROVED' && (
+          <p className="px-4 py-3 rounded-sm border border-edge bg-bg-1 text-[13px] text-ink-2">
+            Tài khoản của bạn hiện không còn quyền giảng viên. Muốn dạy lại, hãy gửi đơn mới bên dưới.
+          </p>
+        )}
         {application?.status === 'REJECTED' && (
           <div className="flex items-start gap-3 px-4 py-3 rounded-sm border border-danger bg-bg-1 text-danger font-medium shadow-sm text-[13px]">
             <XCircle className="w-4 h-4 shrink-0 mt-0.5" />

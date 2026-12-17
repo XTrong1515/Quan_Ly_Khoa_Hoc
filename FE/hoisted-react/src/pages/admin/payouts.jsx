@@ -35,6 +35,7 @@ export default function AdminPayoutsPage() {
   const [creating, setCreating] = useState(null);
   const [paying, setPaying] = useState(null);
   const [rating, setRating] = useState(null);
+  const [recovering, setRecovering] = useState(null);
 
   const { data: summary, isError, refetch } = useQuery({
     queryKey: ['admin-payout-summary'],
@@ -121,7 +122,12 @@ export default function AdminPayoutsPage() {
                 <td className="px-4 py-3 font-mono text-[13px] font-semibold text-ink">
                   {formatVND(i.balance)}
                   {i.unpaidSales > 0 && <p className="text-[12px] font-normal text-ink-3">{i.unpaidSales} đơn</p>}
-                  {i.debt > 0 && <p className="text-[12px] font-normal text-warn">đã trừ {formatVND(i.debt)} đơn hủy</p>}
+                  {i.debt > 0 && (
+                    <button type="button" onClick={() => setRecovering(i)}
+                      className="block text-left text-[12px] font-normal text-warn hover:underline">
+                      nợ {formatVND(i.debt)} từ đơn hủy · ghi nhận đã thu
+                    </button>
+                  )}
                 </td>
                 <td className="px-4 py-3 text-[12px] text-ink-3 max-w-[200px] truncate" title={i.bank ?? ''}>
                   {i.bank ?? <span className="text-danger">Chưa có</span>}
@@ -157,6 +163,7 @@ export default function AdminPayoutsPage() {
 
       {creating && <CreatePayoutModal instructor={creating} onClose={() => setCreating(null)} onDone={() => { setCreating(null); setTab('PENDING'); invalidate(qc); }} />}
       {paying && <MarkPaidModal payout={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); invalidate(qc); }} />}
+      {recovering && <RecoverDebtModal instructor={recovering} onClose={() => setRecovering(null)} onDone={() => { setRecovering(null); invalidate(qc); }} />}
       {rating && <CommissionModal instructor={rating} defaultRate={summary?.defaultCommission} onClose={() => setRating(null)} onDone={() => { setRating(null); invalidate(qc); }} />}
     </div>
   );
@@ -231,7 +238,10 @@ function PayoutList({ status, onPay, onCancel }) {
               <tr>
                 <td className="px-4 py-3 font-mono text-[12px] text-ink-2">{fmtDate(p.createdAt)}</td>
                 <td className="px-4 py-3 text-ink">{p.instructorName}</td>
-                <td className="px-4 py-3 font-mono text-[13px] font-semibold">{formatVND(p.amount)}</td>
+                <td className="px-4 py-3 font-mono text-[13px] font-semibold">
+                  {p.amount < 0 ? <span className="text-success">+{formatVND(-p.amount)}</span> : formatVND(p.amount)}
+                  {p.amount < 0 && <p className="font-sans text-[12px] font-normal text-ink-3">giảng viên chuyển lại</p>}
+                </td>
                 <td className="px-4 py-3">
                   {p.itemCount > 0 ? (
                     <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} aria-expanded={open === p.id}
@@ -363,6 +373,33 @@ function MarkPaidModal({ payout, onClose, onDone }) {
       <div className="flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
         <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !bankRef.trim()}>Đánh dấu đã chuyển</Button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Đơn bị hủy sau khi đã chi trả → giảng viên nợ lại. Khi họ chuyển trả, ghi nhận để không trừ vào lần chi sau. */
+function RecoverDebtModal({ instructor, onClose, onDone }) {
+  const [amount, setAmount] = useState(String(instructor.debt));
+  const [bankRef, setBankRef] = useState('');
+  const value = Math.round(Number(amount));
+  const valid = Number.isFinite(value) && value > 0 && value <= instructor.debt && bankRef.trim();
+  const m = useMutation({
+    mutationFn: () => api.post('/api/admin/payouts/recover', { instructorId: instructor.id, amount: value, bankRef }),
+    onSuccess: () => { toast.success(`Đã ghi nhận ${formatVND(value)} ${instructor.name} chuyển lại`); onDone(); },
+    onError: (err) => toast.error(apiMessage(err, 'Chưa ghi nhận được. Thử lại sau giây lát.')),
+  });
+  return (
+    <Modal title="Ghi nhận giảng viên chuyển lại tiền" onClose={onClose}>
+      <p className="text-[13px] text-ink-2">
+        {instructor.name} đang nợ <b className="text-ink">{formatVND(instructor.debt)}</b> vì có đơn bị hủy sau khi đã chi trả.
+        Chỉ ghi nhận khi tiền đã về tài khoản nền tảng; nếu không, khoản nợ sẽ tự trừ vào lần chi trả sau.
+      </p>
+      <input aria-label="Số tiền đã nhận lại" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))} className={inputCls} />
+      <input aria-label="Mã giao dịch ngân hàng" value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="Mã giao dịch ngân hàng" maxLength={100} className={inputCls} />
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" size="sm" onClick={onClose}>Hủy</Button>
+        <Button size="sm" onClick={() => m.mutate()} disabled={m.isPending || !valid}>Ghi nhận đã thu</Button>
       </div>
     </Modal>
   );

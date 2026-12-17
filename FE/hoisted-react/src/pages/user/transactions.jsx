@@ -7,7 +7,8 @@ import { Seo } from '@/components/seo.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
-import { formatVND } from '@/lib/format';
+import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
+import { formatVND, paymentLabel } from '@/lib/format';
 
 function useTransactions() {
   return useQuery({
@@ -23,7 +24,7 @@ export default function TransactionsPage() {
   const total = transactions.reduce((sum, t) => (t.status === 'PAID' ? sum + Number(t.amount) : sum), 0);
 
   return (
-    <AccountShell title="Giao dịch" desc="Lịch sử thanh toán qua ZaloPay">
+    <AccountShell title="Giao dịch" desc="Những đơn đã trả tiền và các khoản hoàn lại">
       <Seo title="Lịch sử giao dịch — LearningJS" />
 
       {!isLoading && transactions.length > 0 && (
@@ -68,7 +69,7 @@ export default function TransactionsPage() {
           <div className="relative">
             <Receipt className="w-8 h-8 mx-auto mb-4 text-ink-3" aria-hidden="true" />
             <h3 className="font-display font-semibold text-[17px] mb-1.5">Chưa có giao dịch nào</h3>
-            <p className="text-ink-2 text-[14px] mb-6">Mỗi lần thanh toán qua ZaloPay, thành công hay thất bại, đều được ghi lại ở đây.</p>
+            <p className="text-ink-2 text-[14px] mb-6">Đơn đã thanh toán và các khoản hoàn tiền sẽ hiện ở đây.</p>
             <Link to="/courses"><Button variant="ghost">Xem khóa học</Button></Link>
           </div>
         </div>
@@ -99,13 +100,14 @@ export default function TransactionsPage() {
                         {new Date(t.paid_at ?? t.created_at).toLocaleDateString('vi-VN')}
                       </td>
                       <td className="px-5 py-3.5 font-mono text-[13px] text-ink-2">
-                        {t.payment_method ?? 'VNPay'}
+                        {paymentLabel(t.payment_method, t.transaction_id)}
                       </td>
                       <td className="px-5 py-3.5 font-mono font-semibold text-[14px] text-ink text-right tabular-nums whitespace-nowrap">
                         {formatVND(t.amount)}
                       </td>
                       <td className="px-5 py-3.5">
                         <StatusBadge status={t.status} />
+                        <PaymentIssueNotes issues={t.issues} className="mt-1.5 max-w-[240px]" />
                       </td>
                     </tr>
                   ))}

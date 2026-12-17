@@ -1,4 +1,4 @@
-import { useNavigate, Link } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Trash2, ShoppingCart, ArrowRight, Lock, AlertCircle, ShieldCheck, Infinity as InfinityIcon } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
 import { api, apiMessage } from '@/lib/api';
 import { formatVND, formatPrice } from '@/lib/format';
+import { returnState } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
 
 function useCartCourses(ids) {
@@ -37,9 +38,10 @@ function useEnrolledCourseIds(enabled) {
 }
 
 export default function CartPage() {
-  const { items, remove, clear } = useCart();
+  const { items, remove } = useCart();
   const { role } = useAuth();
   const navigate  = useNavigate();
+  const location  = useLocation();
 
   const courseIds = items.map((i) => i.courseId);
   const { data: courses = [], isLoading, isError, refetch } = useCartCourses(courseIds);
@@ -66,7 +68,7 @@ export default function CartPage() {
       api.post('/api/orders', { courseIds: payableIds }).then((r) => r.data),
     // Giỏ chỉ được xóa khi thanh toán xong — trả tiền thất bại thì học viên không phải chọn lại từ đầu
     onSuccess: ({ orderId, free }) => {
-      if (free) clear();
+      if (free) payableIds.forEach(remove);
       navigate(`/payment/pending/${orderId}`);
     },
     onError: (err) => {
@@ -79,7 +81,7 @@ export default function CartPage() {
   const handleCheckout = () => {
     if (role === 'guest') {
       toast.error('Đăng nhập để thanh toán — giỏ hàng của bạn vẫn được giữ nguyên.');
-      navigate('/login');
+      navigate('/login', { state: returnState(location) });
       return;
     }
     checkoutMutation.mutate();
@@ -130,7 +132,7 @@ export default function CartPage() {
         {hasOwnedItem && (
           <div className="flex items-start gap-2.5 px-4 py-3 mb-6 bg-bg-1 border border-warn rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
             <AlertCircle className="w-4 h-4 text-warn shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Giỏ hàng có khóa học bạn đã sở hữu. Xóa các khóa có nhãn "Đã sở hữu" để tiếp tục thanh toán.</span>
+            <span>Khóa học có nhãn "Đã sở hữu" không được tính vào đơn hàng.</span>
           </div>
         )}
 
@@ -252,9 +254,9 @@ export default function CartPage() {
                 size="lg"
                 className={cn(
                   'w-full justify-center',
-                  !hasOwnedItem && pricesKnown && 'shadow',
+                  payableIds.length > 0 && pricesKnown && 'shadow',
                 )}
-                disabled={checkoutMutation.isPending || !pricesKnown || hasOwnedItem}
+                disabled={checkoutMutation.isPending || !pricesKnown || payableIds.length === 0}
                 onClick={handleCheckout}
               >
                 {checkoutMutation.isPending ? 'Đang tạo đơn hàng…' : (

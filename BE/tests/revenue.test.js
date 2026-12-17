@@ -146,7 +146,7 @@ describe('Doanh thu & chi trả giảng viên', () => {
     // Đơn bị admin hủy sau khi thanh toán → không được tính doanh thu
     const cancelled = await createOrder(await createUser(), [course.id]);
     await markOrderPaid(cancelled.id);
-    await request(app).put(`/api/admin/orders/${cancelled.id}/cancel`).set(authHeader(admin));
+    await request(app).put(`/api/admin/orders/${cancelled.id}/cancel`).set(authHeader(admin)).send({ reason: 'Hoàn tiền' });
   });
 
   it('giảng viên thấy đúng doanh thu (bỏ đơn đã hủy), theo ngày và theo khóa', async () => {
@@ -249,7 +249,7 @@ describe('Doanh thu & chi trả giảng viên', () => {
     const [[paid]] = await pool.query("SELECT id FROM instructor_payouts WHERE status = 'PAID' LIMIT 1");
     const { body } = await request(app).get(`/api/admin/payouts/sales?payoutId=${pending.id}`).set(authHeader(admin));
     expect(body.sales).toHaveLength(1);
-    const blocked = await request(app).put(`/api/admin/orders/${body.sales[0].orderId}/cancel`).set(authHeader(admin));
+    const blocked = await request(app).put(`/api/admin/orders/${body.sales[0].orderId}/cancel`).set(authHeader(admin)).send({ reason: 'Hoàn tiền' });
     expect(blocked.status).toBe(409);
     expect(blocked.body.code).toBe('ORDER_IN_PENDING_PAYOUT');
 
@@ -261,7 +261,7 @@ describe('Doanh thu & chi trả giảng viên', () => {
   it('đơn bị hủy SAU khi đã chi trả → khấu trừ đúng một lần vào khoản chi trả sau', async () => {
     const [[paidItem]] = await pool.query(
       "SELECT oi.order_id FROM order_items oi JOIN instructor_payouts p ON p.id = oi.payout_id AND p.status = 'PAID' WHERE oi.instructor_id = ?", [teacher.id]);
-    expect((await request(app).put(`/api/admin/orders/${paidItem.order_id}/cancel`).set(authHeader(admin))).status).toBe(200);
+    expect((await request(app).put(`/api/admin/orders/${paidItem.order_id}/cancel`).set(authHeader(admin)).send({ reason: 'Hoàn tiền' })).status).toBe(200);
     const row = async () => (await request(app).get('/api/admin/payouts/summary').set(authHeader(admin))).body.instructors.find((i) => i.id === teacher.id);
     expect(await row()).toMatchObject({ balance: 0, debt: 350000, unpaidSales: 1 });
 

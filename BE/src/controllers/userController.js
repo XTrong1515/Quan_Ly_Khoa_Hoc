@@ -35,6 +35,8 @@ async function updateProfile(req, res) {
       'UPDATE users SET full_name = ?, username = ?, phone = ?, bio = ? WHERE id = ?',
       [name.trim(), cleanUsername, phone?.trim() || null, bio?.trim() || null, userId],
     );
+    // courses.instructor_name là bản sao để hiển thị và tìm kiếm → đổi theo, nếu không trang khóa học còn tên cũ
+    await pool.query('UPDATE courses SET instructor_name = ? WHERE instructor_id = ?', [name.trim(), userId]);
 
     const [rows] = await pool.query(
       'SELECT id, email, full_name, avatar_url, username, phone, bio, role FROM users WHERE id = ?',

@@ -256,6 +256,52 @@ async function createPayout(req, res) {
 }
 
 
+/**
+ * POST /api/admin/payouts/recover  { instructorId, amount, bankRef, note? }
+ * Giảng viên chuyển lại phần đã nhận của đơn bị hủy. Ghi thành khoản chi trả ÂM đã hoàn tất → số dư và khoản
+ * khấu trừ tự về đúng. Không có đường này thì giảng viên ngừng bán sẽ nợ mãi và không đổi được vai trò.
+ */
+async function recoverDebt(req, res) {
+  const instructorId = parseInt(req.body?.instructorId, 10);
+  const amount  = Math.round(Number(req.body?.amount));
+  const bankRef = typeof req.body?.bankRef === 'string' ? req.body.bankRef.trim().slice(0, 100) : '';
+  const note    = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : '';
+  if (!Number.isInteger(instructorId)) return res.status(400).json({ message: 'Thiếu giảng viên' });
+  if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ message: 'Số tiền thu hồi phải lớn hơn 0' });
+  if (!bankRef) return res.status(400).json({ message: 'Nhập mã giao dịch giảng viên chuyển lại' });
+
+  const conn = await pool.getConnection();
+  const fail = async (status, message) => { await conn.rollback(); return res.status(status).json({ message }); };
+  try {
+    await conn.beginTransaction();
+    const [[u]] = await conn.query("SELECT id FROM users WHERE id = ? AND role = 'INSTRUCTOR' FOR UPDATE", [instructorId]);
+    if (!u) return await fail(404, 'Không tìm thấy giảng viên');
+    const { balance } = await revenue.balanceOf(instructorId, conn);
+    const { unpaid } = (await revenue.unpaidTotals([instructorId], conn)).get(instructorId);
+    const debt = revenue.debtOf(unpaid, balance);
+    if (amount > debt) return await fail(409, `Giảng viên chỉ còn nợ ${debt.toLocaleString('vi-VN')}đ. Tải lại rồi thử lại.`);
+    const [r] = await conn.query(
+      `INSERT INTO instructor_payouts (instructor_id, amount, status, bank_ref, note, created_by, paid_by, paid_at)
+       VALUES (?, ?, 'PAID', ?, ?, ?, ?, NOW())`,
+      [instructorId, -amount, bankRef, note || 'Giảng viên chuyển lại phần đã nhận của đơn bị hủy', req.user.id, req.user.id],
+    );
+    await conn.commit();
+    await createNotification(instructorId, {
+      type: 'debt_recovered',
+      title: 'Đã ghi nhận khoản bạn chuyển lại',
+      body: `LearningJS đã nhận lại ${amount.toLocaleString('vi-VN')}đ (mã GD ${bankRef}). Khoản này không còn bị khấu trừ vào lần chi trả sau.`,
+      link: '/instructor/revenue',
+    });
+    return res.status(201).json({ id: r.insertId });
+  } catch (err) {
+    await conn.rollback();
+    console.error('[admin/payouts/recover]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  } finally {
+    conn.release();
+  }
+}
+
 /* PUT /api/admin/payouts/:id/paid  { bankRef } */
 async function markPayoutPaid(req, res) {
   const id = parseInt(req.params.id, 10);
@@ -313,5 +359,5 @@ async function setCommission(req, res) {
 
 module.exports = {
   myRevenue, getProfile, updateProfile,
-  payoutSummary, listPayouts, listSales, remindBank, createPayout, markPayoutPaid, cancelPayout, setCommission,
+  payoutSummary, listPayouts, listSales, remindBank, createPayout, recoverDebt, markPayoutPaid, cancelPayout, setCommission,
 };

@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { authMiddleware } = require('../middleware/auth');
 const {
-  createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, cancelMyOrder,
+  createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder, cancelMyOrder,
   myOrders, getOrder,
   myTransactions,
 } = require('../controllers/orderController');
@@ -20,6 +20,7 @@ router.post('/',          createOrder);
 router.post('/verify',    verifyPayment);
 router.get('/:id',        getOrder);
 router.post('/:id/pay',   payOrder);
+router.post('/:id/check', checkMyOrder);
 router.post('/:id/cancel', cancelMyOrder);
 
 module.exports = router;

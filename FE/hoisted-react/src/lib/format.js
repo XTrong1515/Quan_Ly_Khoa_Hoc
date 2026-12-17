@@ -4,7 +4,7 @@ export function formatVND(n) {
 }
 
 /** Tên cổng / cách thanh toán của đơn hàng. Đơn admin xác nhận tay có mã giao dịch "ADMIN-<id>". */
-const METHOD_TEXT = { ZALOPAY: 'ZaloPay', VNPAY: 'VNPay', FREE: 'Miễn phí' };
+const METHOD_TEXT = { ZALOPAY: 'ZaloPay', VNPAY: 'VNPay', FREE: 'Miễn phí', MANUAL: 'Admin xác nhận tay' };
 export function paymentLabel(method, transactionId) {
   if (String(transactionId ?? '').startsWith('ADMIN-')) return 'Admin xác nhận tay';
   return METHOD_TEXT[String(method ?? '').toUpperCase()] ?? method ?? '—';

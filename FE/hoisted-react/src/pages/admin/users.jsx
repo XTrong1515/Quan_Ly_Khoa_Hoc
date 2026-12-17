@@ -8,9 +8,12 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/store/auth';
 
 /* ── Avatar helpers ─────────────────────────────────────────────── */
 // Pastel nhạt — chữ tối (navy) trên mọi ô đạt ≥ 4.5:1
@@ -67,9 +70,12 @@ export default function AdminUsersPage() {
   const [selected,   setSelected]   = useState(new Set());
   const [expandedId, setExpandedId] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
+  // Thao tác cần xác nhận: { kind: 'lock', ids } | { kind: 'role', user, role }
+  const [pending, setPending] = useState(null);
+  const meId = useAuth((s) => s.user?.id);
 
   const params = { search, role, status, sort, page, limit: 20 };
-  const { data, isLoading } = useUsers(params);
+  const { data, isLoading, isError, refetch } = useUsers(params);
   const users      = data?.users      ?? [];
   const totalPages = data?.totalPages ?? 1;
   const total      = data?.total      ?? 0;
@@ -80,21 +86,37 @@ export default function AdminUsersPage() {
   /* ── Mutations ── */
   const statusMutation = useMutation({
     mutationFn: ({ id, status: s }) => api.put(`/api/admin/users/${id}/status`, { status: s }),
-    onSuccess: () => { toast.success('Đã đổi trạng thái tài khoản'); invalidate(); },
+    onSuccess: () => { setPending(null); toast.success('Đã đổi trạng thái tài khoản'); invalidate(); },
     onError:   (err) => toast.error(apiMessage(err, 'Chưa đổi được trạng thái tài khoản. Thử lại sau giây lát.')),
   });
 
   const roleMutation = useMutation({
     mutationFn: ({ id, role: r }) => api.put(`/api/admin/users/${id}/role`, { role: r }),
-    onSuccess: () => { toast.success('Đã cập nhật vai trò'); invalidate(); },
+    onSuccess: () => { setPending(null); toast.success('Đã cập nhật vai trò'); invalidate(); },
     onError:   (err) => toast.error(apiMessage(err, 'Chưa đổi được vai trò. Thử lại sau giây lát.')),
   });
 
   const bulkMutation = useMutation({
     mutationFn: ({ ids, action }) => api.post('/api/admin/users/bulk', { ids: [...ids], action }),
-    onSuccess: (d) => { toast.success(`Đã cập nhật ${d.data.affected} người dùng`); invalidate(); },
+    onSuccess: (d) => { setPending(null); toast.success(`Đã cập nhật ${d.data.affected} người dùng`); invalidate(); },
     onError:   (err) => toast.error(apiMessage(err, 'Chưa cập nhật được các tài khoản đã chọn. Thử lại sau giây lát.')),
   });
+
+  // Khóa (một hoặc nhiều) và nâng / hạ quyền quản trị phải xác nhận; mở khóa, đổi Học viên ↔ Giảng viên thì làm ngay
+  const requestRole = (u, r) => {
+    if (r === u.role) return;
+    if (r === 'ADMIN' || u.role === 'ADMIN') setPending({ kind: 'role', user: u, role: r });
+    else roleMutation.mutate({ id: u.id, role: r });
+  };
+  const requestStatus = (u) => {
+    if (u.status === 'ACTIVE') setPending({ kind: 'lock', ids: [u.id] });
+    else statusMutation.mutate({ id: u.id, status: 'ACTIVE' });
+  };
+  const confirmPending = () => {
+    if (pending.kind === 'role') roleMutation.mutate({ id: pending.user.id, role: pending.role });
+    else if (pending.ids.length === 1) statusMutation.mutate({ id: pending.ids[0], status: 'LOCKED' });
+    else bulkMutation.mutate({ ids: pending.ids, action: 'LOCK' });
+  };
 
   /* ── Selection ── */
   const toggleSelect = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -193,7 +215,11 @@ export default function AdminUsersPage() {
             </button>
             <button
               disabled={bulkMutation.isPending}
-              onClick={() => bulkMutation.mutate({ ids: selected, action: 'LOCK' })}
+              onClick={() => {
+                const ids = [...selected].filter((id) => id !== meId);
+                if (!ids.length) toast.error('Bạn không thể tự khóa tài khoản của mình.');
+                else setPending({ kind: 'lock', ids });
+              }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-danger/10 text-danger text-[12px] hover:bg-danger/20 transition-colors disabled:opacity-50">
               <Lock className="w-3.5 h-3.5" /> Khóa
             </button>
@@ -224,19 +250,21 @@ export default function AdminUsersPage() {
             {isLoading && (
               <tr><td colSpan={8} className="px-3 py-8 text-center font-mono text-[12px] text-ink-3">Đang tải…</td></tr>
             )}
-            {!isLoading && users.length === 0 && (
+            {isError && <QueryError colSpan={8} message="Không tải được danh sách người dùng." onRetry={refetch} />}
+            {!isLoading && !isError && users.length === 0 && (
               <tr><td colSpan={8} className="px-3 py-8 text-center text-[13px] text-ink-3">{search || role || status ? 'Không có người dùng nào khớp bộ lọc. Thử đổi từ khóa hoặc bỏ bớt bộ lọc.' : 'Chưa có người dùng nào.'}</td></tr>
             )}
             {users.map(u => (
               <Fragment key={u.id}>
                 <UserRow
                   user={u}
+                  isSelf={u.id === meId}
                   selected={selected.has(u.id)}
                   expanded={expandedId === u.id}
                   onSelect={() => toggleSelect(u.id)}
                   onToggleExpand={() => setExpandedId(expandedId === u.id ? null : u.id)}
-                  onToggleStatus={() => statusMutation.mutate({ id: u.id, status: u.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' })}
-                  onChangeRole={(r) => roleMutation.mutate({ id: u.id, role: r })}
+                  onToggleStatus={() => requestStatus(u)}
+                  onChangeRole={(r) => requestRole(u, r)}
                   isUpdating={statusMutation.isPending || roleMutation.isPending}
                 />
                 {expandedId === u.id && (
@@ -263,6 +291,16 @@ export default function AdminUsersPage() {
         </div>
       )}
 
+      {pending && (
+        <PendingConfirm
+          action={pending}
+          users={users}
+          busy={statusMutation.isPending || roleMutation.isPending || bulkMutation.isPending}
+          onClose={() => setPending(null)}
+          onConfirm={confirmPending}
+        />
+      )}
+
       {/* Create user modal */}
       {showCreate && (
         <CreateUserModal
@@ -275,7 +313,7 @@ export default function AdminUsersPage() {
 }
 
 /* ── User row ───────────────────────────────────────────────────── */
-function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onToggleStatus, onChangeRole, isUpdating }) {
+function UserRow({ user: u, isSelf, selected, expanded, onSelect, onToggleExpand, onToggleStatus, onChangeRole, isUpdating }) {
   const [showRoleMenu, setShowRoleMenu] = useState(false);
 
   return (
@@ -304,8 +342,8 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
 
       {/* Role — click to change */}
       <td className="px-3 py-3">
-        {u.role === 'ADMIN' ? (
-          <RoleBadge role={u.role} />
+        {isSelf ? (
+          <span title="Không tự đổi vai trò của mình được"><RoleBadge role={u.role} /></span>
         ) : (
           <div className="relative inline-block">
             <button
@@ -365,7 +403,7 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
 
       {/* Actions */}
       <td className="px-3 py-3">
-        {u.role !== 'ADMIN' && (
+        {!isSelf && (
           <button
             onClick={onToggleStatus}
             disabled={isUpdating}
@@ -383,6 +421,71 @@ function UserRow({ user: u, selected, expanded, onSelect, onToggleExpand, onTogg
         )}
       </td>
     </tr>
+  );
+}
+
+/* ── Xác nhận khóa tài khoản / đổi quyền quản trị ───────────────── */
+function PendingConfirm({ action, users, busy, onClose, onConfirm }) {
+  const ids = action.kind === 'role' ? [action.user.id] : action.ids;
+  // Hệ quả (số khóa đang bán, tiền chưa chi trả) lấy từ máy chủ: danh sách người dùng không có các số này
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin-users-impact', ids],
+    queryFn: () => api.get('/api/admin/users/impact', { params: { ids: ids.join(',') } }).then((r) => r.data.users),
+  });
+  const people = data ?? ids.map((id) => {
+    const u = users.find((x) => x.id === id);
+    return { id, name: u?.full_name ?? `#${id}`, email: u?.email, role: u?.role };
+  });
+  const affected = (data ?? []).filter((u) => u.activeCourses > 0 || u.unpaid > 0);
+  const impact = isLoading
+    ? <p className="mt-2 text-[13px] text-ink-3">Đang kiểm tra khóa học và doanh thu liên quan…</p>
+    : isError
+      ? <p className="mt-2 text-[13px] text-ink-3">Chưa kiểm tra được khóa học và doanh thu liên quan.</p>
+      : affected.length > 0 && (
+        <ul className="mt-2 space-y-1 text-[13px]">
+          {affected.map((u) => (
+            <li key={u.id}>
+              <b className="text-ink">{u.name}</b>: {u.activeCourses} khóa đang bán / chờ duyệt
+              {u.unpaid > 0 && <>, còn {formatVND(u.unpaid)} chưa chi trả</>}
+            </li>
+          ))}
+        </ul>
+      );
+
+  if (action.kind === 'role') {
+    const promote = action.role === 'ADMIN';
+    const label = ROLE_CFG[action.role]?.label ?? action.role;
+    return (
+      <ConfirmDialog title={promote ? 'Cấp quyền quản trị?' : 'Hạ quyền quản trị?'} confirmLabel={promote ? 'Cấp quyền Admin' : `Đổi thành ${label}`}
+        destructive={promote} pending={busy} onClose={onClose} onConfirm={onConfirm}>
+        <p>
+          <b className="text-ink">{action.user.full_name}</b> ({action.user.email})
+          {promote
+            ? ' sẽ toàn quyền với khóa học, người dùng, đơn hàng và chi trả doanh thu, kể cả khóa tài khoản hay hạ quyền quản trị viên khác.'
+            : ` mất quyền quản trị ngay ở lần thao tác kế tiếp và trở thành ${label}.`}
+        </p>
+        {promote && impact}
+      </ConfirmDialog>
+    );
+  }
+
+  const single = people.length === 1 ? people[0] : null;
+  return (
+    <ConfirmDialog title={single ? 'Khóa tài khoản?' : `Khóa ${people.length} tài khoản?`} confirmLabel="Khóa tài khoản"
+      destructive pending={busy} onClose={onClose} onConfirm={onConfirm}>
+      <p>
+        {single
+          ? <><b className="text-ink">{single.name}</b>{single.email && ` (${single.email})`}</>
+          : <>{people.slice(0, 3).map((u) => u.name).join(', ')}{people.length > 3 && ` và ${people.length - 3} người khác`}</>}
+        {' '}bị đăng xuất khỏi mọi thiết bị và không đăng nhập được cho tới khi mở khóa.
+      </p>
+      {impact}
+      {affected.length > 0 && (
+        <p className="mt-2 text-[13px]">
+          Khóa học của họ vẫn bán và học viên vẫn học, nhưng không ai trả lời câu hỏi của học viên. Doanh thu chưa chi trả vẫn được giữ để đối soát.
+        </p>
+      )}
+    </ConfirmDialog>
   );
 }
 
@@ -447,7 +550,7 @@ function CreateUserModal({ onClose, onCreated }) {
             <div className="relative">
               <input id="user-password" value={form.password} onChange={set('password')}
                 type={showPass ? 'text' : 'password'}
-                placeholder="Tối thiểu 6 ký tự"
+                placeholder="Tối thiểu 8 ký tự"
                 className={cn('input w-full pr-10', errors.password && 'border-danger')} />
               <button type="button" onClick={() => setShowPass(v => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-3 hover:text-ink transition-colors">

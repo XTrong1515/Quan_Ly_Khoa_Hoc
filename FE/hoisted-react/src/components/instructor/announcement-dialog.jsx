@@ -101,7 +101,7 @@ export function AnnouncementDialog({ course, onClose }) {
         </ul>
         {data && (
           <p className="mt-4 text-[12px] text-ink-3">
-            Bài học mới không cần gửi tay: học viên tự nhận thông báo khi bài đã có nội dung, sớm nhất {data.newLessonDelayMinutes} phút sau khi tạo.
+            Bài học mới không cần gửi tay: học viên tự nhận thông báo khi bài đã có nội dung, sớm nhất {data.newLessonDelayMinutes} phút sau khi bài hiện với học viên.
           </p>
         )}
       </section>

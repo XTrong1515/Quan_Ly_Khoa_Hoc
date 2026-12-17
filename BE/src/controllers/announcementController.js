@@ -19,7 +19,7 @@ async function createAnnouncement(req, res) {
   if (title.length > MAX_TITLE)     return res.status(400).json({ message: `Tiêu đề tối đa ${MAX_TITLE} ký tự` });
   if (content.length > MAX_CONTENT) return res.status(400).json({ message: `Nội dung tối đa ${MAX_CONTENT} ký tự` });
   if (!['PUBLISHED', 'ARCHIVED'].includes(status)) {
-    return res.status(409).json({ message: 'Khóa học chưa xuất bản nên chưa có học viên để gửi' });
+    return res.status(409).json({ message: 'Khóa học chưa được xuất bản nên chưa gửi thông báo được' });
   }
 
   const conn = await pool.getConnection();

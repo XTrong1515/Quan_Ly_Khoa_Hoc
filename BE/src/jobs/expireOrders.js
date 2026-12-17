@@ -1,18 +1,25 @@
 const pool = require('../config/db');
 const { createNotification } = require('../controllers/notificationController');
+const { checkOpenAttempts, reconcileOpenAttempts, ORDER_COLS } = require('../services/payments/settlement');
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 phút
 
 async function cancelExpiredOrders() {
   try {
     const [expired] = await pool.query(
-      `SELECT id, user_id, order_code FROM orders
+      `SELECT ${ORDER_COLS}, expires_at <= NOW() - INTERVAL 1 DAY AS overdue FROM orders
        WHERE status = 'PENDING' AND expires_at IS NOT NULL AND expires_at <= NOW()`,
     );
     let cancelled = 0;
     for (const o of expired) {
+      // Hỏi lại cổng trước khi kết luận "chưa thanh toán": học viên có thể đã trả rồi đóng trình duyệt.
+      // Cổng không phản hồi → để lượt sau (tối đa 1 ngày; sau đó tiền về muộn vẫn được ghi vào payment_issues).
+      const { unreachable } = await checkOpenAttempts(o);
+      if (unreachable && !o.overdue) continue;
       // Giữ điều kiện PENDING: đơn vừa được thanh toán giữa SELECT và UPDATE thì không được ghi đè thành CANCELLED
-      const [r] = await pool.query("UPDATE orders SET status = 'CANCELLED' WHERE id = ? AND status = 'PENDING'", [o.id]);
+      const [r] = await pool.query(
+        "UPDATE orders SET status = 'CANCELLED', cancel_reason = 'Quá 24h chưa thanh toán' WHERE id = ? AND status = 'PENDING'", [o.id],
+      );
       if (!r.affectedRows) continue;
       cancelled += 1;
       createNotification(o.user_id, {
@@ -29,9 +36,15 @@ async function cancelExpiredOrders() {
   }
 }
 
+/** Mỗi lượt: hỏi lại cổng các giao dịch còn mở rồi mới hủy đơn quá hạn. */
+async function tick() {
+  try { await reconcileOpenAttempts(); } catch (err) { console.error('[orders/reconcile]', err); }
+  await cancelExpiredOrders();
+}
+
 function startExpireOrdersJob() {
-  cancelExpiredOrders();
-  const timer = setInterval(cancelExpiredOrders, CHECK_INTERVAL_MS);
+  tick();
+  const timer = setInterval(tick, CHECK_INTERVAL_MS);
   timer.unref?.();
 }
 

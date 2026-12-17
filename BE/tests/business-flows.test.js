@@ -149,9 +149,9 @@ describe('Admin hủy đơn', () => {
     await request(app).post('/api/orders/verify').set(H(buyer)).send({ vnp_TxnRef: order.code, vnp_ResponseCode: '00', dev_mock: '1' });
     expect(await studentCount(course.id)).toBe(1);
 
-    expect((await request(app).put(`/api/admin/orders/${order.id}/cancel`).set(H(admin))).status).toBe(200);
+    expect((await request(app).put(`/api/admin/orders/${order.id}/cancel`).set(H(admin)).send({ reason: 'Hoàn tiền' })).status).toBe(200);
     expect(await studentCount(course.id)).toBe(0);
-    expect((await request(app).put(`/api/admin/orders/${order.id}/cancel`).set(H(admin))).status).toBe(409);
+    expect((await request(app).put(`/api/admin/orders/${order.id}/cancel`).set(H(admin)).send({ reason: 'Hoàn tiền' })).status).toBe(409);
     expect(await studentCount(course.id)).toBe(0);
   });
 
@@ -167,8 +167,8 @@ describe('Admin hủy đơn', () => {
     }
     await pool.query("UPDATE reviews SET status = 'HIDDEN' WHERE user_id = ? AND course_id = ?", [moderated.id, course.id]);
 
-    await request(app).put(`/api/admin/orders/${orders[cancelled.id].id}/cancel`).set(H(admin));
-    await request(app).put(`/api/admin/orders/${orders[moderated.id].id}/cancel`).set(H(admin));
+    await request(app).put(`/api/admin/orders/${orders[cancelled.id].id}/cancel`).set(H(admin)).send({ reason: 'Hoàn tiền' });
+    await request(app).put(`/api/admin/orders/${orders[moderated.id].id}/cancel`).set(H(admin)).send({ reason: 'Hoàn tiền' });
 
     const [[c]] = await pool.query('SELECT rating, review_count FROM courses WHERE id = ?', [course.id]);
     expect({ rating: Number(c.rating), count: c.review_count }).toEqual({ rating: 5, count: 1 });
@@ -278,11 +278,16 @@ describe('Tiến độ học', () => {
     expect(row.completed_at).not.toBeNull();
   });
 
-  it('thêm bài mới vào khóa đã xong → % giảm, mở lại trạng thái hoàn thành; xóa bài → tính lại', async () => {
+  it('thêm bài mới vào khóa đã xong → % giảm khi bài hiện ra, mở lại trạng thái hoàn thành; xóa bài → tính lại', async () => {
     const admin = await createUser({ role: 'ADMIN' });
-    const created = await request(app).post(`/api/admin/courses/${course.id}/lessons`).set(H(admin)).send({ title: 'Bài mới' });
+    const created = await request(app).post(`/api/admin/courses/${course.id}/lessons`).set(H(admin)).send({ title: 'Bài mới', content: 'Nội dung' });
     expect(created.status).toBe(201);
+    // Khóa đang bán: bài mới tạo ở trạng thái ẩn → chưa tính vào tiến độ cho tới khi hiện với học viên
+    expect(created.body.hidden).toBe(true);
     let row = await enrollment();
+    expect(Number(row.progress_percent)).toBe(100);
+    expect((await request(app).put(`/api/admin/lessons/${created.body.id}/visibility`).set(H(admin)).send({ hidden: false })).status).toBe(200);
+    row = await enrollment();
     expect(Number(row.progress_percent)).toBe(67);
     expect(row.completed_at).toBeNull();
 
@@ -371,6 +376,93 @@ describe('Nộp quiz', () => {
     expect((await add({ question: 'Q', options: [{ text: 'a' }, { text: 'b' }] })).status).toBe(400);
     expect((await add({ question: 'Q', options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: true }] })).status).toBe(400);
     expect((await add({ question: 'Q', type: 'multiple', options: [{ text: 'a', isCorrect: true }, { text: 'b', isCorrect: true }] })).status).toBe(201);
+  });
+
+  it('điểm đạt chỉ nhận số nguyên 1–100 (0 là nộp trống cũng qua)', async () => {
+    const fresh = await createLesson((await pool.query('SELECT course_id FROM lessons WHERE id = ?', [lesson.id]))[0][0].course_id);
+    const create = (passScore) => request(app).post(`/api/instructor/lessons/${fresh.id}/quiz`).set(H(teacher)).send({ title: 'Q', passScore });
+    for (const bad of [0, -5, 101, 70.5, '70', null]) {
+      const res = await create(bad);
+      expect(res.status).toBe(400);
+      expect(res.body.message).toMatch(/1.*100/);
+    }
+    const { quizId } = (await create(100)).body;
+    const update = (passScore) => request(app).put(`/api/instructor/quizzes/${quizId}`).set(H(teacher)).send({ title: 'Q', passScore });
+    for (const bad of [0, 101, 'abc']) expect((await update(bad)).status).toBe(400);
+    expect(await countOf('SELECT pass_score AS n FROM quizzes WHERE id = ?', [quizId])).toBe(100);
+    expect((await update(1)).status).toBe(200);
+    expect(await countOf('SELECT pass_score AS n FROM quizzes WHERE id = ?', [quizId])).toBe(1);
+  });
+
+  it('đã từng đạt thì làm lại trượt vẫn là đã đạt (everPassed)', async () => {
+    const other = await createLesson((await pool.query('SELECT course_id FROM lessons WHERE id = ?', [lesson.id]))[0][0].course_id);
+    const { quizId, questions: [q] } = await createQuiz(other.id, [{ options: [true, false] }]);
+    const [right, wrong] = q.optionIds;
+    const quiz = async () => (await request(app).get(`/api/lessons/${other.id}/quiz`).set(H(student))).body.quiz;
+    expect((await quiz()).everPassed).toBe(false);
+    await submit(student, quizId, [{ questionId: q.id, optionIds: [right] }]);
+    await submit(student, quizId, [{ questionId: q.id, optionIds: [wrong] }]);
+    expect(await quiz()).toMatchObject({ everPassed: true, latestAttempt: { passed: 0 } });
+  });
+
+  describe('giảng viên sửa câu hỏi khi học viên đang làm', () => {
+    let quizId; let q; let editQ; let optionRows;
+    beforeEach(async () => {
+      const other = await createLesson((await pool.query('SELECT course_id FROM lessons WHERE id = ?', [lesson.id]))[0][0].course_id);
+      ({ quizId, questions: [q] } = await createQuiz(other.id, [{ options: [true, false, false] }]));
+      await pool.query("UPDATE quiz_options SET option_text = CONCAT('o', id) WHERE question_id = ?", [q.id]);
+      editQ = (options) => request(app).put(`/api/instructor/quiz-questions/${q.id}`).set(H(teacher)).send({ question: 'Câu đã sửa', options });
+      optionRows = async () => (await pool.query('SELECT id, option_text AS text, is_correct AS ok FROM quiz_options WHERE question_id = ? ORDER BY id', [q.id]))[0];
+    });
+
+    it('client gửi id: đáp án giữ nguyên id dù đổi chữ; đáp án mới thêm vào, đáp án bỏ đi bị xóa', async () => {
+      const [a, b, c] = q.optionIds;
+      expect((await editQ([{ id: b, text: 'B mới', isCorrect: true }, { id: a, text: 'A' }, { text: 'D' }])).status).toBe(200);
+      const rows = await optionRows();
+      expect(rows.slice(0, 2)).toEqual([{ id: a, text: 'A', ok: 0 }, { id: b, text: 'B mới', ok: 1 }]);
+      expect(rows[2]).toMatchObject({ text: 'D', ok: 0 });
+      expect(rows.map((r) => r.id)).not.toContain(c);
+      expect(rows).toHaveLength(3);
+    });
+
+    it('client không gửi id: sửa chữ / đổi đáp án đúng vẫn giữ id, bài đang làm nộp được', async () => {
+      const [a, b, c] = q.optionIds;
+      expect((await editQ([{ text: 'Sửa chính tả' }, { text: `o${b}`, isCorrect: true }, { text: `o${c}` }])).status).toBe(200);
+      expect(await optionRows()).toEqual([{ id: a, text: 'Sửa chính tả', ok: 0 }, { id: b, text: `o${b}`, ok: 1 }, { id: c, text: `o${c}`, ok: 0 }]);
+      expect((await submit(student, quizId, [{ questionId: q.id, optionIds: [b] }])).body.passed).toBe(true);
+    });
+
+    it('client không gửi id, bỏ đáp án đầu: các đáp án còn lại không bị lệch id', async () => {
+      const [, b, c] = q.optionIds;
+      expect((await editQ([{ text: `o${b}`, isCorrect: true }, { text: `o${c}` }])).status).toBe(200);
+      expect((await optionRows()).map((r) => [r.id, r.text])).toEqual([[b, `o${b}`], [c, `o${c}`]]);
+    });
+
+    it('id đáp án của câu hỏi khác không sửa được câu đó', async () => {
+      const other = await createLesson((await pool.query('SELECT course_id FROM lessons WHERE id = ?', [lesson.id]))[0][0].course_id);
+      const { questions: [alien] } = await createQuiz(other.id, [{ options: [true, false] }]);
+      expect((await editQ([{ id: alien.optionIds[0], text: 'chiếm', isCorrect: true }, { text: 'x' }])).status).toBe(200);
+      expect(await countOf("SELECT COUNT(*) AS n FROM quiz_options WHERE question_id = ? AND option_text = 'chiếm'", [alien.id])).toBe(0);
+    });
+
+    it('nộp đáp án / câu hỏi không còn tồn tại → 409 QUIZ_CHANGED, không lưu lượt làm', async () => {
+      const [a, b, c] = q.optionIds;
+      await editQ([{ id: a, text: 'A', isCorrect: true }, { id: b, text: 'B' }]);
+      const attempts = () => countOf('SELECT COUNT(*) AS n FROM quiz_attempts WHERE quiz_id = ?', [quizId]);
+      for (const answers of [
+        [{ questionId: q.id, optionIds: [c] }],
+        [{ questionId: q.id, optionId: c }],
+        [{ questionId: q.id, optionIds: [a] }, { questionId: 999999, optionIds: [1] }],
+      ]) {
+        const res = await submit(student, quizId, answers);
+        expect(res.status).toBe(409);
+        expect(res.body.code).toBe('QUIZ_CHANGED');
+      }
+      expect(await attempts()).toBe(0);
+      // Bỏ trống câu không phải là "quiz đã đổi"
+      expect((await submit(student, quizId, [{ questionId: q.id }])).body.passed).toBe(false);
+      expect(await attempts()).toBe(1);
+    });
   });
 });
 
@@ -461,7 +553,7 @@ describe('Đổi role giảng viên', () => {
     await request(app).post('/api/orders/verify').set(H(buyer)).send({ vnp_TxnRef: order.code, vnp_ResponseCode: '00', dev_mock: '1' });
     const [[{ earning }]] = await pool.query('SELECT SUM(instructor_earning) AS earning FROM order_items WHERE order_id = ?', [order.id]);
     await pool.query("INSERT INTO instructor_payouts (instructor_id, amount, status, paid_at) VALUES (?, ?, 'PAID', NOW())", [teacher.id, earning]);
-    await request(app).put(`/api/admin/orders/${order.id}/cancel`).set(H(admin));
+    await request(app).put(`/api/admin/orders/${order.id}/cancel`).set(H(admin)).send({ reason: 'Hoàn tiền' });
     await pool.query("UPDATE courses SET status = 'ARCHIVED' WHERE id = ?", [course.id]);
     const res = await setRole(teacher, 'USER');
     expect(res.status).toBe(409);
@@ -583,7 +675,7 @@ describe('Các ràng buộc khác', () => {
     const put = (status) => request(app).put(`/api/admin/courses/${course.id}`).set(H(admin)).send({ status });
     expect((await put('PUBLISHED')).status).toBe(400);
     expect((await put('LUNG_TUNG')).status).toBe(400);
-    await createLesson(course.id);
+    await createLesson(course.id, { content: 'Nội dung' }); // bài phải có nội dung (services/lesson-content)
     expect((await put('PUBLISHED')).status).toBe(200);
   });
 
@@ -615,10 +707,11 @@ describe('Tài khoản & đánh giá', () => {
   it('đặt lại mật khẩu xong thì mọi link cũ đều vô hiệu', async () => {
     const user = await createUser();
     const expires = new Date(Date.now() + 3600_000);
-    await pool.query('INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?), (?, ?, ?)', [user.id, 'tok-a', expires, user.id, 'tok-b', expires]);
+    const [tokA, tokB] = ['a'.repeat(64), 'b'.repeat(64)]; // đúng dạng token thật (64 hex)
+    await pool.query('INSERT INTO password_resets (user_id, token, expires_at) VALUES (?, ?, ?), (?, ?, ?)', [user.id, tokA, expires, user.id, tokB, expires]);
     const reset = (token) => request(app).post('/api/auth/reset-password').send({ token, password: 'NewPassw0rd!' });
-    expect((await reset('tok-a')).status).toBe(200);
-    expect((await reset('tok-b')).status).toBe(400);
+    expect((await reset(tokA)).status).toBe(200);
+    expect((await reset(tokB)).status).toBe(400);
   });
 
   it('sửa đánh giá đang bị ẩn (đánh giá duy nhất) không lỗi 500, điểm về 0', async () => {

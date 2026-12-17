@@ -6,6 +6,8 @@ import { Download, Plus, Wallet, Users as UsersIcon, GraduationCap, Hourglass } 
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { AdminPageHeader } from '@/components/admin/page-header.jsx';
+import { WorkQueue } from '@/components/admin/work-queue.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -80,10 +82,12 @@ function fmtCompact(n) {
 
 export default function AdminDashboardPage() {
   const [range, setRange] = useState(30);
-  const { data, isLoading } = useDashboard(range);
+  const { data, isLoading, isError, refetch } = useDashboard(range);
   const chart = useChartColors();
 
   if (isLoading) return <Skeleton />;
+  // Không có số liệu thì nói là lỗi, đừng vẽ bảng toàn 0đ
+  if (isError && !data) return <div className="p-5 sm:p-8"><QueryError message="Không tải được số liệu tổng quan." onRetry={refetch} /></div>;
 
   const { stats, revenueChart, topCourses, recentOrders, trend, orderStatus } = data ?? {};
   const topList = (topCourses ?? []).map((c) => ({ ...c, revenue: Number(c.revenue) }));
@@ -138,6 +142,8 @@ export default function AdminDashboardPage() {
         }
       />
 
+      <WorkQueue />
+
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         <StatCard
@@ -162,16 +168,14 @@ export default function AdminDashboardPage() {
           icon={GraduationCap}
           label="Đã đăng ký khóa"
           value={(stats?.activeStudents ?? 0).toLocaleString()}
-          delta={`/ ${(stats?.totalUsers ?? 0).toLocaleString()} tài khoản`}
-          positive
+          delta={`/ ${(stats?.totalUsers ?? 0).toLocaleString()} học viên`}
           sparkData={spark.active} color={chart.accent}
         />
         <StatCard
           icon={Hourglass}
-          label="Đơn cần xử lý"
+          label="Đơn chờ thanh toán"
           value={(stats?.pendingOrders ?? 0).toLocaleString()}
           delta={`/ ${(stats?.totalOrders ?? 0).toLocaleString()} tổng đơn`}
-          positive={false}
           sparkData={spark.orders} color={chart.accent}
         />
       </div>
@@ -251,7 +255,7 @@ export default function AdminDashboardPage() {
                 <tr key={o.id} className="hover:bg-bg-2 transition-colors">
                   <td className="px-4 py-2.5 font-mono text-[12px] text-accent">{o.order_code}</td>
                   <td className="px-4 py-2.5 text-ink text-[13px]">{o.userName}</td>
-                  <td className="px-4 py-2.5 font-mono text-ink-3 text-[12px]">{o.itemCount ?? 1} khóa</td>
+                  <td className="px-4 py-2.5 font-mono text-ink-3 text-[12px]">{o.itemCount} khóa</td>
                   <td className="px-4 py-2.5 font-mono font-semibold text-[12px]">{formatVND(o.total_amount)}</td>
                   <td className="px-4 py-2.5"><StatusBadge status={o.status?.toLowerCase()} /></td>
                 </tr>
@@ -303,8 +307,9 @@ function StatCard({ icon: Icon, label, value, delta, positive, sparkData, color 
         </div>
       </div>
       <p className="font-mono font-semibold tracking-tight text-[26px] text-ink leading-none mb-1.5 tabular-nums">{value}</p>
-      <p className={cn('font-mono text-[11px] mb-3', positive ? 'text-success' : 'text-danger')}>
-        {positive ? '▲' : '▼'} {delta}
+      {/* positive bỏ trống = số trung tính, không phải tăng / giảm */}
+      <p className={cn('font-mono text-[11px] mb-3', positive === undefined ? 'text-ink-3' : positive ? 'text-success' : 'text-danger')}>
+        {positive === undefined ? '' : positive ? '▲ ' : '▼ '}{delta}
       </p>
       <ResponsiveContainer width="100%" height={36}>
         <LineChart data={sparkData.map((v, i) => ({ v, i }))}>

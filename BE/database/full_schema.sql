@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-16T21:43:15.114Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-17T09:19:25.253Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -421,6 +421,7 @@ CREATE TABLE `lessons` (
   `attachment_name` varchar(255) DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `hidden_at` datetime DEFAULT NULL COMMENT 'NULL = hiển thị; có giá trị = đã ẩn với học viên (xóa mềm)',
+  `shown_at` datetime DEFAULT NULL COMMENT 'Lần gần nhất chuyển từ ẩn sang hiện; NULL = hiện từ lúc tạo',
   `video_seconds` int DEFAULT NULL COMMENT 'Độ dài video (giây); NULL = chưa đo',
   `announced_at` datetime DEFAULT NULL COMMENT 'Đã báo bài mới cho học viên lúc nào; NULL = chưa',
   PRIMARY KEY (`id`),
@@ -482,9 +483,10 @@ CREATE TABLE `orders` (
   `order_code` varchar(50) NOT NULL,
   `total_amount` decimal(12,2) NOT NULL,
   `status` enum('PENDING','PAID','FAILED','CANCELLED') DEFAULT 'PENDING',
-  `payment_method` varchar(50) DEFAULT 'VNPAY',
+  `payment_method` varchar(50) DEFAULT NULL COMMENT 'ZALOPAY | VNPAY | MANUAL | FREE',
   `transaction_id` varchar(100) DEFAULT NULL,
   `paid_at` timestamp NULL DEFAULT NULL,
+  `cancel_reason` varchar(255) DEFAULT NULL COMMENT 'vì sao đơn bị hủy',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `expires_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -510,6 +512,49 @@ CREATE TABLE `password_resets` (
   KEY `user_id` (`user_id`),
   KEY `idx_token` (`token`),
   CONSTRAINT `password_resets_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `payment_attempts`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `payment_attempts` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `order_id` int NOT NULL,
+  `provider` varchar(20) NOT NULL COMMENT 'ZALOPAY | VNPAY | MOCK',
+  `provider_ref` varchar(120) NOT NULL COMMENT 'ZaloPay: app_trans_id; VNPay: mã đơn:mã giao dịch',
+  `amount` decimal(12,2) NOT NULL,
+  `status` enum('OPEN','PAID','FAILED','EXPIRED') NOT NULL DEFAULT 'OPEN',
+  `transaction_id` varchar(100) DEFAULT NULL,
+  `checked_at` timestamp NULL DEFAULT NULL COMMENT 'lần gần nhất server hỏi lại cổng',
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_provider_ref` (`provider`,`provider_ref`),
+  KEY `idx_order` (`order_id`),
+  KEY `idx_status_created` (`status`,`created_at`),
+  CONSTRAINT `fk_payment_attempts_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `payment_issues`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `payment_issues` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `order_id` int NOT NULL,
+  `kind` enum('AFTER_CANCEL','DUPLICATE','CANCELLED_PAID') NOT NULL,
+  `amount` decimal(12,2) NOT NULL,
+  `provider` varchar(20) DEFAULT NULL,
+  `transaction_id` varchar(100) NOT NULL,
+  `status` enum('OPEN','RESOLVED') NOT NULL DEFAULT 'OPEN',
+  `resolution` enum('REFUNDED','REOPENED','NO_REFUND') DEFAULT NULL,
+  `refund_ref` varchar(100) DEFAULT NULL COMMENT 'mã giao dịch hoàn tiền',
+  `note` varchar(500) DEFAULT NULL,
+  `resolved_by` int DEFAULT NULL,
+  `resolved_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_order_kind_tx` (`order_id`,`kind`,`transaction_id`),
+  KEY `idx_status` (`status`,`created_at`),
+  CONSTRAINT `fk_payment_issues_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `quiz_attempt_answers`;

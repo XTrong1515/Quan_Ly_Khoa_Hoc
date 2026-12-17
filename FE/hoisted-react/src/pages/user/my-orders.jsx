@@ -9,6 +9,7 @@ import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
 import { formatVND, paymentLabel } from '@/lib/format';
+import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { cn } from '@/lib/utils';
 
 const STATUSES = [
@@ -202,6 +203,8 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
               </span>
             )}
           </div>
+          {order.status === 'CANCELLED' && order.cancel_reason && <p className="mt-1 text-[12px] text-ink-2">Lý do hủy: {order.cancel_reason}</p>}
+          <PaymentIssueNotes issues={order.issues} className="mt-1.5" />
         </div>
         <span className="font-mono font-semibold text-[17px] text-ink shrink-0 tabular-nums">
           {formatVND(order.total_amount)}

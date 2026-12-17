@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search, Download, X, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
+import { QueryError } from '@/components/ui/query-error.jsx';
+import { CancelOrderDialog, PaymentIssues, invalidateOrders } from '@/components/admin/payment-issues.jsx';
+import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage, downloadCsv } from '@/lib/api';
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
@@ -36,36 +40,41 @@ function useOrders(params) {
 const STATUS_TABS = [
   { value: '',           label: 'Tất cả' },
   { value: 'PAID',       label: 'Đã thanh toán' },
-  { value: 'PENDING',    label: 'Đang chờ' },
+  { value: 'PENDING',    label: 'Chờ thanh toán' },
   { value: 'FAILED',     label: 'Thất bại' },
   { value: 'CANCELLED',  label: 'Đã hủy' },
+  { value: 'issues',     label: 'Cần xử lý' }, // khoản tiền treo (payment_issues), không phải trạng thái đơn
 ];
 
 /* ── Page ───────────────────────────────────────────────────────── */
 export default function AdminOrdersPage() {
   const qc = useQueryClient();
   const [search, setSearch]         = useState('');
-  const [activeTab, setActiveTab]   = useState('');
+  // Tab nằm trên URL → bấm thông báo khi đang đứng sẵn ở trang này vẫn chuyển đúng tab
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = STATUS_TABS.find((t) => t.value === searchParams.get('tab'))?.value ?? '';
+  const setActiveTab = (tab) => setSearchParams(tab ? { tab } : {}, { replace: true });
+  const showIssues = activeTab === 'issues';
   const [page, setPage]             = useState(1);
   const [detailOrder, setDetailOrder] = useState(null);
+  const [confirming, setConfirming] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
 
-  const params = { search, status: activeTab, page, limit: 15 };
+  const params = { search, status: showIssues ? '' : activeTab, page, limit: 15 };
   const { data, isLoading, isError, refetch } = useOrders(params);
   const stats      = data?.todayStats;
   const orders     = data?.orders ?? [];
   const totalPages = data?.totalPages ?? 1;
-  const counts     = data?.counts ?? {};
+  const counts     = { ...data?.counts, issues: stats?.openIssues };
 
   const confirmMutation = useMutation({
     mutationFn: (id) => api.put(`/api/admin/orders/${id}/confirm`),
-    onSuccess: () => { toast.success('Đã xác nhận đơn hàng'); qc.invalidateQueries({ queryKey: ['admin-orders'] }); },
+    onSuccess: ({ data: r }) => {
+      setConfirming(null);
+      toast.success(r.paidByGateway ? 'Học viên đã trả qua cổng thanh toán, đơn được ghi nhận theo giao dịch đó' : 'Đã xác nhận đơn hàng');
+      invalidateOrders(qc);
+    },
     onError: (err) => toast.error(apiMessage(err, 'Chưa xác nhận được đơn hàng. Thử lại sau giây lát.')),
-  });
-
-  const cancelMutation = useMutation({
-    mutationFn: (id) => api.put(`/api/admin/orders/${id}/cancel`),
-    onSuccess: () => { toast.success('Đã hủy đơn hàng'); qc.invalidateQueries({ queryKey: ['admin-orders'] }); },
-    onError: (err) => toast.error(apiMessage(err, 'Chưa hủy được đơn hàng. Thử lại sau giây lát.')),
   });
 
   return (
@@ -96,7 +105,7 @@ export default function AdminOrdersPage() {
           { label: 'Đơn hôm nay',       value: stats ? stats.todayOrders : '—',                  dot: false },
           { label: 'Chờ thanh toán',    value: stats ? stats.pendingCount : '—',                 dot: true  },
           { label: 'Doanh thu hôm nay', value: stats ? formatVND(stats.todayRevenue) : '—',      dot: false },
-          { label: 'Tỷ lệ thất bại',    value: stats ? `${stats.failRate}%` : '—',               dot: false },
+          { label: 'Lượt trả không thành', value: stats ? `${stats.failRate}%` : '—',               dot: false },
         ].map(({ label, value, dot }) => (
           <div key={label} className="card p-5">
             <div className="flex items-center gap-1.5 mb-1">
@@ -135,7 +144,7 @@ export default function AdminOrdersPage() {
             );
           })}
         </div>
-        <div className="relative w-full sm:w-56 shrink-0">
+        <div className={cn('relative w-full sm:w-56 shrink-0', showIssues && 'hidden')}>
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input
             value={search}
@@ -146,8 +155,10 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
+      {showIssues && <PaymentIssues />}
+
       {/* Table */}
-      <div className="card overflow-x-auto mb-5">
+      <div className={cn('card overflow-x-auto mb-5', showIssues && 'hidden')}>
         <table className="w-full min-w-[1040px] text-[13px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
@@ -210,19 +221,21 @@ export default function AdminOrdersPage() {
                   )}
                 </td>
                 <td className="px-3 py-3">
+                  {o.openIssues > 0 && (
+                    <button type="button" onClick={() => setActiveTab('issues')} className="mb-1.5 ml-auto block text-[12px] font-medium text-warn hover:underline whitespace-nowrap">
+                      Có tiền cần xử lý
+                    </button>
+                  )}
                   <div className="flex items-center gap-1.5 justify-end">
                     {o.status === 'PENDING' && (
                       <>
                         <button
-                          onClick={() => confirmMutation.mutate(o.id)}
-                          disabled={confirmMutation.isPending}
+                          onClick={() => setConfirming(o)}
                           className="px-2.5 py-1 rounded-lg bg-success/10 text-success text-[12px] font-mono font-medium hover:bg-success/20 transition-colors whitespace-nowrap">
                           Xác nhận
                         </button>
                         <button
-                          onClick={() => { if (window.confirm(`Hủy đơn ${o.order_code}?
-
-Học viên không thanh toán đơn này được nữa và phải đặt đơn mới.`)) cancelMutation.mutate(o.id); }}
+                          onClick={() => setCancelling(o)}
                           className="px-2.5 py-1 rounded-lg bg-danger/10 text-danger text-[12px] font-mono font-medium hover:bg-danger/20 transition-colors">
                           Hủy
                         </button>
@@ -242,7 +255,7 @@ Học viên không thanh toán đơn này được nữa và phải đặt đơn
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {totalPages > 1 && !showIssues && (
         <div className="flex items-center justify-center gap-2">
           <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>←</Button>
           <span className="font-mono text-[13px] text-ink-2">{page} / {totalPages}</span>
@@ -250,14 +263,38 @@ Học viên không thanh toán đơn này được nữa và phải đặt đơn
         </div>
       )}
 
-      {detailOrder && <OrderDetailModal orderId={detailOrder} onClose={() => setDetailOrder(null)} />}
+      {detailOrder && (
+        <OrderDetailModal orderId={detailOrder} onClose={() => setDetailOrder(null)}
+          onCancel={(o) => { setDetailOrder(null); setCancelling(o); }} />
+      )}
+      {cancelling && <CancelOrderDialog order={cancelling} onClose={() => setCancelling(null)} />}
+      {confirming && (
+        <ConfirmDialog title="Xác nhận đã nhận tiền?" confirmLabel="Đã nhận tiền, mở khóa học"
+          pending={confirmMutation.isPending} onClose={() => setConfirming(null)} onConfirm={() => confirmMutation.mutate(confirming.id)}>
+          <p>
+            Chỉ xác nhận khi <b className="text-ink">{formatVND(confirming.total_amount)}</b> của đơn{' '}
+            <span className="font-mono">{confirming.order_code}</span> đã vào tài khoản nền tảng.
+          </p>
+          <p className="mt-2">
+            <b className="text-ink">{confirming.userName}</b> sẽ vào học được ngay: {confirming.items?.map((i) => i.title).join(', ')}.
+            Phần của giảng viên được ghi nhận theo đơn này.
+          </p>
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
 
 /* ── Order detail modal ─────────────────────────────────────────── */
-function OrderDetailModal({ orderId, onClose }) {
-  const { data, isLoading } = useQuery({
+const ATTEMPT = {
+  OPEN:    ['Chưa có kết quả', 'text-warn'],
+  PAID:    ['Đã thu tiền', 'text-success'],
+  FAILED:  ['Không thành', 'text-ink-3'],
+  EXPIRED: ['Hết hạn', 'text-ink-3'],
+};
+
+function OrderDetailModal({ orderId, onClose, onCancel }) {
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['admin-order', orderId],
     queryFn: () => api.get(`/api/admin/orders/${orderId}`).then(r => r.data),
     staleTime: 0,
@@ -273,6 +310,7 @@ function OrderDetailModal({ orderId, onClose }) {
         </div>
         <div className="p-5">
           {isLoading && <p className="font-mono text-[13px] text-ink-3 py-4 text-center">Đang tải…</p>}
+          {isError && <QueryError message="Không tải được chi tiết đơn hàng." onRetry={refetch} />}
           {data && (
             <>
               <div className="grid grid-cols-2 gap-4 mb-5 text-[13px]">
@@ -287,6 +325,7 @@ function OrderDetailModal({ orderId, onClose }) {
                   ['Ngày tạo', new Date(data.order.created_at).toLocaleString('vi-VN')],
                   data.order.status === 'PENDING' && data.order.expires_at &&
                     ['Hết hạn thanh toán', <span key="x" className="font-mono text-warn">{new Date(data.order.expires_at).toLocaleString('vi-VN')}</span>],
+                  data.order.status === 'CANCELLED' && data.order.cancel_reason && ['Lý do hủy', data.order.cancel_reason],
                   data.order.paid_at && ['Thanh toán lúc', new Date(data.order.paid_at).toLocaleString('vi-VN')],
                 ].filter(Boolean).map(([label, value]) => (
                   <div key={label}>
@@ -300,6 +339,27 @@ function OrderDetailModal({ orderId, onClose }) {
                 {data.items?.map((item) => <OrderItem key={item.id} item={item} status={data.order.status} />)}
               </div>
               {data.order.status === 'PAID' && <MoneyFlow items={data.items ?? []} />}
+              <PaymentIssueNotes issues={data.issues} className="mt-5" />
+              {data.attempts?.length > 0 && (
+                <div className="mt-5">
+                  <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-2">Các lần mở cổng thanh toán</p>
+                  <ul className="divide-y divide-line border border-edge rounded-lg text-[12px]">
+                    {data.attempts.map((a) => (
+                      <li key={a.ref} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
+                        <span className="text-ink-2">{paymentLabel(a.provider)} · {new Date(a.createdAt).toLocaleString('vi-VN')}</span>
+                        <span className={cn('font-medium', ATTEMPT[a.status][1])}>
+                          {ATTEMPT[a.status][0]}{a.transactionId && <span className="font-mono font-normal text-ink-3"> · {a.transactionId}</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {data.order.status === 'PAID' && (
+                <div className="mt-5 flex justify-end border-t border-line pt-4">
+                  <Button size="sm" variant="ghost" className="text-danger" onClick={() => onCancel(data.order)}>Hủy đơn và gỡ khóa học</Button>
+                </div>
+              )}
             </>
           )}
         </div>
