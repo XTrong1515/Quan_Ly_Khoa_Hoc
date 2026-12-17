@@ -215,12 +215,13 @@ function fixLessonRefusal(text, message, lesson) {
  * Chặn trước khi gọi AI: yêu cầu GIẢI TOÁN hoặc DỊCH THUẬT thuần túy (không dính lập trình).
  * Prompt đã cấm, nhưng model nhỏ vẫn giải phương trình khi hội thoại đã có vài câu lập trình (đo: 3/3 lần).
  * Chỉ chặn khi KHÔNG có dấu hiệu lập trình nào → "viết hàm JS giải phương trình", "dịch thông báo lỗi" vẫn qua.
+ * "bài toán" không tính là giải toán: "Giải bài toán Two Sum / FizzBuzz" là câu hỏi thuật toán — để model phân biệt.
  * Chữ Việt có dấu không dùng \b được (\b chỉ hiểu ASCII) → ranh giới viết bằng (^|[^\p{L}]).
  */
 const B = '(?:^|[^\\p{L}\\p{N}])';
 const MATH_TASK_RE = new RegExp(
   `${B}(?:giải|tìm nghiệm|tính)(?:\\s+(?:giúp|hộ|dùm|giùm|cho))?(?:\\s+(?:mình|tôi|em|tớ|mk))?\\s+`
-  + '(?:phương trình|bất phương trình|hệ phương trình|bài toán|đạo hàm|tích phân|nguyên hàm|giới hạn|xác suất|ma trận|định thức)'
+  + '(?:phương trình|bất phương trình|hệ phương trình|đạo hàm|tích phân|nguyên hàm|giới hạn|xác suất|ma trận|định thức)'
   + `|${B}(?:đạo hàm|tích phân|nguyên hàm) của`, 'iu',
 );
 const TRANSLATE_TASK_RE = new RegExp(

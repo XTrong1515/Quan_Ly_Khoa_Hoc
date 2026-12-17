@@ -10,7 +10,7 @@
  * Tìm kiếm (hybrid): điểm = 0.8 × cosine (câu hỏi và đoạn cùng một model) + 0.2 × điểm từ khóa (IDF, bỏ dấu tiếng Việt).
  * Ngưỡng điểm theo từng model (thresholdsFor).
  * Không embed được câu truy vấn → chỉ dùng điểm từ khóa. Quyền xem:
- *   - chỉ khóa PUBLISHED, bài chưa ẩn (hidden_at IS NULL);
+ *   - khóa PUBLISHED, hoặc ARCHIVED (ngừng bán) với người đã ghi danh — họ vẫn học tiếp; bài chưa ẩn (hidden_at IS NULL);
  *   - đoạn trích (snippet) chỉ trả cho bài học viên được xem (đã ghi danh hoặc bài xem thử) — bài khác chỉ có tên
  *     (locked) để học viên biết khóa nào dạy nội dung đó, không lộ nội dung trả phí;
  *   - RAG cho trợ lý chỉ dùng đoạn của bài được xem.
@@ -19,6 +19,7 @@ const crypto = require('crypto');
 const pool = require('../../config/db');
 const llm = require('../llm');
 const { lockedLessonIds } = require('../lesson-access');
+const { looksLikeHtml } = require('./quiz-generator');
 
 const CHUNK_TARGET = 900;     // ký tự / đoạn
 const CHUNK_MAX_PER_LESSON = 30;
@@ -47,7 +48,7 @@ const QUERY_CACHE_MAX = 300;
 /** HTML cũ → văn bản; Markdown giữ nguyên (heading dùng để cắt đoạn). */
 function toText(content) {
   const s = String(content ?? '');
-  if (!/<\/?(p|div|h[1-6]|ul|ol|li|br|pre|code|span|strong|em)\b/i.test(s)) return s.replace(/\r\n/g, '\n').trim();
+  if (!looksLikeHtml(s)) return s.replace(/\r\n/g, '\n').trim();
   return s
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n, t) => `\n\n${'#'.repeat(Number(n))} ${t.replace(/<[^>]+>/g, '')}\n\n`)
@@ -102,8 +103,10 @@ function chunkLesson(content) {
   return chunks.slice(0, CHUNK_MAX_PER_LESSON);
 }
 
+/** Tăng khi đổi cách cắt đoạn (toText / chunkLesson): hash của mọi bài đổi theo → server tự đánh chỉ mục lại lúc khởi động. */
+const CHUNKER_VERSION = 2;
 const lessonHash = (l) => crypto.createHash('sha1')
-  .update(`${l.courseTitle}\n${l.title}\n${l.content ?? ''}`).digest('hex');
+  .update(`v${CHUNKER_VERSION}\n${l.courseTitle}\n${l.title}\n${l.content ?? ''}`).digest('hex');
 
 /** Văn bản đưa vào embedding: kèm tên khóa / bài / mục để đoạn ngắn vẫn đủ ngữ cảnh. */
 const embedText = (l, c) => `${l.courseTitle} › ${l.title}${c.heading ? ` › ${c.heading}` : ''}\n${c.text}`;
@@ -240,13 +243,35 @@ const pending = new Map();
 let chain = Promise.resolve();
 const autoEnabled = () => process.env.AI_INDEX_AUTO !== 'false';
 
+/*
+ * Embedding lỗi (hết quota / mất mạng) → tự embed bù sau 1, 5, 30 phút, rồi mỗi 2 giờ tới khi đủ. Không hẹn lại thì bài
+ * vừa sửa mất vector cũ, gần như biến mất khỏi tìm kiếm tới lần lưu bài / khởi động server sau.
+ * Một hẹn giờ chung: indexAll chỉ làm các bài còn thiếu, model đang lỗi chỉ bị gọi 1 lần mỗi lượt.
+ */
+const RETRY_DELAYS_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000];
+let retryTimer = null;
+let retryCount = 0;
+function retryIfIncomplete(results) {
+  const expected = llm.embedModels().length;
+  if (!results.some((r) => r.chunks && r.models.length < expected)) return false;
+  if (retryTimer) return true;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    chain = chain.then(async () => { if (!retryIfIncomplete(await indexAll())) retryCount = 0; })
+      .catch((err) => console.warn('[lesson-index] retry:', err.message));
+  }, RETRY_DELAYS_MS[Math.min(retryCount, RETRY_DELAYS_MS.length - 1)]);
+  retryTimer.unref?.();
+  retryCount += 1;
+  return true;
+}
+
 function scheduleIndex(lessonId) {
   const id = parseInt(lessonId, 10);
   if (!id || !autoEnabled()) return;
   clearTimeout(pending.get(id));
   const timer = setTimeout(() => {
     pending.delete(id);
-    chain = chain.then(() => indexLesson(id)).catch((err) => console.warn('[lesson-index]', id, err.message));
+    chain = chain.then(async () => { retryIfIncomplete([await indexLesson(id)]); }).catch((err) => console.warn('[lesson-index]', id, err.message));
   }, 3000);
   timer.unref?.();
   pending.set(id, timer);
@@ -258,6 +283,7 @@ function startIndexer({ delayMs = 5000 } = {}) {
   const t = setTimeout(() => {
     chain = chain.then(async () => {
       const done = await indexAll();
+      retryIfIncomplete(done);
       const embedded = done.filter((r) => r.embedded).length;
       if (done.length) console.log(`[lesson-index] đã đánh chỉ mục ${done.length} bài (${embedded} có embedding)`);
     }).catch((err) => console.warn('[lesson-index] startup:', err.message));
@@ -326,7 +352,7 @@ async function searchLessons({
   const q = String(query ?? '').trim().slice(0, 300);
   if (!q) return { mode: 'keyword', model: null, results: [] };
   const params = [userId ?? 0];
-  let where = "c.status = 'PUBLISHED' AND l.hidden_at IS NULL";
+  let where = "(c.status = 'PUBLISHED' OR (c.status = 'ARCHIVED' AND e.id IS NOT NULL)) AND l.hidden_at IS NULL";
   if (courseId) { where += ' AND ch.course_id = ?'; params.push(courseId); }
   const [rows] = await pool.query(
     `SELECT ch.id AS chunkId, ch.lesson_id AS lessonId, ch.course_id AS courseId, ch.heading, ch.text,

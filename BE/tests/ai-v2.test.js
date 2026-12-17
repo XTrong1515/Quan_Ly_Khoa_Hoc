@@ -85,6 +85,20 @@ describe('Đánh chỉ mục nội dung bài học', () => {
     expect(lessonIndex.tokenize('Hàm bất đồng bộ === đúng')).toEqual(['ham', 'bat', 'dong', 'bo', '===', 'dung']);
   });
 
+  it('Markdown có thẻ HTML trong code không bị coi là HTML cũ', () => {
+    const md = 'Danh sách:\n\n```jsx\nfor (let i = 0; i < 3; i++) {}\nreturn <li>{x}</li>;\n```';
+    expect(lessonIndex.toText(md)).toBe(md);
+  });
+
+  it('đoạn cắt bằng phiên bản cũ của bộ cắt → cần đánh chỉ mục lại', async () => {
+    const [[l]] = await pool.query('SELECT l.title, l.content, c.title AS courseTitle FROM lessons l JOIN courses c ON c.id = l.course_id WHERE l.id = ?', [lClosure.id]);
+    const old = require('crypto').createHash('sha1').update(`${l.courseTitle}\n${l.title}\n${l.content}`).digest('hex');
+    await pool.query('UPDATE lesson_chunks SET content_hash = ? WHERE lesson_id = ?', [old, lClosure.id]);
+    expect((await lessonIndex.staleLessonIds()).stale).toContain(lClosure.id);
+    await lessonIndex.indexLesson(lClosure.id);
+    expect((await lessonIndex.staleLessonIds()).stale).not.toContain(lClosure.id);
+  });
+
   it('lưu vector kèm nhãn model; nội dung không đổi thì không embed lại', async () => {
     const [[row]] = await pool.query(
       `SELECT v.model AS embedding_model, LENGTH(v.embedding) AS bytes FROM lesson_chunk_vectors v
@@ -105,6 +119,44 @@ describe('Đánh chỉ mục nội dung bài học', () => {
     const { stale } = await lessonIndex.staleLessonIds();
     expect(stale).toContain(extra.id); // lần sau sẽ embed bù
     await pool.query('DELETE FROM lessons WHERE id = ?', [extra.id]);
+  });
+});
+
+describe('Đánh chỉ mục nền: embedding lỗi thì tự thử lại', () => {
+  it('lưu bài lúc Gemini hết quota → hẹn chạy lại, có vector mà không cần lưu lại bài', async () => {
+    const extra = await createLesson(paid.id, { content: 'Ghi chú về react hooks' });
+    // Bắt các hẹn giờ của hàng đợi (3 giây / 1 phút / 5 phút) để chạy ngay; hẹn giờ khác giữ nguyên
+    const real = global.setTimeout;
+    const timers = [];
+    const spy = jest.spyOn(global, 'setTimeout').mockImplementation((fn, ms, ...args) => {
+      if (![3000, 60_000, 300_000].includes(ms)) return real(fn, ms, ...args);
+      timers.push({ fn, ms });
+      return { unref() {} };
+    });
+    const until = async (check) => {
+      for (let i = 0; i < 100; i += 1) { if (await check()) return true; await new Promise((r) => { real(r, 20); }); }
+      return false;
+    };
+    process.env.AI_INDEX_AUTO = 'true';
+    try {
+      mockEmbed.mockRejectedValue(Object.assign(new Error('429 RESOURCE_EXHAUSTED'), { status: 429 }));
+      lessonIndex.scheduleIndex(extra.id);
+      timers.shift().fn();
+      expect(await until(() => timers.length === 1)).toBe(true);
+      expect(timers[0].ms).toBe(60_000);
+      timers.shift().fn(); // vẫn lỗi → lần sau chờ lâu hơn
+      expect(await until(() => timers.length === 1)).toBe(true);
+      expect(timers[0].ms).toBe(300_000);
+
+      mockEmbed.mockImplementation(embedImpl);
+      timers.shift().fn();
+      expect(await until(async () => !(await lessonIndex.staleLessonIds()).stale.length)).toBe(true);
+      expect(timers).toHaveLength(0); // đủ vector rồi thì không hẹn nữa
+    } finally {
+      process.env.AI_INDEX_AUTO = 'false';
+      spy.mockRestore();
+      await pool.query('DELETE FROM lessons WHERE id = ?', [extra.id]);
+    }
   });
 });
 
@@ -169,6 +221,17 @@ describe('GET /api/ai/search — tìm kiếm ngữ nghĩa', () => {
     expect(locked).toMatchObject({ accessible: false, snippet: null });
     expect(res.body.results.find((r) => r.lessonId === lClosure.id).snippet).toContain('Closure');
     expect(res.body.results[0]).not.toHaveProperty('text');
+  });
+
+  it('khóa ngừng bán (ARCHIVED): người đã mua vẫn tìm được, người chưa mua không thấy', async () => {
+    await pool.query("UPDATE courses SET status = 'ARCHIVED' WHERE id = ?", [paid.id]);
+    try {
+      const search = async (u) => (await request(app).get('/api/ai/search').query({ q: 'closure là gì' }).set(authHeader(u))).body.results.map((r) => r.lessonId);
+      expect(await search(learner)).toContain(lClosure.id);
+      expect(await search(other)).not.toContain(lClosure.id);
+    } finally {
+      await pool.query("UPDATE courses SET status = 'PUBLISHED' WHERE id = ?", [paid.id]);
+    }
   });
 
   it('không embed được câu truy vấn → tìm theo từ khóa', async () => {
@@ -308,6 +371,25 @@ describe('Lộ trình học theo kết quả quiz / bài tập', () => {
 
     const again = await request(app).get('/api/ai/learning-path').set(authHeader(learner));
     expect(again.body).toMatchObject({ generatedBy: 'AI', stale: false, summary: 'Bạn cần củng cố closure trước khi học tiếp.' });
+  });
+
+  it('chỉ có thời gian trôi qua → lộ trình AI vẫn còn; nghỉ từ 7 ngày mới coi là thay đổi', async () => {
+    const [[e]] = await pool.query('SELECT id FROM enrollments WHERE user_id = ? AND course_id = ?', [learner.id, paid.id]);
+    const studied = (days) => pool.query(
+      `INSERT INTO lesson_progress (enrollment_id, lesson_id, is_completed, updated_at) VALUES (?, ?, 0, NOW() - INTERVAL ? DAY)
+       ON DUPLICATE KEY UPDATE updated_at = VALUES(updated_at)`, [e.id, lPromise.id, days],
+    );
+    const path = async () => (await request(app).get('/api/ai/learning-path').set(authHeader(learner))).body;
+    mockGenerate.mockImplementation(async ({ contents }) => ({ text: JSON.stringify({
+      summary: 'Bạn cần củng cố closure trước khi học tiếp.',
+      steps: [...contents.matchAll(/"id":"([^"]+)"/g)].map((m) => ({ id: m[1], reason: `Lý do cho ${m[1]}` })),
+    }) }));
+    await studied(0);
+    await request(app).post('/api/ai/learning-path').set(authHeader(learner));
+    await studied(2);
+    expect(await path()).toMatchObject({ generatedBy: 'AI', stale: false });
+    await studied(8);
+    expect(await path()).toMatchObject({ generatedBy: 'RULES', stale: true });
   });
 
   it('làm lại quiz đạt → dữ liệu đổi → lộ trình AI cũ bị đánh dấu stale', async () => {

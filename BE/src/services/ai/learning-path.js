@@ -141,6 +141,7 @@ async function weakSpots(userId) {
 /* ── Hành động ứng viên ───────────────────────────────────────── */
 
 const lessonLink = (courseId, lessonId) => `/learn/${courseId}/${lessonId}`;
+const IDLE_DAYS = 7; // nghỉ từ chừng này ngày thì coi là khóa bỏ dở
 const daysSince = (d) => (d ? Math.floor((Date.now() - new Date(d).getTime()) / 86_400_000) : null);
 
 /** Danh sách hành động server cho phép (AI chỉ chọn trong này). Thứ tự = ưu tiên của lộ trình theo luật. */
@@ -181,7 +182,9 @@ function buildCandidates({ enrollments, weakQuizzes, stuckExercises, catalog }) 
       id: `continue:${e.nextLessonId}`, kind: 'continue', title: `Học tiếp "${e.nextLessonTitle}" — ${e.title}`,
       course: e.title, link: lessonLink(e.courseId, e.nextLessonId),
       fact: `Khóa ${e.title}: tiến độ ${e.progress}%${idle !== null ? `, lần học cuối ${idle} ngày trước` : ', chưa bắt đầu'}`,
-      reason: idle !== null && idle >= 7
+      // "N ngày trước" tự đổi mỗi ngày: không đưa vào hash, nếu không lộ trình AI hết hạn dù học viên không học gì thêm
+      signal: `${e.progress}%${idle >= IDLE_DAYS ? ' bỏ dở' : ''}`,
+      reason: idle !== null && idle >= IDLE_DAYS
         ? `Bạn đã dừng khóa này ${idle} ngày (tiến độ ${e.progress}%). Học tiếp bài kế để không quên kiến thức.`
         : `Bài tiếp theo của khóa đang học (tiến độ ${e.progress}%).`,
     });
@@ -227,7 +230,7 @@ function rulesPlan(candidates) {
 }
 
 const signalsHash = (candidates) => crypto.createHash('sha1')
-  .update(JSON.stringify(candidates.map((c) => [c.id, c.fact]))).digest('hex');
+  .update(JSON.stringify(candidates.map((c) => [c.id, c.signal ?? c.fact]))).digest('hex');
 
 /* ── AI sắp xếp lộ trình ──────────────────────────────────────── */
 

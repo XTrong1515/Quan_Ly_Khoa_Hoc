@@ -48,7 +48,7 @@ export function LearningPathCard() {
             {isAi
               ? 'AI sắp xếp dựa trên điểm quiz, bài tập code và tiến độ của bạn.'
               : 'Dựa trên điểm quiz, bài tập code và tiến độ của bạn.'}
-            {data?.stale && ' Kết quả học đã thay đổi từ lần AI phân tích trước.'}
+            {data?.stale && ' Việc học hoặc danh mục khóa đã thay đổi từ lần AI phân tích trước.'}
           </p>
         </div>
         {steps.length > 0 && (

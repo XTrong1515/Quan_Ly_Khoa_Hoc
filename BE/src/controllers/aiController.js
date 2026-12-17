@@ -4,7 +4,7 @@ const assistant = require('../services/ai/assistant-prompt');
 const studio = require('../services/ai/instructor-prompt');
 const { loadLessonContext } = require('../services/ai/lesson-context');
 const { generateQuiz, DIFFICULTY } = require('../services/ai/quiz-generator');
-const { writeLesson, LENGTHS } = require('../services/ai/lesson-writer');
+const { writeLesson, LENGTHS, REWRITE_MAX } = require('../services/ai/lesson-writer');
 const lessonIndex = require('../services/ai/lesson-index');
 const learningPath = require('../services/ai/learning-path');
 
@@ -62,8 +62,24 @@ async function streamOrRefuse({ offTopic, onDelta, ...args }) {
 }
 
 /**
- * POST {base}/chat  { message, conversationId?, lessonId? }  → text/event-stream
+ * "Thử lại" cùng câu hỏi: bỏ câu hỏi cuối và phần trả lời dở của nó để hội thoại không lặp câu hỏi.
+ * Câu trả lời xong luôn có latency_ms, phần dở dang thì NULL → câu đã được trả lời xong không bao giờ bị xóa.
+ */
+async function dropUnanswered(conversationId, message) {
+  const [[asked]] = await pool.query(
+    "SELECT id, content FROM ai_messages WHERE conversation_id = ? AND role = 'user' ORDER BY id DESC LIMIT 1", [conversationId],
+  );
+  if (asked?.content !== message) return;
+  const [[{ answered }]] = await pool.query(
+    'SELECT COUNT(*) AS answered FROM ai_messages WHERE conversation_id = ? AND id > ? AND latency_ms IS NOT NULL', [conversationId, asked.id],
+  );
+  if (!answered) await pool.query('DELETE FROM ai_messages WHERE conversation_id = ? AND id >= ?', [conversationId, asked.id]);
+}
+
+/**
+ * POST {base}/chat  { message, conversationId?, lessonId?, retry? }  → text/event-stream
  *   lessonId (chỉ trợ lý học viên, khi tạo hội thoại mới): phải có quyền xem bài, nếu không → 403
+ *   retry: true ("Thử lại" sau khi lỗi) → thay câu hỏi chưa được trả lời ở cuối hội thoại, không ghi thêm bản trùng
  *   event: meta  { conversationId }
  *   event: delta { text }            (nhiều lần)
  *   event: done  { messageId, courses }
@@ -89,6 +105,7 @@ const chatHandler = (kind) => async function chat(req, res) {
       if (!conv) return res.status(404).json({ message: 'Không tìm thấy hội thoại' });
       // Kiểm tra quyền lại mỗi lần: mất quyền xem bài (hoàn tiền, khóa bị gỡ) thì hỏi tiếp không còn ngữ cảnh bài
       if (cfg.lessons && conv.lesson_id) lesson = await loadLessonContext(req.user, conv.lesson_id);
+      if (req.body.retry === true) await dropUnanswered(conversationId, message);
       const [rows] = await pool.query(
         'SELECT role, content FROM ai_messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?',
         [conversationId, HISTORY_LIMIT],
@@ -126,10 +143,10 @@ const chatHandler = (kind) => async function chat(req, res) {
   send('meta', { conversationId });
 
   let text = '';
+  // Câu hỏi gọi tên bài chưa mở: giữ câu trả lời lại, kiểm tra xong mới gửi — học viên không thấy thoáng phần bị cắt
+  const later = lesson ? assistant.findUpcoming(message, lesson.upcoming) : null;
   try {
     const offTopic = !!cfg.lessons && assistant.isPlainOffTopicTask(message); // chỉ trợ lý học viên
-    // Câu hỏi gọi tên bài chưa mở: giữ câu trả lời lại, kiểm tra xong mới gửi — học viên không thấy thoáng phần bị cắt
-    const later = lesson ? assistant.findUpcoming(message, lesson.upcoming) : null;
     const ctx = await cfg.prepare(userId, { lesson, later, message, offTopic, signal: abort.signal });
     const result = await streamOrRefuse({
       offTopic,
@@ -159,8 +176,9 @@ const chatHandler = (kind) => async function chat(req, res) {
     send('done', { messageId: saved.insertId, courses, sources, ...(fixed ? { content: fixed } : {}) });
   } catch (err) {
     if (err.code !== 'ABORTED') console.error(`[${cfg.tag}]`, err.code ?? '', err.message);
-    // Lưu phần đã nhận được để lịch sử không bị hụt câu trả lời
-    if (text) {
+    // Lưu phần đã nhận được để lịch sử không bị hụt câu trả lời. Đang giữ lại vì hỏi trước bài chưa mở (later) thì không
+    // lưu: học viên chưa thấy phần đó và nó chưa qua trimUpcoming
+    if (text && !later) {
       await pool.query('INSERT INTO ai_messages (conversation_id, role, content) VALUES (?, ?, ?)', [conversationId, 'assistant', text])
         .catch(() => {});
     }
@@ -328,6 +346,11 @@ async function generateLessonContent(req, res) {
        WHERE l.id = ?`,
       [parseInt(req.params.id, 10)],
     );
+    if (req.body?.rewrite && (lesson.content ?? '').length > REWRITE_MAX) {
+      return res.status(400).json({
+        message: `Bài dài hơn ${REWRITE_MAX.toLocaleString('vi-VN')} ký tự nên AI không viết lại trọn vẹn được. Bỏ chọn "Viết lại dựa trên nội dung đã lưu", hoặc tách bài thành nhiều bài nhỏ hơn.`,
+      });
+    }
     const draft = await writeLesson({
       courseTitle: lesson.courseTitle, sectionTitle: lesson.sectionTitle, lessonTitle: lesson.title,
       outline, length, existing: req.body?.rewrite ? lesson.content : '',

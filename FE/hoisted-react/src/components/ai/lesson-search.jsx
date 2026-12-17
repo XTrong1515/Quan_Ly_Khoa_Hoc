@@ -67,7 +67,8 @@ export function LessonSearch() {
               {results.map((r) => (
                 <li key={r.lessonId}>
                   <Link
-                    to={r.accessible ? `/learn/${r.courseId}/${r.lessonId}` : `/courses/${r.courseSlug}`}
+                    // Bài chưa mở của khóa đã có: trình học tự đưa về bài cần học tiếp (trang khóa đã ngừng bán thì không còn)
+                    to={r.accessible || r.locked ? `/learn/${r.courseId}/${r.lessonId}` : `/courses/${r.courseSlug}`}
                     className="group block p-3 rounded border border-line hover:border-accent bg-bg hover:bg-bg-2 transition-colors"
                   >
                     <span className="flex items-center gap-1.5 text-[14px] font-semibold text-ink group-hover:text-accent transition-colors">

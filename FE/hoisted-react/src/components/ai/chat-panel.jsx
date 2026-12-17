@@ -312,13 +312,17 @@ export function ChatPanel({
     queryFn: () => api.get(`${assistant.api}/conversations/${conversationId}`).then((r) => r.data),
     enabled: !!conversationId && ownConversation.current !== conversationId,
     retry: (count, err) => err?.response?.status !== 404 && count < 2,
+    // Quay lại tab / có mạng lại mà tải lịch sử thì ghi đè khung chat: mất câu trả lời đang stream, mất lỗi + nút "Thử lại"
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   const loadingHistory = history.isPending && history.fetchStatus !== 'idle';
   const notFound = history.error?.response?.status === 404;
 
   useEffect(() => {
     if (!conversationId) { setMessages([]); return; }
-    if (history.data?.messages && ownConversation.current !== conversationId) {
+    // Đang stream (vừa mở lại hội thoại đã hỏi ngay) → tin nhắn trên màn hình mới hơn lịch sử vừa tải về
+    if (history.data?.messages && ownConversation.current !== conversationId && !abortRef.current) {
       stick.current = true;
       setMessages(history.data.messages);
     }
@@ -355,7 +359,7 @@ export function ChatPanel({
 
   const send = async (text, { replaceLast = false } = {}) => {
     const message = text.trim();
-    if (!message || streaming) return;
+    if (!message || streaming || loadingHistory) return;
     // Khách: server không lưu gì → gửi kèm vài tin gần nhất (đã hoàn tất, không lỗi) làm ngữ cảnh
     const guestHistory = assistant.guest
       ? (replaceLast ? messages.slice(0, -2) : messages)
@@ -375,7 +379,7 @@ export function ChatPanel({
     try {
       const body = assistant.guest
         ? { message, history: guestHistory }
-        : { message, conversationId, ...(lessonId && !conversationId ? { lessonId } : {}) };
+        : { message, conversationId, ...(lessonId && !conversationId ? { lessonId } : {}), ...(replaceLast ? { retry: true } : {}) };
       await streamSSE(`${assistant.api}/chat`, body, {
         signal: ctl.signal,
         onEvent: (event, payload) => {
@@ -506,7 +510,7 @@ export function ChatPanel({
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
             ) : (
-              <button type="submit" disabled={!input.trim()} aria-label="Gửi câu hỏi"
+              <button type="submit" disabled={!input.trim() || loadingHistory} aria-label="Gửi câu hỏi"
                 className="w-9 h-9 rounded-sm bg-accent text-accent-ink grid place-items-center shrink-0 disabled:bg-bg-2 disabled:text-ink-3 disabled:hover:brightness-100 press border border-edge">
                 <ArrowUp className="w-4 h-4" />
               </button>

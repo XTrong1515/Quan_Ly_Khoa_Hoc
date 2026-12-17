@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Sparkles, Trash2, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -21,12 +21,16 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
   const [drafts, setDrafts]         = useState([]);
   const [loading, setLoading]       = useState(false);
   const [saving, setSaving]         = useState(false);
+  const draftSeq = useRef(0);
+  // Quiz vừa tạo mà thêm câu hỏi bị lỗi: lần thử lại dùng tiếp quiz đó (tạo lại sẽ báo "đã có quiz")
+  const createdQuizId = useRef(null);
+  useEffect(() => { if (quizId) createdQuizId.current = null; }, [quizId]);
 
   const generate = async () => {
     setLoading(true);
     try {
       const { data } = await api.post(`${apiBase}/lessons/${lesson.id}/ai/quiz`, { count, difficulty, focus }, { timeout: AI_GENERATE_TIMEOUT_MS });
-      setDrafts(data.questions.map((q) => ({ ...q, include: true })));
+      setDrafts(data.questions.map((q) => ({ ...q, include: true, key: (draftSeq.current += 1) })));
       toast.success(`AI đã soạn ${data.questions.length} câu${data.rejected ? ` (loại ${data.rejected} câu sai định dạng)` : ''} — hãy kiểm tra trước khi thêm`);
     } catch (err) {
       toast.error(apiMessage(err, 'AI chưa soạn được câu hỏi'));
@@ -45,20 +49,29 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
     const invalid = chosen.find((d) => !d.question.trim() || d.options.some((o) => !o.text.trim()) || !d.options.some((o) => o.isCorrect));
     if (invalid) { toast.error('Có câu thiếu nội dung hoặc chưa chọn đáp án đúng'); return; }
     setSaving(true);
+    let added = 0;
     try {
-      let id = quizId;
-      if (!id) ({ data: { quizId: id } } = await api.post(`${apiBase}/lessons/${lesson.id}/quiz`, { title: '', passScore: 70 }));
+      let id = quizId ?? createdQuizId.current;
+      if (!id) {
+        ({ data: { quizId: id } } = await api.post(`${apiBase}/lessons/${lesson.id}/quiz`, { title: '', passScore: 70 }));
+        createdQuizId.current = id;
+      }
       for (const d of chosen) {
         await api.post(`${apiBase}/quizzes/${id}/questions`, {
           question: d.question.trim(), type: d.type, options: d.options.map((o) => ({ text: o.text.trim(), isCorrect: o.isCorrect })),
         });
+        added += 1;
+        setDrafts((ds) => ds.filter((x) => x.key !== d.key)); // đã lưu → bỏ khỏi bản nháp, thử lại không thêm trùng
       }
       toast.success(`Đã thêm ${chosen.length} câu hỏi vào quiz`);
       setDrafts([]);
       setOpen(false);
       onAdded?.();
     } catch (err) {
-      toast.error(apiMessage(err, 'Chưa thêm được câu hỏi vào quiz. Các câu AI soạn vẫn còn — thử lại.'));
+      toast.error(added
+        ? `Đã thêm ${added}/${chosen.length} câu. ${apiMessage(err, 'Các câu còn lại vẫn ở đây — thử lại.')}`
+        : apiMessage(err, 'Chưa thêm được câu hỏi vào quiz. Các câu AI soạn vẫn còn — thử lại.'));
+      if (added || createdQuizId.current) onAdded?.();
     } finally { setSaving(false); }
   };
 
@@ -95,7 +108,7 @@ export function AiQuizGenerator({ apiBase, lesson, quizId, onAdded }) {
       </div>
 
       {drafts.map((d, i) => (
-        <div key={i} className={cn('rounded-lg border p-3 bg-bg space-y-2', d.include ? 'border-edge' : 'border-edge opacity-50')}>
+        <div key={d.key} className={cn('rounded-lg border p-3 bg-bg space-y-2', d.include ? 'border-edge' : 'border-edge opacity-50')}>
           <div className="flex items-start gap-2">
             <input type="checkbox" checked={d.include} onChange={(e) => patch(i, (x) => ({ ...x, include: e.target.checked }))} className="accent-accent mt-2" title="Thêm câu này" />
             <textarea aria-label={`Nội dung câu hỏi ${i + 1}`} value={d.question} onChange={(e) => patch(i, (x) => ({ ...x, question: e.target.value }))} rows={2} className={cn(inputCls, 'resize-y')} />

@@ -2,9 +2,11 @@
  * AI soạn nội dung bài học (Markdown) cho giảng viên — bản nháp, giảng viên duyệt / sửa rồi mới lưu.
  */
 const llm = require('../llm');
-const { plainText } = require('./quiz-generator');
+const { plainText, guardTag } = require('./quiz-generator');
 
 const LENGTHS = { short: '300–450 từ', medium: '600–900 từ', long: '1.000–1.400 từ' };
+/** Bài dài hơn thì không nhận viết lại: gửi một phần cho AI rồi "Thay thế nội dung" là mất phần còn lại. */
+const REWRITE_MAX = 12_000;
 
 const SYSTEM = `Bạn là giảng viên lập trình JavaScript giàu kinh nghiệm, viết nội dung bài học tiếng Việt cho nền tảng LearningJS.
 Yêu cầu bắt buộc:
@@ -31,7 +33,7 @@ ${sectionTitle ? `Chương: ${sectionTitle}\n` : ''}Bài học: ${lessonTitle}
 <dan_y>
 ${outline.slice(0, 2000) || '(Không có dàn ý — tự xây dựng nội dung phù hợp với tiêu đề bài học.)'}
 </dan_y>
-${existing ? `\n<noi_dung_hien_co>\n${plainText(existing, 3000)}\n</noi_dung_hien_co>\nHãy viết lại đầy đủ, tốt hơn nội dung hiện có.\n` : ''}`;
+${existing ? `\n<noi_dung_hien_co>\n${guardTag(plainText(existing, REWRITE_MAX), 'noi_dung_hien_co')}\n</noi_dung_hien_co>\nHãy viết lại đầy đủ, tốt hơn nội dung hiện có.\n` : ''}`;
 
   const result = await llm.streamChat({ system: SYSTEM, message: prompt, signal, temperature: 0.5, maxOutputTokens: 4096 });
   const markdown = unwrap(result.text);
@@ -39,4 +41,4 @@ ${existing ? `\n<noi_dung_hien_co>\n${plainText(existing, 3000)}\n</noi_dung_hie
   return { markdown, model: result.model, latencyMs: result.latencyMs };
 }
 
-module.exports = { writeLesson, unwrap, LENGTHS };
+module.exports = { writeLesson, unwrap, LENGTHS, REWRITE_MAX };

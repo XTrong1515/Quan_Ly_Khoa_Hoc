@@ -53,14 +53,28 @@ const QuestionSchema = z.object({
   }
 });
 
-/** Bỏ thẻ HTML khỏi nội dung bài học, giới hạn độ dài đưa vào prompt. */
-const plainText = (html, max = 6000) => String(html ?? '')
-  .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
-  .replace(/<[^>]+>/g, ' ')
-  .replace(/&nbsp;/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-  .slice(0, max);
+/** Nội dung cũ soạn bằng HTML, nội dung mới là Markdown — phân biệt theo thẻ MỞ ĐẦU, giống FE lib/lesson-text.js. */
+const looksLikeHtml = (s) => /^\s*<(p|div|h[1-6]|ul|ol|section|article|span|strong|em|br|pre|blockquote|table|img)\b/i.test(s);
+
+/**
+ * Nội dung bài học / đề bài đưa vào prompt, giới hạn độ dài.
+ * Markdown giữ nguyên: bỏ "thẻ" <…> trong Markdown là xóa luôn code nằm giữa "i < n" và "=>", generic, JSX.
+ * Chỉ nội dung HTML cũ mới bỏ thẻ.
+ */
+function plainText(content, max = 6000) {
+  const s = String(content ?? '');
+  if (!looksLikeHtml(s)) return s.replace(/\r\n/g, '\n').trim().slice(0, max).trimEnd();
+  return s
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+/** Văn bản nằm giữa <tag>…</tag> trong prompt: thẻ đóng viết sẵn trong nội dung không kết thúc được vùng dữ liệu. */
+const guardTag = (text, tag) => text.replace(new RegExp(`</${tag}>`, 'gi'), `<\\/${tag}>`);
 
 /** Fisher–Yates — LLM có xu hướng đặt đáp án đúng ở vị trí đầu tiên. */
 function shuffle(items, random = Math.random) {
@@ -96,7 +110,7 @@ Bài học: ${lessonTitle}
 Số câu: ${count}
 ${focus ? `Giảng viên muốn tập trung vào: ${focus.slice(0, 300)}\n` : ''}
 <noi_dung_bai_hoc>
-${material || '(Bài học chưa có nội dung văn bản — dựa vào tiêu đề và kiến thức chuẩn về chủ đề này.)'}
+${guardTag(material, 'noi_dung_bai_hoc') || '(Bài học chưa có nội dung văn bản — dựa vào tiêu đề và kiến thức chuẩn về chủ đề này.)'}
 </noi_dung_bai_hoc>`;
 
   return llm.generateJson({
@@ -115,4 +129,4 @@ Yêu cầu:
   });
 }
 
-module.exports = { generateQuiz, plainText, shuffle, validator, QuestionSchema, DIFFICULTY };
+module.exports = { generateQuiz, plainText, looksLikeHtml, guardTag, shuffle, validator, QuestionSchema, DIFFICULTY };
