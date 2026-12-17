@@ -14,19 +14,18 @@ import { cn } from '@/lib/utils';
 
 /* ── Real-time countdown (1s tick) ──────────────────────────────── */
 function useCountdown(expiresAt) {
-  const [ms, setMs] = useState(() =>
-    expiresAt ? new Date(expiresAt).getTime() - Date.now() : null,
-  );
+  // Tính ngay lúc render: nếu giữ số ms trong state thì khung hình đầu sau khi tải đơn còn null
+  // → bị coi là hết hạn và chớp màn "Đơn hàng đã hủy".
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     if (!expiresAt) return;
-    const tick = () => setMs(new Date(expiresAt).getTime() - Date.now());
-    tick();
-    const id = setInterval(tick, 1000);
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [expiresAt]);
 
-  return ms;
+  return expiresAt ? new Date(expiresAt).getTime() - now : null;
 }
 
 function splitTime(ms) {
