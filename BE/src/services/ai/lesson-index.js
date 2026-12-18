@@ -343,11 +343,13 @@ async function queryVector(query, labels, signal) {
  * Tìm các đoạn liên quan. userId null = khách (không có đoạn trích). Chỉ bài đã ghi danh mới "mở được" — bài xem thử
  * không tính, vì trình phát /learn chỉ dành cho người đã ghi danh.
  * purpose: 'search' (ô tìm kiếm) | 'rag' (đưa vào prompt — ngưỡng cao hơn); minScore: ghi đè ngưỡng (hiệu chỉnh / test).
+ * semanticWeight / relativeGap: chỉ để đo (scripts/search-weights.js) — nơi gọi thật luôn dùng mặc định.
  * Trả { mode: 'semantic' | 'keyword', model, results: [{ lessonId, courseId, courseSlug, courseTitle, lessonTitle,
  *   heading, snippet|null, text|null, accessible, score }] } — mỗi bài 1 kết quả (đoạn tốt nhất).
  */
 async function searchLessons({
   query, userId = null, courseId = null, accessibleOnly = false, limit = 8, minScore, purpose = 'search', signal, allAccess = false,
+  semanticWeight = SEMANTIC_WEIGHT, relativeGap = RELATIVE_GAP,
 } = {}) {
   const q = String(query ?? '').trim().slice(0, 300);
   if (!q) return { mode: 'keyword', model: null, results: [] };
@@ -394,7 +396,7 @@ async function searchLessons({
     const k = kw(i);
     const v = vectors.get(r.chunkId);
     const semantic = v && v.length === qv.vector.length ? dot(v, qv.vector) : null;
-    const score = semantic === null ? k * (qv ? 0.6 : 1) : SEMANTIC_WEIGHT * semantic + (1 - SEMANTIC_WEIGHT) * k;
+    const score = semantic === null ? k * (qv ? 0.6 : 1) : semanticWeight * semantic + (1 - semanticWeight) * k;
     return { r, score };
   });
 
@@ -407,7 +409,7 @@ async function searchLessons({
   }
   // Ngưỡng tương đối: bỏ kết quả kém xa kết quả tốt nhất (đoạn "giới thiệu khóa" chung chung hay lọt ngưỡng tuyệt đối)
   const ranked = [...best.values()].sort((a, b) => b.score - a.score);
-  const floor = ranked.length ? ranked[0].score - RELATIVE_GAP : 0;
+  const floor = ranked.length ? ranked[0].score - relativeGap : 0;
   const results = ranked.filter((s) => s.score >= floor).slice(0, limit).map(({ r, score }) => ({
     lessonId: r.lessonId,
     courseId: r.courseId,
@@ -443,5 +445,5 @@ async function retrieveForChat({ message, userId = null, excludeLessonId = null,
 
 module.exports = {
   chunkLesson, toText, tokenize, indexLesson, indexAll, staleLessonIds, scheduleIndex, startIndexer,
-  searchLessons, retrieveForChat, lessonHash, thresholdsFor,
+  searchLessons, retrieveForChat, lessonHash, thresholdsFor, SEMANTIC_WEIGHT,
 };

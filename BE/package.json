@@ -13,6 +13,7 @@
     "storage": "node scripts/storage.js",
     "ai:eval": "node --no-node-snapshot scripts/ai-eval.js",
     "ai:eval:local": "node --no-node-snapshot -e \"process.env.LLM_PROVIDER='ollama';require('./scripts/ai-eval.js')\"",
+    "ai:weights": "node scripts/search-weights.js",
     "ai:local": "node scripts/local-ai.js",
     "load-test": "node scripts/load-test.js",
     "test:report": "node scripts/test-report.js",
