@@ -362,7 +362,7 @@ function SearchBox({ className }) {
         aria-expanded={showDropdown}
         aria-controls={showDropdown && courses.length ? listId : undefined}
         aria-activedescendant={showDropdown && activeIdx >= 0 ? `${listId}-${activeIdx}` : undefined}
-        placeholder="Tìm khóa học, JS, React…"
+        placeholder="Tìm khóa học, giảng viên…"
         autoComplete="off"
       />
       {value ? (

@@ -27,8 +27,8 @@ async function list(req, res) {
   const params = [];
 
   if (search.trim()) {
-    wheres.push('(co.title LIKE ? OR co.short_description LIKE ?)');
-    params.push(`%${search.trim()}%`, `%${search.trim()}%`);
+    wheres.push('(co.title LIKE ? OR co.short_description LIKE ? OR co.instructor_name LIKE ?)');
+    params.push(`%${search.trim()}%`, `%${search.trim()}%`, `%${search.trim()}%`);
   }
   if (category) {
     const cats = category.split(',').filter(Boolean);

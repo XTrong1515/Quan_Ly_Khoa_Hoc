@@ -240,7 +240,7 @@ export default function CourseListingPage() {
                   type="search"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tìm khóa học, JS, React…"
+                  placeholder="Tìm khóa học, giảng viên, JS, React…"
                   className="flex-1 h-10 bg-transparent border-0 outline-none px-3 text-sm font-medium text-ink placeholder:text-ink-3 min-w-0"
                 />
                 <Button type="submit" className="rounded-xl">Tìm</Button>
