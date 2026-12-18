@@ -1,0 +1,2305 @@
+@@course
+{
+  "title": "TypeScript thực chiến cho dev JavaScript",
+  "slug": "typescript-thuc-chien",
+  "short": "Từ kiểu cơ bản đến generics, utility types, mapped và conditional types: học TypeScript 5 để bắt lỗi sớm, kiểu hóa dữ liệu API và chuyển dự án JavaScript sang TypeScript từng bước.",
+  "level": "INTERMEDIATE",
+  "category": "ts",
+  "instructor": "dang.quang@hoisted.dev",
+  "price": 449000,
+  "originalPrice": null,
+  "glyph": "TS",
+  "thumb": "violet",
+  "learn": [
+    "Hiểu vì sao TypeScript giúp bắt lỗi trước khi chạy và cách nó biên dịch về JavaScript",
+    "Mô hình hóa dữ liệu bằng object type, union, literal và discriminated union",
+    "Thu hẹp kiểu bằng narrowing và viết type guard an toàn",
+    "Viết hàm generic có ràng buộc và dùng thành thạo utility types",
+    "Cấu hình tsconfig strict, xử lý any, unknown, null một cách có kỷ luật",
+    "Kiểu hóa dữ liệu từ API, kiểm tra lúc chạy và migrate dự án JavaScript từng bước"
+  ],
+  "requirements": [
+    "Thành thạo JavaScript hiện đại: hàm, mảng, object, module, Promise",
+    "Biết dùng npm và terminal ở mức cơ bản",
+    "Đã từng viết một dự án JavaScript nhỏ"
+  ],
+  "about": "Khóa học dành cho người đã viết JavaScript và muốn code an toàn, dễ bảo trì hơn. Mỗi bài bắt đầu từ một lỗi quen thuộc của JavaScript, rồi cho thấy TypeScript giúp phát hiện nó như thế nào, và cả những giới hạn mà kiểu không giải quyết được.\n\n### Bạn sẽ làm ra\n\nBạn sẽ dựng bộ kiểu cho một ứng dụng quản lý khóa học: mô hình dữ liệu, hàm generic dùng lại được, lớp kiểm tra dữ liệu lấy từ API, và kế hoạch chuyển một dự án JavaScript có sẵn sang TypeScript. Vì kiểu bị xóa khi chạy, các bài tập trong khóa viết bằng JavaScript thuần để mô phỏng đúng phần logic chạy thật: type guard, kiểm tra dữ liệu, nhóm và lọc theo khóa.\n\n### Cách học hiệu quả\n\n- Cài sẵn TypeScript và gõ lại ví dụ trong trình soạn thảo có hỗ trợ TypeScript, để thấy gạch đỏ ngay khi viết sai.\n- Với mỗi ví dụ, tự đoán xem trình biên dịch có báo lỗi không trước khi đọc kết luận.\n- Làm bài tập trước khi nhờ trợ lý AI gợi ý, và đọc kỹ nội dung thông báo lỗi của TypeScript."
+}
+
+@@section Phần 1: Nền tảng hệ thống kiểu
+
+@@lesson Vì sao dùng TypeScript? Cài đặt và chạy thử | preview
+@@slides
+# JavaScript lỗi khi nào?
+- Gọi hàm với sai kiểu dữ liệu
+- Gõ nhầm tên thuộc tính
+- Lỗi chỉ lộ khi chạy, đôi khi ngay trên máy người dùng
+> Chào mừng bạn đến với khóa học TypeScript. Hãy bắt đầu bằng một tình huống quen thuộc. Bạn viết một hàm tính tổng tiền, rồi có người gọi nó với một chuỗi thay vì một số. JavaScript không phàn nàn gì cả, nó cứ chạy, và cho ra kết quả sai. Hoặc tệ hơn, bạn gõ nhầm tên một thuộc tính, và lỗi chỉ xuất hiện khi người dùng thật bấm vào đúng chỗ đó. TypeScript sinh ra để đưa những lỗi này lên sớm hơn, ngay lúc bạn đang viết code.
+
+# TypeScript là JavaScript có thêm kiểu
+```ts
+function total(price: number, qty: number): number {
+  return price * qty;
+}
+
+total(100, 2);     // đúng
+total('100', 2);   // lỗi ngay trong trình soạn thảo
+```
+> Đây là một hàm TypeScript. Sau tên mỗi tham số là dấu hai chấm và tên kiểu. Hàm nhận hai số, và trả về một số. Khi bạn gọi hàm với chuỗi một trăm, trình biên dịch báo lỗi ngay, trước khi chương trình chạy. Cú pháp kiểu chỉ là phần thêm vào. Mọi thứ còn lại vẫn là JavaScript mà bạn đã biết.
+
+# Kiểu bị xóa khi biên dịch
+```ts
+// input.ts
+const n: number = 5;
+
+// output.js
+const n = 5;
+```
+> Có một điều rất quan trọng. Trình duyệt và Node không hiểu TypeScript. Công cụ biên dịch sẽ kiểm tra kiểu, rồi xóa hết phần kiểu đi, để lại JavaScript thường. Nghĩa là kiểu chỉ tồn tại lúc viết code, và không còn gì khi chạy. Vì vậy TypeScript không thể bảo vệ bạn trước dữ liệu bậy bạ đến từ bên ngoài, như phản hồi từ API. Ta sẽ quay lại chuyện này ở bài gần cuối.
+
+# Cài đặt
+```bash
+mkdir ts-thuc-chien && cd ts-thuc-chien
+npm init -y
+npm install --save-dev typescript
+npx tsc --init
+npx tsc
+```
+> Để thử ngay, hãy tạo một thư mục mới, rồi cài typescript làm phụ thuộc phát triển. Lệnh tsc init tạo file cấu hình tsconfig chấm json. Sau đó chạy tsc để kiểm tra kiểu và biên dịch. Trong dự án thật bạn thường dùng Vite hay một framework, các công cụ này đã tích hợp sẵn. Lúc đó tsc chủ yếu dùng để kiểm tra kiểu, còn việc biên dịch do công cụ build lo.
+
+# TypeScript giúp gì và không giúp gì
+- Giúp: bắt lỗi sớm, gợi ý code, đổi tên an toàn, tài liệu sống
+- Không giúp: dữ liệu sai lúc chạy, lỗi logic
+- Cần viết thêm: mất công khai báo kiểu
+> Hãy có kỳ vọng đúng. TypeScript giúp bắt lỗi sớm, cho gợi ý code chính xác, cho phép đổi tên một hàm trên cả dự án mà không sợ sót, và kiểu chính là tài liệu luôn đúng. Nhưng nó không giúp được lỗi logic, cũng không kiểm tra dữ liệu lúc chạy. Và bạn phải bỏ thêm công viết kiểu. Với dự án nhỏ dùng một lần thì có thể không đáng. Với dự án sống lâu, nhiều người cùng sửa, lợi ích lớn hơn chi phí rất nhiều.
+@@content
+TypeScript là **JavaScript cộng thêm hệ thống kiểu tĩnh**. Trình biên dịch kiểm tra kiểu khi bạn viết code, rồi xóa phần kiểu để tạo ra JavaScript thuần.
+
+## Một lỗi quen thuộc
+
+```js
+function total(price, qty) {
+  return price * qty;
+}
+
+console.log(total('100', 2)); // 200: JavaScript ngầm đổi chuỗi sang số
+console.log(total('abc', 2)); // NaN: không báo lỗi gì cả
+```
+
+Cùng hàm đó bằng TypeScript:
+
+```ts
+function total(price: number, qty: number): number {
+  return price * qty;
+}
+
+total('abc', 2);
+// Lỗi: Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+
+Lỗi hiện ngay trong trình soạn thảo, trước khi bạn chạy chương trình.
+
+## Kiểu bị xóa khi biên dịch
+
+| | TypeScript | JavaScript sau khi biên dịch |
+|---|---|---|
+| Kiểu | Có, được kiểm tra | Không còn |
+| Chạy trực tiếp | Cần công cụ biên dịch | Chạy bằng Node, trình duyệt |
+| Kiểm tra dữ liệu lúc chạy | Không | Chỉ khi bạn tự viết |
+
+> Lưu ý: vì kiểu **không tồn tại lúc chạy**, `typeof` trong JavaScript và kiểu trong TypeScript là hai thế giới khác nhau. Kiểu không thể chặn một phản hồi API sai cấu trúc; bạn cần kiểm tra lúc chạy (bài 11).
+
+## Cài đặt và chạy thử
+
+```bash
+mkdir ts-thuc-chien && cd ts-thuc-chien
+npm init -y
+npm install --save-dev typescript
+npx tsc --init          # tạo tsconfig.json mẫu
+```
+
+Tạo file `hello.ts`:
+
+```ts
+const course: string = 'TypeScript thực chiến';
+console.log(`Chào mừng đến với ${course}`);
+```
+
+Chạy `npx tsc` để kiểm tra và tạo `hello.js`, rồi `node hello.js`. Một số công cụ như `tsx` hoặc các phiên bản Node gần đây còn chạy được file `.ts` trực tiếp bằng cách xóa kiểu, nhưng chúng **không kiểm tra kiểu**; bạn vẫn cần `tsc --noEmit` trong quy trình kiểm tra.
+
+> Mẹo: hầu hết dự án hiện nay dùng Vite hoặc framework đã cấu hình sẵn TypeScript. Khi đó bạn chỉ cần chạy `npx tsc --noEmit` (hoặc script `typecheck`) để kiểm tra kiểu.
+
+## TypeScript giúp gì, không giúp gì?
+
+| Giúp | Không giúp |
+|---|---|
+| Bắt sai kiểu, gõ nhầm tên thuộc tính | Lỗi logic (tính sai công thức) |
+| Gợi ý code, nhảy tới định nghĩa | Dữ liệu sai cấu trúc từ bên ngoài |
+| Đổi tên, di chuyển code an toàn | Hiệu năng chạy thực tế |
+| Kiểu là tài liệu luôn đúng | Thay thế cho việc viết test |
+
+### Ý chính
+- TypeScript = JavaScript + kiểu tĩnh, kiểm tra lúc biên dịch
+- Kiểu bị xóa sạch khi tạo ra JavaScript
+- TypeScript không kiểm tra dữ liệu lúc chạy
+- Dùng tsc --noEmit để kiểm tra kiểu trong quy trình làm việc
+@@quiz 70
+? Điều gì xảy ra với phần kiểu khi TypeScript được biên dịch sang JavaScript?
+- Được giữ lại để kiểm tra khi chạy
++ Bị xóa hoàn toàn
+- Chuyển thành chú thích JSDoc
+? total('abc', 2) với hàm total(price: number, qty: number) cho kết quả gì khi biên dịch?
+- Trả về NaN lúc chạy
++ Trình biên dịch báo lỗi sai kiểu trước khi chạy
+- Tự đổi chuỗi sang số
+? TypeScript KHÔNG giúp được việc nào sau đây?
+- Gợi ý tên thuộc tính khi viết code
+- Phát hiện gọi hàm với sai kiểu đối số
++ Đảm bảo phản hồi từ API đúng cấu trúc lúc chạy
+? Lệnh nào kiểm tra kiểu mà không tạo file JavaScript?
+- npx tsc --init
++ npx tsc --noEmit
+- npm install typescript
+
+@@lesson Kiểu cơ bản và suy luận kiểu
+@@slides
+# Các kiểu nguyên thủy
+```ts
+const name: string = 'An';
+const age: number = 20;
+const active: boolean = true;
+const nothing: null = null;
+let later: undefined = undefined;
+const big: bigint = 10n;
+```
+> TypeScript có các kiểu tương ứng với giá trị trong JavaScript. String, number và boolean là ba kiểu bạn dùng nhiều nhất. Ngoài ra còn null và undefined, bigint cho số rất lớn, và symbol. Chú ý là kiểu viết bằng chữ thường. Chữ String viết hoa là kiểu của object bao ngoài, bạn gần như không bao giờ muốn dùng nó.
+
+# Mảng và tuple
+```ts
+const scores: number[] = [8, 9, 10];
+const names: Array<string> = ['An', 'Bình'];
+
+const pair: [string, number] = ['An', 20];
+
+const [who, years] = pair;
+```
+> Mảng được viết là tên kiểu phần tử, theo sau là cặp ngoặc vuông. Còn cách viết Array với ngoặc nhọn là hoàn toàn tương đương. Tuple là mảng có độ dài cố định và từng vị trí có kiểu riêng, như cặp tên và tuổi ở đây. Bạn sẽ gặp tuple khi một hàm cần trả về nhiều giá trị, giống như useState của React.
+
+# Suy luận kiểu
+```ts
+let city = 'Huế';        // city: string
+const level = 'cơ bản';  // level: 'cơ bản'
+
+const prices = [10, 20, 30];  // number[]
+
+function double(n: number) {
+  return n * 2;             // trả về number
+}
+```
+> Bạn không phải ghi kiểu ở mọi nơi. Trình biên dịch tự suy luận từ giá trị. Biến city khởi tạo bằng một chuỗi, nên có kiểu string. Còn với const, kiểu hẹp hơn, chính là giá trị đó, như chữ cơ bản ở dòng thứ hai. Ta sẽ gặp lại điều này ở bài về literal. Hàm double cũng không cần ghi kiểu trả về, vì nó suy ra được từ phép nhân.
+
+# Khi nào cần ghi kiểu
+- Tham số của hàm
+- Biến khai báo chưa có giá trị, mảng rỗng
+- Ranh giới giữa các module: kiểu trả về của hàm export
+- Còn lại: để TypeScript suy luận
+> Vậy khi nào nên ghi kiểu? Quy tắc thực tế như sau. Luôn ghi kiểu cho tham số của hàm, vì trình biên dịch không đoán được. Ghi khi khai báo biến chưa có giá trị, hoặc một mảng rỗng. Với hàm được export ra ngoài, nên ghi cả kiểu trả về để làm hợp đồng rõ ràng. Còn lại, hãy để TypeScript tự suy luận, code sẽ gọn và ít nhiễu hơn.
+
+# any: lối thoát cần tránh
+```ts
+let data: any = 'hello';
+data = 42;
+data.khongCoHam();   // không lỗi, chạy sẽ hỏng
+```
+> Kiểu any tắt hoàn toàn việc kiểm tra. Với any, bạn gọi gì cũng được, và TypeScript im lặng. Chỉ cần một any lọt vào, nó lan sang các giá trị khác, và bạn mất hết lợi ích của kiểu. Ta sẽ có cả một bài về cách thay thế nó bằng unknown. Bài tập của bài này là viết hàm mô phỏng phần runtime, trả về tên kiểu của một giá trị, giống như typeof nhưng đầy đủ hơn.
+@@content
+TypeScript có sẵn các kiểu tương ứng với giá trị JavaScript, và **tự suy luận** kiểu trong phần lớn trường hợp.
+
+## Kiểu nguyên thủy
+
+```ts
+const name: string = 'An';
+const age: number = 20;       // số nguyên và số thực đều là number
+const active: boolean = true;
+const big: bigint = 9007199254740993n;
+const id: symbol = Symbol('id');
+let nothing: null = null;
+let missing: undefined = undefined;
+```
+
+> Dễ sai: viết `String`, `Number` (chữ hoa) là kiểu của object bao ngoài. Luôn dùng `string`, `number`, `boolean`.
+
+## Mảng và tuple
+
+```ts
+const scores: number[] = [8, 9, 10];
+const names: Array<string> = ['An', 'Bình'];   // cách viết tương đương
+
+const pair: [string, number] = ['An', 20];     // tuple: độ dài và kiểu từng vị trí cố định
+const [who, years] = pair;                     // who: string, years: number
+```
+
+## Suy luận kiểu (type inference)
+
+```ts
+let city = 'Huế';                // string
+const level = 'cơ bản';          // 'cơ bản' (kiểu literal vì là const)
+const prices = [10, 20, 30];     // number[]
+const user = { name: 'An', age: 20 }; // { name: string; age: number }
+
+function double(n: number) {
+  return n * 2;                  // kiểu trả về suy ra là number
+}
+```
+
+Rê chuột vào biến trong trình soạn thảo để xem kiểu được suy luận.
+
+| Tình huống | Nên làm |
+|---|---|
+| Tham số của hàm | Ghi kiểu (không suy luận được) |
+| Biến chưa có giá trị, mảng rỗng | Ghi kiểu: `const ids: number[] = []` |
+| Hàm export, API công khai | Nên ghi cả kiểu trả về |
+| Biến cục bộ có giá trị ngay | Để TypeScript suy luận |
+
+> Dễ sai: `const items = [];` trong chế độ strict bị suy thành mảng "tiến hóa" rất dễ gây nhầm. Hãy ghi rõ `const items: string[] = [];`.
+
+## any
+
+`any` tắt kiểm tra kiểu cho giá trị đó, và lan sang những giá trị được tạo ra từ nó:
+
+```ts
+let data: any = 'hello';
+data = 42;
+data.khongCoHam();          // không có lỗi lúc biên dịch, nhưng chạy sẽ ném TypeError
+const len = data.length;    // len cũng là any
+```
+
+Hãy coi `any` là "tôi từ chối kiểm tra". Bài 10 sẽ giới thiệu `unknown` an toàn hơn.
+
+## Kiểu lúc biên dịch và giá trị lúc chạy
+
+Kiểu của TypeScript không tồn tại lúc chạy. Muốn biết kiểu của một giá trị **khi chương trình đang chạy**, bạn dùng `typeof` của JavaScript, nhưng nó có vài điểm lạ:
+
+```js
+console.log(typeof 'a');       // 'string'
+console.log(typeof 42);        // 'number'
+console.log(typeof null);      // 'object' (một lỗi lịch sử của JavaScript)
+console.log(typeof [1, 2]);    // 'object'
+console.log(Array.isArray([1, 2])); // true
+```
+
+Bài tập bên dưới yêu cầu bạn viết hàm `typeName` xử lý đúng những trường hợp lạ này.
+
+### Ý chính
+- Kiểu nguyên thủy viết chữ thường: string, number, boolean
+- Mảng: number[]; tuple: [string, number]
+- Để TypeScript suy luận khi có thể, ghi kiểu cho tham số và ranh giới module
+- Tránh any vì nó tắt kiểm tra và lan sang giá trị khác
+@@exercise typeName | Tên kiểu lúc chạy
+Viết hàm `typeName(value)` trả về tên kiểu của một giá trị lúc chạy:
+
+- `null` trả về `"null"`.
+- Mảng trả về `"array"`.
+- Các trường hợp còn lại trả về kết quả của `typeof` (ví dụ `"string"`, `"number"`, `"boolean"`, `"object"`).
+
+Đây là việc `typeof` làm sai với `null` và mảng, và cũng là nền tảng của các type guard ở bài sau.
+
+```js
+typeName('abc')     // "string"
+typeName(null)      // "null"
+typeName([1, 2])    // "array"
+typeName({ a: 1 })  // "object"
+```
+@@starter
+function typeName(value) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function typeName(value) {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value;
+}
+@@tests
+[["abc"], "string"]
+[[null], "null"]
+[[[1, 2]], "array"]
+~[[42], "number"]
+~[[true], "boolean"]
+~[[{"a": 1}], "object"]
+~[[[]], "array"]
+~[[""], "string"]
+~[[0], "number"]
+@@quiz 70
+? Với const level = 'cơ bản', TypeScript suy luận kiểu của level là gì?
+- string
++ Kiểu literal 'cơ bản'
+- any
+? Khi nào BẮT BUỘC phải ghi kiểu cho tham số hàm?
+- Không bao giờ, TypeScript luôn suy luận được
++ Gần như luôn luôn, vì trình biên dịch không đoán được kiểu tham số
+- Chỉ khi hàm là arrow function
+? Kiểu [string, number] là gì?
+- Mảng chứa tùy ý chuỗi và số
++ Tuple gồm đúng hai phần tử: phần tử đầu là chuỗi, phần tử sau là số
+- Một object có hai thuộc tính
+? Vì sao nên hạn chế any?
++ Nó tắt kiểm tra kiểu và lan sang các giá trị tạo ra từ nó
+- Vì any chậm hơn các kiểu khác lúc chạy
+- Vì any không được phép dùng trong tsconfig
+
+@@lesson Object type, interface và type alias
+@@slides
+# Mô tả hình dạng của object
+```ts
+const user: { id: number; name: string; email?: string } = {
+  id: 1,
+  name: 'An',
+};
+```
+> Dữ liệu trong ứng dụng hầu hết là object. TypeScript mô tả object bằng cách liệt kê tên thuộc tính và kiểu của từng thuộc tính. Ở đây, user có id là số, name là chuỗi. Dấu hỏi sau email nghĩa là thuộc tính này có thể có hoặc không. Viết như vậy trực tiếp thì dài và khó dùng lại, nên ta đặt tên cho kiểu.
+
+# interface và type
+```ts
+interface User {
+  readonly id: number;
+  name: string;
+  email?: string;
+}
+
+type Point = {
+  x: number;
+  y: number;
+};
+```
+> Có hai cách đặt tên cho một kiểu object. Interface và type alias. Trong ví dụ này, thuộc tính id còn có từ khóa readonly, nghĩa là chỉ được gán lúc tạo, không được sửa về sau. Với object thông thường, hai cách gần như tương đương. Điểm khác nhau nằm ở những khả năng nâng cao, và ta sẽ so sánh trong tài liệu bên dưới.
+
+# Mở rộng kiểu
+```ts
+interface Person {
+  name: string;
+}
+
+interface Student extends Person {
+  school: string;
+}
+
+type Teacher = Person & { subject: string };
+```
+> Bạn có thể xây kiểu mới từ kiểu có sẵn. Với interface, dùng từ khóa extends. Student có mọi thứ của Person, và thêm trường school. Với type alias, dùng dấu và, gọi là phép giao. Teacher cũng có name, cộng thêm subject. Cả hai cách cho kết quả giống nhau trong trường hợp đơn giản này.
+
+# Kiểu theo cấu trúc
+```ts
+interface Named {
+  name: string;
+}
+
+const obj = { name: 'An', age: 20 };
+const n: Named = obj;   // hợp lệ
+```
+> Một đặc điểm rất quan trọng của TypeScript là kiểu theo cấu trúc, tức là structural typing. Giá trị phù hợp với một kiểu chỉ cần có đủ các thuộc tính yêu cầu. Nó không cần khai báo là implements gì cả. Object này có name, nên gán được cho Named, dù có thêm trường age. Đây là khác biệt lớn so với Java hay C sharp, vốn xét theo tên kiểu.
+
+# Kiểm tra thuộc tính thừa
+```ts
+const a: Named = { name: 'An', age: 20 };
+// Lỗi: object literal chỉ được chứa thuộc tính đã khai báo
+
+const b: Named = obj;  // hợp lệ: không phải object literal
+```
+> Nhưng có một ngoại lệ gây bối rối. Khi bạn gán trực tiếp một object literal, tức là viết thẳng dấu ngoặc nhọn ngay tại chỗ, TypeScript kiểm tra thuộc tính thừa, và báo lỗi. Mục đích là bắt lỗi gõ nhầm tên thuộc tính. Còn nếu gán qua một biến trung gian như dòng cuối, thì không bị kiểm tra. Hãy nhớ khác biệt này khi làm quiz.
+@@content
+Object là dạng dữ liệu phổ biến nhất. TypeScript mô tả nó bằng **object type**, và cho phép đặt tên bằng `interface` hoặc `type`.
+
+## Cú pháp
+
+```ts
+interface User {
+  readonly id: number;   // chỉ đọc sau khi tạo
+  name: string;
+  email?: string;        // tùy chọn: kiểu thực tế là string | undefined
+}
+
+const an: User = { id: 1, name: 'An' };
+an.name = 'Bình';        // hợp lệ
+an.id = 2;               // Lỗi: Cannot assign to 'id' because it is a read-only property
+```
+
+- `?` đánh dấu thuộc tính tùy chọn.
+- `readonly` chỉ có tác dụng lúc biên dịch; không ngăn việc sửa lúc chạy.
+
+## Index signature
+
+Khi không biết trước tên thuộc tính, dùng index signature:
+
+```ts
+interface Prices {
+  [product: string]: number;
+}
+
+const prices: Prices = { ao: 200000, quan: 350000 };
+prices.non = 90000;
+```
+
+Với trường hợp này, `Record<string, number>` (bài 8) viết gọn hơn.
+
+## interface và type alias
+
+| | `interface` | `type` |
+|---|---|---|
+| Mô tả object | Có | Có |
+| Mở rộng | `extends` | Phép giao `&` |
+| Khai báo lại để gộp thêm trường (declaration merging) | Có | Không |
+| Mô tả union, tuple, kiểu nguyên thủy | Không | Có |
+| Dùng với mapped, conditional type | Không | Có |
+
+Gợi ý thực tế: dùng `interface` cho hình dạng object công khai (đặc biệt trong thư viện), dùng `type` cho mọi thứ còn lại. Quan trọng hơn cả là **nhất quán** trong một dự án.
+
+```ts
+interface Person { name: string }
+interface Student extends Person { school: string }
+
+type Teacher = Person & { subject: string };
+
+const t: Teacher = { name: 'Lan', subject: 'Toán' };
+```
+
+## Kiểu theo cấu trúc (structural typing)
+
+TypeScript xét kiểu theo **hình dạng**, không theo tên. Giá trị chỉ cần có đủ thuộc tính yêu cầu:
+
+```ts
+interface Named { name: string }
+
+const student = { name: 'An', school: 'HUNRE' };
+const n: Named = student;   // hợp lệ: student có name
+```
+
+Mô phỏng ý tưởng này bằng JavaScript:
+
+```js
+const hasName = (value) => typeof value.name === 'string';
+
+console.log(hasName({ name: 'An', school: 'HUNRE' })); // true
+console.log(hasName({ title: 'TS' }));                  // false
+```
+
+## Kiểm tra thuộc tính thừa (excess property check)
+
+```ts
+const a: Named = { name: 'An', age: 20 };
+// Lỗi: Object literal may only specify known properties
+
+const extra = { name: 'An', age: 20 };
+const b: Named = extra;     // hợp lệ: không phải object literal
+```
+
+> Lưu ý: kiểm tra thuộc tính thừa chỉ áp dụng cho **object literal** được gán trực tiếp. Mục đích là bắt lỗi gõ nhầm, ví dụ `{ nmae: 'An' }`.
+
+> Dễ sai: thuộc tính tùy chọn `email?: string` nghĩa là có thể **vắng mặt**. Khi đọc `user.email.length` bạn phải xử lý trường hợp `undefined` (bài 5).
+
+### Ý chính
+- Object type liệt kê thuộc tính và kiểu; ? là tùy chọn, readonly là chỉ đọc
+- interface và type đều mô tả được object; type linh hoạt hơn, interface có gộp khai báo
+- TypeScript xét kiểu theo cấu trúc, không theo tên
+- Chỉ object literal gán trực tiếp mới bị kiểm tra thuộc tính thừa
+@@quiz 70
+? Thuộc tính khai báo là email?: string có nghĩa gì?
+- Luôn phải có, kiểu chuỗi hoặc rỗng
++ Có thể vắng mặt; khi có thì là chuỗi
+- Chỉ được gán một lần
+? Structural typing nghĩa là gì?
+- Hai kiểu chỉ tương thích khi có cùng tên
++ Giá trị phù hợp với một kiểu khi có đủ các thuộc tính mà kiểu đó yêu cầu
+- Mọi object đều tương thích với mọi kiểu
+? Đoạn nào gây lỗi thuộc tính thừa (excess property)?
+- const x = { name: 'An', age: 20 }; const n: Named = x;
++ const n: Named = { name: 'An', age: 20 };
+- const n: Named = { name: 'An' };
+? Khả năng nào CHỈ type alias có, interface không có?
+- Mô tả một object có thuộc tính tùy chọn
+- Mở rộng từ một kiểu khác
++ Mô tả kiểu union như string | number
+
+@@lesson Union, intersection và literal types
+@@slides
+# Union: hoặc kiểu này, hoặc kiểu kia
+```ts
+type Id = string | number;
+
+function show(id: Id) {
+  console.log(id);
+}
+
+show(42);
+show('abc-1');
+```
+> Union dùng dấu gạch đứng để nói rằng giá trị có thể là một trong nhiều kiểu. Id ở đây là chuỗi hoặc số. Union là một trong những công cụ mạnh nhất của TypeScript, vì dữ liệu thực tế rất hay có nhiều dạng. Có điều, khi dùng, bạn chỉ được làm những việc hợp lệ với mọi kiểu trong union, trừ khi bạn thu hẹp kiểu trước, như bài sau.
+
+# Literal types
+```ts
+type Direction = 'asc' | 'desc';
+type Level = 1 | 2 | 3;
+
+function sort(dir: Direction) { /* ... */ }
+
+sort('asc');     // đúng
+sort('up');      // lỗi
+```
+> Kiểu literal là một kiểu chỉ chứa đúng một giá trị cụ thể. Kết hợp với union, bạn có một tập giá trị cố định. Direction chỉ nhận asc hoặc desc. Truyền up là lỗi ngay. Cách này thay thế rất tốt cho enum, và nhẹ hơn vì không sinh thêm mã lúc chạy. Cũng nhờ vậy, trình soạn thảo gợi ý chính xác các giá trị hợp lệ khi bạn gõ.
+
+# Discriminated union
+```ts
+type Shape =
+  | { kind: 'circle'; radius: number }
+  | { kind: 'rect'; width: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case 'circle': return Math.PI * s.radius ** 2;
+    case 'rect':   return s.width * s.height;
+  }
+}
+```
+> Đây là mẫu quan trọng nhất của bài. Mỗi dạng trong union có một trường chung, thường tên là kind, với giá trị literal khác nhau. Gọi là discriminated union, hay union có thẻ phân biệt. Khi bạn kiểm tra kind trong switch, TypeScript biết chính xác dạng nào đang xét. Trong nhánh circle, bạn dùng được radius. Trong nhánh rect, bạn dùng được width và height.
+
+# Intersection
+```ts
+type Timestamps = { createdAt: string; updatedAt: string };
+type Course = { id: number; title: string };
+
+type CourseRecord = Course & Timestamps;
+```
+> Intersection, viết bằng dấu và, là phép giao. Giá trị phải thỏa mãn tất cả các kiểu được ghép. Ở đây CourseRecord có id, title, và cả hai trường thời gian. Phép giao thường dùng để ghép các mảnh nhỏ dùng lại, như thông tin thời gian hay thông tin phân trang, vào nhiều kiểu khác nhau.
+
+# as const
+```ts
+const LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const;
+
+type Level = (typeof LEVELS)[number];
+// 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+```
+> Cuối cùng là as const. Nó yêu cầu TypeScript giữ nguyên giá trị chính xác, và coi mảng là chỉ đọc. Từ một mảng giá trị, bạn tạo ra kiểu union bằng typeof và truy cập theo number. Bạn chỉ phải viết danh sách giá trị đúng một lần, vừa dùng ở lúc chạy, vừa làm kiểu. Giờ hãy làm quiz để kiểm tra nhé.
+@@content
+**Union** (`A | B`) cho phép một giá trị thuộc một trong nhiều kiểu; **intersection** (`A & B`) yêu cầu giá trị thỏa mãn tất cả. **Literal type** thu hẹp kiểu về đúng một giá trị.
+
+## Union
+
+```ts
+type Id = string | number;
+
+function format(id: Id): string {
+  return `#${id}`;           // dùng được vì cả hai kiểu đều ghép được vào chuỗi
+}
+
+function length(id: Id) {
+  return id.length;          // Lỗi: 'length' không tồn tại trên kiểu number
+}
+```
+
+Với union, bạn chỉ được dùng những thao tác hợp lệ cho **mọi** kiểu thành viên. Muốn dùng thao tác riêng, phải thu hẹp kiểu trước (bài 5).
+
+## Literal type
+
+```ts
+type Direction = 'asc' | 'desc';
+type PageSize = 10 | 20 | 50;
+
+function sort(dir: Direction, size: PageSize) {}
+
+sort('asc', 20);   // đúng
+sort('up', 20);    // Lỗi: "up" không thuộc 'asc' | 'desc'
+sort('asc', 15);   // Lỗi
+```
+
+Union của literal thay cho `enum` trong phần lớn trường hợp, vì không sinh thêm mã JavaScript lúc chạy, và dễ dùng với dữ liệu JSON.
+
+> Dễ sai: `let dir = 'asc'` được suy luận là `string`, không phải `'asc'`, nên truyền vào hàm nhận `Direction` sẽ lỗi. Dùng `const dir = 'asc'`, hoặc ghi kiểu `let dir: Direction = 'asc'`.
+
+## Discriminated union
+
+```ts
+type Shape =
+  | { kind: 'circle'; radius: number }
+  | { kind: 'rect'; width: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case 'circle':
+      return Math.PI * s.radius ** 2;   // ở đây s là circle
+    case 'rect':
+      return s.width * s.height;        // ở đây s là rect
+  }
+}
+```
+
+Trường `kind` (còn gọi là *discriminant*) có kiểu literal khác nhau ở mỗi dạng, nên TypeScript biết dạng nào đang xét sau khi kiểm tra. Phiên bản JavaScript chạy được:
+
+```js
+function area(s) {
+  switch (s.kind) {
+    case 'circle': return Math.round(Math.PI * s.radius ** 2);
+    case 'rect': return s.width * s.height;
+    default: throw new Error(`Hình không hỗ trợ: ${s.kind}`);
+  }
+}
+
+console.log(area({ kind: 'rect', width: 3, height: 4 }));  // 12
+console.log(area({ kind: 'circle', radius: 2 }));          // 13
+```
+
+Mẫu này rất hợp để mô hình hóa trạng thái, ví dụ trạng thái tải dữ liệu:
+
+```ts
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'success'; data: string[] }
+  | { status: 'error'; message: string };
+```
+
+Dạng `success` mới có `data`, dạng `error` mới có `message`: không thể đọc nhầm.
+
+## Intersection
+
+```ts
+type Timestamps = { createdAt: string; updatedAt: string };
+type Course = { id: number; title: string };
+
+type CourseRecord = Course & Timestamps;
+// có đủ id, title, createdAt, updatedAt
+```
+
+## as const và kiểu literal từ giá trị
+
+```ts
+const LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const;
+
+type Level = (typeof LEVELS)[number];
+// 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
+```
+
+`as const` giữ nguyên giá trị literal và biến mảng thành `readonly` tuple. Bạn chỉ khai báo danh sách một lần: dùng được cả lúc chạy (`LEVELS.includes(...)`) lẫn làm kiểu.
+
+> Mẹo: dùng discriminated union thay cho một object có nhiều trường tùy chọn (`{ data?: ...; error?: ... }`). Union loại bỏ hẳn các tổ hợp không thể xảy ra, như vừa có data vừa có error.
+
+### Ý chính
+- Union: một trong nhiều kiểu; intersection: thỏa mãn tất cả
+- Literal union thay cho enum trong hầu hết trường hợp
+- Discriminated union: trường kind giúp TypeScript phân biệt các dạng
+- as const kèm typeof ... [number] tạo kiểu từ mảng giá trị
+@@quiz 70
+? Type Id = string | number. Biểu thức nào hợp lệ với mọi giá trị Id mà không cần thu hẹp kiểu?
+- id.length
+- id.toUpperCase()
++ String(id)
+? Vì sao let dir = 'asc' khó truyền vào hàm nhận Direction = 'asc' | 'desc'?
++ Vì kiểu suy luận của dir là string, rộng hơn Direction
+- Vì let không dùng được với chuỗi
+- Vì asc không phải giá trị hợp lệ
+? Trong discriminated union, trường kind dùng để làm gì?
+- Lưu số lượng phần tử
++ Giúp TypeScript xác định đang xét dạng nào sau khi kiểm tra giá trị của nó
+- Báo cho tsc bỏ qua kiểm tra kiểu
+? Kiểu của (typeof LEVELS)[number] với LEVELS khai báo bằng as const là gì?
++ Union của các giá trị literal trong mảng
+- number
+- string[]
+
+@@section Phần 2: Thu hẹp kiểu, hàm và generics
+
+@@lesson Narrowing và type guard
+@@slides
+# Thu hẹp kiểu là gì?
+- Union cho phép nhiều kiểu
+- Muốn dùng thao tác riêng, phải kiểm tra trước
+- TypeScript theo dõi các kiểm tra trong code
+> Ở bài trước, ta thấy với union, bạn chỉ dùng được những thao tác chung. Vậy làm sao dùng thao tác riêng của từng kiểu? Bằng cách kiểm tra. Khi bạn viết if kiểm tra kiểu, TypeScript hiểu rằng bên trong nhánh đó, giá trị đã hẹp lại thành một kiểu cụ thể. Quá trình này gọi là narrowing, tức là thu hẹp kiểu. Đây là kỹ năng dùng nhiều nhất trong TypeScript hằng ngày.
+
+# Các cách thu hẹp quen thuộc
+```ts
+function f(x: string | number | null) {
+  if (x === null) return 'rỗng';
+  if (typeof x === 'string') return x.toUpperCase();
+  return x.toFixed(2);
+}
+
+if (value instanceof Date) { value.getTime(); }
+if ('radius' in shape) { shape.radius; }
+```
+> Có nhiều cách. Kiểm tra bằng, như so với null. Dùng typeof cho các kiểu nguyên thủy. Dùng instanceof cho các lớp như Date. Dùng toán tử in để xem object có thuộc tính nào đó không. Ở ví dụ này, sau khi loại null và string, TypeScript biết x chỉ còn có thể là number, nên cho phép gọi toFixed. Để ý là ta thu hẹp bằng cách loại dần từng khả năng.
+
+# Type guard tự viết
+```ts
+interface User { id: number; name: string }
+
+function isUser(value: unknown): value is User {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as User).id === 'number' &&
+    typeof (value as User).name === 'string'
+  );
+}
+```
+> Khi logic kiểm tra phức tạp, bạn đóng gói thành một hàm. Phần đặc biệt nằm ở kiểu trả về, value is User. Nó hứa với trình biên dịch rằng, nếu hàm trả về true, thì value chắc chắn là User. Chú ý, đây là lời hứa mà trình biên dịch tin tuyệt đối, và không kiểm tra giùm bạn. Nếu hàm kiểm tra thiếu, kiểu sẽ nói dối. Vì vậy hãy viết kỹ, và kiểm thử. Đó là bài tập của bạn.
+
+# Kiểm tra đủ trường hợp
+```ts
+type Shape =
+  | { kind: 'circle'; radius: number }
+  | { kind: 'rect'; width: number; height: number };
+
+function area(s: Shape): number {
+  switch (s.kind) {
+    case 'circle': return Math.PI * s.radius ** 2;
+    case 'rect':   return s.width * s.height;
+    default: {
+      const unreachable: never = s;
+      return unreachable;
+    }
+  }
+}
+```
+> Một mẹo hay gọi là kiểm tra đầy đủ, hay exhaustiveness. Ở nhánh default, ta gán s cho một biến kiểu never. Nếu mọi dạng đã được xử lý, s lúc này có kiểu never, và code hợp lệ. Nhưng nếu sau này ai đó thêm dạng triangle vào Shape mà quên sửa hàm, dòng này báo lỗi ngay. Trình biên dịch chỉ ra đúng những chỗ cần cập nhật.
+@@content
+**Narrowing** (thu hẹp kiểu) là việc TypeScript theo dõi các phép kiểm tra trong code để biết giá trị đang có kiểu cụ thể hơn trong từng nhánh.
+
+## Các phép thu hẹp
+
+| Cách kiểm tra | Dùng cho |
+|---|---|
+| `typeof x === 'string'` | Kiểu nguyên thủy |
+| `x === null`, `x == null` | null, undefined |
+| `Array.isArray(x)` | Mảng |
+| `x instanceof Date` | Lớp, object tạo bằng `new` |
+| `'radius' in shape` | Object có thuộc tính nào đó |
+| `shape.kind === 'circle'` | Discriminated union |
+| Truthiness: `if (name)` | Loại null, undefined, chuỗi rỗng, 0 |
+
+```ts
+function describe(x: string | number | null | string[]): string {
+  if (x === null) return 'rỗng';
+  if (typeof x === 'string') return x.toUpperCase();   // x: string
+  if (Array.isArray(x)) return x.join(', ');            // x: string[]
+  return x.toFixed(2);                                  // x: number
+}
+```
+
+> Lưu ý: truthiness loại cả `0` và `''`. Nếu `0` là giá trị hợp lệ, hãy so sánh rõ ràng với `null` hoặc `undefined` thay vì `if (count)`.
+
+## Type guard tự viết
+
+Khi phép kiểm tra phức tạp, đóng gói vào hàm có **type predicate** `value is X`:
+
+```ts
+interface User {
+  id: number;
+  name: string;
+  role?: 'admin' | 'user';
+}
+
+function isUser(value: unknown): value is User {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.id === 'number' && typeof v.name === 'string';
+}
+
+function greet(input: unknown) {
+  if (isUser(input)) {
+    return `Xin chào ${input.name}`;   // input: User
+  }
+  return 'Không phải user';
+}
+```
+
+Phần chạy thật của type guard là JavaScript thuần, nên chạy thử được:
+
+```js
+function isUser(value) {
+  if (typeof value !== 'object' || value === null) return false;
+  return typeof value.id === 'number' && typeof value.name === 'string';
+}
+
+console.log(isUser({ id: 1, name: 'An' })); // true
+console.log(isUser({ id: '1', name: 'An' })); // false
+console.log(isUser(null)); // false
+```
+
+> Cảnh báo: type predicate là **lời hứa** mà trình biên dịch tin tuyệt đối. Nếu `isUser` kiểm tra thiếu (ví dụ quên kiểm tra `name`), kiểu `User` sẽ nói dối và lỗi sẽ xuất hiện ở nơi khác. Hãy viết guard cẩn thận và có test.
+
+## Kiểm tra đầy đủ với never
+
+```ts
+function area(s: Shape): number {
+  switch (s.kind) {
+    case 'circle': return Math.PI * s.radius ** 2;
+    case 'rect':   return s.width * s.height;
+    default: {
+      const unreachable: never = s;   // lỗi nếu còn dạng chưa xử lý
+      throw new Error(`Chưa xử lý: ${JSON.stringify(unreachable)}`);
+    }
+  }
+}
+```
+
+Thêm dạng `triangle` vào `Shape` mà quên cập nhật `area`, dòng gán cho `never` sẽ báo lỗi ngay. Đây là cách để trình biên dịch chỉ ra mọi chỗ cần sửa.
+
+## Assertion function
+
+```ts
+function assertNumber(x: unknown): asserts x is number {
+  if (typeof x !== 'number') throw new TypeError('Cần một số');
+}
+
+const v: unknown = 5;
+assertNumber(v);
+v.toFixed(1);   // v: number sau khi gọi
+```
+
+Khác type guard trả về boolean, assertion function **ném lỗi** nếu sai, và nếu chạy qua thì kiểu được thu hẹp cho phần code phía sau.
+
+### Ý chính
+- Narrowing: typeof, ===, instanceof, in, Array.isArray, kiểm tra kind
+- Type guard dùng value is X; trình biên dịch tin lời hứa này tuyệt đối
+- Gán cho never ở nhánh default để bắt dạng chưa xử lý
+- Truthiness loại cả 0 và chuỗi rỗng, cẩn thận khi chúng hợp lệ
+@@exercise isUser | Viết type guard kiểm tra user
+Viết hàm `isUser(value)` trả về `true` khi `value` đúng là một user, ngược lại `false`. Đây là phần chạy thật của type guard `value is User`. Một user hợp lệ:
+
+- là object, không phải `null`, không phải mảng;
+- có `id` là số nguyên;
+- có `name` là chuỗi có ít nhất một ký tự không phải khoảng trắng;
+- `role` là tùy chọn: nếu thuộc tính có mặt thì chỉ được là `"admin"` hoặc `"user"`.
+
+```js
+isUser({ id: 1, name: 'An' })                  // true
+isUser({ id: 1, name: 'An', role: 'owner' })   // false
+isUser('An')                                   // false
+```
+@@starter
+function isUser(value) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function isUser(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  if (!Number.isInteger(value.id)) return false;
+  if (typeof value.name !== 'string' || value.name.trim() === '') return false;
+  if (value.role !== undefined && value.role !== 'admin' && value.role !== 'user') return false;
+  return true;
+}
+@@tests
+[[{"id": 1, "name": "An"}], true]
+[[{"id": 1, "name": "An", "role": "owner"}], false]
+[["An"], false]
+~[[{"id": 2, "name": "Bình", "role": "user"}], true]
+~[[{"id": 1, "name": "An", "role": "admin"}], true]
+~[[null], false]
+~[[[]], false]
+~[[{"id": "1", "name": "An"}], false]
+~[[{"id": 1.5, "name": "An"}], false]
+~[[{"id": 1, "name": "   "}], false]
+~[[{"name": "An"}], false]
+~[[{"id": 1, "name": "An", "role": null}], false]
+@@quiz 70
+? Sau đoạn if (typeof x === 'string') return ...; với x: string | number, ở dòng tiếp theo x có kiểu gì?
+- string | number
++ number
+- never
+? Vì sao type predicate value is User cần được viết cẩn thận?
+- Vì nó làm chương trình chạy chậm
++ Vì trình biên dịch tin tuyệt đối vào lời hứa đó, hàm kiểm tra thiếu sẽ khiến kiểu nói dối
+- Vì nó chỉ dùng được với class
+? Mục đích của const unreachable: never = s ở nhánh default?
++ Báo lỗi biên dịch khi có dạng trong union mà switch chưa xử lý
+- Chặn người dùng truyền sai dữ liệu lúc chạy
+- Tăng tốc câu lệnh switch
+? Khi count là number có thể bằng 0, vì sao if (count) có thể sai?
++ Vì 0 là falsy nên bị loại cùng undefined
+- Vì count luôn là true
+- Vì TypeScript cấm dùng number trong if
+
+@@lesson Kiểu cho hàm và function overload
+@@slides
+# Kiểu của tham số và giá trị trả về
+```ts
+function add(a: number, b: number): number {
+  return a + b;
+}
+
+const greet = (name: string): string => `Chào ${name}`;
+
+function log(message: string): void {
+  console.log(message);
+}
+```
+> Với hàm, ta ghi kiểu cho từng tham số, và kiểu trả về nằm sau dấu hai chấm cuối cùng. Kiểu void dành cho hàm không trả về giá trị nào. Như đã nói, kiểu trả về thường suy luận được, nhưng ghi rõ cho hàm được export ra ngoài sẽ làm hợp đồng rõ ràng hơn, và giúp bắt lỗi ngay tại hàm, thay vì ở nơi gọi.
+
+# Tham số tùy chọn, mặc định, rest
+```ts
+function format(price: number, currency = 'đ', locale?: string) {
+  return price.toLocaleString(locale ?? 'vi-VN') + currency;
+}
+
+function sum(...nums: number[]): number {
+  return nums.reduce((a, b) => a + b, 0);
+}
+```
+> Tham số có dấu hỏi là tùy chọn, có thể bỏ qua khi gọi, và bên trong hàm kiểu của nó gồm cả undefined. Tham số có giá trị mặc định cũng tùy chọn, và kiểu được suy luận từ giá trị mặc định. Còn dấu ba chấm là tham số rest, gom mọi đối số còn lại vào một mảng. Tham số tùy chọn phải đứng sau các tham số bắt buộc.
+
+# Kiểu của hàm làm tham số
+```ts
+type Predicate<T> = (item: T) => boolean;
+
+function count(items: number[], test: (n: number) => boolean): number {
+  return items.filter(test).length;
+}
+
+count([1, 2, 3, 4], (n) => n % 2 === 0);
+```
+> Khi hàm nhận một hàm khác làm tham số, ta mô tả kiểu của hàm đó bằng cú pháp mũi tên. Ở đây test nhận một số, và trả về boolean. Điều thú vị, khi bạn truyền một arrow function vào đúng chỗ đó, bạn không cần ghi kiểu cho tham số n. TypeScript tự suy ra từ ngữ cảnh. Tính năng này gọi là contextual typing, và là lý do code callback thường rất gọn.
+
+# Function overload
+```ts
+function toArray(value: string): string[];
+function toArray(value: string[]): string[];
+function toArray(value: string | string[]): string[] {
+  return Array.isArray(value) ? value : [value];
+}
+
+toArray('a');        // string[]
+toArray(['a', 'b']); // string[]
+```
+> Đôi khi một hàm hoạt động khác nhau tùy kiểu đầu vào, và kiểu trả về cũng đổi theo. Overload cho phép khai báo nhiều chữ ký ở phía trên, rồi một phần thân duy nhất ở dưới. Người gọi chỉ nhìn thấy các chữ ký phía trên, còn chữ ký của phần thân thì ẩn. Tuy nhiên, hãy dùng overload tiết kiệm. Nhiều khi một union hoặc một generic đơn giản hơn nhiều.
+@@content
+Ghi kiểu cho hàm gồm kiểu của **tham số** và kiểu **trả về**. TypeScript còn suy luận kiểu tham số của callback từ ngữ cảnh.
+
+## Cú pháp cơ bản
+
+```ts
+function add(a: number, b: number): number {
+  return a + b;
+}
+
+const greet = (name: string): string => `Chào ${name}`;
+
+function log(message: string): void {   // void: không trả về giá trị có ý nghĩa
+  console.log(message);
+}
+```
+
+## Tham số tùy chọn, mặc định và rest
+
+```ts
+function format(price: number, currency = 'đ', locale?: string): string {
+  return price.toLocaleString(locale ?? 'vi-VN') + currency;
+}
+
+function sum(...nums: number[]): number {
+  return nums.reduce((a, b) => a + b, 0);
+}
+
+format(1500);          // dùng mặc định
+format(1500, '$', 'en-US');
+sum(1, 2, 3);          // 6
+```
+
+- `locale?: string` có kiểu thực tế là `string | undefined`.
+- Tham số tùy chọn phải đứng **sau** các tham số bắt buộc.
+- Tham số có giá trị mặc định tự động là tùy chọn, kiểu suy ra từ giá trị mặc định.
+
+## Kiểu hàm và contextual typing
+
+```ts
+type Predicate<T> = (item: T) => boolean;
+
+function count(items: number[], test: (n: number) => boolean): number {
+  return items.filter(test).length;
+}
+
+count([1, 2, 3, 4], (n) => n % 2 === 0);   // không cần ghi kiểu cho n
+```
+
+Khi truyền arrow function vào chỗ đã biết kiểu hàm, TypeScript **suy luận** kiểu tham số từ ngữ cảnh. Đó là lý do `items.map((x) => x * 2)` không cần ghi kiểu cho `x`.
+
+> Mẹo: dùng `type Handler = (event: Event) => void` cho callback dùng nhiều lần, để tên kiểu nói lên ý nghĩa.
+
+## void và never
+
+| Kiểu trả về | Ý nghĩa |
+|---|---|
+| `void` | Hàm không trả về giá trị đáng dùng |
+| `never` | Hàm không bao giờ trả về bình thường (luôn ném lỗi hoặc lặp vô hạn) |
+
+```ts
+function fail(message: string): never {
+  throw new Error(message);
+}
+```
+
+## Function overload
+
+Khi kiểu trả về phụ thuộc kiểu đầu vào, khai báo nhiều **chữ ký** rồi một phần cài đặt:
+
+```ts
+function toArray(value: string): string[];
+function toArray(value: number): number[];
+function toArray(value: string | number): (string | number)[] {
+  return [value];
+}
+
+const a = toArray('x');   // string[]
+const b = toArray(5);     // number[]
+toArray(true);            // Lỗi: không có chữ ký nào khớp
+```
+
+Chữ ký của **phần cài đặt** không hiển thị với người gọi. Tương đương JavaScript chạy được:
+
+```js
+function toArray(value) {
+  return Array.isArray(value) ? value : [value];
+}
+
+console.log(toArray('a'));        // ['a']
+console.log(toArray(['a', 'b'])); // ['a', 'b']
+```
+
+> Lưu ý: hãy ưu tiên **union** hoặc **generic** trước. Chỉ dùng overload khi kiểu trả về thật sự thay đổi theo kiểu đầu vào mà hai cách kia không diễn đạt được. Overload dễ gây rối khi thêm trường hợp mới.
+
+> Dễ sai: kiểu `void` của callback không bắt callback phải trả về `undefined`. `[1, 2].forEach((n) => n * 2)` hợp lệ dù arrow function trả về số, vì giá trị trả về bị bỏ qua.
+
+### Ý chính
+- Ghi kiểu tham số; kiểu trả về nên ghi cho hàm export
+- Tham số tùy chọn (?), mặc định và rest (...)
+- Contextual typing: callback tự suy luận kiểu tham số
+- Overload chỉ dùng khi union hoặc generic không đủ; chữ ký phần cài đặt bị ẩn
+@@quiz 70
+? Trong function format(price: number, locale?: string), kiểu của locale bên trong hàm là gì?
+- string
++ string | undefined
+- any
+? Vì sao items.map((x) => x * 2) không cần ghi kiểu cho x?
+- Vì map bỏ qua kiểu
++ Vì TypeScript suy luận từ ngữ cảnh (contextual typing) theo kiểu phần tử của items
+- Vì x luôn là any
+? Hàm luôn ném lỗi và không bao giờ trả về nên có kiểu trả về nào?
+- void
++ never
+- undefined
+? Trong function overload, chữ ký nào người gọi KHÔNG nhìn thấy?
++ Chữ ký của phần cài đặt (implementation signature)
+- Chữ ký đầu tiên
+- Mọi chữ ký đều hiển thị
+
+@@lesson Generics và ràng buộc kiểu
+@@slides
+# Vấn đề: lặp lại vì kiểu
+```ts
+function firstString(arr: string[]): string | undefined {
+  return arr[0];
+}
+
+function firstNumber(arr: number[]): number | undefined {
+  return arr[0];
+}
+```
+> Hãy nhìn hai hàm này. Chúng làm đúng một việc, lấy phần tử đầu tiên của mảng, nhưng ta phải viết hai lần chỉ vì kiểu phần tử khác nhau. Nếu dùng any thì mất hết kiểm tra, và kết quả trả về không còn kiểu. Generic là cách để viết một lần, mà vẫn giữ nguyên mối liên hệ giữa kiểu đầu vào và kiểu đầu ra.
+
+# Hàm generic
+```ts
+function first<T>(arr: T[]): T | undefined {
+  return arr[0];
+}
+
+const a = first([1, 2, 3]);      // number | undefined
+const b = first(['x', 'y']);     // string | undefined
+const c = first<boolean>([]);    // chỉ rõ kiểu
+```
+> Chữ T trong cặp ngoặc nhọn là tham số kiểu. Bạn có thể coi nó như một biến, nhưng đại diện cho một kiểu. Hàm first nhận mảng các T, và trả về một T hoặc undefined. Khi gọi, TypeScript tự suy ra T từ đối số. Truyền mảng số thì T là number, truyền mảng chuỗi thì T là string. Kết quả luôn đúng kiểu, mà không phải viết lại.
+
+# Ràng buộc với extends
+```ts
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+
+longest('abc', 'de');        // 'abc'
+longest([1, 2], [1, 2, 3]);  // [1, 2, 3]
+longest(10, 20);             // lỗi: number không có length
+```
+> Đôi khi bạn cần dùng một thuộc tính của giá trị generic. Nhưng T có thể là bất cứ thứ gì, nên TypeScript không cho phép. Giải pháp là ràng buộc bằng từ khóa extends. Ở đây, T phải có thuộc tính length kiểu số. Chuỗi và mảng đều thỏa. Còn số thì không, nên bị báo lỗi ngay khi gọi. Ràng buộc nói rõ yêu cầu tối thiểu mà bạn cần ở kiểu.
+
+# keyof và generic
+```ts
+function getProp<T, K extends keyof T>(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+const course = { title: 'TS', price: 449000 };
+getProp(course, 'title');   // string
+getProp(course, 'price');   // number
+getProp(course, 'level');   // lỗi
+```
+> Một mẫu rất hay gặp là kết hợp keyof. Với T là kiểu của object, keyof T là union của mọi tên thuộc tính. Ràng buộc K phải là một trong các khóa đó. Kiểu trả về T với K trong ngoặc vuông nghĩa là kiểu của thuộc tính đó. Nhờ vậy lấy title ra chuỗi, lấy price ra số, còn đưa vào tên không tồn tại thì lỗi. Đây chính là cơ chế bên dưới nhiều thư viện.
+
+# Generic cho kiểu và giá trị mặc định
+```ts
+interface ApiResult<T> {
+  data: T;
+  total: number;
+}
+
+type Page<T = string> = {
+  items: T[];
+  page: number;
+};
+```
+> Generic dùng được cho cả interface và type alias. ApiResult có kiểu của data tùy theo nơi dùng, ví dụ ApiResult của mảng khóa học. Tham số kiểu cũng có thể có giá trị mặc định, như Page ở đây mặc định là chuỗi. Bài tập của bạn là viết hàm groupBy, một ví dụ điển hình mà phiên bản TypeScript là generic.
+@@content
+**Generics** cho phép viết một hàm hay kiểu dùng được với nhiều kiểu dữ liệu mà vẫn giữ nguyên mối liên hệ giữa kiểu vào và kiểu ra.
+
+## Hàm generic
+
+```ts
+function first<T>(arr: T[]): T | undefined {
+  return arr[0];
+}
+
+const a = first([1, 2, 3]);         // number | undefined
+const b = first(['x', 'y']);        // string | undefined
+const c = first<boolean>([]);       // chỉ rõ T khi không suy luận được
+```
+
+`T` là **tham số kiểu**, tên tùy ý nhưng quy ước dùng `T`, `K`, `V`, hoặc tên có ý nghĩa như `TItem`. Thường không cần viết `<number>` vì TypeScript suy luận được từ đối số.
+
+> Dễ sai: đừng dùng generic khi không có mối liên hệ. `function log<T>(x: T): void` không hơn gì `function log(x: unknown): void`. Generic chỉ đáng dùng khi kiểu của đầu ra phụ thuộc kiểu của đầu vào.
+
+## Ràng buộc với extends
+
+```ts
+function longest<T extends { length: number }>(a: T, b: T): T {
+  return a.length >= b.length ? a : b;
+}
+
+longest('abc', 'de');        // 'abc'
+longest([1, 2], [1, 2, 3]);  // [1, 2, 3]
+longest(10, 20);             // Lỗi: number không có thuộc tính length
+```
+
+`extends` ở đây nghĩa là "phải có ít nhất hình dạng này". Phiên bản JavaScript chạy được:
+
+```js
+function longest(a, b) {
+  return a.length >= b.length ? a : b;
+}
+
+console.log(longest('abc', 'de'));
+console.log(longest([1, 2], [1, 2, 3]));
+```
+
+## keyof
+
+```ts
+function getProp<T, K extends keyof T>(obj: T, key: K): T[K] {
+  return obj[key];
+}
+
+const course = { title: 'TypeScript', price: 449000 };
+const title = getProp(course, 'title');   // string
+const price = getProp(course, 'price');   // number
+getProp(course, 'level');                 // Lỗi: 'level' không thuộc 'title' | 'price'
+```
+
+- `keyof T`: union các tên thuộc tính của `T`.
+- `T[K]`: kiểu của thuộc tính `K` trong `T` (indexed access type).
+
+## Generic cho interface, type và giá trị mặc định
+
+```ts
+interface ApiResult<T> {
+  data: T;
+  total: number;
+}
+
+type Page<T = string> = { items: T[]; page: number };
+
+const r: ApiResult<{ id: number; title: string }[]> = {
+  data: [{ id: 1, title: 'TypeScript' }],
+  total: 1,
+};
+```
+
+Những kiểu có sẵn như `Array<T>`, `Promise<T>`, `Map<K, V>` đều là generic. `Promise<string>` nghĩa là promise sẽ cho ra một chuỗi.
+
+## Ví dụ thực tế: groupBy
+
+```ts
+function groupBy<T, K extends keyof T>(items: T[], key: K): Record<string, T[]> {
+  const result: Record<string, T[]> = {};
+  for (const item of items) {
+    const group = String(item[key]);
+    (result[group] ??= []).push(item);
+  }
+  return result;
+}
+```
+
+Phần chạy thật là JavaScript thuần, bạn sẽ tự viết trong bài tập.
+
+> Mẹo: khi chưa chắc nên ràng buộc ra sao, hãy viết hàm với kiểu cụ thể trước, thấy chỗ lặp lại rồi mới tổng quát hóa thành generic.
+
+### Ý chính
+- Generic: tham số kiểu như T giữ mối liên hệ giữa kiểu vào và kiểu ra
+- T extends X ràng buộc yêu cầu tối thiểu của kiểu
+- K extends keyof T với T[K] cho truy cập thuộc tính an toàn
+- Chỉ dùng generic khi đầu ra thực sự phụ thuộc đầu vào
+@@exercise groupBy | Nhóm danh sách theo một khóa
+Viết hàm `groupBy(items, key)` (phần chạy thật của hàm generic ở trên) nhận mảng object và tên thuộc tính, trả về object gom các phần tử theo giá trị của thuộc tính đó:
+
+- Khóa của nhóm là `String(item[key])` (số được đổi thành chuỗi, thiếu thuộc tính thành `"undefined"`).
+- Thứ tự phần tử trong từng nhóm giữ như ban đầu.
+- Mảng rỗng trả về `{}`.
+
+```js
+groupBy([{ t: 'a', n: 1 }, { t: 'b', n: 2 }, { t: 'a', n: 3 }], 't')
+// { a: [{ t: 'a', n: 1 }, { t: 'a', n: 3 }], b: [{ t: 'b', n: 2 }] }
+```
+@@starter
+function groupBy(items, key) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function groupBy(items, key) {
+  const result = {};
+  for (const item of items) {
+    const group = String(item[key]);
+    (result[group] ??= []).push(item);
+  }
+  return result;
+}
+@@tests
+[[[{"t": "a", "n": 1}, {"t": "b", "n": 2}, {"t": "a", "n": 3}], "t"], {"a": [{"t": "a", "n": 1}, {"t": "a", "n": 3}], "b": [{"t": "b", "n": 2}]}]
+[[[{"level": 1, "name": "x"}, {"level": 2, "name": "y"}, {"level": 1, "name": "z"}], "level"], {"1": [{"level": 1, "name": "x"}, {"level": 1, "name": "z"}], "2": [{"level": 2, "name": "y"}]}]
+[[[], "t"], {}]
+~[[[{"a": 1}, {"b": 2}], "a"], {"1": [{"a": 1}], "undefined": [{"b": 2}]}]
+~[[[{"ok": true, "id": 1}, {"ok": false, "id": 2}, {"ok": true, "id": 3}], "ok"], {"true": [{"ok": true, "id": 1}, {"ok": true, "id": 3}], "false": [{"ok": false, "id": 2}]}]
+~[[[{"t": "x"}], "t"], {"x": [{"t": "x"}]}]
+@@quiz 70
+? Trong function first<T>(arr: T[]): T | undefined, T đại diện cho gì?
+- Một giá trị lúc chạy
++ Một kiểu được suy luận từ đối số lúc gọi
+- Kiểu any
+? Vì sao longest(10, 20) lỗi với T extends { length: number }?
+- Vì 10 lớn hơn 20
++ Vì kiểu number không có thuộc tính length nên không thỏa ràng buộc
+- Vì hàm không nhận số
+? K extends keyof T dùng để làm gì?
++ Bắt K phải là một trong các tên thuộc tính của T
+- Lấy giá trị của thuộc tính lúc chạy
+- Sao chép T sang K
+? Khi nào generic KHÔNG cần thiết?
++ Khi kiểu của đầu ra không phụ thuộc kiểu của đầu vào
+- Khi hàm nhận mảng
+- Khi hàm trả về Promise
+
+@@lesson Utility types thường dùng
+@@slides
+# Biến đổi kiểu có sẵn
+- Không phải viết lại kiểu gần giống nhau
+- Một nguồn sự thật: sửa ở một chỗ, mọi nơi cập nhật
+- TypeScript có sẵn bộ utility types
+> Giả sử bạn có kiểu User với mười trường. Giờ cần một kiểu cho form sửa thông tin, chỉ gồm vài trường và tất cả đều tùy chọn. Bạn có thể chép ra viết lại, nhưng khi User đổi, bạn phải nhớ sửa mọi bản sao. Utility types giải quyết việc này. Chúng là các kiểu generic dựng sẵn, giúp bạn tạo kiểu mới từ kiểu có sẵn.
+
+# Partial, Required, Readonly
+```ts
+interface Course {
+  id: number;
+  title: string;
+  price: number;
+}
+
+type CoursePatch = Partial<Course>;
+// { id?: number; title?: string; price?: number }
+
+type Frozen = Readonly<Course>;
+type Full = Required<CoursePatch>;
+```
+> Partial biến mọi thuộc tính thành tùy chọn. Rất hợp cho dữ liệu cập nhật từng phần, khi bạn chỉ gửi những trường thay đổi. Readonly biến mọi thuộc tính thành chỉ đọc. Còn Required làm ngược lại với Partial, biến mọi thuộc tính thành bắt buộc. Cả ba đều giữ nguyên tên và kiểu của các thuộc tính, chỉ đổi dấu hỏi hoặc readonly.
+
+# Pick và Omit
+```ts
+type CourseCard = Pick<Course, 'id' | 'title'>;
+// { id: number; title: string }
+
+type NewCourse = Omit<Course, 'id'>;
+// { title: string; price: number }
+```
+> Pick chọn ra một vài thuộc tính. Omit thì làm ngược lại, giữ tất cả trừ những thuộc tính liệt kê. Ví dụ NewCourse là kiểu dữ liệu khi tạo khóa học mới, chưa có id vì id do máy chủ cấp. Dùng Omit thì khi Course thêm một trường, NewCourse tự có thêm trường đó. Không cần sửa hai nơi.
+
+# Record
+```ts
+type Level = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+
+const levelLabel: Record<Level, string> = {
+  BEGINNER: 'Cơ bản',
+  INTERMEDIATE: 'Trung cấp',
+  ADVANCED: 'Nâng cao',
+};
+
+const cache: Record<string, Course> = {};
+```
+> Record tạo ra kiểu object có khóa và giá trị theo kiểu bạn chỉ định. Khi khóa là một union literal như Level, TypeScript buộc bạn phải liệt kê đủ mọi khóa. Quên một khóa sẽ báo lỗi. Đây là cách rất tốt để đảm bảo bảng tra cứu đầy đủ. Còn với khóa kiểu string, nó là cách viết gọn của một từ điển.
+
+# ReturnType, Parameters, Awaited
+```ts
+function createUser(name: string, age: number) {
+  return { id: 1, name, age };
+}
+
+type User = ReturnType<typeof createUser>;
+type Args = Parameters<typeof createUser>;   // [string, number]
+
+type Data = Awaited<Promise<string>>;        // string
+```
+> Ba utility này làm việc với hàm. ReturnType lấy kiểu trả về của một hàm, còn Parameters lấy kiểu các tham số dưới dạng tuple. Chú ý ta dùng typeof để chuyển từ giá trị hàm sang kiểu của nó. Awaited bóc lớp promise ra, cho kiểu của giá trị cuối cùng. Giờ hãy làm bài tập về cập nhật từng phần, ý tưởng của Partial.
+@@content
+**Utility types** là các kiểu generic dựng sẵn để tạo kiểu mới từ kiểu có sẵn. Chúng giữ cho kiểu của bạn có **một nguồn sự thật**: sửa kiểu gốc, mọi kiểu dẫn xuất tự cập nhật.
+
+Các ví dụ dưới đây dùng kiểu gốc:
+
+```ts
+interface Course {
+  id: number;
+  title: string;
+  price: number;
+  level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+}
+```
+
+## Biến đổi thuộc tính
+
+| Utility | Kết quả |
+|---|---|
+| `Partial<Course>` | Mọi thuộc tính thành tùy chọn |
+| `Required<Course>` | Mọi thuộc tính thành bắt buộc |
+| `Readonly<Course>` | Mọi thuộc tính thành chỉ đọc |
+
+```ts
+function updateCourse(id: number, patch: Partial<Course>) {
+  // patch có thể chỉ chứa title, hoặc chỉ price...
+}
+
+updateCourse(1, { price: 399000 });
+updateCourse(1, { price: 'rẻ' });    // Lỗi: price phải là number
+```
+
+Ý tưởng chạy thật của `Partial` là chỉ ghi đè những trường có trong `patch`:
+
+```js
+const course = { id: 1, title: 'TypeScript', price: 449000 };
+const patch = { price: 399000 };
+
+console.log({ ...course, ...patch });
+// { id: 1, title: 'TypeScript', price: 399000 }
+```
+
+## Chọn và loại thuộc tính
+
+```ts
+type CourseCard = Pick<Course, 'id' | 'title'>;        // { id: number; title: string }
+type NewCourse = Omit<Course, 'id'>;                   // bỏ id vì máy chủ cấp
+type CourseSummary = Omit<Course, 'level' | 'price'>;
+```
+
+> Lưu ý: `Omit` không kiểm tra khóa có tồn tại trong kiểu hay không (`Omit<Course, 'colour'>` không báo lỗi). `Pick` thì có. Khi dùng `Omit`, hãy cẩn thận khi gõ tên khóa.
+
+## Record
+
+```ts
+type Level = Course['level'];
+
+const levelLabel: Record<Level, string> = {
+  BEGINNER: 'Cơ bản',
+  INTERMEDIATE: 'Trung cấp',
+  ADVANCED: 'Nâng cao',
+};
+// Thiếu một khóa là lỗi biên dịch: bảng tra cứu luôn đầy đủ
+
+const cache: Record<string, Course> = {};   // từ điển theo khóa chuỗi
+```
+
+`Course['level']` là **indexed access type**: kiểu của thuộc tính `level`.
+
+## Làm việc với hàm và promise
+
+```ts
+async function fetchCourse(id: number) {
+  const res = await fetch(`/api/courses/${id}`);
+  return (await res.json()) as Course;
+}
+
+type FetchResult = Awaited<ReturnType<typeof fetchCourse>>;   // Course
+type FetchArgs = Parameters<typeof fetchCourse>;              // [id: number]
+```
+
+| Utility | Dùng để |
+|---|---|
+| `ReturnType<F>` | Lấy kiểu trả về của hàm `F` |
+| `Parameters<F>` | Lấy tuple kiểu các tham số |
+| `Awaited<T>` | Bóc lớp `Promise` để lấy kiểu giá trị cuối |
+| `NonNullable<T>` | Loại `null` và `undefined` khỏi `T` |
+
+> Mẹo: dùng `ReturnType<typeof f>` khi kiểu đã được suy luận từ hàm, thay vì viết lại một interface giống hệt. Khi hàm đổi, kiểu đi theo.
+
+### Ý chính
+- Partial, Required, Readonly đổi tính chất của mọi thuộc tính
+- Pick chọn, Omit loại thuộc tính; Omit không kiểm tra khóa tồn tại
+- Record<K, V> với K là union buộc phải liệt kê đủ khóa
+- ReturnType, Parameters, Awaited lấy kiểu từ hàm và promise
+@@exercise applyPartial | Cập nhật từng phần như Partial
+Viết hàm `applyPartial(obj, patch)` mô phỏng việc cập nhật theo kiểu `Partial<T>`. Trả về **object mới**:
+
+- Chỉ những khóa của `patch` mà `obj` **đã có** mới được ghi đè (khóa lạ trong `patch` bị bỏ qua, giống kiểm tra thuộc tính thừa).
+- Giá trị `null` trong `patch` vẫn được ghi đè bình thường.
+- Không sửa `obj` hay `patch`.
+
+```js
+applyPartial({ id: 1, price: 10 }, { price: 20 })           // { id: 1, price: 20 }
+applyPartial({ id: 1, price: 10 }, { price: 20, color: 'x' }) // { id: 1, price: 20 }
+```
+@@starter
+function applyPartial(obj, patch) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function applyPartial(obj, patch) {
+  const result = { ...obj };
+  for (const key of Object.keys(patch)) {
+    if (Object.hasOwn(obj, key)) result[key] = patch[key];
+  }
+  return result;
+}
+@@tests
+[[{"id": 1, "name": "A", "price": 10}, {"price": 20}], {"id": 1, "name": "A", "price": 20}]
+[[{"id": 1, "name": "A", "price": 10}, {"color": "red"}], {"id": 1, "name": "A", "price": 10}]
+[[{"id": 1, "name": "A", "price": 10}, {"name": "B", "extra": 1}], {"id": 1, "name": "B", "price": 10}]
+~[[{}, {"a": 1}], {}]
+~[[{"a": 1}, {}], {"a": 1}]
+~[[{"a": 1, "b": null}, {"b": 5, "a": null}], {"a": null, "b": 5}]
+~[[{"tags": ["x"], "n": 1}, {"tags": ["y", "z"]}], {"tags": ["y", "z"], "n": 1}]
+@@quiz 70
+? Partial<Course> tạo ra kiểu có đặc điểm gì?
+- Chỉ giữ lại một nửa số thuộc tính
++ Mọi thuộc tính của Course trở thành tùy chọn
+- Mọi thuộc tính trở thành chỉ đọc
+? Kiểu nào phù hợp với dữ liệu tạo khóa học mới, trong đó id do máy chủ cấp?
+- Pick<Course, 'id'>
++ Omit<Course, 'id'>
+- Required<Course>
+? Với const label: Record<Level, string> và Level là union gồm ba giá trị literal, nếu thiếu một khóa thì sao?
+- Hợp lệ, khóa thiếu có giá trị undefined
++ Lỗi biên dịch vì object phải có đủ mọi khóa của Level
+- Lỗi lúc chạy
+? ReturnType<typeof createUser> cho ta gì?
++ Kiểu trả về của hàm createUser
+- Giá trị trả về của createUser lúc chạy
+- Kiểu các tham số của createUser
+
+@@section Phần 3: Kiểu nâng cao và thực chiến
+
+@@lesson Mapped types và conditional types cơ bản
+@@slides
+# Mapped type: biến đổi từng thuộc tính
+```ts
+type Course = { id: number; title: string; price: number };
+
+type Optional<T> = {
+  [K in keyof T]?: T[K];
+};
+
+type CourseFlags = {
+  [K in keyof Course]: boolean;
+};
+```
+> Mapped type tạo ra một kiểu mới bằng cách duyệt qua từng khóa của một kiểu khác. Cú pháp là ngoặc vuông, K in keyof T, đọc là với mỗi khóa K của T. Với mỗi khóa, bạn quyết định kiểu của thuộc tính mới. Ví dụ đầu tiên chính là cách Partial được viết. Ví dụ thứ hai giữ nguyên các khóa nhưng đổi mọi giá trị thành boolean, hợp với trạng thái đã chỉnh sửa của từng trường trong form.
+
+# Thêm và bớt modifier
+```ts
+type Mutable<T> = {
+  -readonly [K in keyof T]: T[K];
+};
+
+type AllRequired<T> = {
+  [K in keyof T]-?: T[K];
+};
+```
+> Bạn có thể thêm hoặc gỡ modifier. Dấu trừ phía trước readonly gỡ thuộc tính chỉ đọc. Dấu trừ trước dấu hỏi gỡ tính tùy chọn, và đó chính là cách Required được viết. Ngược lại, dấu cộng, hoặc không có dấu gì, là thêm vào. Mapped type là nền tảng của gần như mọi utility type bạn dùng ở bài trước.
+
+# Conditional type
+```ts
+type IsString<T> = T extends string ? true : false;
+
+type A = IsString<'hello'>;  // true
+type B = IsString<42>;       // false
+
+type Msg<T> = T extends Error ? string : T;
+```
+> Conditional type chọn một kiểu tùy theo điều kiện, giống toán tử ba ngôi, nhưng ở cấp độ kiểu. T extends string hỏi rằng T có gán được cho string hay không. Nếu có thì kiểu kết quả là true, nếu không thì là false. Cú pháp này nghe trừu tượng, nhưng nó là thứ giúp thư viện suy ra kiểu trả về chính xác từ kiểu đầu vào.
+
+# infer: lấy kiểu bên trong
+```ts
+type ElementOf<T> = T extends (infer U)[] ? U : never;
+
+type A = ElementOf<string[]>;   // string
+type B = ElementOf<number>;     // never
+
+type Unpacked<T> = T extends Promise<infer R> ? R : T;
+```
+> Từ khóa infer cho phép bạn đặt tên cho một phần kiểu được tìm thấy, ngay trong điều kiện. Ở dòng đầu, nếu T là mảng của thứ gì đó, ta gọi thứ đó là U, và trả về U. ReturnType và Awaited chính là được viết như vậy. Bạn không cần tự viết những kiểu này hằng ngày, nhưng khi đã hiểu chúng, các thông báo lỗi và định nghĩa trong thư viện sẽ bớt đáng sợ.
+
+# Khi nào dùng, khi nào dừng
+- Ưu tiên utility types có sẵn
+- Kiểu càng thông minh, thông báo lỗi càng khó đọc
+- Mục tiêu: người khác đọc kiểu của bạn có hiểu không?
+> Lời khuyên thực tế. Hãy dùng utility types có sẵn trước. Chỉ tự viết mapped hoặc conditional type khi thật sự cần, ví dụ trong thư viện dùng chung. Kiểu quá thông minh làm thông báo lỗi dài và khó đọc, đồng đội khó bảo trì. Hãy hỏi bản thân, người khác đọc kiểu này có hiểu ngay không? Nếu không, hãy đơn giản hóa.
+@@content
+**Mapped type** duyệt qua các khóa của một kiểu để tạo kiểu mới; **conditional type** chọn kiểu theo điều kiện. Cả hai là nền tảng của mọi utility type bạn đã dùng.
+
+## Mapped type
+
+```ts
+type Course = { id: number; title: string; price: number };
+
+// Cách Partial được viết
+type MyPartial<T> = {
+  [K in keyof T]?: T[K];
+};
+
+// Đổi mọi giá trị thành boolean
+type DirtyFlags<T> = {
+  [K in keyof T]: boolean;
+};
+
+type CourseDirty = DirtyFlags<Course>;
+// { id: boolean; title: boolean; price: boolean }
+```
+
+Đọc `[K in keyof T]` là "với mỗi khóa `K` trong các khóa của `T`".
+
+Ý tưởng tương đương lúc chạy là duyệt các khóa của object và tạo object mới:
+
+```js
+const course = { id: 1, title: 'TypeScript', price: 449000 };
+
+const dirty = Object.fromEntries(Object.keys(course).map((key) => [key, false]));
+console.log(dirty); // { id: false, title: false, price: false }
+```
+
+### Modifier
+
+| Cú pháp | Tác dụng | Ví dụ |
+|---|---|---|
+| `?` hoặc `+?` | Thêm tính tùy chọn | `Partial` |
+| `-?` | Gỡ tính tùy chọn | `Required` |
+| `readonly` | Thêm chỉ đọc | `Readonly` |
+| `-readonly` | Gỡ chỉ đọc | `Mutable` |
+
+```ts
+type Required2<T> = { [K in keyof T]-?: T[K] };
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+```
+
+### Đổi tên khóa với `as`
+
+```ts
+type Getters<T> = {
+  [K in keyof T & string as `get${Capitalize<K>}`]: () => T[K];
+};
+
+type CourseGetters = Getters<Course>;
+// { getId: () => number; getTitle: () => string; getPrice: () => number }
+```
+
+`Capitalize` là utility cho kiểu chuỗi; `get${...}` là **template literal type**.
+
+## Conditional type
+
+```ts
+type IsString<T> = T extends string ? true : false;
+
+type A = IsString<'hello'>;   // true
+type B = IsString<42>;        // false
+```
+
+`T extends U ? X : Y` đọc là: nếu `T` gán được cho `U` thì kiểu là `X`, ngược lại là `Y`.
+
+> Lưu ý: conditional type **phân phối** trên union. `IsString<string | number>` cho kết quả `boolean` (tức `true | false`), vì điều kiện được áp dụng cho từng thành viên rồi gộp lại.
+
+## infer
+
+```ts
+type ElementOf<T> = T extends (infer U)[] ? U : never;
+type Unpacked<T> = T extends Promise<infer R> ? R : T;
+
+type A = ElementOf<string[]>;          // string
+type B = ElementOf<number>;            // never
+type C = Unpacked<Promise<number>>;    // number
+```
+
+`infer U` khai báo một biến kiểu được "tìm thấy" khi khớp mẫu. Bản thân `ReturnType`, `Parameters` và `Awaited` đều dùng `infer`:
+
+```ts
+type MyReturnType<F> = F extends (...args: never[]) => infer R ? R : never;
+```
+
+## Khi nào nên dừng?
+
+> Mẹo: tự đặt câu hỏi "đồng đội đọc kiểu này có hiểu trong vài giây không?". Nếu không, hãy dùng utility types có sẵn, hoặc viết kiểu cụ thể rõ ràng thay vì một kiểu "thông minh".
+
+- Ưu tiên `Partial`, `Pick`, `Record`... có sẵn.
+- Mapped và conditional type tự viết hợp với thư viện dùng chung, hoặc để loại bỏ lặp lại ở nhiều chỗ.
+- Kiểu càng phức tạp, thông báo lỗi càng dài và khó đọc.
+
+### Ý chính
+- Mapped type: [K in keyof T] duyệt khóa; ?, -?, readonly, -readonly đổi modifier
+- Conditional type: T extends U ? X : Y; phân phối trên union
+- infer lấy một phần kiểu tìm thấy khi khớp mẫu
+- Ưu tiên utility types có sẵn; kiểu quá thông minh khó bảo trì
+@@quiz 70
+? { [K in keyof T]?: T[K] } tương đương utility type nào?
+- Required<T>
++ Partial<T>
+- Readonly<T>
+? Dấu -? trong mapped type có tác dụng gì?
+- Thêm thuộc tính mới
+- Biến thuộc tính thành chỉ đọc
++ Gỡ tính tùy chọn của thuộc tính
+? IsString<string | number> với type IsString<T> = T extends string ? true : false cho kết quả nào?
+- true
+- false
++ boolean (true | false), vì conditional type phân phối trên từng thành viên của union
+? infer U trong T extends (infer U)[] ? U : never dùng để làm gì?
++ Đặt tên cho kiểu phần tử của mảng tìm được khi khớp mẫu
+- Suy luận kiểu của toàn bộ chương trình
+- Ép T thành kiểu U
+
+@@lesson tsconfig strict, any, unknown và null
+@@slides
+# tsconfig.json
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+```
+> File tsconfig chấm json quyết định trình biên dịch làm việc thế nào. Hai dòng quan trọng nhất là strict, bằng true, và noUncheckedIndexedAccess. Các tùy chọn target và module nói bạn muốn tạo JavaScript thế nào. Còn noEmit cho biết tsc chỉ kiểm tra, không sinh file, vì công cụ build như Vite đã lo việc biên dịch. Dự án mới nên bật strict ngay từ đầu.
+
+# strict bao gồm gì?
+- strictNullChecks: null và undefined là kiểu riêng
+- noImplicitAny: cấm any ngầm định
+- strictFunctionTypes, strictPropertyInitialization...
+- useUnknownInCatchVariables: biến trong catch là unknown
+> Strict thực ra là một nhóm các tùy chọn. Quan trọng nhất là strictNullChecks. Khi bật, null và undefined không còn nằm lẫn trong mọi kiểu, nên bạn bị buộc phải xử lý trường hợp thiếu giá trị. Đó là nguồn của rất nhiều lỗi lúc chạy. Tiếp theo là noImplicitAny, cấm trình biên dịch tự động coi một giá trị là any khi nó không suy luận ra được kiểu.
+
+# any, unknown, never
+```ts
+let a: any = JSON.parse(text);
+a.foo.bar;             // không lỗi, chạy có thể hỏng
+
+let u: unknown = JSON.parse(text);
+u.foo;                 // lỗi: phải kiểm tra trước
+
+if (typeof u === 'string') u.toUpperCase();
+```
+> Cả any và unknown đều chấp nhận mọi giá trị. Khác biệt nằm ở những gì bạn làm được sau đó. Với any, bạn làm gì cũng được, mà không kiểm tra. Với unknown, bạn không làm được gì cho đến khi thu hẹp kiểu bằng typeof hoặc type guard. Vậy, khi không biết kiểu của dữ liệu, như từ JSON, từ bên ngoài, hãy chọn unknown. Còn never là kiểu rỗng, không có giá trị nào.
+
+# Xử lý null an toàn
+```ts
+const el = document.querySelector('#app'); // Element | null
+
+el.textContent = 'Hi';       // lỗi: có thể là null
+el?.classList.add('ready');  // optional chaining
+const label = user.nickname ?? 'Ẩn danh';  // nullish coalescing
+
+const input = el!;           // non-null assertion: nguy hiểm
+```
+> Khi một giá trị có thể là null, bạn có vài cách xử lý. Kiểm tra bằng if. Dùng toán tử chấm hỏi chấm, gọi là optional chaining, để dừng lại khi gặp null. Dùng hai dấu hỏi để đặt giá trị mặc định. Còn dấu chấm than ở cuối là non-null assertion, bạn nói với trình biên dịch rằng, tin tôi đi, giá trị này không null. Nếu sai thì chương trình vẫn lỗi lúc chạy, nên chỉ dùng khi bạn thật sự chắc chắn.
+
+# Ép kiểu và satisfies
+```ts
+const raw = { id: 1 } as User;            // ép kiểu: bạn chịu trách nhiệm
+
+const config = {
+  port: 3000,
+  mode: 'dev',
+} satisfies { port: number; mode: 'dev' | 'prod' };
+```
+> Từ khóa as là ép kiểu. Nó không đổi giá trị lúc chạy, chỉ bảo trình biên dịch tin bạn. Dùng sai là nói dối với kiểu. Còn satisfies là công cụ mới hơn, và an toàn hơn. Nó kiểm tra giá trị có khớp với kiểu hay không, nhưng vẫn giữ nguyên kiểu cụ thể được suy luận. Ở đây mode vẫn là dev, chứ không bị nới thành chuỗi.
+@@content
+`tsconfig.json` quyết định mức độ nghiêm ngặt của kiểm tra. Bật `strict` ngay từ đầu là lựa chọn tốt nhất cho dự án mới.
+
+## tsconfig cơ bản
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+```
+
+| Tùy chọn | Ý nghĩa |
+|---|---|
+| `target` | Phiên bản JavaScript đầu ra |
+| `module`, `moduleResolution` | Cách xử lý import; `bundler` dùng khi có Vite, webpack... |
+| `strict` | Bật nhóm kiểm tra nghiêm ngặt (bảng dưới) |
+| `noUncheckedIndexedAccess` | `arr[0]` có kiểu `T \| undefined`; **không** nằm trong `strict` |
+| `noEmit` | Chỉ kiểm tra kiểu, không tạo file JavaScript |
+| `skipLibCheck` | Bỏ qua kiểm tra file `.d.ts` của thư viện, giúp nhanh hơn |
+
+## Những gì strict bật lên
+
+| Cờ | Tác dụng |
+|---|---|
+| `strictNullChecks` | `null` và `undefined` không còn thuộc mọi kiểu |
+| `noImplicitAny` | Cấm `any` ngầm khi không suy luận được kiểu |
+| `strictFunctionTypes` | Kiểm tra chặt kiểu tham số của hàm |
+| `strictPropertyInitialization` | Thuộc tính của class phải được khởi tạo |
+| `useUnknownInCatchVariables` | Biến trong `catch (e)` có kiểu `unknown` |
+
+> Lưu ý: nếu dự án cũ chưa bật `strict`, đừng bật tất cả cùng lúc. Bật từng cờ một (bài 12), bắt đầu bằng `noImplicitAny`.
+
+## any, unknown và never
+
+```ts
+const text = '{"name":"An"}';
+
+const a: any = JSON.parse(text);
+a.foo.bar.baz;            // không lỗi biên dịch; chạy sẽ ném TypeError
+
+const u: unknown = JSON.parse(text);
+u.name;                   // Lỗi: 'u' is of type 'unknown'
+
+if (typeof u === 'object' && u !== null && 'name' in u) {
+  console.log(u.name);    // hợp lệ sau khi thu hẹp
+}
+```
+
+| | any | unknown | never |
+|---|---|---|---|
+| Nhận mọi giá trị | Có | Có | Không có giá trị nào |
+| Dùng được ngay | Có, không kiểm tra | Không, phải thu hẹp trước | — |
+| Dùng khi | Hầu như không | Dữ liệu chưa rõ kiểu | Nhánh không thể xảy ra |
+
+Khi dữ liệu đến từ bên ngoài (JSON, `catch`, tham số chưa rõ), hãy chọn `unknown` thay cho `any`.
+
+```ts
+try {
+  riskyWork();
+} catch (e) {                       // e: unknown khi bật strict
+  const message = e instanceof Error ? e.message : String(e);
+  console.error(message);
+}
+```
+
+## null và undefined
+
+```ts
+const el = document.querySelector('#app');   // Element | null
+
+el.textContent = 'Hi';        // Lỗi: 'el' is possibly 'null'
+el?.classList.add('ready');   // optional chaining: dừng lại nếu null
+const name = user.nickname ?? 'Ẩn danh';     // ?? chỉ thay khi null hoặc undefined
+```
+
+Khác biệt giữa `??` và `||`:
+
+```js
+console.log(0 || 10);     // 10: 0 là falsy nên bị thay
+console.log(0 ?? 10);     // 0:  chỉ null và undefined mới bị thay
+console.log('' || 'x');   // 'x'
+console.log('' ?? 'x');   // ''
+```
+
+> Cảnh báo: toán tử non-null assertion `el!` chỉ **xóa lỗi**, không xóa nguy cơ. Nếu giá trị thật sự là `null`, chương trình vẫn ném lỗi lúc chạy. Hãy ưu tiên kiểm tra rõ ràng.
+
+## as và satisfies
+
+```ts
+const user = { id: 1 } as User;   // ép kiểu: bạn tự chịu trách nhiệm
+
+const config = {
+  port: 3000,
+  mode: 'dev',
+} satisfies { port: number; mode: 'dev' | 'prod' };
+// config.mode vẫn có kiểu 'dev' (không bị nới thành string), và còn được kiểm tra hợp lệ
+```
+
+`as` không đổi giá trị lúc chạy; nó chỉ bảo trình biên dịch tin bạn. Dùng `as` để "làm câm" một lỗi là dấu hiệu cần dừng lại và xem lại kiểu.
+
+### Ý chính
+- Bật strict từ đầu; noUncheckedIndexedAccess là tùy chọn thêm đáng bật
+- unknown an toàn hơn any: phải thu hẹp trước khi dùng
+- Xử lý null bằng kiểm tra, ?. và ??; hạn chế dấu !
+- satisfies kiểm tra mà vẫn giữ kiểu cụ thể; as chỉ ép kiểu, không kiểm tra
+@@quiz 70
+? Với strictNullChecks bật, document.querySelector('#app') có kiểu gì?
+- Element
++ Element | null
+- any
+? Khác biệt chính giữa unknown và any?
++ unknown buộc phải thu hẹp kiểu trước khi dùng, any thì không kiểm tra gì
+- unknown chạy nhanh hơn any
+- unknown chỉ nhận được số và chuỗi
+? 0 ?? 10 cho kết quả nào?
+- 10
++ 0
+- undefined
+? Biến e trong catch (e) có kiểu gì khi bật strict (useUnknownInCatchVariables)?
+- any
+- Error
++ unknown
+? Rủi ro của el! (non-null assertion) là gì?
+- Làm chậm chương trình
++ Chỉ tắt cảnh báo lúc biên dịch; nếu thật sự là null thì vẫn lỗi lúc chạy
+- Biến el thành any
+
+@@lesson Kiểu hóa dữ liệu từ API và kiểm tra lúc chạy
+@@slides
+# Vấn đề: json trả về any
+```ts
+const res = await fetch('/api/courses/1');
+const data = await res.json();   // any
+
+data.titel.toUpperCase();         // không lỗi biên dịch
+```
+> Đây là chỗ nhiều người vấp ngã. Hàm json của fetch trả về kiểu any, vì trình biên dịch không thể biết máy chủ gửi gì. Bạn gõ nhầm titel thay vì title, TypeScript im lặng. Còn nếu bạn ép kiểu cho dữ liệu này, thì thực chất chỉ là hứa với trình biên dịch. Máy chủ đổi cấu trúc, hay trả về lỗi, lời hứa đó sai, nhưng không ai báo cho bạn biết.
+
+# Ép kiểu không phải kiểm tra
+```ts
+interface Course { id: number; title: string; price: number }
+
+const course = (await res.json()) as Course;
+
+// Nếu máy chủ trả về { "error": "Not found" }
+course.title.toUpperCase();   // TypeError lúc chạy
+```
+> Hãy nhìn ví dụ này. Ta ép kết quả thành Course, và mọi thứ biên dịch trót lọt. Nhưng nếu máy chủ trả về một object lỗi, thì course title là undefined, và dòng cuối ném lỗi lúc chạy. Kiểu Course ở đây đã nói dối. Không có dòng code nào kiểm tra dữ liệu thật sự có đúng dạng đó.
+
+# Kiểm tra lúc chạy
+```ts
+import { z } from 'zod';
+
+const CourseSchema = z.object({
+  id: z.number(),
+  title: z.string().min(1),
+  price: z.number().nonnegative(),
+});
+
+type Course = z.infer<typeof CourseSchema>;
+
+const result = CourseSchema.safeParse(data);
+if (!result.success) throw new Error('Dữ liệu không hợp lệ');
+const course = result.data;
+```
+> Giải pháp là kiểm tra dữ liệu bằng code chạy thật. Thư viện như Zod cho bạn mô tả cấu trúc mong đợi một lần, gọi là schema. Từ schema, thư viện kiểm tra dữ liệu lúc chạy, và cả sinh ra kiểu TypeScript bằng z infer. Như vậy kiểu và việc kiểm tra không bao giờ lệch nhau. Có nhiều thư viện tương tự, ý tưởng giống nhau. Ở khóa này ta chỉ cần nắm khái niệm, không đi vào chi tiết thư viện.
+
+# Hàm fetch an toàn
+```ts
+async function getJson<T>(
+  url: string,
+  parse: (data: unknown) => T,
+): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Lỗi ${res.status}`);
+  return parse(await res.json());
+}
+
+const course = await getJson('/api/courses/1', parseCourse);
+```
+> Ta gói mẫu này vào một hàm generic. Hàm nhận địa chỉ và một hàm parse, nhận unknown và trả về kiểu T đã được kiểm tra. Kiểu trả về của getJson tự suy ra từ parse. Nhờ vậy, ở mọi nơi gọi, dữ liệu vừa có kiểu đúng, vừa được kiểm tra thật sự. Trong bài tập, bạn sẽ viết chính hàm parse đó bằng JavaScript thuần.
+@@content
+Kiểu của TypeScript **biến mất** khi chạy, nên nó không thể đảm bảo dữ liệu từ bên ngoài đúng cấu trúc. Muốn an toàn, bạn phải **kiểm tra lúc chạy** ở ranh giới giữa ứng dụng và thế giới bên ngoài.
+
+## Vì sao res.json() nguy hiểm?
+
+```ts
+const res = await fetch('/api/courses/1');
+const data = await res.json();       // Promise<any>: kiểu là any
+
+data.titel.toUpperCase();            // gõ nhầm tên, không có lỗi biên dịch
+```
+
+Ép kiểu cũng không giải quyết:
+
+```ts
+interface Course { id: number; title: string; price: number }
+
+const course = (await res.json()) as Course;
+course.title.toUpperCase();
+// Nếu máy chủ trả { "error": "Not found" } thì title là undefined → TypeError lúc chạy
+```
+
+`as Course` chỉ là **lời hứa** với trình biên dịch, không có dòng nào kiểm tra dữ liệu.
+
+## Ranh giới tin cậy
+
+| Nguồn dữ liệu | Có thể tin kiểu không? |
+|---|---|
+| Biến, hàm trong code của bạn | Có (đã được kiểm tra lúc biên dịch) |
+| Phản hồi API, `localStorage`, `JSON.parse` | Không: phải kiểm tra lúc chạy |
+| Tham số URL, nội dung form | Không |
+| Biến môi trường (`process.env`, `import.meta.env`) | Không (luôn là chuỗi hoặc `undefined`) |
+
+## Cách làm: nhận unknown, kiểm tra, trả về kiểu đúng
+
+```ts
+function parseCourse(data: unknown): Course {
+  if (typeof data !== 'object' || data === null) throw new Error('Cần một object');
+  const d = data as Record<string, unknown>;
+  if (typeof d.id !== 'number') throw new Error('id phải là số');
+  if (typeof d.title !== 'string') throw new Error('title phải là chuỗi');
+  if (typeof d.price !== 'number') throw new Error('price phải là số');
+  return { id: d.id, title: d.title, price: d.price };
+}
+```
+
+Bạn có thể trả về kết quả dạng `{ ok, value }` hoặc `{ ok, errors }` thay vì ném lỗi, để hiện được **toàn bộ** lỗi cùng lúc. Phần lõi chạy được trong JavaScript thuần:
+
+```js
+function check(data) {
+  const errors = [];
+  if (typeof data?.title !== 'string') errors.push('title: cần là chuỗi');
+  if (typeof data?.price !== 'number') errors.push('price: cần là số');
+  return errors.length ? { ok: false, errors } : { ok: true, value: data };
+}
+
+console.log(check({ title: 'TS', price: 449000 }));
+console.log(check({ title: 5 }));
+```
+
+## Thư viện schema
+
+Thay vì tự viết từng `typeof`, nhiều dự án dùng thư viện schema như **Zod**: bạn mô tả cấu trúc **một lần**, thư viện vừa kiểm tra lúc chạy vừa sinh kiểu TypeScript.
+
+```ts
+import { z } from 'zod';
+
+const CourseSchema = z.object({
+  id: z.number(),
+  title: z.string().min(1),
+  price: z.number().nonnegative(),
+});
+
+type Course = z.infer<typeof CourseSchema>;   // kiểu luôn khớp schema
+
+const result = CourseSchema.safeParse(data);
+if (!result.success) {
+  console.error(result.error.issues);
+} else {
+  result.data.title;   // Course đã được kiểm tra
+}
+```
+
+Khóa học này chỉ nêu khái niệm; nguyên tắc quan trọng hơn cú pháp: **một nguồn sự thật** cho cả kiểu và kiểm tra.
+
+## Hàm tải dữ liệu generic
+
+```ts
+async function getJson<T>(url: string, parse: (data: unknown) => T): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Máy chủ trả về lỗi ${res.status}`);
+  return parse(await res.json());
+}
+
+const course = await getJson('/api/courses/1', parseCourse);   // course: Course
+```
+
+> Lưu ý: kiểm tra ở trình duyệt hay ở backend Node đều chỉ bảo vệ **code của bạn**. Dữ liệu người dùng gửi lên máy chủ vẫn phải được kiểm tra lại ở máy chủ.
+
+> Mẹo: tách riêng kiểu dữ liệu từ API (DTO) khỏi kiểu dùng trong giao diện. Hàm parse là nơi duy nhất đổi tên trường, chuyển chuỗi ngày thành `Date`, đặt giá trị mặc định.
+
+### Ý chính
+- res.json() trả về any; as Course chỉ là lời hứa, không phải kiểm tra
+- Dữ liệu từ ngoài vào: nhận unknown, kiểm tra, rồi mới trả về kiểu cụ thể
+- Schema (như Zod) giữ kiểu và kiểm tra luôn khớp nhau
+- Kiểm tra ở ranh giới: API, localStorage, URL, biến môi trường
+@@exercise parseCourse | Kiểm tra dữ liệu khóa học từ API
+Viết hàm `parseCourse(data)` kiểm tra dữ liệu chưa rõ kiểu và trả về:
+
+- `{ ok: true, value }` khi hợp lệ, trong đó `value` chỉ gồm `title` (đã `trim`), `price`, `level`, `tags` (mặc định `[]` nếu thiếu). Các trường lạ bị bỏ.
+- `{ ok: false, errors }` khi có lỗi. `errors` là mảng chuỗi, theo thứ tự `title`, `price`, `level`, `tags`.
+
+Quy tắc:
+
+| Trường | Điều kiện hợp lệ | Chuỗi lỗi |
+|---|---|---|
+| `title` | chuỗi, còn nội dung sau khi `trim` | `title: cần là chuỗi không rỗng` |
+| `price` | số hữu hạn, không âm | `price: cần là số không âm` |
+| `level` | `"BEGINNER"`, `"INTERMEDIATE"` hoặc `"ADVANCED"` | `level: không hợp lệ` |
+| `tags` | tùy chọn; nếu có phải là mảng chuỗi | `tags: cần là mảng chuỗi` |
+
+Nếu `data` không phải object (hoặc là `null`, mảng), trả về `{ ok: false, errors: ['data: cần là object'] }`.
+
+```js
+parseCourse({ title: ' TS ', price: 100, level: 'BEGINNER' })
+// { ok: true, value: { title: 'TS', price: 100, level: 'BEGINNER', tags: [] } }
+```
+@@starter
+function parseCourse(data) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function parseCourse(data) {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return { ok: false, errors: ['data: cần là object'] };
+  }
+  const errors = [];
+  if (typeof data.title !== 'string' || data.title.trim() === '') errors.push('title: cần là chuỗi không rỗng');
+  if (typeof data.price !== 'number' || !Number.isFinite(data.price) || data.price < 0) errors.push('price: cần là số không âm');
+  if (!['BEGINNER', 'INTERMEDIATE', 'ADVANCED'].includes(data.level)) errors.push('level: không hợp lệ');
+  if (data.tags !== undefined && !(Array.isArray(data.tags) && data.tags.every((t) => typeof t === 'string'))) {
+    errors.push('tags: cần là mảng chuỗi');
+  }
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, value: { title: data.title.trim(), price: data.price, level: data.level, tags: data.tags ?? [] } };
+}
+@@tests
+[[{"title": " TS ", "price": 449000, "level": "INTERMEDIATE"}], {"ok": true, "value": {"title": "TS", "price": 449000, "level": "INTERMEDIATE", "tags": []}}]
+[[{"title": "", "price": -1, "level": "X"}], {"ok": false, "errors": ["title: cần là chuỗi không rỗng", "price: cần là số không âm", "level: không hợp lệ"]}]
+[[null], {"ok": false, "errors": ["data: cần là object"]}]
+~[[{"title": "A", "price": 0, "level": "BEGINNER", "tags": ["ts", "js"], "admin": true}], {"ok": true, "value": {"title": "A", "price": 0, "level": "BEGINNER", "tags": ["ts", "js"]}}]
+~[[{"title": "A", "price": "10", "level": "BEGINNER"}], {"ok": false, "errors": ["price: cần là số không âm"]}]
+~[[[]], {"ok": false, "errors": ["data: cần là object"]}]
+~[[{"title": "A", "price": 5, "level": "ADVANCED", "tags": [1, "x"]}], {"ok": false, "errors": ["tags: cần là mảng chuỗi"]}]
+~[[{"title": "A", "price": 5, "level": "ADVANCED", "tags": "ts"}], {"ok": false, "errors": ["tags: cần là mảng chuỗi"]}]
+~[[{"title": "   ", "price": 5, "level": "beginner"}], {"ok": false, "errors": ["title: cần là chuỗi không rỗng", "level: không hợp lệ"]}]
+~[[{"title": 12, "price": null, "level": null}], {"ok": false, "errors": ["title: cần là chuỗi không rỗng", "price: cần là số không âm", "level: không hợp lệ"]}]
+@@quiz 70
+? Kiểu trả về của res.json() trong fetch là gì?
+- unknown
++ Promise<any>
+- Promise<object>
+? Vì sao (await res.json()) as Course không bảo vệ được chương trình?
+- Vì as làm chậm chương trình
++ Vì as chỉ ép kiểu lúc biên dịch, không kiểm tra dữ liệu thật lúc chạy
+- Vì Course là interface nên không dùng với as
+? Hàm parse nhận tham số kiểu unknown có lợi ích gì?
++ Buộc bạn kiểm tra dữ liệu trước khi dùng, thay vì mặc nhiên tin vào kiểu
+- Giúp hàm chạy nhanh hơn
+- Cho phép bỏ qua strict
+? Nguồn dữ liệu nào sau đây KHÔNG cần kiểm tra lúc chạy?
+- Nội dung JSON.parse từ localStorage
+- Tham số lấy từ URL
++ Giá trị của một biến const number do chính bạn khai báo trong cùng file
+? Ưu điểm của thư viện schema như Zod là gì?
++ Mô tả cấu trúc một lần, vừa kiểm tra lúc chạy vừa sinh kiểu TypeScript khớp nhau
+- Xóa nhu cầu kiểm tra dữ liệu ở backend
+- Chạy được TypeScript mà không cần biên dịch
+
+@@lesson Migrate dự án JavaScript sang TypeScript
+@@slides
+# Đừng viết lại, hãy chuyển dần
+- Dự án đang chạy có giá trị: không dừng để viết lại
+- TypeScript cho phép chuyển từng file
+- Mục tiêu: mỗi tuần tốt hơn tuần trước
+> Khi dự án JavaScript đã lớn, chuyển hết sang TypeScript trong một lần là rủi ro, và hiếm khi được duyệt. Tin tốt là TypeScript được thiết kế để chuyển dần. Bạn có thể cho JavaScript và TypeScript cùng tồn tại trong một dự án, và chuyển từng file một. Mục tiêu không phải đạt đến sự hoàn hảo ngay, mà là mỗi tuần số file có kiểu nhiều hơn, và dự án luôn chạy được.
+
+# Bước 1: cấu hình cho phép JavaScript
+```json
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler"
+  },
+  "include": ["src"]
+}
+```
+> Bước đầu, tạo tsconfig dễ tính. Bật allowJs để file js và ts cùng import lẫn nhau. Tắt strict lúc đầu, để không bị hàng trăm lỗi dội vào. Cài typescript và các gói kiểu từ nhóm at types cho thư viện đang dùng. Sau bước này dự án vẫn chạy y như cũ, nhưng bạn có thể bắt đầu đổi đuôi từng file sang ts.
+
+# Bước 2: chuyển từng file
+- Bắt đầu từ file ít phụ thuộc: hằng số, hàm tiện ích, kiểu dữ liệu
+- Đổi đuôi js thành ts, sửa lỗi hiện ra
+- Khai báo kiểu cho dữ liệu cốt lõi trước
+- Đẩy dần lên component, rồi đến trang
+> Hãy chuyển từ lá lên gốc. Bắt đầu với những file ít phụ thuộc nhất, như hằng số và hàm tiện ích. Rồi đến kiểu của dữ liệu cốt lõi, như User, Course, Order, đặt vào một file kiểu dùng chung. Khi các file nền tảng đã có kiểu, những file dùng chúng sẽ nhận được gợi ý và kiểm tra miễn phí. Cuối cùng mới đến component và trang. Mỗi lần chuyển một vài file, kiểm tra, và commit.
+
+# Công cụ khi chưa sẵn sàng
+```ts
+// @ts-expect-error: API cũ chưa có kiểu, xử lý ở ticket #123
+legacy.run(options);
+```
+
+```js
+// @ts-check
+/** @param {import('./types').User} user */
+export function greet(user) { return user.name; }
+```
+> Đôi khi bạn gặp lỗi chưa thể sửa ngay. Hãy dùng ts-expect-error kèm lý do, thay vì any bừa bãi. Khác với ts-ignore, nó tự báo lỗi nếu sau này dòng bên dưới hết lỗi, nên không để lại chú thích thừa. Với file chưa muốn đổi đuôi, bạn có thể kiểm tra kiểu ngay trong JavaScript bằng ts-check và chú thích JSDoc, như ở ví dụ thứ hai.
+
+# Siết dần và giữ kỷ luật
+- Bật từng cờ: noImplicitAny trước, rồi strictNullChecks, rồi strict
+- Thêm bước tsc noEmit vào CI
+- Quy tắc: file mới luôn viết bằng ts
+- Theo dõi số lỗi và số any còn lại
+> Sau khi phần lớn file đã là ts, hãy siết dần cấu hình. Bật noImplicitAny trước, rồi strictNullChecks, cuối cùng là strict toàn bộ. Thêm lệnh tsc noEmit vào quy trình kiểm tra, để lỗi kiểu chặn được việc gộp code. Đặt quy tắc là file mới luôn viết bằng TypeScript, để số lượng file cũ không tăng thêm. Chúc mừng bạn đã đi đến cuối khóa học. Hãy thử áp dụng ngay vào một dự án nhỏ của chính bạn.
+@@content
+Migrate sang TypeScript hiệu quả nhất khi làm **dần dần**: dự án luôn chạy được, mỗi bước là một thay đổi nhỏ có thể xem lại.
+
+## Chuẩn bị
+
+1. Cài TypeScript và các gói kiểu cho thư viện: `npm install -D typescript @types/node` (và `@types/<tên thư viện>` khi thư viện không tự kèm kiểu).
+2. Tạo `tsconfig.json` **dễ tính** trước:
+
+```json
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "strict": false,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "skipLibCheck": true
+  },
+  "include": ["src"]
+}
+```
+
+| Tùy chọn | Ý nghĩa khi migrate |
+|---|---|
+| `allowJs` | File `.js` và `.ts` import lẫn nhau được |
+| `checkJs` | Kiểm tra kiểu cả trong file `.js` (dựa vào JSDoc) |
+| `strict: false` | Chưa bật nghiêm ngặt để tránh hàng trăm lỗi cùng lúc |
+
+3. Thêm script `"typecheck": "tsc --noEmit"` vào `package.json` và chạy thử. Dự án vẫn chạy như cũ.
+
+## Thứ tự chuyển file
+
+1. **Kiểu dữ liệu cốt lõi**: tạo `types.ts` với `User`, `Course`, `Order`... (dùng `export type` hoặc `export interface`).
+2. **File lá**: hằng số, hàm tiện ích, hàm thuần.
+3. **Lớp truy cập dữ liệu**: client gọi API, kèm hàm kiểm tra dữ liệu lúc chạy (bài 11).
+4. **Logic nghiệp vụ** rồi **component và trang**.
+
+Mỗi lần chuyển một vài file: đổi đuôi, sửa lỗi hiện ra, chạy test, commit.
+
+```ts
+// types.ts
+export interface Course {
+  id: number;
+  title: string;
+  price: number;
+}
+
+// utils.ts: dùng import type để chỉ lấy kiểu, không sinh mã lúc chạy
+import type { Course } from './types';
+
+export function totalPrice(courses: Course[]): number {
+  return courses.reduce((sum, c) => sum + c.price, 0);
+}
+```
+
+> Mẹo: dùng `import type { ... }` cho các import chỉ để lấy kiểu. Nó rõ ràng với người đọc và công cụ build biết có thể xóa import đó.
+
+## Xử lý lỗi chưa thể sửa ngay
+
+```ts
+// @ts-expect-error: thư viện cũ chưa có kiểu, theo dõi ở ticket #123
+legacy.run(options);
+```
+
+| | `@ts-ignore` | `@ts-expect-error` |
+|---|---|---|
+| Bỏ qua lỗi ở dòng kế tiếp | Có | Có |
+| Báo lỗi khi dòng kế tiếp hết lỗi | Không | **Có**: nhắc bạn xóa chú thích thừa |
+
+Luôn ghi lý do, và tránh rải `any` khắp nơi: hãy dùng `unknown` rồi thu hẹp, hoặc khai báo kiểu tạm.
+
+## Thư viện chưa có kiểu
+
+- Tìm gói `@types/<tên>` (`npm install -D @types/lodash`).
+- Nếu không có, tạo file `src/types/legacy.d.ts`:
+
+```ts
+declare module 'legacy-lib' {
+  export function run(options: { verbose?: boolean }): void;
+}
+```
+
+## Kiểm tra kiểu ngay trong file JavaScript
+
+Với file chưa muốn đổi đuôi, dùng `// @ts-check` và JSDoc:
+
+```js
+// @ts-check
+
+/**
+ * @param {{ name: string }} user
+ * @returns {string}
+ */
+export function greet(user) {
+  return `Xin chào ${user.name}`;
+}
+```
+
+## Siết dần cấu hình
+
+1. Bật `noImplicitAny`, sửa các chỗ báo lỗi.
+2. Bật `strictNullChecks`: bước khó nhất, nhưng bắt được nhiều lỗi thật nhất.
+3. Bật các cờ còn lại, cuối cùng đặt `"strict": true`.
+4. Thêm `npm run typecheck` vào CI.
+5. Quy ước: **file mới luôn viết bằng TypeScript**.
+
+> Cảnh báo: đừng đổi đuôi file hàng loạt rồi dán `any` để hết lỗi. Bạn sẽ có một dự án "TypeScript" mà không có lợi ích gì của kiểu, và rất khó quay lại làm cho đúng.
+
+## Kiểm tra thành quả
+
+Tự theo dõi vài chỉ số đơn giản mỗi tuần: số file `.ts` trên tổng số file, số lỗi `tsc`, số lần xuất hiện `any` và `@ts-expect-error`. Ba con số này giảm dần nghĩa là bạn đang đi đúng hướng.
+
+### Ý chính
+- Chuyển dần từng file, dự án luôn chạy được
+- Bắt đầu bằng tsconfig dễ tính với allowJs, rồi siết dần từng cờ
+- Chuyển từ file lá và kiểu dữ liệu cốt lõi lên component
+- Dùng @ts-expect-error kèm lý do thay vì any bừa bãi; file mới luôn viết bằng TypeScript
+@@quiz 80
+? Cấu hình nào cho phép file .js và .ts cùng tồn tại và import lẫn nhau?
+- strict: true
+- noEmit: false
++ allowJs: true
+? Nên bắt đầu chuyển những file nào đầu tiên?
+- Các trang phụ thuộc nhiều thứ nhất
++ File ít phụ thuộc như hằng số, hàm tiện ích và kiểu dữ liệu cốt lõi
+- Chỉ các file test
+? Điểm khác chính của @ts-expect-error so với @ts-ignore?
+- @ts-expect-error bỏ qua mọi lỗi trong cả file
++ @ts-expect-error báo lỗi khi dòng kế tiếp không còn lỗi, nhắc xóa chú thích thừa
+- Không có khác biệt gì
+? Thứ tự siết cấu hình hợp lý khi dự án cũ chưa bật strict?
++ Bật dần từng cờ, bắt đầu với noImplicitAny, rồi strictNullChecks, cuối cùng strict
+- Bật strict ngay rồi sửa hàng trăm lỗi trong một lần
+- Không bao giờ bật strict
+?? Chọn các việc nên làm trong quá trình migrate
++ Thêm npm run typecheck vào quy trình CI
++ Quy ước file mới luôn viết bằng TypeScript
+- Đổi đuôi mọi file rồi dán any để hết lỗi
+- Dừng phát triển tính năng cho đến khi migrate xong

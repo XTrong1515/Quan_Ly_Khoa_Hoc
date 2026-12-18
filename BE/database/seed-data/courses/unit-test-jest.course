@@ -1,0 +1,2413 @@
+@@course
+{
+  "title": "Unit test JavaScript với Jest: viết test tự tin",
+  "slug": "unit-test-javascript-jest",
+  "short": "Học viết unit test từ con số không: cài Jest, matcher, mock, fake timers, TDD, đọc báo cáo coverage và thử test một API bằng Supertest.",
+  "level": "BEGINNER",
+  "category": "testing",
+  "instructor": "phuong.nguyen@hoisted.dev",
+  "price": 0,
+  "originalPrice": null,
+  "glyph": "test",
+  "thumb": "yellow",
+  "learn": [
+    "Hiểu vì sao cần test và đặt từng loại test vào kim tự tháp test",
+    "Cài Jest, viết và chạy test với matcher, describe, it và beforeEach",
+    "Test hàm bất đồng bộ, hàm ném lỗi và các trường hợp biên",
+    "Dùng jest.fn, jest.mock, jest.spyOn và fake timers để cô lập code cần test",
+    "Làm quen TDD và đọc báo cáo coverage mà không bị đánh lừa bởi con số",
+    "Test thử một API với Supertest và giữ thói quen test tốt (AAA, test hành vi)"
+  ],
+  "requirements": [
+    "Biết JavaScript cơ bản: hàm, mảng, object, Promise và async/await",
+    "Biết dùng terminal và npm ở mức cài gói, chạy script",
+    "Cài sẵn Node.js bản LTS (20 hoặc 22) và một trình soạn thảo code"
+  ],
+  "about": "Khóa học dành cho người đã viết được JavaScript nhưng chưa quen viết test. Mỗi bài xoay quanh một tình huống cụ thể, ví dụ tính tiền giỏ hàng, gửi email xác nhận hay làm debounce, rồi dùng Jest (bản 29 hoặc 30, các API trong khóa dùng chung cho cả hai) để kiểm chứng chúng. Ví dụ viết bằng CommonJS vì Jest chạy được ngay không cần cấu hình thêm; phần ghi chú sẽ nói rõ khi dự án của bạn dùng ESM.\n\n### Bạn sẽ làm ra\n\nMột bộ test hoàn chỉnh cho một module tính giá và một API nhỏ: có test hàm thuần, test bất đồng bộ, mock dịch vụ gửi email, fake timers cho debounce và báo cáo coverage. Các bài tập tự chế (một bộ matcher thu nhỏ, bộ tính tiền, mô phỏng đồng hồ giả, String Calculator theo TDD, báo cáo coverage) giúp bạn hiểu công cụ làm việc ra sao bên trong.\n\n### Cách học hiệu quả\n\n- Xem video để nắm ý, sau đó tự gõ lại ví dụ trong một dự án thật trên máy.\n- Cố tình làm test fail một lần để làm quen với thông báo lỗi của Jest.\n- Làm bài tập trước khi xem gợi ý của trợ lý AI."
+}
+
+@@section Phần 1: Làm quen với test
+
+@@lesson Vì sao cần test? Kim tự tháp test | preview
+@@slides
+# Code chạy được chưa đủ
+- Hôm nay chạy đúng, tuần sau sửa một chỗ lại hỏng chỗ khác
+- Kiểm tra bằng tay: chậm, dễ quên, không lặp lại được
+- Test tự động: máy kiểm tra thay bạn, mỗi lần bạn lưu file
+> Chào mừng bạn đến với khóa học unit test với Jest. Hãy bắt đầu bằng một tình huống quen thuộc. Bạn viết xong một tính năng, bấm thử vài lần thấy chạy đúng. Tuần sau, bạn sửa một chỗ nhỏ, và một tính năng khác, mà bạn đã quên mất, âm thầm hỏng. Kiểm tra bằng tay thì chậm, dễ bỏ sót, và không ai muốn bấm lại một trăm màn hình mỗi lần sửa code. Test tự động sinh ra để làm việc đó thay bạn.
+
+# Test thực chất là gì?
+```js
+function sum(a, b) {
+  return a + b;
+}
+
+function expectEqual(actual, expected, name) {
+  const pass = actual === expected;
+  console.log(pass ? 'PASS' : 'FAIL', name);
+}
+
+expectEqual(sum(2, 3), 5, 'cộng hai số dương');
+expectEqual(sum(-1, 1), 0, 'cộng số âm với số dương');
+```
+> Test chẳng có gì bí ẩn. Đó là một đoạn code gọi code của bạn với đầu vào đã biết, rồi so sánh kết quả với kết quả mong đợi. Hãy chạy đoạn này. Hàm expectEqual là một bộ kiểm tra thô sơ do chính ta viết. Jest làm đúng việc này, nhưng thêm vào rất nhiều thứ: thông báo lỗi dễ đọc, tổ chức test thành nhóm, chạy song song, và báo cáo kết quả.
+
+# Ba loại test
+- Unit test: một hàm hoặc một module, chạy trong vài mili giây
+- Integration test: nhiều phần phối hợp, ví dụ API với cơ sở dữ liệu
+- End-to-end: mô phỏng người dùng thật trên trình duyệt
+> Có ba loại test chính. Unit test kiểm tra một đơn vị nhỏ, như một hàm, một lớp, cô lập khỏi phần còn lại, nên rất nhanh và chỉ ngay ra chỗ hỏng. Integration test kiểm tra nhiều phần làm việc cùng nhau, như một API cùng cơ sở dữ liệu. Còn end to end mô phỏng người dùng thật bấm trên trình duyệt, sát thực tế nhất nhưng chậm và dễ hỏng vặt. Khóa học này tập trung vào unit test, và có giới thiệu integration test ở bài cuối.
+
+# Kim tự tháp test
+- Đáy rộng: nhiều unit test, rẻ, nhanh
+- Giữa: vừa phải integration test
+- Đỉnh nhỏ: ít end-to-end, đắt, chậm
+> Hình kim tự tháp mô tả cách chia sức. Phần đáy là nhiều unit test, vì chúng rẻ, chạy trong vài giây, và báo lỗi chính xác. Phần giữa là vừa đủ integration test để kiểm tra các mối nối. Phần đỉnh là rất ít end to end, chỉ dành cho những luồng quan trọng nhất, như đăng nhập hay thanh toán. Đảo ngược hình này, tức là chỉ có end to end, bạn sẽ có bộ test chạy hàng chục phút và hay lúc đúng lúc sai.
+
+# Test không phải là gánh nặng
+- Sửa code tự tin hơn: có lưới an toàn
+- Test là tài liệu sống: đọc test biết hàm làm gì
+- Không cần test mọi thứ: ưu tiên chỗ quan trọng
+> Cuối cùng, test không phải là việc làm thêm cho vui. Nó cho bạn sự tự tin khi sửa hoặc dọn dẹp code, vì nếu lỡ làm hỏng, bạn biết ngay. Một bộ test tốt còn là tài liệu luôn đúng, vì nó không thể lỗi thời mà vẫn chạy được. Nhưng bạn cũng không cần test mọi dòng code. Hãy ưu tiên logic nghiệp vụ, những chỗ từng lỗi, và những chỗ mà hỏng thì rất đau. Giờ hãy đọc tài liệu và làm quiz ngắn nhé.
+@@content
+**Test tự động** là code chạy code của bạn với đầu vào đã biết và kiểm tra kết quả có đúng như mong đợi không. Chạy được một lần thì tốn công viết; từ đó trở đi, mỗi lần sửa code bạn có máy kiểm tra giúp trong vài giây.
+
+## Test thô sơ trông thế nào?
+
+Hãy chạy thử đoạn này. Nó là phiên bản thu nhỏ của mọi framework test:
+
+```js
+function sum(a, b) {
+  return a + b;
+}
+
+function expectEqual(actual, expected, name) {
+  const pass = actual === expected;
+  console.log(pass ? 'PASS' : 'FAIL', name);
+}
+
+expectEqual(sum(2, 3), 5, 'cộng hai số dương');
+expectEqual(sum(-1, 1), 0, 'cộng số âm với số dương');
+expectEqual(sum(0.1, 0.2), 0.3, 'cộng số thập phân'); // sẽ FAIL, vì sao?
+```
+
+Dòng thứ ba FAIL vì số thực dấu phẩy động không chính xác tuyệt đối (`0.1 + 0.2` ra `0.30000000000000004`). Một test tốt đã phát hiện sự thật khó chịu này, và ở bài Matcher ta sẽ biết cách xử lý.
+
+## Ba loại test
+
+| | Unit test | Integration test | End-to-end (E2E) |
+|---|---|---|---|
+| Kiểm tra | Một hàm, một module | Nhiều phần phối hợp (API và DB) | Cả hệ thống như người dùng thật |
+| Tốc độ | Mili giây | Giây | Giây đến phút |
+| Độ ổn định | Rất cao | Khá | Hay lúc đúng lúc sai |
+| Khi hỏng | Chỉ ra ngay dòng lỗi | Phải đoán trong vài phần | Khó tìm nguyên nhân |
+| Công cụ hay dùng | Jest, Vitest | Jest và Supertest | Playwright, Cypress |
+
+## Kim tự tháp test
+
+```text
+        /  E2E  \        ít, chậm, đắt
+       /----------\
+      / Integration \    vừa phải
+     /----------------\
+    /    Unit test     \ nhiều, nhanh, rẻ
+```
+
+- **Đáy rộng**: viết nhiều unit test cho logic nghiệp vụ, vì chúng rẻ và chính xác.
+- **Giữa**: đủ integration test để chắc các phần nối với nhau đúng (route, middleware, truy vấn).
+- **Đỉnh nhỏ**: vài E2E cho luồng sống còn (đăng nhập, thanh toán).
+
+Đảo ngược hình này, tức chỉ dựa vào E2E, bạn sẽ có bộ test chậm, hay lúc đúng lúc sai và khó tìm lỗi.
+
+## Test mang lại gì?
+
+- **Lưới an toàn khi sửa code**: refactor mà không sợ phá hỏng thứ đã chạy.
+- **Tài liệu sống**: tên test mô tả hàm phải làm gì, và tài liệu này không thể lỗi thời mà vẫn qua test.
+- **Phát hiện lỗi sớm**: lỗi tìm ra khi viết rẻ hơn nhiều so với khi người dùng báo.
+- **Thiết kế tốt hơn**: code khó test thường là code gắn kết quá chặt, nên viết test buộc bạn tách bạch trách nhiệm.
+
+> Lưu ý: không cần test mọi thứ. Hãy ưu tiên logic nghiệp vụ (tính tiền, phân quyền, kiểm tra dữ liệu), những chỗ **từng lỗi**, và những chỗ mà hỏng thì hậu quả lớn. Không nên viết test cho code của thư viện bên thứ ba hay các getter đơn giản.
+
+## Jest là gì?
+
+**Jest** là bộ công cụ test cho JavaScript: tìm và chạy file test, cung cấp hàm `expect` để so sánh, có sẵn mock, fake timers, đo coverage và báo cáo kết quả, tất cả trong một gói. Hiện cũng có lựa chọn khác như **Vitest** (API gần giống Jest) hay bộ chạy test có sẵn `node:test` của Node; kiến thức trong khóa này dùng lại được khá nhiều.
+
+### Ghi nhớ
+- Test = gọi code với đầu vào đã biết, so sánh với kết quả mong đợi
+- Unit test nhanh và nhiều, integration vừa, E2E ít và dành cho luồng sống còn
+- Ưu tiên test logic nghiệp vụ và chỗ từng lỗi, không cần test mọi dòng
+- Jest gói sẵn trình chạy test, `expect`, mock, fake timers và coverage
+@@quiz 70
+? Unit test khác end-to-end test ở điểm cốt lõi nào?
+- Unit test chạy trên trình duyệt thật, E2E thì không
++ Unit test kiểm tra một đơn vị nhỏ và cô lập, nhanh; E2E kiểm tra cả hệ thống như người dùng thật, chậm hơn
+- Unit test chỉ dùng cho code frontend
+? Theo kim tự tháp test, loại test nào nên nhiều nhất?
+- End-to-end
+- Integration test
++ Unit test
+? Đoạn code chạy hàm với đầu vào đã biết rồi so sánh kết quả với giá trị mong đợi là gì?
+- Một bản build
++ Một bài test tự động
+- Một middleware
+?? Những lợi ích nào là của test tự động?
++ Giúp sửa hoặc refactor code mà tự tin hơn
++ Tên các test mô tả hàm phải làm gì, giống tài liệu sống
+- Đảm bảo phần mềm không còn lỗi nào
+- Thay thế hoàn toàn việc thiết kế và review code
+
+@@lesson Cài Jest và chạy bài test đầu tiên
+@@slides
+# Chuẩn bị dự án
+- Thư mục trống, chạy npm init -y
+- Cài Jest như devDependency
+- Thêm script test vào package.json
+> Bây giờ ta bắt tay vào làm. Tạo một thư mục trống, chạy lệnh npm init với cờ y để có file package json. Sau đó cài Jest bằng npm install với cờ save dev, vì Jest chỉ cần lúc phát triển chứ không đi kèm khi chạy thật. Cuối cùng, mở package json, thêm vào mục scripts một lệnh tên test, giá trị là jest. Từ đây, gõ npm test là chạy toàn bộ bài test.
+
+# Code cần test
+```js
+// sum.js
+function sum(a, b) {
+  return a + b;
+}
+
+module.exports = { sum };
+```
+> Ta cần một hàm để test. Đây là hàm sum đơn giản, trong file sum chấm js. Khóa học này dùng CommonJS, tức là module chấm exports và require, vì Jest chạy được ngay mà không cần cấu hình thêm. Nếu dự án của bạn dùng ESM, bạn cần thêm một bước cấu hình, mình sẽ nói ở tài liệu bên dưới.
+
+# Bài test đầu tiên
+```js
+// sum.test.js
+const { sum } = require('./sum');
+
+test('cộng hai số dương', () => {
+  expect(sum(2, 3)).toBe(5);
+});
+```
+> Đây là bài test đầu tiên. Tên file kết thúc bằng chấm test chấm js, để Jest tự tìm thấy. Hàm test nhận hai tham số: một câu mô tả bằng lời, và một hàm chứa phần kiểm tra. Bên trong, ta gọi sum hai và ba, bọc kết quả vào expect, rồi dùng matcher toBe để khẳng định kết quả bằng năm. Nếu khẳng định đúng, test qua. Sai, test hỏng và Jest in ra chi tiết.
+
+# Đọc kết quả
+```text
+ PASS  ./sum.test.js
+  ✓ cộng hai số dương (2 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       1 passed, 1 total
+```
+> Chạy npm test, bạn sẽ thấy kết quả như thế này. Chữ pass màu xanh cho biết file test qua. Dòng tiếp theo là từng test với dấu tích. Phần tổng kết cho biết có bao nhiêu file test và bao nhiêu test qua hay hỏng. Hãy nhớ một việc: lần đầu, hãy cố tình sửa kết quả mong đợi thành sáu để xem test hỏng trông thế nào. Biết đọc thông báo lỗi sớm sẽ giúp bạn rất nhiều.
+
+# Chạy hiệu quả
+- npx jest --watch: tự chạy lại khi bạn lưu file
+- npx jest sum: chỉ chạy file có tên chứa sum
+- npx jest -t "cộng": chỉ chạy test có tên chứa chữ cộng
+> Có ba cách chạy bạn sẽ dùng mỗi ngày. Chế độ watch chạy lại những test liên quan mỗi khi bạn lưu file, rất hợp khi viết code. Truyền một đoạn tên file để chỉ chạy file đó. Và cờ t để chọn test theo tên. Giờ hãy đọc tài liệu rồi làm quiz nhé.
+@@content
+## Cài đặt
+
+```bash
+mkdir math-demo
+cd math-demo
+npm init -y
+npm install --save-dev jest
+```
+
+Mở `package.json` và thêm script:
+
+```json
+{
+  "name": "math-demo",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "jest",
+    "test:watch": "jest --watch"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
+```
+
+Khóa học dùng được với cả Jest 29 và Jest 30 (cần Node 18 trở lên). Số phiên bản trong `devDependencies` sẽ khác tùy lúc bạn cài, đó là bình thường.
+
+## Viết code và test
+
+```js
+// sum.js
+function sum(a, b) {
+  return a + b;
+}
+
+module.exports = { sum };
+```
+
+```js
+// sum.test.js
+const { sum } = require('./sum');
+
+test('cộng hai số dương', () => {
+  expect(sum(2, 3)).toBe(5);
+});
+
+test('cộng số âm với số dương', () => {
+  expect(sum(-1, 1)).toBe(0);
+});
+```
+
+- `test(tên, hàm)` (hoặc `it`, hai cái là một) khai báo một bài test.
+- `expect(giá trị)` bọc kết quả, rồi nối với **matcher** như `.toBe(5)`.
+- Một test **qua** nếu hàm bên trong chạy xong không ném lỗi; matcher không khớp sẽ ném lỗi và test **hỏng**.
+
+## Jest tìm test ở đâu?
+
+Mặc định Jest chạy mọi file:
+
+- nằm trong thư mục `__tests__`, hoặc
+- có tên kết thúc bằng `.test.js` hay `.spec.js` (và bản `.ts`, `.jsx`...).
+
+Thói quen thường gặp: đặt `sum.test.js` **cạnh** `sum.js`, hoặc gom vào thư mục `tests/`.
+
+## Đọc kết quả
+
+```text
+ PASS  ./sum.test.js
+  ✓ cộng hai số dương (2 ms)
+  ✓ cộng số âm với số dương
+
+Test Suites: 1 passed, 1 total
+Tests:       2 passed, 2 total
+```
+
+Thử sửa `toBe(5)` thành `toBe(6)` để xem một test hỏng:
+
+```text
+  ● cộng hai số dương
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 6
+    Received: 5
+```
+
+Thông báo cho bạn biết **mong đợi gì**, **nhận được gì**, và chỉ ra dòng code bị lỗi. Đọc kỹ ba thứ đó trước khi sửa.
+
+## Chạy hiệu quả
+
+| Lệnh | Tác dụng |
+|---|---|
+| `npm test` | Chạy toàn bộ test một lần |
+| `npx jest --watch` | Chạy lại các test liên quan khi bạn lưu file |
+| `npx jest sum` | Chỉ chạy file có đường dẫn chứa `sum` |
+| `npx jest -t "cộng"` | Chỉ chạy các test có tên chứa `cộng` |
+| `npx jest --verbose` | Liệt kê từng test, kể cả khi có nhiều file |
+
+## CommonJS hay ESM?
+
+Jest mặc định chạy mã **CommonJS** (`require`, `module.exports`), nên ví dụ của khóa dùng cách đó để chạy ngay. Nếu dự án của bạn viết ESM (`import`, `export`), có hai hướng:
+
+- Dùng Babel (`babel-jest`) để chuyển `import` thành `require` khi test.
+- Hoặc chạy Jest ở chế độ ESM thử nghiệm: đặt `"type": "module"` và chạy `node --experimental-vm-modules node_modules/jest/bin/jest.js`. Chế độ này vẫn được Jest đánh dấu là thử nghiệm.
+
+> Dễ sai: viết `import { sum } from './sum.js'` trong dự án chưa cấu hình gì sẽ gặp `SyntaxError: Cannot use import statement outside a module`. Đó là dấu hiệu Jest đang chạy ở chế độ CommonJS.
+
+> Mẹo: tên test nên đọc được như một câu: "cộng hai số dương", "trả về 0 khi giỏ hàng rỗng". Khi test hỏng, bạn đọc tên là biết hành vi nào bị phá.
+
+### Ghi nhớ
+- Cài `jest` như devDependency, script `"test": "jest"`
+- File test: `*.test.js`, `*.spec.js` hoặc nằm trong `__tests__`
+- `test(tên, hàm)` chứa `expect(giá trị).matcher(mong đợi)`
+- Thông báo lỗi nói rõ Expected, Received và dòng lỗi: đọc kỹ trước khi sửa
+@@quiz 70
+? Vì sao cài Jest bằng cờ --save-dev?
+- Vì Jest chỉ chạy được khi cài với cờ này
++ Vì Jest chỉ cần lúc phát triển, không cần khi ứng dụng chạy thật
+- Để Jest chạy nhanh hơn
+? Jest tự tìm file test nhờ quy ước nào?
+- File phải tên là test.js đặt ở thư mục gốc
++ Tên kết thúc bằng .test.js hoặc .spec.js, hoặc nằm trong thư mục __tests__
+- File phải được khai báo trong package.json
+? Test hỏng với thông báo "Expected: 6, Received: 5". Điều này cho biết gì?
+- Hàm test viết sai cú pháp
+- Jest chưa được cài đúng
++ Giá trị thực tế (Received) là 5 nhưng test mong đợi 6
+? Lệnh nào chỉ chạy các test có tên chứa chữ "cộng"?
+- npx jest cộng
++ npx jest -t "cộng"
+- npm test --only cộng
+
+@@lesson Matcher: kiểm tra giá trị đúng cách
+@@slides
+# expect và matcher
+- expect(giá trị) tạo ra một lời khẳng định
+- Matcher: toBe, toEqual, toBeTruthy…
+- Chọn matcher đúng để thông báo lỗi dễ hiểu
+> Một dòng kiểm tra trong Jest gồm hai phần. Expect nhận giá trị thực tế. Rồi đến matcher, là phép so sánh với kết quả mong đợi. Jest có hàng chục matcher, và việc chọn đúng matcher quan trọng, vì nó quyết định thông báo lỗi bạn nhận được rõ ràng đến mức nào.
+
+# toBe và toEqual
+```js
+const a = { id: 1 };
+const b = { id: 1 };
+
+expect(2 + 2).toBe(4);
+expect(a).toEqual(b);
+expect(a).not.toBe(b);
+```
+> Đây là cặp dễ nhầm nhất. Matcher toBe so sánh bằng Object chấm is, gần giống dấu bằng ba. Với số hay chuỗi thì dùng tốt. Nhưng hai object riêng biệt, dù nội dung giống hệt nhau, thì không bằng nhau theo toBe, vì chúng là hai vùng nhớ khác nhau. Muốn so sánh nội dung, dùng toEqual, nó đi sâu vào từng thuộc tính. Dòng cuối cho thấy cách phủ định bằng chữ not.
+
+# Số thực: toBeCloseTo
+```js
+const total = 0.1 + 0.2;
+
+expect(total).not.toBe(0.3);
+expect(total).toBeCloseTo(0.3);
+```
+> Nhớ ví dụ ở bài đầu không? Zero chấm một cộng zero chấm hai không đúng bằng zero chấm ba, do cách máy tính lưu số thực. Với số thập phân, đừng dùng toBe. Hãy dùng toBeCloseTo, nó chấp nhận sai số rất nhỏ, mặc định là hai chữ số sau dấu phẩy. Tiền tệ thì nên tính bằng số nguyên, như đồng, để tránh hẳn vấn đề này.
+
+# Các nhóm matcher hay dùng
+```js
+expect(user.name).toMatch(/^Lan/);
+expect(list).toContain('node');
+expect(list).toHaveLength(3);
+expect(order).toHaveProperty('items.0.price', 50000);
+expect(user).toMatchObject({ role: 'USER' });
+expect(count).toBeGreaterThan(0);
+expect(result).toBeNull();
+```
+> Hãy làm quen với các nhóm sau. Cho chuỗi có toMatch với biểu thức chính quy. Cho mảng có toContain và toHaveLength. Cho object có toHaveProperty để kiểm tra một thuộc tính sâu bên trong, và toMatchObject để chỉ kiểm tra một phần các trường. Cho số có toBeGreaterThan và các anh em. Còn toBeNull, toBeTruthy, toBeFalsy kiểm tra giá trị rỗng hay sai. Bài tập sẽ cho bạn tự viết một bộ matcher thu nhỏ.
+@@content
+`expect(giá trị)` trả về một đối tượng có hàng chục **matcher**. Chọn matcher càng cụ thể, thông báo lỗi càng dễ hiểu.
+
+## `toBe` và `toEqual`
+
+```js
+const a = { id: 1 };
+const b = { id: 1 };
+
+expect(2 + 2).toBe(4);       // số, chuỗi, boolean: dùng toBe
+expect(a).toEqual(b);        // so sánh NỘI DUNG, đi sâu vào từng thuộc tính
+expect(a).not.toBe(b);       // hai object khác nhau, dù nội dung giống nhau
+expect(a).toBe(a);           // cùng một tham chiếu
+```
+
+| Matcher | So sánh theo | Dùng cho |
+|---|---|---|
+| `toBe` | `Object.is` (gần giống `===`) | Số, chuỗi, boolean, và khi muốn đúng **cùng một đối tượng** |
+| `toEqual` | Nội dung, đệ quy; bỏ qua thuộc tính `undefined` | Object, mảng |
+| `toStrictEqual` | Như `toEqual` nhưng chặt hơn: tính cả thuộc tính `undefined`, kiểu của class | Khi cần so khớp chính xác hình dạng |
+
+> Dễ sai: `expect({ id: 1 }).toBe({ id: 1 })` luôn **hỏng**, vì đó là hai object khác nhau trong bộ nhớ. Với object và mảng, hãy dùng `toEqual`.
+
+## Số thực
+
+```js
+const total = 0.1 + 0.2;
+console.log(total); // 0.30000000000000004
+
+// expect(total).toBe(0.3);        // hỏng!
+// expect(total).toBeCloseTo(0.3); // qua
+```
+
+`toBeCloseTo(số, chữSố = 2)` chấp nhận sai số nhỏ hơn `10^-chữSố / 2`, tức mặc định nhỏ hơn 0,005. Với tiền tệ, hãy tính bằng **số nguyên** (đồng, xu) để tránh hẳn vấn đề này.
+
+## Giá trị đúng sai và rỗng
+
+```js
+expect(null).toBeNull();
+expect(undefined).toBeUndefined();
+expect('abc').toBeDefined();
+expect(1).toBeTruthy();   // bất kỳ giá trị nào được coi là true
+expect(0).toBeFalsy();    // 0, '', null, undefined, NaN, false
+```
+
+> Mẹo: nếu hàm phải trả về đúng `true` hay `false`, dùng `toBe(true)` thay vì `toBeTruthy()`. `toBeTruthy` sẽ vui vẻ chấp nhận cả `'abc'` hay `42`, và che mất lỗi trả sai kiểu.
+
+## Số, chuỗi, mảng, object
+
+```js
+expect(count).toBeGreaterThan(0);
+expect(count).toBeLessThanOrEqual(10);
+
+expect('xin chào Lan').toMatch(/Lan/);
+
+expect(['node', 'jest']).toContain('jest');
+expect(['node', 'jest']).toHaveLength(2);
+
+const order = { id: 7, items: [{ price: 50000 }], status: 'PAID' };
+expect(order).toHaveProperty('items.0.price', 50000);
+expect(order).toMatchObject({ id: 7, status: 'PAID' }); // chỉ kiểm tra các trường này
+```
+
+`toMatchObject` rất tiện khi object có nhiều trường (ngày tạo, id tự sinh) mà bạn chỉ quan tâm một số trường.
+
+## Phủ định
+
+Thêm `.not` vào trước matcher: `expect(list).not.toContain('java')`. Dùng cho trường hợp "không được xảy ra", nhưng nên kiểm tra thêm điều **phải** xảy ra, nếu không test dễ qua vì lý do sai.
+
+### Ghi nhớ
+- `toBe` cho giá trị nguyên thủy hoặc đúng cùng tham chiếu; `toEqual` cho nội dung
+- Số thực dùng `toBeCloseTo`; tiền nên tính bằng số nguyên
+- Chọn matcher cụ thể (`toHaveLength`, `toMatchObject`, `toContain`) để lỗi dễ đọc
+- `.not` đảo ngược matcher
+@@exercise check | Viết bộ matcher thu nhỏ
+Viết hàm `check(matcher, received, expected)` mô phỏng Jest: trả về `true` nếu phép kiểm tra **qua**, ngược lại `false`. `matcher` là tên matcher, có thể có tiền tố `not.` để đảo kết quả (ví dụ `'not.toBe'`).
+
+| Matcher | Qua khi |
+|---|---|
+| `toBe` | `Object.is(received, expected)` (hai object khác nhau luôn là khác nhau) |
+| `toEqual` | bằng nhau về **nội dung**, so sánh đệ quy mảng và object |
+| `toBeTruthy` / `toBeFalsy` | `received` được coi là đúng / sai (bỏ qua `expected`) |
+| `toBeNull` | `received === null` (bỏ qua `expected`) |
+| `toBeGreaterThan` | `received > expected` |
+| `toBeCloseTo` | `Math.abs(received - expected) < 0.005` |
+| `toContain` | `received` là mảng hoặc chuỗi và chứa `expected` |
+| `toMatch` | chuỗi `received` khớp biểu thức chính quy có mẫu là chuỗi `expected` |
+| `toHaveLength` | `received.length === expected` |
+
+Matcher không có trong bảng luôn trả `false` (kể cả khi có `not.`).
+
+```js
+check('toBe', 4, 4)                     // true
+check('toEqual', { a: [1] }, { a: [1] }) // true
+check('not.toBe', 1, 2)                 // true
+check('toBeCloseTo', 0.30000000000000004, 0.3) // true
+```
+@@starter
+function check(matcher, received, expected) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function check(matcher, received, expected) {
+  const negate = matcher.startsWith('not.');
+  const name = negate ? matcher.slice(4) : matcher;
+
+  const deepEqual = (a, b) => {
+    if (Object.is(a, b)) return true;
+    if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+    if (Array.isArray(a) !== Array.isArray(b)) return false;
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    return keysA.length === keysB.length
+      && keysA.every((key) => Object.hasOwn(b, key) && deepEqual(a[key], b[key]));
+  };
+
+  const matchers = {
+    toBe: () => Object.is(received, expected),
+    toEqual: () => deepEqual(received, expected),
+    toBeTruthy: () => Boolean(received),
+    toBeFalsy: () => !received,
+    toBeNull: () => received === null,
+    toBeGreaterThan: () => received > expected,
+    toBeCloseTo: () => Math.abs(received - expected) < 0.005,
+    toContain: () => (Array.isArray(received) || typeof received === 'string') && received.includes(expected),
+    toMatch: () => new RegExp(expected).test(received),
+    toHaveLength: () => received.length === expected,
+  };
+
+  if (!Object.hasOwn(matchers, name)) return false;
+  const pass = matchers[name]();
+  return negate ? !pass : pass;
+}
+@@tests
+[["toBe", 4, 4], true]
+[["toBe", {"a": 1}, {"a": 1}], false]
+[["toEqual", {"a": 1, "b": [1, 2]}, {"a": 1, "b": [1, 2]}], true]
+[["not.toBe", 1, 2], true]
+[["toBeCloseTo", 0.30000000000000004, 0.3], true]
+[["toContain", ["a", "b"], "b"], true]
+~[["toBe", 0.30000000000000004, 0.3], false]
+~[["toEqual", {"a": 1}, {"a": 1, "b": 2}], false]
+~[["toEqual", [1, 2], [1, 2, 3]], false]
+~[["toEqual", [1, [2]], [1, [2]]], true]
+~[["toEqual", [], {}], false]
+~[["toBeTruthy", "", null], false]
+~[["toBeTruthy", "0", null], true]
+~[["toBeFalsy", 0, null], true]
+~[["toBeNull", null, null], true]
+~[["toBeNull", 0, null], false]
+~[["toBeGreaterThan", 3, 2], true]
+~[["toBeGreaterThan", 2, 2], false]
+~[["toBeCloseTo", 1.234, 1.23], true]
+~[["toBeCloseTo", 1.24, 1.23], false]
+~[["toContain", "xin chào", "chào"], true]
+~[["toContain", [1, 2], "1"], false]
+~[["toMatch", "hello@mail.com", "^\\S+@\\S+$"], true]
+~[["toHaveLength", [1, 2, 3], 3], true]
+~[["toHaveLength", "abc", 2], false]
+~[["not.toEqual", {"a": 1}, {"a": 2}], true]
+~[["foo", 1, 1], false]
+~[["not.foo", 1, 1], false]
+@@quiz 70
+? Vì sao expect({ id: 1 }).toBe({ id: 1 }) bị hỏng?
+- Vì toBe không dùng được với số
++ Vì đó là hai object khác nhau trong bộ nhớ; toBe so sánh bằng Object.is, nên cần toEqual để so nội dung
+- Vì thiếu .not
+? Cách đúng để kiểm tra 0.1 + 0.2 xấp xỉ 0.3 là gì?
+- expect(0.1 + 0.2).toBe(0.3)
+- expect(0.1 + 0.2).toEqual(0.3)
++ expect(0.1 + 0.2).toBeCloseTo(0.3)
+? Chỉ cần kiểm tra vài trường của một object lớn (ví dụ id và status) mà bỏ qua ngày tạo tự sinh. Matcher nào hợp nhất?
+- toBe
+- toBeTruthy
++ toMatchObject
+? Hàm phải trả về đúng boolean true. Matcher nào chặt chẽ hơn?
+- toBeTruthy(), vì chấp nhận mọi giá trị đúng
++ toBe(true), vì nếu hàm trả 'abc' hoặc 42 thì test hỏng
+- toBeDefined()
+
+@@lesson Nhóm test với describe, it và beforeEach
+@@slides
+# Khi test nhiều lên
+- Một file có hàng chục test
+- Cần gom theo chủ đề để dễ đọc
+- Cần chuẩn bị lại dữ liệu cho mỗi test
+> Khi tính năng lớn dần, một file test có thể chứa hàng chục test. Nếu cứ xếp lộn xộn, đọc báo cáo sẽ rất khó. Hai công cụ giải quyết việc này. Describe để gom các test cùng chủ đề thành nhóm. Và các hàm hook như beforeEach để chuẩn bị dữ liệu sạch cho mỗi test, tránh lặp code.
+
+# describe gom nhóm
+```js
+describe('ShoppingCart', () => {
+  describe('addItem', () => {
+    it('thêm sản phẩm mới vào giỏ', () => {});
+    it('tăng số lượng khi thêm sản phẩm đã có', () => {});
+  });
+
+  describe('total', () => {
+    it('trả về 0 khi giỏ rỗng', () => {});
+  });
+});
+```
+> Hãy nhìn cấu trúc này. Nhóm ngoài là ShoppingCart, bên trong là các nhóm con theo từng hàm. Mỗi it là một hành vi cụ thể. Khi chạy, Jest in ra dạng cây, đọc như một bản đặc tả: giỏ hàng, thêm sản phẩm, thêm sản phẩm mới vào giỏ. Tên test nên là một câu mô tả hành vi, để khi hỏng, bạn đọc tên là hiểu ngay cái gì sai.
+
+# beforeEach: mỗi test một giỏ mới
+```js
+describe('ShoppingCart', () => {
+  let cart;
+
+  beforeEach(() => {
+    cart = new ShoppingCart();
+  });
+
+  it('bắt đầu với giỏ rỗng', () => {
+    expect(cart.items).toHaveLength(0);
+  });
+});
+```
+> Mỗi test phải độc lập. Nếu test thứ nhất thêm một món vào giỏ, test thứ hai sẽ bị ảnh hưởng nếu dùng chung giỏ. Giải pháp là hook beforeEach: nó chạy trước mỗi test và tạo giỏ hàng mới tinh. Nhờ đó thứ tự test không còn quan trọng, bạn có thể chạy riêng một test, hay đổi thứ tự mà kết quả không đổi.
+
+# Thứ tự chạy của các hook
+- beforeAll: một lần, trước mọi test trong nhóm
+- beforeEach: trước mỗi test
+- afterEach: sau mỗi test
+- afterAll: một lần, sau mọi test trong nhóm
+> Có bốn hook. BeforeAll và afterAll chạy một lần cho cả nhóm, hợp với việc tốn kém như mở kết nối cơ sở dữ liệu thử. BeforeEach và afterEach chạy quanh từng test. Quy tắc vàng: dữ liệu có thể bị thay đổi bởi test thì tạo mới trong beforeEach. Chỉ dùng beforeAll cho thứ chỉ đọc hoặc dựng tốn kém.
+
+# Hai cờ nguy hiểm
+```js
+it.only('chỉ chạy test này', () => {});
+it.skip('tạm bỏ qua test này', () => {});
+```
+> Cuối cùng là hai tiện ích có hai mặt. It chấm only chỉ chạy đúng một test trong file, tiện khi đang gỡ lỗi. It chấm skip tạm bỏ một test. Nhưng nếu lỡ commit lên git, only sẽ khiến cả nhóm âm thầm bỏ qua mọi test còn lại, và rất khó phát hiện. Hãy xóa trước khi commit. Bài tập kế tiếp là một hàm tính giá mà bạn sẽ thử viết, và hình dung các test sẽ kiểm tra nó thế nào.
+@@content
+Khi số test tăng, hãy **gom nhóm** để báo cáo dễ đọc và **chuẩn bị dữ liệu sạch** cho từng test để chúng độc lập với nhau.
+
+## `describe` và `it`
+
+```js
+// cart.js
+class ShoppingCart {
+  constructor() {
+    this.items = [];
+  }
+
+  addItem(product, qty = 1) {
+    const existing = this.items.find((i) => i.id === product.id);
+    if (existing) existing.qty += qty;
+    else this.items.push({ ...product, qty });
+  }
+
+  total() {
+    return this.items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  }
+}
+
+module.exports = { ShoppingCart };
+```
+
+```js
+// cart.test.js
+const { ShoppingCart } = require('./cart');
+
+describe('ShoppingCart', () => {
+  let cart;
+
+  beforeEach(() => {
+    cart = new ShoppingCart(); // mỗi test một giỏ mới tinh
+  });
+
+  describe('addItem', () => {
+    it('thêm sản phẩm mới vào giỏ', () => {
+      cart.addItem({ id: 1, price: 100000 });
+      expect(cart.items).toHaveLength(1);
+    });
+
+    it('tăng số lượng khi thêm sản phẩm đã có', () => {
+      cart.addItem({ id: 1, price: 100000 });
+      cart.addItem({ id: 1, price: 100000 }, 2);
+      expect(cart.items[0].qty).toBe(3);
+    });
+  });
+
+  describe('total', () => {
+    it('trả về 0 khi giỏ rỗng', () => {
+      expect(cart.total()).toBe(0);
+    });
+
+    it('cộng giá nhân số lượng của mọi sản phẩm', () => {
+      cart.addItem({ id: 1, price: 100000 }, 2);
+      cart.addItem({ id: 2, price: 50000 });
+      expect(cart.total()).toBe(250000);
+    });
+  });
+});
+```
+
+Jest in kết quả theo dạng cây, đọc như một bản đặc tả:
+
+```text
+ShoppingCart
+  addItem
+    ✓ thêm sản phẩm mới vào giỏ
+    ✓ tăng số lượng khi thêm sản phẩm đã có
+  total
+    ✓ trả về 0 khi giỏ rỗng
+    ✓ cộng giá nhân số lượng của mọi sản phẩm
+```
+
+> Mẹo: đặt tên test là câu mô tả **hành vi**: "trả về 0 khi giỏ rỗng", không phải "test total 1". Khi một test hỏng, tên của nó cho bạn biết hành vi nào bị phá mà chưa cần mở code.
+
+## Bốn hook
+
+| Hook | Chạy | Dùng cho |
+|---|---|---|
+| `beforeAll` | Một lần, trước mọi test trong nhóm | Dựng thứ tốn kém, chỉ đọc (kết nối DB thử) |
+| `beforeEach` | Trước **mỗi** test | Tạo đối tượng, dữ liệu mới |
+| `afterEach` | Sau mỗi test | Dọn dẹp, khôi phục mock |
+| `afterAll` | Một lần, sau mọi test | Đóng kết nối, xóa file tạm |
+
+Hook khai báo trong `describe` chỉ áp dụng cho test **bên trong** nhóm đó, và hook của nhóm cha chạy **trước** hook của nhóm con.
+
+## Test phải độc lập
+
+Mỗi test phải chạy đúng khi đứng một mình, và không phụ thuộc test khác chạy trước hay sau. Nếu hai test dùng chung một `cart` và test A thêm món vào, test B sẽ nhìn thấy món đó. Quy tắc: **dữ liệu có thể bị thay đổi thì tạo mới trong `beforeEach`**.
+
+> Dễ sai: khai báo `const cart = new ShoppingCart()` trực tiếp trong `describe` rồi dùng chung. Test qua khi chạy cả file nhưng hỏng khi chạy riêng một test, hoặc đổi thứ tự. Đây là kiểu "test hỏng vặt" rất khó chịu.
+
+## `skip` và `only`
+
+```js
+it.skip('tạm bỏ qua test này', () => {});
+it.only('chỉ chạy test này trong file', () => {});
+```
+
+`only` tiện khi đang gỡ lỗi một test. Nhưng lỡ commit lên git thì cả nhóm âm thầm không chạy các test còn lại. **Hãy xóa trước khi commit**, và nếu được, dùng quy tắc linter để chặn.
+
+## Tách phần tính giá
+
+Giỏ hàng thật còn có mã giảm giá và phí vận chuyển. Logic tính tiền như vậy nên là **hàm thuần**: cùng đầu vào luôn cùng kết quả, không đụng vào trạng thái bên ngoài. Hàm thuần là loại code dễ test nhất. Ở bài tập này bạn sẽ viết một hàm như thế; hãy nghĩ xem mình sẽ viết những test nào cho nó (giỏ rỗng, mã giảm giá, mức miễn phí vận chuyển...).
+
+### Ghi nhớ
+- `describe` gom nhóm; tên `it` là câu mô tả hành vi
+- Mỗi test độc lập: tạo dữ liệu mới trong `beforeEach`
+- `beforeAll`/`afterAll` chạy một lần, `beforeEach`/`afterEach` chạy quanh mỗi test
+- Không commit `.only`; ưu tiên hàm thuần vì dễ test nhất
+@@exercise calculateTotal | Hàm tính tiền giỏ hàng
+Viết hàm `calculateTotal(items, couponPercent)` nhận mảng `{ price, qty }` (giá tính bằng đồng) và phần trăm mã giảm giá, trả về `{ subtotal, discount, shipping, total }`.
+
+- `subtotal` là tổng `price * qty` của mọi sản phẩm.
+- `discount = Math.round(subtotal * couponPercent / 100)`. Nếu `couponPercent` nhỏ hơn 0 hoặc lớn hơn 100 thì coi là 0.
+- `shipping` là `30000` khi `subtotal > 0` và số tiền **sau giảm giá** (`subtotal - discount`) nhỏ hơn `500000`; còn lại là `0` (miễn phí vận chuyển từ 500000 trở lên, và giỏ rỗng không tốn phí).
+- `total = subtotal - discount + shipping`.
+
+```js
+calculateTotal([{ price: 200000, qty: 2 }], 10)
+// { subtotal: 400000, discount: 40000, shipping: 30000, total: 390000 }
+calculateTotal([], 0)
+// { subtotal: 0, discount: 0, shipping: 0, total: 0 }
+```
+@@starter
+function calculateTotal(items, couponPercent) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function calculateTotal(items, couponPercent = 0) {
+  const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+  const percent = couponPercent >= 0 && couponPercent <= 100 ? couponPercent : 0;
+  const discount = Math.round((subtotal * percent) / 100);
+  const afterDiscount = subtotal - discount;
+  const shipping = subtotal > 0 && afterDiscount < 500000 ? 30000 : 0;
+  return { subtotal, discount, shipping, total: afterDiscount + shipping };
+}
+@@tests
+[[[{"price": 200000, "qty": 2}], 10], {"subtotal": 400000, "discount": 40000, "shipping": 30000, "total": 390000}]
+[[[{"price": 300000, "qty": 2}, {"price": 50000, "qty": 1}], 0], {"subtotal": 650000, "discount": 0, "shipping": 0, "total": 650000}]
+[[[], 0], {"subtotal": 0, "discount": 0, "shipping": 0, "total": 0}]
+~[[[{"price": 300000, "qty": 2}], 20], {"subtotal": 600000, "discount": 120000, "shipping": 30000, "total": 510000}]
+~[[[{"price": 100000, "qty": 1}], 150], {"subtotal": 100000, "discount": 0, "shipping": 30000, "total": 130000}]
+~[[[{"price": 100000, "qty": 1}], -5], {"subtotal": 100000, "discount": 0, "shipping": 30000, "total": 130000}]
+~[[[{"price": 33333, "qty": 1}], 15], {"subtotal": 33333, "discount": 5000, "shipping": 30000, "total": 58333}]
+~[[[{"price": 500000, "qty": 1}], 0], {"subtotal": 500000, "discount": 0, "shipping": 0, "total": 500000}]
+~[[[{"price": 100000, "qty": 0}], 0], {"subtotal": 0, "discount": 0, "shipping": 0, "total": 0}]
+~[[[{"price": 100000, "qty": 1}], 100], {"subtotal": 100000, "discount": 100000, "shipping": 30000, "total": 30000}]
+@@quiz 70
+? Vì sao nên tạo giỏ hàng mới trong beforeEach thay vì dùng chung một giỏ cho mọi test?
+- Để test chạy nhanh hơn
++ Để mỗi test độc lập, không bị ảnh hưởng bởi dữ liệu mà test khác để lại
+- Vì Jest cấm dùng biến ngoài hàm test
+? Hook nào chạy đúng một lần, sau khi mọi test trong nhóm đã xong?
+- afterEach
++ afterAll
+- beforeAll
+? Điều nguy hiểm khi lỡ commit it.only lên git là gì?
+- Test sẽ chạy hai lần
++ Mọi test khác trong file bị âm thầm bỏ qua, nên lỗi có thể lọt qua mà không ai biết
+- Jest báo lỗi cú pháp
+? Cách đặt tên test nào tốt nhất?
+- "test 1"
+- "total"
++ "trả về 0 khi giỏ rỗng"
+
+@@section Phần 2: Bất đồng bộ, mock và thời gian
+
+@@lesson Test hàm bất đồng bộ
+@@slides
+# Test không đợi thì không biết kết quả
+- Hàm trả Promise: kết quả đến sau
+- Test chạy xong trước khi kết quả về: qua oan
+- Phải cho Jest biết đợi
+> Từ đầu khóa, các hàm ta test đều trả kết quả ngay. Nhưng trong thực tế, rất nhiều hàm là bất đồng bộ: gọi API, đọc cơ sở dữ liệu, đọc file. Chúng trả về Promise, và kết quả đến sau. Nếu bạn viết test như bình thường, hàm test chạy xong ngay, trước khi kết quả kịp về, và Jest kết luận là qua, dù phần kiểm tra thật còn chưa chạy. Đây là một trong những lỗi âm thầm nguy hiểm nhất khi viết test.
+
+# Cách chuẩn: async và await
+```js
+it('tìm thấy khóa học theo id', async () => {
+  const course = await findCourse(1);
+  expect(course.title).toBe('Node.js');
+});
+```
+> Cách đơn giản và dễ đọc nhất là biến hàm test thành async, rồi dùng await trước lời gọi. Jest thấy hàm test trả về một Promise, nên sẽ đợi nó xong rồi mới kết luận. Phần còn lại giống hệt test đồng bộ. Hãy tập thói quen này, và gần như không bao giờ cần đến các cách khác.
+
+# resolves và rejects
+```js
+it('trả về khóa học', async () => {
+  await expect(findCourse(1)).resolves.toMatchObject({ id: 1 });
+});
+
+it('báo lỗi khi không tìm thấy', async () => {
+  await expect(findCourse(999)).rejects.toThrow('Không tìm thấy');
+});
+```
+> Với Promise bị từ chối, ta dùng rejects. Cú pháp là expect bọc chính Promise, rồi nối rejects, rồi mới tới matcher. Điều quan trọng nhất ở đây là từ await đứng đầu dòng. Nếu quên nó, test kết thúc trước khi kiểm tra xong, và bạn có một bài test luôn qua dù code sai.
+
+# Cái bẫy try catch
+```js
+it('báo lỗi khi không tìm thấy', async () => {
+  expect.assertions(1);
+  try {
+    await findCourse(999);
+  } catch (err) {
+    expect(err.message).toBe('Không tìm thấy khóa học');
+  }
+});
+```
+> Một cách viết khác là dùng try catch. Nhưng nó có một cái bẫy. Nếu hàm bất ngờ không ném lỗi, khối catch không chạy, không có lời khẳng định nào bị sai, và test qua. Vì vậy ta thêm expect chấm assertions với số một ở đầu, để Jest kiểm tra có đúng một lời khẳng định đã chạy. Đó là lưới an toàn. Cách dùng rejects ở trên gọn hơn và an toàn hơn nên được ưu tiên.
+
+# Callback và thời gian chờ
+```js
+it('đọc cấu hình bằng callback', (done) => {
+  readConfig((err, config) => {
+    expect(config.port).toBe(3000);
+    done();
+  });
+});
+```
+> Với hàm cũ dùng callback, Jest cho một tham số tên done. Test chỉ kết thúc khi bạn gọi done. Nếu quên gọi, test chờ đến hết thời gian, mặc định là năm giây, rồi hỏng với thông báo timeout. Đây là cách dành cho code cũ. Với code mới dùng Promise, hãy dùng async await. Giờ hãy đọc tài liệu và làm quiz nhé.
+@@content
+Hàm bất đồng bộ (gọi API, đọc DB, đọc file) trả về `Promise`, kết quả đến **sau**. Nếu test không đợi, nó kết thúc và được tính là **qua** trước khi phần kiểm tra thật sự chạy.
+
+## Code cần test
+
+```js
+// courses.js
+const db = new Map([[1, { id: 1, title: 'Node.js', price: 549000 }]]);
+
+function findCourse(id) {
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      if (db.has(id)) resolve(db.get(id));
+      else reject(new Error('Không tìm thấy khóa học'));
+    }, 10);
+  });
+}
+
+module.exports = { findCourse };
+```
+
+## Cách 1 (nên dùng): `async` / `await`
+
+```js
+const { findCourse } = require('./courses');
+
+it('tìm thấy khóa học theo id', async () => {
+  const course = await findCourse(1);
+  expect(course.title).toBe('Node.js');
+});
+```
+
+Hàm test trả về `Promise`, nên Jest đợi nó xong. Tương đương: `return findCourse(1).then((c) => expect(...))`, miễn là bạn **có `return`**.
+
+## Cách 2: `resolves` và `rejects`
+
+```js
+it('trả về khóa học', async () => {
+  await expect(findCourse(1)).resolves.toMatchObject({ id: 1 });
+});
+
+it('báo lỗi khi không tìm thấy', async () => {
+  await expect(findCourse(999)).rejects.toThrow('Không tìm thấy khóa học');
+});
+```
+
+> Dễ sai: quên `await` (hoặc `return`) trước `expect(...).rejects`. Test kết thúc ngay, matcher chạy sau khi Jest đã ghi nhận "qua", và bạn có một bài test luôn qua dù code sai. Hãy tập thói quen: **mọi kiểm tra bất đồng bộ đều có `await`**.
+
+Chạy thử đoạn dưới để thấy vì sao việc quên `await` nguy hiểm. Dòng "Test kết thúc" luôn in ra **trước** phần kiểm tra:
+
+```js
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function getPrice() {
+  await sleep(10);
+  return 100;
+}
+
+function runTest(name, fn) {
+  fn();
+  console.log('Test kết thúc:', name);
+}
+
+runTest('quên return hay await', () => {
+  getPrice().then((price) => console.log('kiểm tra muộn: price =', price));
+});
+```
+
+## Bẫy `try...catch` và `expect.assertions`
+
+```js
+it('báo lỗi khi không tìm thấy', async () => {
+  expect.assertions(1); // bắt buộc có đúng 1 lời khẳng định chạy
+  try {
+    await findCourse(999);
+  } catch (err) {
+    expect(err.message).toBe('Không tìm thấy khóa học');
+  }
+});
+```
+
+Nếu `findCourse(999)` bất ngờ **không** ném lỗi, khối `catch` không chạy, không có `expect` nào sai và test qua. `expect.assertions(1)` biến tình huống đó thành test hỏng. Cách dùng `rejects` ở trên gọn và an toàn hơn, nên được ưu tiên.
+
+## Cách 3: callback với `done`
+
+Chỉ dành cho code cũ dùng callback:
+
+```js
+it('đọc cấu hình bằng callback', (done) => {
+  readConfig((err, config) => {
+    expect(config.port).toBe(3000);
+    done(); // test chỉ kết thúc khi gọi done()
+  });
+});
+```
+
+Đừng trộn `done` với `async`: Jest báo lỗi nếu hàm test vừa nhận `done` vừa trả Promise.
+
+## Thời gian chờ
+
+Mặc định một test phải xong trong **5 giây**, quá thì hỏng với thông báo `Exceeded timeout of 5000 ms`. Đổi cho một test hoặc cả file:
+
+```js
+it('tác vụ chậm', async () => { /* ... */ }, 10000); // 10 giây
+
+jest.setTimeout(10000); // cho cả file
+```
+
+> Mẹo: test hay hết giờ thường do Promise không bao giờ resolve (quên gọi `resolve`, quên `done`, hay đang đợi một mock không được cấu hình), chứ ít khi do code chậm thật. Tăng timeout chỉ che lỗi; hãy tìm xem thứ gì treo.
+
+### Ghi nhớ
+- Test bất đồng bộ phải `await` hoặc `return`; nếu không sẽ qua oan
+- Ưu tiên `async/await`; dùng `resolves` / `rejects` cho gọn
+- `try/catch` cần `expect.assertions(n)` để không bị qua oan
+- `done` chỉ cho callback cũ; timeout mặc định 5 giây
+@@quiz 70
+? Test không có async/await/return, chỉ gọi findCourse(1).then(c => expect(c.id).toBe(2)). Điều gì có thể xảy ra?
+- Jest tự đợi Promise xong và báo hỏng đúng
++ Test kết thúc và được tính là qua trước khi lời khẳng định chạy, nên lỗi bị bỏ sót
+- Jest báo lỗi cú pháp
+? Cách nào viết đúng để kiểm tra Promise bị từ chối với thông báo 'Không tìm thấy'?
+- expect(findCourse(9)).rejects.toThrow('Không tìm thấy')
++ await expect(findCourse(9)).rejects.toThrow('Không tìm thấy')
+- expect(await findCourse(9)).toThrow('Không tìm thấy')
+? Vì sao nên thêm expect.assertions(1) vào test dùng try...catch?
+- Để test chạy nhanh hơn
++ Để test hỏng nếu hàm không ném lỗi và khối catch không chạy
+- Để Jest bỏ qua timeout
+?? Cách nào đúng để Jest biết phải đợi kết quả bất đồng bộ?
++ Khai báo hàm test async và dùng await
++ Return Promise từ hàm test
++ Nhận tham số done và gọi done() khi xong
+- Gọi hàm bất đồng bộ rồi không làm gì thêm, Jest tự đợi
+
+@@lesson Mock hàm với jest.fn
+@@slides
+# Vì sao cần mock?
+- Hàm của bạn gọi thứ khác: gửi email, gọi API, ghi DB
+- Unit test không nên gửi email thật
+- Mock: bản giả để theo dõi và điều khiển
+> Hàm của bạn hiếm khi tự đứng một mình. Nó gọi hàm gửi email, gọi API thanh toán, ghi vào cơ sở dữ liệu. Khi test, bạn không muốn gửi email thật cho khách hàng, càng không muốn tính tiền thật. Mock là một bản giả của hàm đó, làm hai việc: ghi lại việc nó bị gọi thế nào, và trả về kết quả do bạn cài sẵn. Công cụ cơ bản nhất của Jest cho việc này là jest chấm fn.
+
+# jest.fn ghi lại mọi lần gọi
+```js
+const send = jest.fn();
+
+notifyLowStock(products, send);
+
+expect(send).toHaveBeenCalledTimes(1);
+expect(send).toHaveBeenCalledWith('Sắp hết hàng: Áo thun');
+```
+> Ta tạo một hàm giả bằng jest fn, rồi truyền vào hàm cần test thay cho hàm gửi thật. Sau khi chạy, ta hỏi hàm giả: bạn được gọi mấy lần, và với tham số nào. Đây là cách kiểm tra rằng hàm của ta đã làm đúng việc phụ, mà không cần gửi gì thật. Hàm này nhận hàm gửi như một tham số, kỹ thuật gọi là truyền phụ thuộc vào, và nó làm code rất dễ test.
+
+# Điều khiển giá trị trả về
+```js
+const getUser = jest.fn()
+  .mockResolvedValueOnce({ id: 1, name: 'Lan' })
+  .mockRejectedValueOnce(new Error('Mất kết nối'));
+
+const calc = jest.fn().mockReturnValue(42);
+const tax = jest.fn((price) => price * 0.1);
+```
+> Mock không chỉ ghi lại mà còn trả về giá trị do bạn quyết định. MockReturnValue trả một giá trị cố định. MockResolvedValue trả về Promise thành công, còn mockRejectedValue trả về Promise bị từ chối, rất hợp để test nhánh lỗi. Thêm chữ Once để chỉ áp dụng cho một lần gọi, nên bạn có thể dựng kịch bản: lần đầu thành công, lần hai thất bại. Hoặc truyền hẳn một hàm vào jest fn để tự viết cách xử lý.
+
+# Mock thực chất là gì?
+```js
+function fn(impl = () => undefined) {
+  const mock = (...args) => {
+    mock.calls.push(args);
+    return impl(...args);
+  };
+  mock.calls = [];
+  return mock;
+}
+
+const send = fn(() => 'ok');
+send('lan@mail.com', 'Chào');
+console.log(send.calls.length, send.calls[0]);
+```
+> Để bớt cảm giác thần bí, hãy chạy thử phiên bản tự chế của jest fn. Nó chỉ là một hàm bọc, mỗi lần được gọi thì đẩy các tham số vào một mảng tên calls, rồi gọi cách xử lý bên trong. Jest fn thật cũng làm đúng như vậy, chỉ thêm nhiều tiện ích. Mảng mock chấm calls của jest chính là mảng các lần gọi như thế này.
+
+# Dọn dẹp giữa các test
+- mockClear: xóa lịch sử gọi
+- mockReset: xóa cả cách mock đã cài
+- Cấu hình clearMocks: true để tự động
+> Mock có trạng thái, nên nếu không dọn, lần gọi ở test trước sẽ lọt sang test sau. Hàm mockClear xóa lịch sử các lần gọi. Hàm mockReset xóa luôn cả giá trị trả về và cách xử lý đã cài. Cách dễ nhất là bật tùy chọn clearMocks trong file cấu hình Jest, để mọi mock tự dọn trước mỗi test. Hãy tập thói quen này từ sớm, vì lỗi do mock rò rỉ rất khó tìm.
+@@content
+**Mock** là bản giả của một hàm hoặc module, dùng để (1) **ghi lại** nó bị gọi thế nào và (2) **điều khiển** nó trả về gì. Nhờ vậy test không phải gửi email thật, gọi API thật hay ghi DB thật.
+
+## `jest.fn()` ghi lại mọi lần gọi
+
+```js
+// stock.js
+function notifyLowStock(products, send) {
+  products
+    .filter((p) => p.stock < 5)
+    .forEach((p) => send(`Sắp hết hàng: ${p.name}`));
+}
+
+module.exports = { notifyLowStock };
+```
+
+```js
+// stock.test.js
+const { notifyLowStock } = require('./stock');
+
+describe('notifyLowStock', () => {
+  it('chỉ báo các sản phẩm sắp hết hàng', () => {
+    const send = jest.fn();
+
+    notifyLowStock([
+      { name: 'Áo thun', stock: 3 },
+      { name: 'Quần jean', stock: 50 },
+    ], send);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith('Sắp hết hàng: Áo thun');
+  });
+
+  it('không gọi send khi mọi sản phẩm còn nhiều hàng', () => {
+    const send = jest.fn();
+    notifyLowStock([{ name: 'Quần jean', stock: 50 }], send);
+    expect(send).not.toHaveBeenCalled();
+  });
+});
+```
+
+Hàm nhận `send` như một **tham số** (truyền phụ thuộc vào) nên rất dễ thay bằng mock. Đó là lý do code tách bạch thường dễ test hơn.
+
+## Xem lịch sử gọi
+
+```js
+const fn = jest.fn();
+fn('a', 1);
+fn('b', 2);
+
+fn.mock.calls;        // [['a', 1], ['b', 2]]
+fn.mock.calls[0][0];  // 'a'
+fn.mock.results[0];   // { type: 'return', value: undefined }
+```
+
+| Matcher | Kiểm tra |
+|---|---|
+| `toHaveBeenCalled()` | Được gọi ít nhất một lần |
+| `toHaveBeenCalledTimes(n)` | Đúng `n` lần |
+| `toHaveBeenCalledWith(...args)` | Có ít nhất một lần gọi với các tham số này |
+| `toHaveBeenLastCalledWith(...)` | Lần gọi cuối với các tham số này |
+| `toHaveBeenNthCalledWith(n, ...)` | Lần gọi thứ `n` với các tham số này |
+
+## Điều khiển giá trị trả về
+
+```js
+const calc = jest.fn().mockReturnValue(42);                // luôn trả 42
+const tax = jest.fn((price) => price * 0.1);               // tự viết cách xử lý
+
+const getUser = jest.fn()
+  .mockResolvedValueOnce({ id: 1, name: 'Lan' })           // lần 1: Promise thành công
+  .mockRejectedValueOnce(new Error('Mất kết nối'));        // lần 2: Promise bị từ chối
+```
+
+Chữ `Once` nghĩa là chỉ áp dụng cho **một lần gọi**; các lần sau quay về giá trị mặc định. Cách này dựng được kịch bản "lần đầu thành công, lần hai thất bại" để test nhánh lỗi và thử lại.
+
+## Mock thực chất là gì?
+
+Chạy thử một phiên bản tự chế của `jest.fn` để thấy nó không có gì bí ẩn:
+
+```js
+function fn(impl = () => undefined) {
+  const mock = (...args) => {
+    mock.calls.push(args);
+    return impl(...args);
+  };
+  mock.calls = [];
+  return mock;
+}
+
+const send = fn(() => 'ok');
+send('lan@mail.com', 'Chào');
+send('minh@mail.com', 'Xin chào');
+
+console.log(send.calls.length);
+console.log(send.calls[0]);
+```
+
+`jest.fn()` thật làm đúng như vậy, cộng thêm các matcher và tiện ích.
+
+## Dọn dẹp giữa các test
+
+Mock **có trạng thái**: lần gọi ở test trước sẽ còn đó ở test sau nếu bạn dùng chung mock.
+
+| Hàm | Tác dụng |
+|---|---|
+| `mockFn.mockClear()` | Xóa lịch sử gọi (`mock.calls`, `mock.results`) |
+| `mockFn.mockReset()` | Như `mockClear` và xóa cả cách đã cài (giá trị trả về, `mockImplementation`) |
+| `mockFn.mockRestore()` | Dùng với `jest.spyOn`: trả về hàm gốc (bài sau) |
+| `jest.clearAllMocks()` | `mockClear` cho mọi mock |
+
+Cách gọn nhất là bật trong cấu hình, để mọi mock tự dọn trước mỗi test:
+
+```js
+// jest.config.js
+module.exports = {
+  clearMocks: true,
+};
+```
+
+> Dễ sai: test A cài `mockReturnValue(100)` cho mock dùng chung và quên dọn; test B không cài gì nhưng vô tình nhận 100. Lỗi như vậy phụ thuộc thứ tự chạy nên rất khó tìm. Hãy bật `clearMocks` hoặc tạo mock mới trong `beforeEach`.
+
+> Cảnh báo: đừng mock quá tay. Nếu test của bạn mock mọi thứ và chỉ còn kiểm tra "hàm A gọi hàm B", nó sẽ hỏng mỗi khi bạn refactor dù hành vi không đổi. Chỉ mock **ranh giới** với thế giới bên ngoài (mạng, DB, email, thời gian, ngẫu nhiên).
+
+### Ghi nhớ
+- `jest.fn()` ghi lại các lần gọi và cho điều khiển giá trị trả về
+- `mockReturnValue`, `mockResolvedValue`, `mockRejectedValue`, thêm `Once` cho một lần
+- Kiểm tra bằng `toHaveBeenCalledTimes`, `toHaveBeenCalledWith`, `.mock.calls`
+- Dọn mock giữa các test: `clearMocks: true`
+@@quiz 70
+? Mục đích chính của jest.fn() là gì?
+- Chạy nhanh các test song song
++ Tạo hàm giả để ghi lại việc bị gọi và điều khiển giá trị trả về
+- Kiểm tra cú pháp của file test
+? Muốn mock lần gọi đầu trả về Promise thành công, lần thứ hai bị từ chối. Dùng gì?
+- mockReturnValue luôn trả một giá trị
++ mockResolvedValueOnce rồi mockRejectedValueOnce
+- mockClear rồi mockReset
+? Kiểm tra mock send được gọi đúng 1 lần với tham số 'Xin chào' bằng cách nào?
+- expect(send).toBe('Xin chào')
++ expect(send).toHaveBeenCalledTimes(1) và expect(send).toHaveBeenCalledWith('Xin chào')
+- expect(send.calls).toBe(1)
+? Vì sao nên bật clearMocks: true trong cấu hình Jest?
+- Để mock chạy nhanh hơn
++ Để lịch sử gọi của test trước không lọt sang test sau
+- Để Jest tự viết test thay bạn
+
+@@lesson Mock module và spy
+@@slides
+# Mock cả module
+- Code của bạn require một module gửi email
+- jest.mock thay module đó bằng bản giả
+- Không cần sửa code gốc
+> Ở bài trước, ta truyền hàm giả vào như một tham số. Nhưng nhiều khi code gốc tự require thẳng một module, ví dụ mailer, mà bạn không thể truyền vào gì cả. Khi đó ta dùng jest mock để thay cả module bằng bản giả. Mọi chỗ require module đó trong lúc test đều nhận bản giả này, và code gốc không phải sửa gì.
+
+# jest.mock tự động
+```js
+jest.mock('./mailer');
+
+const mailer = require('./mailer');
+const { placeOrder } = require('./orderService');
+
+it('gửi email xác nhận sau khi đặt hàng', async () => {
+  mailer.sendMail.mockResolvedValue();
+
+  await placeOrder(user, [{ id: 1 }]);
+
+  expect(mailer.sendMail).toHaveBeenCalledWith(
+    'lan@mail.com', 'Xác nhận đơn hàng', 'Đơn #1');
+});
+```
+> Chỉ một dòng jest mock với đường dẫn module, Jest tự thay mọi hàm xuất ra từ module đó bằng jest fn. Sau đó ta cấu hình và kiểm tra chúng như mock bình thường. Hãy để ý, dù dòng jest mock nằm trước require, Jest vẫn tự đẩy nó lên đầu file trước mọi lệnh khác. Nhờ vậy khi orderService nạp mailer, nó nhận ngay bản giả.
+
+# Tự viết bản giả
+```js
+jest.mock('./mailer', () => ({
+  sendMail: jest.fn().mockResolvedValue(),
+}));
+
+jest.mock('./utils', () => ({
+  ...jest.requireActual('./utils'),
+  now: jest.fn(),
+}));
+```
+> Khi muốn kiểm soát kỹ hơn, truyền vào hàm thứ hai, gọi là factory, trả về hình dạng của module giả. Nếu chỉ muốn thay một phần, ví dụ hàm now, còn giữ nguyên các hàm thật khác, hãy dùng jest requireActual để lấy bản thật rồi ghi đè phần cần thiết. Cẩn thận: factory không nên tham chiếu biến ở ngoài, vì nó bị đẩy lên đầu file.
+
+# jest.spyOn: theo dõi mà vẫn có thể giữ hàm thật
+```js
+const spy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+
+expect(rollDice()).toBe(4);
+
+spy.mockRestore();
+```
+> Đôi khi bạn không muốn thay cả module, chỉ muốn theo dõi hoặc tạm thay một hàm có sẵn, như Math random, hay console error. Đó là việc của spyOn. Mặc định nó vẫn gọi hàm thật, chỉ ghi lại. Thêm mockReturnValue hay mockImplementation để tạm đổi hành vi. Quan trọng nhất là mockRestore ở cuối, để trả hàm gốc về chỗ cũ, nếu không bài test khác sẽ bị ảnh hưởng.
+
+# Mock ở ranh giới
+- Mock: mạng, DB, email, thời gian, số ngẫu nhiên
+- Đừng mock chính đơn vị đang test
+- Tránh mock logic nội bộ của bạn
+> Lời khuyên cuối bài. Hãy mock ở ranh giới của hệ thống, tức những thứ chậm, không ổn định, hoặc có tác dụng phụ thật: mạng, cơ sở dữ liệu, email, đồng hồ, và số ngẫu nhiên. Đừng mock chính hàm bạn đang test, vì như thế bạn chẳng kiểm tra được gì. Và hạn chế mock logic nội bộ, nếu không test sẽ gắn chặt với cách cài đặt, và hỏng mỗi lần bạn dọn dẹp code.
+@@content
+Khi code gốc **tự `require`** một module (mailer, kết nối DB, client HTTP), bạn không có chỗ để truyền hàm giả vào. `jest.mock` thay cả module bằng bản giả cho mọi nơi nạp nó trong lúc test.
+
+## Code cần test
+
+```js
+// mailer.js: gửi email thật
+async function sendMail(to, subject, body) {
+  // ... kết nối SMTP, gửi thật
+}
+module.exports = { sendMail };
+```
+
+```js
+// orderService.js
+const mailer = require('./mailer');
+
+async function placeOrder(user, cart) {
+  if (cart.length === 0) throw new Error('Giỏ hàng trống');
+  const order = { id: 1, userId: user.id, items: cart };
+  await mailer.sendMail(user.email, 'Xác nhận đơn hàng', `Đơn #${order.id}`);
+  return order;
+}
+
+module.exports = { placeOrder };
+```
+
+## `jest.mock` tự động
+
+```js
+// orderService.test.js
+jest.mock('./mailer'); // mọi hàm xuất ra từ mailer thành jest.fn()
+
+const mailer = require('./mailer');
+const { placeOrder } = require('./orderService');
+
+const user = { id: 7, email: 'lan@mail.com' };
+
+describe('placeOrder', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('gửi email xác nhận sau khi đặt hàng', async () => {
+    mailer.sendMail.mockResolvedValue();
+
+    const order = await placeOrder(user, [{ id: 1 }]);
+
+    expect(order.userId).toBe(7);
+    expect(mailer.sendMail).toHaveBeenCalledWith('lan@mail.com', 'Xác nhận đơn hàng', 'Đơn #1');
+  });
+
+  it('không gửi email khi giỏ hàng trống', async () => {
+    await expect(placeOrder(user, [])).rejects.toThrow('Giỏ hàng trống');
+    expect(mailer.sendMail).not.toHaveBeenCalled();
+  });
+});
+```
+
+Dòng `jest.mock(...)` được đẩy lên **đầu file** trước mọi `require` (Babel đảm nhiệm việc đó), nên khi `orderService` nạp `mailer`, nó đã nhận bản giả. Chỉ cần mock đúng chỗ ranh giới: email không bao giờ gửi thật trong lúc test.
+
+## Tự viết bản giả bằng factory
+
+```js
+jest.mock('./mailer', () => ({
+  sendMail: jest.fn().mockResolvedValue(),
+}));
+```
+
+Muốn giữ phần còn lại của module và chỉ thay một hàm, kết hợp `jest.requireActual`:
+
+```js
+jest.mock('./utils', () => ({
+  ...jest.requireActual('./utils'),
+  now: jest.fn(),
+}));
+```
+
+> Dễ sai: factory bị đẩy lên đầu file nên không được tham chiếu biến khai báo bên ngoài (trừ tên bắt đầu bằng `mock`). Jest báo lỗi `The module factory of jest.mock() is not allowed to reference any out-of-scope variables`.
+
+## `jest.spyOn`: theo dõi, hoặc tạm thay một hàm có sẵn
+
+`spyOn` bọc một hàm của một object có sẵn. **Mặc định vẫn gọi hàm thật**, và ghi lại các lần gọi:
+
+```js
+it('tung xúc xắc theo số ngẫu nhiên', () => {
+  const spy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+
+  expect(rollDice()).toBe(4); // Math.floor(0.5 * 6) + 1
+
+  expect(spy).toHaveBeenCalledTimes(1);
+  spy.mockRestore(); // trả Math.random về như cũ
+});
+
+it('không in lỗi ra console khi dữ liệu sai', () => {
+  const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  parseInput('???');
+  expect(spy).toHaveBeenCalled();
+  spy.mockRestore();
+});
+```
+
+Để mọi spy tự được khôi phục sau mỗi test, đặt `restoreMocks: true` trong cấu hình Jest, hoặc gọi `jest.restoreAllMocks()` trong `afterEach`.
+
+> Dễ sai: viết `const { sendMail } = require('./mailer')` rồi `jest.spyOn(mailer, 'sendMail')` ở sau. Code gốc đã giữ sẵn tham chiếu đến hàm cũ nên spy không có tác dụng. Với `jest.mock`, bạn không gặp vấn đề này vì module được thay trước khi nạp.
+
+## Mock ở ranh giới, đừng mock đơn vị đang test
+
+| Nên mock | Không nên mock |
+|---|---|
+| Mạng, API bên ngoài | Chính hàm bạn đang test |
+| Cơ sở dữ liệu | Logic nội bộ thuần túy của bạn |
+| Email, thanh toán | Các hàm tiện ích nhỏ, thuần |
+| Đồng hồ, số ngẫu nhiên | |
+
+> Cảnh báo: test mock quá nhiều sẽ gắn chặt với **cách cài đặt**. Chỉ cần đổi tên một hàm nội bộ là hỏng dù hành vi không đổi. Hãy kiểm tra **kết quả và tác dụng phụ quan sát được** (giá trị trả về, email đã gửi), không kiểm tra "hàm A có gọi hàm B hay không" khi đó chỉ là chi tiết bên trong.
+
+### Ghi nhớ
+- `jest.mock('./module')` thay cả module bằng bản giả; factory cho bản giả tự viết
+- `jest.requireActual` giữ phần thật khi chỉ thay một phần
+- `jest.spyOn(obj, 'method')` theo dõi hoặc tạm thay một hàm có sẵn; nhớ `mockRestore`
+- Mock ranh giới (mạng, DB, email, thời gian), không mock đơn vị đang test
+@@quiz 70
+? Khi nào nên dùng jest.mock('./mailer') thay vì truyền hàm giả vào như tham số?
+- Khi hàm cần test không gọi gì cả
++ Khi code gốc tự require module đó nên không có chỗ để truyền hàm giả vào
+- Khi muốn gửi email thật trong lúc test
+? jest.spyOn(Math, 'random') mặc định làm gì?
+- Thay Math.random bằng hàm luôn trả về undefined
++ Theo dõi các lần gọi nhưng vẫn gọi hàm Math.random thật, cho đến khi bạn cài mockReturnValue hoặc mockImplementation
+- Xóa hẳn Math.random
+? Sau khi dùng spyOn để tạm đổi hàm có sẵn, vì sao phải gọi mockRestore?
+- Để Jest in kết quả đẹp hơn
++ Để trả hàm gốc về chỗ cũ, tránh ảnh hưởng các test khác
+- Vì spyOn chỉ hoạt động khi có mockRestore
+? Cái nào là ví dụ mock đúng chỗ?
+- Mock chính hàm calculateTotal đang được test
+- Mock mọi hàm nội bộ để kiểm tra hàm nào gọi hàm nào
++ Mock dịch vụ gửi email để test không gửi email thật
+
+@@lesson Fake timers: test code phụ thuộc thời gian
+@@slides
+# Code chờ thời gian thì test cũng phải chờ?
+- setTimeout 300 ms: test chờ thật 300 ms?
+- Hàng trăm test như vậy: chạy cả phút
+- Phụ thuộc đồng hồ thật: dễ lúc đúng lúc sai
+> Hãy xem một hàm debounce, đợi ba trăm mili giây sau lần gọi cuối rồi mới chạy. Nếu test chờ thật ba trăm mili giây, thì mười test như vậy đã mất ba giây, và hàng trăm test thì mất cả phút. Tệ hơn, đồng hồ thật khiến test lúc nhanh lúc chậm, dễ hỏng vặt. Jest có sẵn giải pháp: đồng hồ giả, cho phép ta tua nhanh thời gian ngay lập tức.
+
+# Bật đồng hồ giả
+```js
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+```
+> Gọi jest useFakeTimers để thay setTimeout, setInterval và cả đối tượng Date bằng bản giả do Jest điều khiển. Từ lúc này, thời gian chỉ trôi khi bạn ra lệnh. Hãy nhớ trả lại đồng hồ thật bằng useRealTimers sau mỗi test, để không ảnh hưởng đến các test khác trong cùng file.
+
+# Test debounce
+```js
+it('chỉ chạy hàm một lần sau khi ngừng gọi', () => {
+  const fn = jest.fn();
+  const debounced = debounce(fn, 300);
+
+  debounced('a');
+  debounced('b');
+
+  jest.advanceTimersByTime(299);
+  expect(fn).not.toHaveBeenCalled();
+
+  jest.advanceTimersByTime(1);
+  expect(fn).toHaveBeenCalledTimes(1);
+  expect(fn).toHaveBeenCalledWith('b');
+});
+```
+> Đây là điểm hay nhất. Ta gọi hàm hai lần liên tiếp, rồi tua đồng hồ thêm hai trăm chín mươi chín mili giây. Hàm chưa được chạy. Tua thêm đúng một mili giây nữa, hàm chạy, và chỉ chạy một lần, với tham số của lần gọi cuối. Bài test kiểm tra được cả ranh giới thời gian chính xác, và chạy xong trong vài mili giây thật, thay vì phải đợi ba trăm.
+
+# Các cách tua thời gian
+- advanceTimersByTime(ms): tua đúng ms mili giây
+- runOnlyPendingTimers(): chạy các timer đang chờ
+- runAllTimers(): chạy hết, cẩn thận với setInterval
+> Có ba cách tua. AdvanceTimersByTime tua đúng số mili giây bạn muốn, và là cách kiểm soát tốt nhất. RunOnlyPendingTimers chạy các timer đang chờ ngay lúc gọi. RunAllTimers chạy cho đến khi không còn timer nào, nhưng nếu code có setInterval chạy mãi, nó không bao giờ hết, và Jest sẽ báo lỗi nghi vòng lặp vô hạn. Với setInterval, hãy dùng advanceTimersByTime. Bài tập của bạn là mô phỏng đúng cách đồng hồ giả này làm việc.
+
+# Giả luôn ngày giờ
+```js
+jest.useFakeTimers();
+jest.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+
+expect(isExpired(coupon)).toBe(false);
+
+jest.advanceTimersByTime(2000);
+expect(isExpired(coupon)).toBe(true);
+```
+> Đồng hồ giả còn điều khiển cả ngày giờ. SetSystemTime đặt giờ hệ thống về một thời điểm cố định, nên bạn test được mã giảm giá hết hạn, hay báo cáo cuối năm, mà không phụ thuộc hôm nay là ngày nào. Tua thêm hai giây, ngày giờ giả cũng nhích theo, và mã hết hạn. Đừng viết test dựa vào ngày hiện tại thật, vì chúng sẽ hỏng vào một ngày nào đó mà không ai báo trước.
+@@content
+Code có `setTimeout`, `setInterval` hay so sánh ngày giờ khó test: chờ thật thì chậm, và phụ thuộc đồng hồ thật thì dễ lúc đúng lúc sai. **Fake timers** cho phép bạn điều khiển thời gian.
+
+## Hàm cần test
+
+```js
+// debounce.js
+function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+module.exports = { debounce };
+```
+
+Chạy thử bản thật để thấy cách hoạt động (chờ 50 ms thật; trong Jest ta sẽ không phải chờ):
+
+```js
+function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+const log = debounce((x) => console.log('chạy với', x), 50);
+log('a');
+log('b');
+log('c'); // chỉ lần gọi cuối cùng được chạy
+```
+
+## Bật fake timers
+
+```js
+const { debounce } = require('./debounce');
+
+describe('debounce', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('chỉ chạy hàm một lần sau khi ngừng gọi', () => {
+    const fn = jest.fn();
+    const debounced = debounce(fn, 300);
+
+    debounced('a');
+    debounced('b');
+
+    jest.advanceTimersByTime(299);
+    expect(fn).not.toHaveBeenCalled(); // chưa đủ 300 ms
+
+    jest.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(fn).toHaveBeenCalledWith('b'); // lần gọi cuối thắng
+  });
+
+  it('gọi lại sẽ đặt lại thời gian chờ', () => {
+    const fn = jest.fn();
+    const debounced = debounce(fn, 300);
+
+    debounced();
+    jest.advanceTimersByTime(200);
+    debounced(); // đặt lại đồng hồ chờ
+    jest.advanceTimersByTime(200);
+    expect(fn).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(100);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+```
+
+Test chạy trong vài mili giây thật dù mô phỏng hàng trăm mili giây trôi qua, và kiểm tra được cả ranh giới chính xác (299 ms chưa chạy, 300 ms mới chạy).
+
+## Các cách tua thời gian
+
+| Hàm | Tác dụng |
+|---|---|
+| `jest.advanceTimersByTime(ms)` | Tua đúng `ms` mili giây, chạy mọi timer đến hạn trong khoảng đó, theo thứ tự thời gian |
+| `jest.runOnlyPendingTimers()` | Chạy các timer **đang chờ** ngay lúc gọi (không chạy timer mới do chúng sinh ra) |
+| `jest.runAllTimers()` | Chạy đến khi không còn timer nào |
+
+> Cảnh báo: `jest.runAllTimers()` với code có `setInterval` chạy mãi sẽ không bao giờ hết timer, và Jest dừng lại với lỗi nghi vòng lặp vô hạn. Với `setInterval`, hãy dùng `advanceTimersByTime`.
+
+Nếu code có cả Promise lẫn timer, dùng bản bất đồng bộ (Jest 29.5 trở lên) để các `await` bên trong kịp chạy: `await jest.advanceTimersByTimeAsync(1000)`.
+
+## Giả cả ngày giờ
+
+```js
+it('mã giảm giá hết hạn đúng lúc', () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2026-12-31T23:59:59Z'));
+
+  const coupon = { code: 'TET', expiresAt: new Date('2027-01-01T00:00:00Z') };
+  expect(isExpired(coupon)).toBe(false);
+
+  jest.advanceTimersByTime(2000); // ngày giờ giả cũng nhích theo
+  expect(isExpired(coupon)).toBe(true);
+
+  jest.useRealTimers();
+});
+```
+
+Fake timers hiện đại của Jest thay `setTimeout`, `setInterval`, `setImmediate`, và cả `Date`. Nhờ đó test không phụ thuộc "hôm nay là ngày nào".
+
+> Dễ sai: viết test dùng `new Date()` thật và so với một ngày cố định. Test qua hôm nay và hỏng vào một ngày nào đó trong tương lai, đúng lúc không ai ngờ nhất. Hãy cố định giờ bằng `jest.setSystemTime`.
+
+### Ghi nhớ
+- `jest.useFakeTimers()` rồi `jest.useRealTimers()` sau mỗi test
+- Tua bằng `advanceTimersByTime(ms)`; cẩn thận `runAllTimers()` với `setInterval`
+- `jest.setSystemTime(...)` cố định ngày giờ cho test
+- Với Promise cộng timer, dùng `advanceTimersByTimeAsync`
+@@exercise fireTimers | Mô phỏng đồng hồ giả
+Mô phỏng `jest.advanceTimersByTime(ms)`. `timers` là mảng theo **thứ tự tạo**, mỗi phần tử là `{ id, delay, repeat }` với `delay` là số mili giây (từ 1 trở lên). `repeat` là `true` nghĩa là `setInterval`, còn lại là `setTimeout` chạy một lần.
+
+Viết hàm `fireTimers(timers, ms)` trả về mảng `id` theo **thứ tự các timer được chạy** khi tua đồng hồ từ 0 đến `ms` (tính cả mốc `ms`).
+
+- Timer một lần chạy ở thời điểm `delay`, nếu `delay <= ms`.
+- Timer lặp chạy ở các thời điểm `delay`, `2 * delay`, `3 * delay`... nhỏ hơn hoặc bằng `ms`.
+- Chạy theo thời điểm tăng dần; cùng thời điểm thì timer **tạo trước** chạy trước.
+
+```js
+fireTimers([{ id: 'a', delay: 100 }, { id: 'b', delay: 50 }], 100)
+// ['b', 'a']
+fireTimers([{ id: 'tick', delay: 30, repeat: true }], 100)
+// ['tick', 'tick', 'tick']  (ở 30, 60, 90)
+```
+@@starter
+function fireTimers(timers, ms) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function fireTimers(timers, ms) {
+  const events = [];
+  timers.forEach((timer, order) => {
+    const step = Math.max(1, timer.delay);
+    for (let t = step; t <= ms; t += step) {
+      events.push({ t, order, id: timer.id });
+      if (!timer.repeat) break;
+    }
+  });
+  events.sort((a, b) => a.t - b.t || a.order - b.order);
+  return events.map((e) => e.id);
+}
+@@tests
+[[[{"id": "a", "delay": 100}, {"id": "b", "delay": 50}], 100], ["b", "a"]]
+[[[{"id": "tick", "delay": 30, "repeat": true}], 100], ["tick", "tick", "tick"]]
+[[[{"id": "a", "delay": 100}], 99], []]
+~[[[{"id": "x", "delay": 20}, {"id": "y", "delay": 20}], 20], ["x", "y"]]
+~[[[{"id": "once", "delay": 50}, {"id": "loop", "delay": 20, "repeat": true}], 100], ["loop", "loop", "once", "loop", "loop", "loop"]]
+~[[[{"id": "a", "delay": 100}], 100], ["a"]]
+~[[[], 1000], []]
+~[[[{"id": "loop", "delay": 25, "repeat": true}, {"id": "once", "delay": 50}], 50], ["loop", "loop", "once"]]
+~[[[{"id": "a", "delay": 10, "repeat": true}], 0], []]
+@@quiz 70
+? Vì sao dùng fake timers khi test hàm debounce 300 ms?
+- Để debounce chạy nhanh hơn trong sản phẩm thật
++ Để test không phải chờ thật 300 ms và không phụ thuộc đồng hồ thật
+- Vì Jest cấm dùng setTimeout thật
+? Sau khi gọi debounced() rồi jest.advanceTimersByTime(299), hàm gốc đã chạy chưa (wait là 300)?
++ Chưa, vì mới trôi qua 299 ms
+- Rồi, vì Jest chạy mọi timer ngay lập tức
+- Còn tùy hàm gốc có tham số hay không
+? Code có setInterval chạy mãi. Dùng jest.runAllTimers() thì điều gì xảy ra?
+- Chạy đúng một lần rồi dừng
++ Không bao giờ hết timer, Jest dừng với lỗi nghi vòng lặp vô hạn
+- Jest tự bỏ qua setInterval
+? Muốn test mã giảm giá hết hạn vào 00:00 ngày 1/1/2027 mà không phụ thuộc ngày thật, dùng gì?
+- new Date() thật và so với ngày cố định
++ jest.useFakeTimers() cùng jest.setSystemTime(...)
+- jest.mock('Date')
+
+@@section Phần 3: Test trong thực tế
+
+@@lesson Test ngoại lệ, trường hợp biên và test.each
+@@slides
+# Code tốt biết từ chối đầu vào xấu
+- Hàm ném lỗi khi đầu vào sai
+- Test phải kiểm tra cả đường lỗi
+- Phần lớn lỗi nằm ở các trường hợp biên
+> Test không chỉ kiểm tra khi mọi thứ đúng. Một hàm tốt còn biết từ chối đầu vào sai bằng cách ném lỗi rõ ràng, và bạn cần test cả đường đi đó. Ngoài ra, phần lớn lỗi thật không nằm ở trường hợp bình thường, mà ở rìa, như số không, chuỗi rỗng, giá trị âm. Bài này dạy bạn hai kỹ năng: test ngoại lệ, và viết nhiều trường hợp biên gọn gàng bằng test chấm each.
+
+# Test ngoại lệ với toThrow
+```js
+function divide(a, b) {
+  if (typeof a !== 'number' || typeof b !== 'number') {
+    throw new TypeError('Tham số phải là số');
+  }
+  if (b === 0) throw new RangeError('Không thể chia cho 0');
+  return a / b;
+}
+
+it('ném RangeError khi chia cho 0', () => {
+  expect(() => divide(1, 0)).toThrow(RangeError);
+  expect(() => divide(1, 0)).toThrow('Không thể chia cho 0');
+});
+```
+> Để test hàm ném lỗi, bạn phải bọc lời gọi trong một arrow function, rồi đưa hàm đó cho expect. Sau đó dùng toThrow. Bạn có thể kiểm tra theo loại lỗi, theo một đoạn của thông báo, hay theo biểu thức chính quy. Nhớ một điều quan trọng: tuyệt đối không viết expect của divide một phẩy không, rồi toThrow. Khi đó lỗi bị ném ngay trong lúc tính đối số, trước khi Jest kịp bắt, và test hỏng một cách khó hiểu.
+
+# Chạy thử ý tưởng
+```js
+function divide(a, b) {
+  if (b === 0) throw new RangeError('Không thể chia cho 0');
+  return a / b;
+}
+
+const errorOf = (fn) => {
+  try { fn(); return 'không ném lỗi'; }
+  catch (e) { return `${e.name}: ${e.message}`; }
+};
+console.log(errorOf(() => divide(1, 0)));
+console.log(errorOf(() => divide(6, 3)));
+```
+> Hãy chạy thử đoạn này để hiểu cơ chế. Hàm errorOf nhận một hàm, thử chạy nó trong try catch, rồi cho biết lỗi gì đã bị ném. Đó chính là việc toThrow làm bên trong. Và vì lý do này, Jest cần nhận một hàm chứ không phải kết quả, để nó tự gọi bên trong khối bắt lỗi của mình.
+
+# Săn trường hợp biên
+- Rỗng: mảng rỗng, chuỗi rỗng, null, undefined
+- Biên: 0, 1, giá trị lớn nhất, ngay sát hai bên ngưỡng
+- Khác: số âm, ký tự đặc biệt, tiếng Việt có dấu, trùng lặp
+> Cách nghĩ ra các trường hợp biên rất đơn giản, hãy tự hỏi: đầu vào kỳ quặc nhất có thể gặp là gì. Rỗng và thiếu. Các giá trị sát ngưỡng, nếu miễn phí vận chuyển từ năm trăm nghìn, hãy thử bốn trăm chín mươi chín nghìn, năm trăm nghìn, và năm trăm lẻ một nghìn. Số âm, chuỗi có ký tự đặc biệt, chữ tiếng Việt có dấu. Mỗi lần phát hiện lỗi thật, hãy viết ngay một test cho nó, để lỗi đó không bao giờ quay lại.
+
+# test.each: một bảng nhiều trường hợp
+```js
+test.each([
+  [10, 2, 5],
+  [-9, 3, -3],
+  [0, 5, 0],
+  [1, 4, 0.25],
+])('divide(%i, %i) = %p', (a, b, expected) => {
+  expect(divide(a, b)).toBe(expected);
+});
+```
+> Khi nhiều test chỉ khác nhau về dữ liệu, đừng sao chép dán. Hãy dùng test chấm each. Bạn đưa vào một bảng, mỗi hàng là một bộ dữ liệu, và Jest tạo ra một test riêng cho từng hàng. Tên test có thể chèn giá trị bằng ký hiệu phần trăm i cho số nguyên, và phần trăm p cho giá trị bất kỳ. Khi một hàng hỏng, báo cáo chỉ ra chính xác hàng nào, rất dễ đọc.
+@@content
+## Test hàm ném lỗi
+
+```js
+// divide.js
+function divide(a, b) {
+  if (typeof a !== 'number' || typeof b !== 'number') {
+    throw new TypeError('Tham số phải là số');
+  }
+  if (b === 0) throw new RangeError('Không thể chia cho 0');
+  return a / b;
+}
+
+module.exports = { divide };
+```
+
+```js
+const { divide } = require('./divide');
+
+describe('divide', () => {
+  it('ném RangeError khi chia cho 0', () => {
+    expect(() => divide(1, 0)).toThrow(RangeError);
+    expect(() => divide(1, 0)).toThrow('Không thể chia cho 0'); // chứa đoạn này
+    expect(() => divide(1, 0)).toThrow(/chia cho 0/);           // hoặc biểu thức chính quy
+  });
+
+  it('ném TypeError khi tham số không phải số', () => {
+    expect(() => divide('1', 2)).toThrow(TypeError);
+  });
+
+  it('không ném lỗi khi dữ liệu hợp lệ', () => {
+    expect(() => divide(6, 3)).not.toThrow();
+  });
+});
+```
+
+| Cách viết | Kiểm tra |
+|---|---|
+| `toThrow()` | Có ném lỗi (bất kỳ) |
+| `toThrow(RangeError)` | Ném lỗi thuộc loại này |
+| `toThrow('chuỗi')` | Thông báo **chứa** chuỗi |
+| `toThrow(/regex/)` | Thông báo khớp biểu thức chính quy |
+
+> Dễ sai: viết `expect(divide(1, 0)).toThrow()`. Lời gọi `divide(1, 0)` chạy **trước** khi `expect` nhận được gì, nên lỗi bị ném ra ngoài và test hỏng với nguyên văn lỗi đó. Phải bọc trong arrow function: `expect(() => divide(1, 0)).toThrow()`.
+
+Với hàm bất đồng bộ, dùng `rejects` như bài trước: `await expect(fetchData()).rejects.toThrow('lỗi mạng')`.
+
+Chạy thử đoạn sau để thấy cơ chế (đây gần giống những gì `toThrow` làm bên trong):
+
+```js
+function divide(a, b) {
+  if (b === 0) throw new RangeError('Không thể chia cho 0');
+  return a / b;
+}
+
+function errorOf(fn) {
+  try {
+    fn();
+    return 'không ném lỗi';
+  } catch (err) {
+    return `${err.name}: ${err.message}`;
+  }
+}
+
+console.log(errorOf(() => divide(1, 0)));
+console.log(errorOf(() => divide(6, 3)));
+```
+
+## Săn trường hợp biên
+
+Phần lớn lỗi thật nằm ở **rìa** của miền dữ liệu, không phải ở trường hợp "bình thường". Danh sách gợi ý:
+
+| Nhóm | Ví dụ |
+|---|---|
+| Rỗng / thiếu | `''`, `[]`, `{}`, `null`, `undefined` |
+| Ngưỡng | `0`, `1`, giá trị lớn nhất; sát hai bên một ngưỡng (499999, 500000, 500001) |
+| Dấu | Số âm, số thập phân |
+| Chuỗi | Khoảng trắng đầu cuối, chữ hoa thường, tiếng Việt có dấu, ký tự đặc biệt |
+| Tập hợp | Một phần tử, phần tử trùng lặp, thứ tự ngược |
+
+> Mẹo: mỗi khi gặp một lỗi thật (bug), hãy viết **test tái hiện lỗi đó trước**, rồi mới sửa code. Test này sẽ chặn lỗi quay lại, và nó là "bảo hiểm" rẻ nhất bạn có.
+
+## `test.each`: một bảng, nhiều trường hợp
+
+Khi nhiều test chỉ khác nhau ở dữ liệu, đừng sao chép dán:
+
+```js
+test.each([
+  [10, 2, 5],
+  [-9, 3, -3],
+  [0, 5, 0],
+  [1, 4, 0.25],
+])('divide(%i, %i) = %p', (a, b, expected) => {
+  expect(divide(a, b)).toBe(expected);
+});
+```
+
+Jest tạo một test riêng cho mỗi hàng. Một số ký hiệu hay dùng trong tên: `%i` (số nguyên), `%s` (chuỗi), `%p` (bất kỳ giá trị, in gọn), `%%` (dấu phần trăm).
+
+Dạng mảng object cho tên dễ đọc hơn khi có nhiều cột:
+
+```js
+test.each([
+  { a: 1, b: 0, error: RangeError },
+  { a: '1', b: 2, error: TypeError },
+])('divide($a, $b) ném $error.name', ({ a, b, error }) => {
+  expect(() => divide(a, b)).toThrow(error);
+});
+```
+
+`test.each` (và `it.each`, `describe.each`) cho báo cáo chỉ đúng **hàng nào** hỏng, nên rất hợp để liệt kê các trường hợp biên.
+
+> Lưu ý: bảng dữ liệu tốt khi các hàng cùng **một hành vi**. Nếu mỗi hàng cần phần kiểm tra khác nhau, hãy viết test riêng.
+
+### Ghi nhớ
+- Test ngoại lệ: bọc lời gọi trong arrow function, rồi `toThrow`
+- Kiểm tra loại lỗi hoặc thông báo; dùng `rejects.toThrow` với async
+- Săn trường hợp biên: rỗng, ngưỡng, số âm, ký tự đặc biệt
+- Gặp bug thì viết test tái hiện trước khi sửa; dùng `test.each` cho bảng nhiều trường hợp
+@@quiz 70
+? Vì sao expect(divide(1, 0)).toThrow() làm test hỏng với chính lỗi RangeError?
+- Vì toThrow chỉ dùng được với async
++ Vì divide(1, 0) được chạy trước khi expect nhận được gì, nên lỗi bị ném ra ngoài thay vì được Jest bắt
+- Vì divide không ném lỗi
+? Cách đúng để kiểm tra hàm ném RangeError khi chia cho 0 là gì?
+- expect(divide(1, 0)).toThrow(RangeError)
++ expect(() => divide(1, 0)).toThrow(RangeError)
+- expect(divide).toThrow(1, 0)
+? Miễn phí vận chuyển từ 500000. Bộ giá trị biên nào hợp lý nhất để test?
+- 100000, 200000, 300000
++ 499999, 500000, 500001
+- Chỉ 500000
+? test.each phù hợp nhất khi nào?
+- Khi mỗi trường hợp cần phần kiểm tra khác nhau hoàn toàn
++ Khi nhiều test chỉ khác nhau về dữ liệu đầu vào và kết quả mong đợi
+- Khi muốn bỏ qua việc đặt tên test
+
+@@lesson TDD: red, green, refactor
+@@slides
+# Viết test trước, code sau
+- Đảo ngược thói quen quen thuộc
+- Test mô tả hành vi mong muốn, rồi mới có code
+- Vòng lặp ngắn: vài phút mỗi vòng
+> Thông thường ta viết code trước, rồi nếu còn thời gian mới viết test. TDD, viết tắt của test driven development, đảo ngược thứ tự: viết một test cho hành vi bạn muốn trước, thấy nó hỏng, rồi mới viết code vừa đủ để nó qua. Nghe có vẻ ngược đời, nhưng nó buộc bạn nghĩ về cách dùng hàm trước khi nghĩ về cách cài đặt, và cho bạn một bộ test đầy đủ ngay từ đầu.
+
+# Vòng lặp ba bước
+- Red: viết một test hỏng
+- Green: viết code đơn giản nhất để test qua
+- Refactor: dọn code, test vẫn xanh
+> Vòng lặp có ba bước. Đỏ: viết một test mới cho hành vi chưa có, chạy và xác nhận nó hỏng, vì nếu nó qua ngay thì test chưa kiểm tra gì. Xanh: viết code đơn giản nhất, thậm chí hơi ngớ ngẩn, miễn là test qua. Tái cấu trúc: bây giờ có lưới an toàn, hãy dọn dẹp code cho đẹp, và chạy lại test liên tục. Rồi quay lại bước đỏ với hành vi tiếp theo.
+
+# Ví dụ: hàm slugify
+```js
+function slugify(text) {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+console.log(slugify('Xin chào, Đà Nẵng!'));
+console.log(slugify('  Node.js   cơ bản  '));
+```
+> Hãy xem kết quả cuối cùng của một hàm tạo slug từ tiêu đề, dùng để làm địa chỉ đẹp cho trang web. Nhưng nó không được viết một lèo như thế. Trong tài liệu, bạn sẽ thấy nó lớn lên qua ba vòng. Mỗi vòng thêm một test, và chỉ đủ code để test đó qua. Vòng một chỉ cần hạ chữ thường và nối bằng gạch ngang, vòng sau mới xử lý khoảng trắng thừa, rồi bỏ dấu tiếng Việt.
+
+# Danh sách test và bước nhỏ
+- Viết ra danh sách các hành vi cần có, rồi làm từng cái
+- Mỗi bước thật nhỏ, chỉ vài dòng
+- Kẹt: bước quá lớn, hãy chia nhỏ hơn
+> Mẹo thực hành quan trọng nhất của TDD là đi những bước thật nhỏ. Trước khi bắt đầu, hãy ghi ra một danh sách các hành vi cần có, rồi xử lý từng mục. Mỗi vòng chỉ vài phút. Nếu bạn cảm thấy bị kẹt, gần như chắc chắn là bước quá lớn, hãy chia nhỏ. Bài tập String Calculator ở bài này là bài luyện kinh điển, đi từ chuỗi rỗng, một số, hai số, cho đến dấu phân cách tùy chọn.
+
+# TDD không phải thuốc tiên
+- Hợp: logic nghiệp vụ, thuật toán, sửa bug
+- Khó: giao diện, khám phá thử nghiệm
+- Mục tiêu: thiết kế tốt hơn và tự tin, không phải số lượng test
+> Cuối cùng, TDD rất hợp với logic nghiệp vụ, thuật toán, và khi sửa lỗi: viết test tái hiện lỗi trước. Nó kém hợp hơn khi bạn còn đang khám phá, chưa biết mình muốn gì, hoặc với giao diện thay đổi liên tục. Không cần theo TDD tuyệt đối mọi lúc. Điều đáng giữ lại là thói quen nghĩ về hành vi trước, đi bước nhỏ, và luôn có test xanh khi dọn code.
+@@content
+**TDD** (Test-Driven Development) là cách làm việc theo vòng lặp ngắn: **viết test trước**, thấy nó hỏng, rồi viết code vừa đủ để nó qua.
+
+## Vòng lặp Red, Green, Refactor
+
+1. **Red**: viết **một** test cho hành vi chưa có. Chạy và **xác nhận nó hỏng** (đúng lý do). Nếu qua ngay, test chưa kiểm tra gì.
+2. **Green**: viết code **đơn giản nhất** để test qua, kể cả khi hơi "ngớ ngẩn" (trả hằng số).
+3. **Refactor**: dọn dẹp code (và cả test) khi mọi test đang xanh. Chạy lại sau mỗi thay đổi nhỏ.
+
+Rồi quay lại bước Red với hành vi kế tiếp.
+
+## Ví dụ: `slugify` lớn lên qua từng vòng
+
+**Vòng 1: Red.** Hàm chưa tồn tại nên test hỏng:
+
+```js
+const { slugify } = require('./slugify');
+
+test('hạ chữ thường và nối từ bằng gạch ngang', () => {
+  expect(slugify('Hello World')).toBe('hello-world');
+});
+```
+
+**Green.** Code vừa đủ:
+
+```js
+function slugify(text) {
+  return text.toLowerCase().replace(' ', '-');
+}
+```
+
+**Vòng 2: Red.** Thêm test cho khoảng trắng thừa:
+
+```js
+test('gộp nhiều khoảng trắng và bỏ khoảng trắng đầu cuối', () => {
+  expect(slugify('  Node.js   cơ bản  ')).toBe('node-js-co-ban');
+});
+```
+
+Test này hỏng, và nó cũng đòi hỏi xử lý dấu chấm và tiếng Việt, nên ta chia nhỏ: tạm thời đổi mong đợi thành `'node-js-cơ-bản'` để chỉ giải quyết khoảng trắng và ký tự đặc biệt trước.
+
+**Green.**
+
+```js
+function slugify(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00c0-\u1ef9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+```
+
+**Vòng 3: Red.** Test mới: bỏ dấu tiếng Việt, `'Xin chào, Đà Nẵng!'` thành `'xin-chao-da-nang'`.
+
+**Green + Refactor.** Thêm bước bỏ dấu, và vì mọi test đang xanh nên bạn sửa tự tin:
+
+```js
+function slugify(text) {
+  return text
+    .normalize('NFD')                  // tách chữ và dấu
+    .replace(/[\u0300-\u036f]/g, '')   // bỏ dấu
+    .replace(/đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')       // mọi ký tự lạ thành gạch ngang
+    .replace(/^-+|-+$/g, '');          // bỏ gạch ngang đầu cuối
+}
+```
+
+Chạy thử kết quả cuối:
+
+```js
+function slugify(text) {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+console.log(slugify('Xin chào, Đà Nẵng!'));
+console.log(slugify('  Node.js   cơ bản  '));
+console.log(slugify('Hello World'));
+```
+
+## Ba thói quen giúp TDD hiệu quả
+
+- **Danh sách test**: trước khi bắt đầu, ghi các hành vi cần có, rồi làm từng mục.
+- **Bước nhỏ**: mỗi vòng vài phút; kẹt nghĩa là bước quá lớn, hãy chia nhỏ.
+- **Chỉ refactor khi xanh**: không vừa sửa hành vi vừa dọn code.
+
+> Mẹo: **sửa bug theo TDD**. Khi nhận báo lỗi, viết trước một test tái hiện đúng lỗi đó (nó phải hỏng), sửa code cho test qua, và lỗi đó từ nay có người canh.
+
+## TDD phù hợp khi nào?
+
+| Hợp | Kém hợp |
+|---|---|
+| Logic nghiệp vụ, thuật toán, hàm thuần | Giao diện thay đổi liên tục |
+| Sửa bug (có test tái hiện) | Khi còn khám phá, chưa rõ mình muốn gì |
+| Code có đầu vào và đầu ra rõ ràng | Thử nghiệm nhanh, mã vứt đi |
+
+Không cần theo TDD tuyệt đối mọi lúc. Điều đáng giữ lại: nghĩ về **hành vi** trước, đi **bước nhỏ**, và luôn có **test xanh** khi dọn code.
+
+### Ghi nhớ
+- Red: viết test hỏng; Green: code đơn giản nhất cho qua; Refactor: dọn khi xanh
+- Mỗi vòng chỉ một hành vi nhỏ; kẹt thì chia nhỏ hơn
+- Sửa bug: viết test tái hiện lỗi trước khi sửa
+- TDD hợp nhất với logic nghiệp vụ và thuật toán
+@@exercise add | String Calculator theo TDD
+Đây là bài luyện TDD kinh điển (Roy Osherove). Viết hàm `add(input)` nhận một chuỗi các số và trả về tổng. Hãy làm theo **danh sách test**, từng bước một, như đang làm TDD:
+
+1. Chuỗi rỗng trả về `0`; một số trả về chính số đó.
+2. Các số cách nhau bởi dấu phẩy **hoặc** ký tự xuống dòng: `"1\n2,3"` trả về `6`.
+3. Dấu phân cách tùy chọn: chuỗi bắt đầu bằng `//`, theo sau là **một ký tự** phân cách, rồi xuống dòng. Khi đó chỉ ký tự đó là dấu phân cách: `"//;\n1;2"` trả về `3`.
+4. Số lớn hơn `1000` bị bỏ qua: `"1001,2"` trả về `2` (còn `1000` thì vẫn tính).
+5. Nếu có số âm, trả về object `{ error: 'negatives not allowed: ' + danh sách số âm nối bằng dấu phẩy }`, ví dụ `{ error: 'negatives not allowed: -1,-3' }`.
+
+```js
+add('')          // 0
+add('1,2')       // 3
+add('1\n2,3')    // 6
+add('//;\n1;2')  // 3
+```
+@@starter
+function add(input) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function add(input) {
+  if (input === '') return 0;
+  let text = input;
+  let delimiters = [',', '\n'];
+  if (text.startsWith('//')) {
+    delimiters = [text[2]];
+    text = text.slice(4);
+  }
+  const numbers = delimiters
+    .reduce((chunks, delimiter) => chunks.flatMap((chunk) => chunk.split(delimiter)), [text])
+    .map(Number);
+  const negatives = numbers.filter((n) => n < 0);
+  if (negatives.length) return { error: `negatives not allowed: ${negatives.join(',')}` };
+  return numbers.filter((n) => n <= 1000).reduce((sum, n) => sum + n, 0);
+}
+@@tests
+[[""], 0]
+[["5"], 5]
+[["1,2"], 3]
+[["1\n2,3"], 6]
+[["//;\n1;2"], 3]
+~[["1001,2"], 2]
+~[["1000,1"], 1001]
+~[["-1,2,-3"], {"error": "negatives not allowed: -1,-3"}]
+~[["//|\n4|5|6"], 15]
+~[["//.\n1.2"], 3]
+~[["10,20\n30"], 60]
+~[["//;\n1;1001;2"], 3]
+@@quiz 70
+? Trong vòng lặp TDD, bước Red nghĩa là gì?
+- Test đang bị bỏ qua
++ Viết một test mới cho hành vi chưa có và thấy nó hỏng
+- Xóa code cũ đi
+? Ở bước Green, nên viết loại code nào?
+- Code hoàn chỉnh, tối ưu và có đầy đủ tính năng tương lai
++ Code đơn giản nhất đủ để test hiện tại qua
+- Không viết gì, chỉ sửa test
+? Khi nào nên refactor trong TDD?
+- Khi test đang hỏng, để sửa luôn cả hai
++ Khi mọi test đang xanh, rồi chạy lại test sau mỗi thay đổi nhỏ
+- Không bao giờ, vì refactor làm hỏng test
+? Nhận được báo cáo lỗi từ người dùng. Cách làm theo TDD là gì?
+- Sửa code ngay, bỏ qua test
++ Viết trước một test tái hiện đúng lỗi (phải hỏng), rồi sửa code cho test qua
+- Xóa tính năng bị lỗi
+
+@@lesson Coverage: đọc báo cáo và đừng bị đánh lừa
+@@slides
+# Coverage: test đã chạm đến bao nhiêu code?
+- Đo tỷ lệ code được test chạy qua
+- Bật bằng cờ --coverage
+- Cho biết chỗ nào chưa được chạm đến
+> Sau khi viết nhiều test, một câu hỏi tự nhiên xuất hiện: test của tôi đã đụng đến bao nhiêu phần trăm code. Coverage, tạm dịch là độ phủ, trả lời câu hỏi đó. Bật nó chỉ bằng thêm cờ coverage khi chạy Jest. Giá trị lớn nhất của nó không phải là một con số đẹp, mà là chỉ ra những dòng, những nhánh mà chưa test nào chạy tới.
+
+# Đọc báo cáo
+```text
+----------|---------|----------|---------|---------|------------------
+File      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------|---------|----------|---------|---------|------------------
+All files |   83.33 |       75 |     100 |   83.33 |
+ price.js |   83.33 |       75 |     100 |   83.33 | 9-10
+----------|---------|----------|---------|---------|------------------
+```
+> Hãy đọc từng cột. Statements là số câu lệnh được chạy. Branch là số nhánh, tức các lựa chọn của if, toán tử ba ngôi, hay hai vế của dấu hoặc, đã được đi qua. Funcs là số hàm được gọi. Lines là số dòng. Và cột cuối liệt kê cụ thể những dòng chưa ai chạm tới. Ở ví dụ này, dòng chín và mười chưa được test, đó là việc đáng làm tiếp.
+
+# Branch coverage là cột đáng nhìn nhất
+```js
+function shippingFee(subtotal) {
+  if (subtotal >= 500000) return 0;
+  return 30000;
+}
+```
+> Vì sao cột nhánh đáng chú ý nhất? Hãy nhìn hàm này. Nếu bạn chỉ test với đơn bốn trăm nghìn, dòng nào cũng đã được chạy, nhưng nhánh miễn phí vận chuyển thì chưa. Độ phủ dòng có thể cao mà vẫn bỏ sót một nửa hành vi. Độ phủ nhánh phát hiện được chuyện đó, nên nó thường trung thực hơn. Bài tập sẽ cho bạn tự tính phần trăm phủ và liệt kê các dòng chưa chạy.
+
+# Con số 100% không có nghĩa là hết lỗi
+```js
+const buggy = (price, percent) => price - percent;
+
+const weakTest = () => {
+  buggy(200, 10);
+  return true;
+};
+
+const strongTest = () => buggy(200, 10) === 180;
+
+console.log('weak:', weakTest());
+console.log('strong:', strongTest());
+```
+> Đây là điều quan trọng nhất của bài. Hàm này tính giảm giá sai: nó trừ thẳng con số phần trăm thay vì tính phần trăm của giá. Bài test yếu gọi hàm, nên mọi dòng đều được phủ, độ phủ một trăm phần trăm, nhưng nó không kiểm tra kết quả nên không bắt được lỗi. Chỉ bài test mạnh mới phát hiện. Coverage chỉ cho biết code đã chạy, không cho biết code chạy đúng.
+
+# Dùng coverage hợp lý
+- Dùng để tìm chỗ chưa test, không để thi đua
+- Đặt ngưỡng thấp vừa phải trong CI, ví dụ 80
+- Đừng viết test vô nghĩa chỉ để tăng số
+> Cách dùng lành mạnh là coi coverage như một chiếc đèn pin soi vào chỗ tối, không phải điểm số. Bạn có thể đặt một ngưỡng tối thiểu trong hệ thống kiểm tra tự động, để độ phủ không tụt dần. Nhưng đừng ép đạt một trăm phần trăm, vì khi đó người ta sẽ viết những test vô nghĩa chỉ để đẩy con số lên, đúng như bài test yếu ban nãy.
+@@content
+**Coverage** (độ phủ) đo phần mã nguồn đã được chạy qua khi chạy test. Nó chỉ ra chỗ **chưa có test nào chạm tới**.
+
+## Bật báo cáo
+
+```bash
+npx jest --coverage
+```
+
+Hoặc cấu hình trong `jest.config.js`:
+
+```js
+module.exports = {
+  collectCoverageFrom: ['src/**/*.js', '!src/**/index.js'], // gồm cả file chưa có test nào
+  coverageThreshold: {
+    global: { statements: 80, branches: 80, functions: 80, lines: 80 },
+  },
+};
+```
+
+Nếu độ phủ tụt dưới `coverageThreshold`, Jest kết thúc với mã lỗi, nên hệ thống kiểm tra tự động (CI) chặn được việc độ phủ giảm dần. Jest còn sinh báo cáo HTML trong `coverage/lcov-report/index.html`, bấm vào từng file để thấy dòng nào được tô đỏ (chưa chạy).
+
+## Đọc bảng
+
+Ví dụ minh họa:
+
+```text
+----------|---------|----------|---------|---------|------------------
+File      | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+----------|---------|----------|---------|---------|------------------
+All files |   83.33 |       75 |     100 |   83.33 |
+ price.js |   83.33 |       75 |     100 |   83.33 | 9-10
+----------|---------|----------|---------|---------|------------------
+```
+
+| Cột | Đo gì |
+|---|---|
+| `% Stmts` | Số **câu lệnh** đã chạy |
+| `% Branch` | Số **nhánh** đã đi qua: mỗi `if`/`else`, toán tử `? :`, vế của `&&`, `||`, `??` |
+| `% Funcs` | Số **hàm** đã được gọi |
+| `% Lines` | Số **dòng** đã chạy |
+| `Uncovered Line #s` | Những dòng chưa được chạy: việc cần làm tiếp |
+
+## Vì sao nên nhìn cột `% Branch`?
+
+```js
+function shippingFee(subtotal) {
+  if (subtotal >= 500000) return 0;
+  return 30000;
+}
+```
+
+Test duy nhất `shippingFee(400000)` chạy qua cả hai dòng nên **độ phủ dòng đạt 100%**, trong khi nhánh `subtotal >= 500000` chưa từng đúng. Độ phủ nhánh chỉ ra 50%, trung thực hơn nhiều.
+
+## 100% không có nghĩa là hết lỗi
+
+Coverage chỉ cho biết code **đã chạy**, không cho biết nó chạy **đúng**. Chạy thử:
+
+```js
+const buggy = (price, percent) => price - percent; // sai: phải là price - price * percent / 100
+
+const weakTest = () => {
+  buggy(200, 10); // chạy qua dòng code nhưng không kiểm tra kết quả
+  return true;
+};
+
+const strongTest = () => buggy(200, 10) === 180;
+
+console.log('weak:', weakTest());     // qua, dù code sai
+console.log('strong:', strongTest()); // phát hiện lỗi
+```
+
+Bài test yếu đẩy độ phủ lên 100% mà không bắt được lỗi nào. Vì vậy:
+
+> Cảnh báo: đừng biến coverage thành chỉ tiêu bắt buộc phải đạt 100%. Người ta sẽ viết test vô nghĩa chỉ để tăng con số (như `weakTest`). Hãy coi nó là **chiếc đèn pin soi chỗ tối**, không phải điểm số.
+
+## Dùng coverage hợp lý
+
+- Dùng để **tìm chỗ chưa được test**, đặc biệt là các nhánh lỗi và trường hợp biên.
+- Đặt ngưỡng vừa phải (khoảng 70 đến 80%) để chặn độ phủ tụt dần; ngưỡng cụ thể tùy dự án.
+- Đừng test getter hay code sinh tự động chỉ vì số; loại chúng ra bằng `coveragePathIgnorePatterns` nếu cần.
+- Chất lượng assertion quan trọng hơn con số: mỗi test phải kiểm tra điều gì đó có ý nghĩa.
+
+### Ghi nhớ
+- `npx jest --coverage`; đọc 4 cột: Stmts, Branch, Funcs, Lines, và danh sách dòng chưa chạy
+- Độ phủ nhánh thường trung thực hơn độ phủ dòng
+- 100% coverage không có nghĩa là hết lỗi: code chạy chưa chắc đã được kiểm tra đúng
+- Dùng coverage để tìm chỗ chưa test, không để thi đua
+@@exercise summarizeCoverage | Báo cáo độ phủ tự chế
+Mô phỏng phần cốt lõi của báo cáo coverage theo dòng. File có `totalLines` dòng code (đánh số từ 1). `runs` là mảng, mỗi phần tử là danh sách số dòng mà **một bài test** đã chạy qua.
+
+Viết hàm `summarizeCoverage(totalLines, runs)` trả về `{ percent, uncovered }`:
+
+- Một dòng được phủ nếu **có ít nhất một test** chạy qua. Số dòng nằm ngoài khoảng từ 1 đến `totalLines` bị bỏ qua.
+- `uncovered` là mảng các dòng **chưa được phủ**, tăng dần.
+- `percent` là phần trăm dòng được phủ, **làm tròn đến 1 chữ số thập phân** (dùng `Math.round(x * 10) / 10`).
+- File không có dòng nào (`totalLines` là `0`) tính là `{ percent: 100, uncovered: [] }`.
+
+```js
+summarizeCoverage(10, [[1, 2, 3], [3, 4, 5, 6]])
+// { percent: 60, uncovered: [7, 8, 9, 10] }
+summarizeCoverage(3, [[1]])
+// { percent: 33.3, uncovered: [2, 3] }
+```
+@@starter
+function summarizeCoverage(totalLines, runs) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function summarizeCoverage(totalLines, runs) {
+  if (totalLines === 0) return { percent: 100, uncovered: [] };
+  const covered = new Set(runs.flat().filter((line) => line >= 1 && line <= totalLines));
+  const uncovered = [];
+  for (let line = 1; line <= totalLines; line += 1) {
+    if (!covered.has(line)) uncovered.push(line);
+  }
+  const percent = Math.round(((totalLines - uncovered.length) / totalLines) * 1000) / 10;
+  return { percent, uncovered };
+}
+@@tests
+[[10, [[1, 2, 3], [3, 4, 5, 6]]], {"percent": 60, "uncovered": [7, 8, 9, 10]}]
+[[4, [[1, 2, 3, 4]]], {"percent": 100, "uncovered": []}]
+[[5, []], {"percent": 0, "uncovered": [1, 2, 3, 4, 5]}]
+~[[3, [[1]]], {"percent": 33.3, "uncovered": [2, 3]}]
+~[[3, [[1, 2]]], {"percent": 66.7, "uncovered": [3]}]
+~[[0, []], {"percent": 100, "uncovered": []}]
+~[[5, [[0, 9, 2]]], {"percent": 20, "uncovered": [1, 3, 4, 5]}]
+~[[6, [[6, 5], [1], [5, 6, 1]]], {"percent": 50, "uncovered": [2, 3, 4]}]
+@@quiz 70
+? Một hàm có if (x >= 500000) return 0; return 30000. Test duy nhất gọi với x = 400000. Độ phủ nào có thể bị đánh giá quá cao?
+- Độ phủ hàm, vì hàm đã được gọi
++ Độ phủ dòng có thể đạt 100% trong khi nhánh x >= 500000 chưa từng chạy
+- Không độ phủ nào bị ảnh hưởng
+? Báo cáo coverage 100% có nghĩa là gì?
+- Chương trình không còn lỗi nào
++ Mọi dòng code đã được chạy qua khi chạy test, nhưng chưa chắc đã được kiểm tra đúng
+- Mọi trường hợp biên đều đã được test
+? Cột "Uncovered Line #s" cho biết điều gì?
+- Những dòng bị lỗi cú pháp
++ Những dòng code chưa có test nào chạy tới
+- Những dòng bị xóa khỏi báo cáo
+?? Cách dùng coverage nào hợp lý?
++ Tìm những nhánh và dòng chưa có test để bổ sung
++ Đặt ngưỡng vừa phải trong CI để độ phủ không tụt dần
+- Ép mọi dự án phải đạt đúng 100% bằng mọi giá
+- Viết test không có assertion chỉ để tăng con số
+
+@@lesson Test API với Supertest và thói quen test tốt
+@@slides
+# Test một API không cần mở cổng
+- Supertest gửi request thẳng vào app Express
+- Kiểm tra mã trạng thái, header và body
+- Dùng cùng Jest như mọi test khác
+> Đến đây bạn đã có đủ công cụ cho unit test. Bài cuối có hai phần. Phần đầu giới thiệu integration test cho API bằng thư viện Supertest. Supertest nhận ứng dụng Express của bạn, gửi request giả vào đó, và cho bạn kiểm tra phản hồi, mà không cần mở cổng mạng thật. Phần hai tổng hợp những thói quen giúp bộ test của bạn sống khỏe qua nhiều năm.
+
+# Test GET và POST
+```js
+const request = require('supertest');
+const app = require('../src/app');
+
+describe('GET /api/courses/:id', () => {
+  it('trả 200 và khóa học khi tồn tại', async () => {
+    const res = await request(app).get('/api/courses/1');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: 1, title: 'Node.js' });
+  });
+
+  it('trả 404 khi không tồn tại', async () => {
+    await request(app).get('/api/courses/999').expect(404);
+  });
+});
+```
+> Ta nạp app và bọc nó trong request của Supertest, rồi gọi get hay post như một người dùng thật. Kết quả là một Promise, nên ta dùng await. Từ phản hồi, ta kiểm tra mã trạng thái và nội dung body bằng chính các matcher quen thuộc. Với dữ liệu gửi lên, dùng send, và với header đăng nhập, dùng set. Để làm được điều này, file app không được tự gọi listen, nhớ không, ta đã tách app khỏi server ở khóa Node.
+
+# Giữ test độc lập
+- Dùng cơ sở dữ liệu riêng cho test, hoặc mock tầng dữ liệu
+- Dọn dữ liệu trước mỗi test
+- Đóng kết nối sau khi xong để Jest thoát
+> Integration test chạm đến cơ sở dữ liệu, nên cần cẩn thận. Hãy dùng một cơ sở dữ liệu riêng cho test, không bao giờ trỏ vào dữ liệu thật. Mỗi test nên bắt đầu từ trạng thái sạch, bằng cách xóa hoặc dựng lại dữ liệu trong beforeEach. Và sau khi xong, đóng pool kết nối trong afterAll. Nếu quên, Jest in cảnh báo rằng nó không thoát được do còn kết nối mở.
+
+# AAA: Arrange, Act, Assert
+```js
+it('giảm giá 10% cho đơn có mã hợp lệ', () => {
+  // Arrange: chuẩn bị
+  const items = [{ price: 200000, qty: 2 }];
+
+  // Act: thực hiện
+  const result = calculateTotal(items, 10);
+
+  // Assert: kiểm tra
+  expect(result.discount).toBe(40000);
+});
+```
+> Một bài test dễ đọc có ba phần. Arrange là chuẩn bị dữ liệu. Act là gọi đúng một việc cần test. Assert là kiểm tra kết quả. Cách chia này, gọi là AAA, giúp người đọc nhìn vào là hiểu ngay. Nếu bạn thấy phần Act có nhiều bước, hoặc có nhiều nhóm Assert không liên quan, thường là test đang làm quá nhiều việc và nên tách ra.
+
+# Test hành vi, không test cài đặt
+- Kiểm tra kết quả quan sát được, không phải cách làm bên trong
+- Refactor mà hành vi không đổi thì test không được hỏng
+- Test độc lập, nhanh, không phụ thuộc mạng hay đồng hồ thật
+> Nguyên tắc quan trọng nhất cuối cùng. Hãy test hành vi, tức là cho đầu vào này thì nhận kết quả kia, chứ đừng test cách cài đặt, như hàm này có gọi hàm kia không. Nếu bạn đổi cách làm bên trong mà hành vi không đổi, test không được hỏng, đó là dấu hiệu test tốt. Giữ test nhanh, độc lập, không phụ thuộc vào mạng hay giờ thật. Chúc mừng bạn đã hoàn thành khóa học. Hãy bắt đầu bằng việc thêm test cho một dự án của chính bạn nhé.
+@@content
+Bài cuối có hai phần: giới thiệu **integration test** cho API bằng Supertest, rồi tổng hợp **thói quen test tốt**.
+
+## Supertest: gửi request thẳng vào app
+
+```bash
+npm install --save-dev supertest
+```
+
+Supertest nhận ứng dụng Express, gửi request giả vào đó và cho bạn kiểm tra phản hồi, **không cần mở cổng mạng thật**. Điều kiện: file `app.js` chỉ **tạo và xuất** `app`, còn `app.listen(...)` nằm ở `server.js` riêng.
+
+```js
+// src/app.js
+const express = require('express');
+const app = express();
+app.use(express.json());
+
+const courses = [{ id: 1, title: 'Node.js' }];
+
+app.get('/api/courses/:id', (req, res) => {
+  const course = courses.find((c) => c.id === Number(req.params.id));
+  if (!course) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+  res.json(course);
+});
+
+app.post('/api/courses', (req, res) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  if (title.length < 3) return res.status(400).json({ message: 'Tiêu đề tối thiểu 3 ký tự' });
+  res.status(201).json({ id: 2, title });
+});
+
+module.exports = app;
+```
+
+```js
+// tests/courses.test.js
+const request = require('supertest');
+const app = require('../src/app');
+
+describe('GET /api/courses/:id', () => {
+  it('trả 200 và khóa học khi tồn tại', async () => {
+    const res = await request(app).get('/api/courses/1');
+
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: 1, title: 'Node.js' });
+  });
+
+  it('trả 404 khi không tồn tại', async () => {
+    const res = await request(app).get('/api/courses/999');
+
+    expect(res.status).toBe(404);
+    expect(res.body.message).toBe('Không tìm thấy khóa học');
+  });
+});
+
+describe('POST /api/courses', () => {
+  it('tạo khóa học với dữ liệu hợp lệ', async () => {
+    const res = await request(app)
+      .post('/api/courses')
+      .send({ title: 'Jest cơ bản' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.title).toBe('Jest cơ bản');
+  });
+
+  it('trả 400 khi tiêu đề quá ngắn', async () => {
+    await request(app).post('/api/courses').send({ title: 'ab' }).expect(400);
+  });
+});
+```
+
+Một số hàm hay dùng: `.get(url)`, `.post(url)`, `.send(body)`, `.set('Authorization', 'Bearer ...')`, `.expect(200)`; kết quả có `res.status`, `res.body`, `res.headers`.
+
+### Giữ test độc lập khi có cơ sở dữ liệu
+
+- Dùng **cơ sở dữ liệu riêng cho test**, không bao giờ trỏ vào dữ liệu thật; hoặc mock tầng repository.
+- Đưa dữ liệu về trạng thái sạch trong `beforeEach`.
+- Đóng kết nối trong `afterAll` (ví dụ `await pool.end()`); quên thì Jest cảnh báo không thoát được vì còn kết nối mở (`--detectOpenHandles` giúp tìm ra nguyên nhân).
+
+## Arrange, Act, Assert (AAA)
+
+```js
+it('giảm giá 10% cho đơn có mã hợp lệ', () => {
+  // Arrange: chuẩn bị dữ liệu
+  const items = [{ price: 200000, qty: 2 }];
+
+  // Act: thực hiện đúng MỘT việc cần test
+  const result = calculateTotal(items, 10);
+
+  // Assert: kiểm tra kết quả
+  expect(result.discount).toBe(40000);
+});
+```
+
+Ba phần tách bạch giúp người đọc hiểu ngay. Phần Act có nhiều bước, hoặc có nhiều nhóm Assert không liên quan, thường là dấu hiệu test đang làm quá nhiều việc.
+
+## Test hành vi, không test cài đặt
+
+```js
+// Gắn chặt với cài đặt: hỏng khi đổi tên hàm nội bộ dù kết quả không đổi
+expect(cart.recalculate).toHaveBeenCalledTimes(1);
+
+// Kiểm tra hành vi quan sát được: chịu được refactor
+cart.addItem({ id: 1, price: 100000 });
+expect(cart.total()).toBe(100000);
+```
+
+Câu hỏi để tự kiểm tra: **nếu tôi refactor bên trong mà hành vi không đổi, test có hỏng không?** Nếu có, test đang gắn với cài đặt.
+
+## Bộ thói quen test tốt
+
+| Thói quen | Vì sao |
+|---|---|
+| Tên test mô tả hành vi | Test hỏng là biết ngay hành vi nào bị phá |
+| Mỗi test độc lập | Chạy riêng hay đổi thứ tự đều giống nhau |
+| Nhanh | Chạy thường xuyên mới có giá trị |
+| Không phụ thuộc mạng, đồng hồ, số ngẫu nhiên thật | Tránh test lúc đúng lúc sai (flaky) |
+| Không có `if` hay vòng lặp phức tạp trong test | Test đơn giản đến mức đọc là tin được |
+| Ưu tiên dễ đọc hơn là tránh lặp | Test là tài liệu; sao chép một chút cũng được |
+| Không test code của thư viện bên thứ ba | Đó là việc của họ |
+| Sửa bug: viết test tái hiện trước | Lỗi không quay lại |
+
+> Mẹo: chạy toàn bộ test trong hệ thống CI (GitHub Actions hoặc tương đương) mỗi khi có thay đổi. Test chỉ chạy trên máy bạn khi nhớ ra thì rất dễ bị bỏ quên.
+
+## Bước tiếp theo
+
+Hãy chọn một dự án của chính bạn, bắt đầu từ các hàm thuần (tính tiền, validate, định dạng), rồi dần thêm test cho API. Khi đã quen, bạn có thể thử Vitest hay `node:test`: tư duy y hệt, chỉ khác công cụ.
+
+### Ghi nhớ
+- Supertest gửi request vào app Express không cần mở cổng; app và server tách file
+- Test API với DB riêng, dọn dữ liệu mỗi test, đóng kết nối ở `afterAll`
+- AAA: chuẩn bị, thực hiện một việc, kiểm tra kết quả
+- Test hành vi, không test cài đặt; test nhanh, độc lập, không phụ thuộc mạng và giờ thật
+@@quiz 70
+? Vì sao app.js nên chỉ tạo và xuất app, còn app.listen đặt ở file server.js riêng?
+- Vì listen không chạy được trong file có route
++ Để Supertest nạp app và gửi request thử mà không phải mở cổng mạng thật
+- Để app chạy nhanh hơn
+? Trong mô hình AAA, chữ "Act" nghĩa là gì?
+- Chuẩn bị dữ liệu và mock
++ Thực hiện đúng việc cần test, ví dụ gọi hàm hoặc gửi request
+- Kiểm tra kết quả bằng expect
+? Test nào đang gắn chặt với cài đặt thay vì hành vi?
+- expect(cart.total()).toBe(100000) sau khi thêm một món giá 100000
++ expect(cart.recalculate).toHaveBeenCalledTimes(1) trong khi người dùng chỉ quan tâm tổng tiền
+- expect(res.status).toBe(404) khi gọi id không tồn tại
+? Test API cần cơ sở dữ liệu. Cách nào an toàn?
+- Trỏ thẳng vào cơ sở dữ liệu thật để dữ liệu sát thực tế
++ Dùng cơ sở dữ liệu riêng cho test và đưa về trạng thái sạch trước mỗi test
+- Không dọn dữ liệu để test sau dùng lại kết quả test trước
+?? Những thói quen nào giúp bộ test bền vững?
++ Test độc lập, chạy riêng hay đổi thứ tự đều cho kết quả như nhau
++ Không phụ thuộc mạng hay đồng hồ thật
++ Chạy test tự động trong CI mỗi khi có thay đổi
+- Dùng nhiều if và vòng lặp trong test để dùng lại code

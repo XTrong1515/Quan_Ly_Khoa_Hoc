@@ -1,0 +1,2396 @@
+@@course
+{
+  "title": "Node.js và Express: xây REST API hoàn chỉnh",
+  "slug": "nodejs-express-rest-api",
+  "short": "Từ event loop đến một REST API có validate, xử lý lỗi tập trung, kết nối SQL an toàn, đăng nhập JWT và các lớp bảo mật cơ bản, viết bằng Node.js LTS và Express.",
+  "level": "INTERMEDIATE",
+  "category": "node",
+  "instructor": "khang.pham@hoisted.dev",
+  "price": 549000,
+  "originalPrice": 749000,
+  "glyph": "node",
+  "thumb": "green",
+  "learn": [
+    "Hiểu Node.js chạy JavaScript phía server ra sao và event loop làm việc thế nào",
+    "Dùng module CommonJS và ESM, npm và package.json đúng cách",
+    "Dựng API bằng Express: routing, middleware và xử lý lỗi tập trung",
+    "Thiết kế REST đúng chuẩn: status code, phân trang, lọc và validate dữ liệu",
+    "Truy vấn SQL bằng placeholder để chống SQL injection",
+    "Xác thực bằng bcrypt và JWT, thêm helmet, rate limit, CORS và biến môi trường"
+  ],
+  "requirements": [
+    "Biết JavaScript cơ bản: hàm, mảng, object, Promise và async/await",
+    "Hiểu HTTP ở mức request, response và JSON",
+    "Cài sẵn Node.js bản LTS (20 hoặc 22) và một trình soạn thảo code"
+  ],
+  "about": "Khóa học đi từ câu hỏi \"Node.js chạy JavaScript ngoài trình duyệt bằng cách nào\" đến một REST API có cấu trúc rõ ràng, đủ để bạn tự tin làm backend cho dự án của mình. Mọi ví dụ dùng Node.js bản LTS (20 hoặc 22) và Express; code mẫu viết theo ESM, và có chỗ so sánh với CommonJS để bạn đọc được cả các dự án cũ.\n\n### Bạn sẽ làm ra\n\nMột API quản lý khóa học: đăng ký, đăng nhập, xem danh sách có phân trang và lọc, thêm sửa xóa theo quyền, kèm các lớp bảo vệ cơ bản. Các bài tập trong khóa tách phần logic cốt lõi (parse query, so khớp route, chuỗi middleware, phân trang, dựng câu SQL, kiểm tra quyền, giới hạn tần suất) thành hàm thuần để bạn tự kiểm chứng.\n\n### Cách học hiệu quả\n\n- Xem video để nắm ý, rồi đọc tài liệu và gõ lại từng ví dụ trên máy.\n- Giữ một dự án duy nhất xuyên suốt khóa, mỗi bài thêm một tính năng vào đó.\n- Làm bài tập trước khi xem gợi ý của trợ lý AI, và đọc kỹ thông báo lỗi trong terminal."
+}
+
+@@section Phần 1: Nền tảng Node.js
+
+@@lesson Node.js là gì? Event loop phía server | preview
+@@slides
+# Node.js: JavaScript ngoài trình duyệt
+- Runtime chạy JavaScript trên máy tính, không cần trình duyệt
+- Xây trên V8 (engine của Chrome) và libuv (xử lý I/O)
+- Dùng chung một ngôn ngữ cho cả frontend lẫn backend
+> Chào mừng bạn đến với khóa học Node.js và Express. Node.js không phải là một ngôn ngữ mới, cũng không phải là framework. Nó là một môi trường chạy, giúp JavaScript thoát ra khỏi trình duyệt để làm được những việc như đọc ghi file, mở server, kết nối cơ sở dữ liệu. Bên trong, nó dùng engine V8 của Chrome để chạy code, và thư viện libuv để xử lý các tác vụ vào ra.
+
+# Một luồng, nhiều việc cùng lúc
+- Code JavaScript chạy trên một luồng duy nhất
+- Việc chờ đợi (đọc file, gọi mạng, truy vấn DB) giao cho hệ điều hành
+- Xong việc, kết quả được xếp hàng để chạy callback
+> Điểm đặc biệt của Node là code của bạn chạy trên một luồng duy nhất. Vậy làm sao nó phục vụ được hàng nghìn người cùng lúc? Bí quyết là nó không đứng chờ. Khi bạn đọc file hay hỏi cơ sở dữ liệu, Node giao việc đó cho hệ điều hành rồi đi làm việc khác. Khi việc xong, kết quả được xếp vào hàng đợi, và luồng chính sẽ lấy ra xử lý khi rảnh. Cơ chế điều phối này gọi là event loop.
+
+# Thứ tự chạy của event loop
+```js
+console.log('1. đồng bộ');
+
+setTimeout(() => console.log('4. timer'), 0);
+
+Promise.resolve().then(() => console.log('3a. promise'));
+queueMicrotask(() => console.log('3b. microtask'));
+
+console.log('2. vẫn đồng bộ');
+```
+> Hãy chạy đoạn này và quan sát thứ tự. Code đồng bộ luôn chạy trước, nên một và hai in ra đầu tiên. Sau đó đến hàng đợi microtask, nơi Promise và queueMicrotask nằm, nên ba a và ba b in ra. Cuối cùng mới đến timer, dù ta đặt thời gian chờ bằng không. Hãy nhớ quy tắc này: đồng bộ, rồi microtask, rồi mới đến các callback của timer và I/O.
+
+# Đừng chặn event loop
+```js
+app.get('/report', (req, res) => {
+  const text = fs.readFileSync('big.csv', 'utf8');
+  res.send(summarize(text));
+});
+```
+> Vì chỉ có một luồng, một việc chạy lâu sẽ chặn tất cả mọi người. Hãy nhìn handler này. Hàm readFileSync đọc file lớn một cách đồng bộ. Trong lúc đó, mọi request khác đều phải xếp hàng chờ, kể cả những request rất nhẹ. Trong server, hãy ưu tiên phiên bản bất đồng bộ như readFile của fs promises, và tránh các vòng lặp tính toán dài trên luồng chính.
+
+# Khi nào nên chọn Node?
+- Hợp: API, ứng dụng realtime, công cụ dòng lệnh, proxy
+- Cẩn trọng: tính toán nặng như nén video, xử lý ảnh hàng loạt
+- Việc nặng: đưa sang worker thread hoặc một dịch vụ riêng
+> Node phát huy sức mạnh ở những bài toán nhiều thao tác chờ đợi, như API đọc ghi cơ sở dữ liệu, ứng dụng chat, hay công cụ dòng lệnh. Với việc tính toán nặng chiếm CPU, bạn nên tách ra worker thread hoặc một dịch vụ riêng. Trong khóa này, ta sẽ đi từ nền tảng, rồi dựng dần một REST API hoàn chỉnh. Giờ hãy đọc tài liệu và làm bài quiz ngắn nhé.
+@@content
+**Node.js** là môi trường chạy (runtime) JavaScript ngoài trình duyệt. Nó ghép engine **V8** (biên dịch và chạy JavaScript, giống Chrome) với **libuv** (thư viện xử lý I/O bất đồng bộ và event loop), cộng thêm bộ thư viện chuẩn như `fs`, `http`, `path`, `crypto`.
+
+## Trình duyệt và Node khác nhau ở đâu?
+
+| | Trình duyệt | Node.js |
+|---|---|---|
+| Đối tượng toàn cục | `window`, `document` | `globalThis`, `process` |
+| Thao tác DOM | Có | Không có DOM |
+| Đọc ghi file, mở cổng mạng | Bị hạn chế | Có (`fs`, `http`, `net`) |
+| Module | ESM (`<script type="module">`) | CommonJS và ESM |
+| Ai quyết định phiên bản | Người dùng | Bạn (cài trên server) |
+
+Ngôn ngữ vẫn là JavaScript, chỉ khác "thư viện đi kèm". Kiểm tra bản đã cài bằng lệnh:
+
+```bash
+node -v      # ví dụ v22.x.x
+npm -v
+```
+
+> Mẹo: dùng bản **LTS** (Long Term Support, các số chẵn như 20 và 22) cho dự án thật. Bản số lẻ chỉ là bản thử nghiệm ngắn hạn.
+
+## Event loop: một luồng vẫn phục vụ được nhiều người
+
+Code JavaScript của bạn chạy trên **một luồng chính**. Các tác vụ vào ra (đọc file, mạng, DNS, truy vấn DB) được hệ điều hành hoặc **thread pool** của libuv (mặc định 4 luồng) xử lý nền. Khi xong, callback được đưa vào hàng đợi, và event loop lấy ra chạy khi luồng chính rảnh.
+
+Mỗi vòng lặp đi qua các pha chính:
+
+1. **timers**: chạy callback của `setTimeout` và `setInterval` đã đến hạn.
+2. **poll**: lấy kết quả I/O (mạng, file) đã xong.
+3. **check**: chạy callback của `setImmediate`.
+4. **close callbacks**: dọn dẹp (ví dụ đóng socket).
+
+Giữa các bước, Node luôn dọn sạch hai hàng đợi ưu tiên cao: `process.nextTick` trước, rồi **microtask** (callback của Promise, `queueMicrotask`).
+
+```js
+console.log('1. đồng bộ');
+
+setTimeout(() => console.log('4. timer'), 0);
+
+Promise.resolve().then(() => console.log('3a. promise'));
+queueMicrotask(() => console.log('3b. microtask'));
+
+console.log('2. vẫn đồng bộ');
+```
+
+Kết quả luôn là 1, 2, 3a, 3b, 4: **đồng bộ, rồi microtask, rồi timer**.
+
+> Lưu ý: `setTimeout(fn, 0)` không có nghĩa là "chạy ngay". Nó nghĩa là "chạy sau khi code hiện tại và các microtask xong, ở lượt timers kế tiếp". Còn thứ tự giữa `setTimeout(0)` và `setImmediate` ngay trong module chính thì không được đảm bảo.
+
+## Đừng chặn event loop
+
+Một việc đồng bộ chạy lâu sẽ làm **mọi request khác đứng chờ**:
+
+```js
+// Chặn event loop: mỗi lần gọi, cả server "đóng băng" trong lúc đọc
+app.get('/report', (req, res) => {
+  const text = fs.readFileSync('big.csv', 'utf8');
+  res.send(summarize(text));
+});
+
+// Tốt hơn: bất đồng bộ, event loop vẫn phục vụ request khác
+app.get('/report', async (req, res) => {
+  const text = await fs.promises.readFile('big.csv', 'utf8');
+  res.send(summarize(text));
+});
+```
+
+Các hàm có đuôi `Sync` (`readFileSync`, `execSync`...) chỉ phù hợp lúc khởi động server hoặc trong script chạy một lần.
+
+> Dễ sai: thêm `async` vào hàm **không** làm việc tính toán nặng bên trong trở nên "bất đồng bộ". Vòng lặp một tỷ lần vẫn chiếm luồng chính từ đầu đến cuối. Muốn thực sự tách ra, dùng `worker_threads` hoặc một tiến trình riêng.
+
+## Khi nào chọn Node?
+
+- **Hợp**: REST API, GraphQL, ứng dụng realtime (chat, thông báo), công cụ dòng lệnh, lớp trung gian giữa các dịch vụ.
+- **Cần cân nhắc**: xử lý ảnh, nén video, mã hóa khối lượng lớn. Hãy đưa phần nặng sang worker hoặc dịch vụ chuyên dụng.
+
+### Ghi nhớ
+- Node.js = V8 + libuv + thư viện chuẩn, chạy JavaScript ngoài trình duyệt
+- Code của bạn chạy trên một luồng; việc chờ I/O được giao cho hệ điều hành
+- Thứ tự: đồng bộ, microtask (Promise), rồi timer và I/O
+- Không dùng hàm `Sync` hay vòng lặp nặng trong handler của server
+@@quiz 70
+? Node.js là gì?
++ Môi trường chạy JavaScript ngoài trình duyệt, xây trên V8 và libuv
+- Một framework web viết bằng JavaScript
+- Một ngôn ngữ lập trình mới thay thế JavaScript
+- Một thư viện giao diện dùng để dựng trang web
+? Đoạn code sau in ra theo thứ tự nào? console.log('A'); setTimeout(() => console.log('B'), 0); Promise.resolve().then(() => console.log('C')); console.log('D');
+- A, B, C, D
+- A, C, D, B
++ A, D, C, B
+- A, D, B, C
+? Vì sao dùng fs.readFileSync trong handler của server là ý không tốt?
+- Vì readFileSync không đọc được file lớn
++ Vì nó chặn event loop, các request khác phải đứng chờ
+- Vì nó luôn trả về lỗi trên môi trường production
+?? Việc nào phù hợp để Node.js xử lý trực tiếp trên luồng chính?
++ API đọc ghi cơ sở dữ liệu cho nhiều người dùng
++ Server chat gửi thông báo realtime
+- Vòng lặp tính toán kéo dài hàng chục giây cho mỗi request
+- Nén hàng loạt video ngay trong handler
+
+@@lesson Module: CommonJS và ESM
+@@slides
+# Chia code thành module
+- Mỗi file là một module có phạm vi riêng
+- Hai hệ thống: CommonJS (cũ) và ESM (chuẩn của JavaScript)
+- Cùng tồn tại trong Node, nhưng không giống nhau
+> Một dự án thật không thể nằm trong một file. Ta chia code thành các module, mỗi file có phạm vi riêng và chỉ chia sẻ những gì muốn chia sẻ. Node có hai hệ thống module cùng tồn tại. CommonJS là hệ thống cũ, ra đời cùng Node. ESM là chuẩn của chính ngôn ngữ JavaScript, dùng cả ở trình duyệt. Bạn sẽ gặp cả hai, nên cần đọc hiểu được cả hai.
+
+# CommonJS: require và module.exports
+```js
+// math.cjs
+function add(a, b) {
+  return a + b;
+}
+module.exports = { add };
+
+// app.cjs
+const { add } = require('./math.cjs');
+console.log(add(2, 3));
+```
+> Với CommonJS, ta xuất giá trị bằng cách gán cho module chấm exports, và nạp bằng hàm require. Hàm require chạy đồng bộ, nạp file xong mới đi tiếp. Đây là cách viết trong rất nhiều dự án và tài liệu cũ, nên bạn chắc chắn sẽ gặp nó. File dùng CommonJS thường có đuôi js trong dự án mặc định, hoặc đuôi cjs khi muốn chỉ rõ.
+
+# ESM: import và export
+```js
+// math.js  (package.json có "type": "module")
+export const add = (a, b) => a + b;
+export default function sub(a, b) {
+  return a - b;
+}
+
+// app.js
+import sub, { add } from './math.js';
+import { readFile } from 'node:fs/promises';
+```
+> Với ESM, ta dùng từ khóa export và import. Có hai kiểu xuất: xuất có tên và xuất mặc định. Hai điểm cần nhớ khi chạy trên Node. Một, khi import file của mình, bạn phải ghi đầy đủ đuôi file, ví dụ math chấm js. Hai, với module có sẵn của Node, nên thêm tiền tố node hai chấm, như node hai chấm fs, để phân biệt rõ với gói cài từ npm.
+
+# Chọn hệ thống nào?
+- Dự án mới: dùng ESM, đặt "type": "module" trong package.json
+- Đuôi .mjs luôn là ESM, đuôi .cjs luôn là CommonJS
+- ESM có top-level await, CommonJS thì không
+> Cách Node quyết định file là loại nào khá đơn giản. Đuôi mjs luôn là ESM, đuôi cjs luôn là CommonJS. Còn với đuôi js, nó nhìn vào trường type trong file package json. Khóa học này dùng ESM cho dự án mới. Một lợi thế là bạn được dùng await ngay ở cấp cao nhất của file, không cần bọc trong hàm async.
+
+# Những chỗ khác biệt hay gây lỗi
+```js
+// CommonJS
+console.log(__dirname, __filename);
+
+// ESM: không có hai biến trên
+console.log(import.meta.dirname);
+console.log(import.meta.filename);
+```
+> Cuối cùng, vài khác biệt hay làm bạn vấp. Trong ESM không có biến dirname và filename như CommonJS, thay vào đó dùng import meta dirname và import meta filename, có từ Node hai mươi chấm mười một. Và nếu bạn quên khai báo type module mà vẫn viết import, Node sẽ báo lỗi cannot use import statement outside a module. Nhìn thấy lỗi này, hãy kiểm tra ngay package json.
+@@content
+Mỗi file trong Node là một **module**: biến và hàm khai báo trong file không rò ra ngoài, trừ khi bạn xuất chúng. Node hỗ trợ hai hệ thống module.
+
+## CommonJS (CJS)
+
+```js
+// math.cjs
+function add(a, b) {
+  return a + b;
+}
+module.exports = { add };
+
+// app.cjs
+const { add } = require('./math.cjs');
+console.log(add(2, 3)); // 5
+```
+
+`require()` chạy **đồng bộ** và có thể gọi ở bất kỳ đâu trong file. Đây là cách viết của phần lớn gói npm và tài liệu cũ.
+
+## ES Modules (ESM)
+
+```js
+// math.js
+export const add = (a, b) => a + b;
+export default function sub(a, b) {
+  return a - b;
+}
+
+// app.js
+import sub, { add } from './math.js';
+import { readFile } from 'node:fs/promises';
+
+const text = await readFile('data.json', 'utf8'); // top-level await
+```
+
+`import` được phân tích **trước khi chạy** và luôn nằm ở đầu file. Cần nạp theo điều kiện thì dùng `import()` động:
+
+```js
+const { default: sub } = await import('./math.js');
+```
+
+## So sánh nhanh
+
+| | CommonJS | ESM |
+|---|---|---|
+| Nạp module | `require('./x')` | `import x from './x.js'` |
+| Xuất | `module.exports = ...` | `export` / `export default` |
+| Đuôi file khi nạp file của mình | Có thể bỏ | **Bắt buộc ghi** (`.js`) |
+| Top-level `await` | Không | Có |
+| `__dirname`, `__filename` | Có sẵn | Dùng `import.meta.dirname`, `import.meta.filename` |
+| Mặc định cho `.js` | Có (khi không đặt `type`) | Khi `"type": "module"` |
+
+## Node biết file là loại nào bằng cách nào?
+
+- Đuôi `.mjs` luôn là ESM, đuôi `.cjs` luôn là CommonJS.
+- Đuôi `.js` phụ thuộc trường `type` trong `package.json` gần nhất: `"type": "module"` là ESM, không có hoặc `"commonjs"` là CommonJS.
+
+```json
+{
+  "name": "course-api",
+  "type": "module"
+}
+```
+
+> Dễ sai: viết `import` trong dự án chưa đặt `"type": "module"` sẽ gặp lỗi `SyntaxError: Cannot use import statement outside a module`. Ngược lại, dùng `require` trong dự án ESM báo `ReferenceError: require is not defined`.
+
+## Dùng lẫn hai hệ thống
+
+- ESM **import được** CommonJS: giá trị `module.exports` trở thành export mặc định.
+- CommonJS nạp ESM bằng `require()`: các bản Node mới (22.12 trở lên, 20.19 trở lên) cho phép khi ESM không dùng top-level `await`; bản cũ hơn báo `ERR_REQUIRE_ESM`, khi đó dùng `await import()`.
+
+> Mẹo: luôn thêm tiền tố `node:` cho module có sẵn (`node:fs`, `node:path`, `node:http`). Nhìn vào là biết đó là module lõi, không phải gói cài từ npm, và tránh nhầm với gói trùng tên.
+
+### Ghi nhớ
+- Mỗi file là một module; hai hệ thống: CommonJS và ESM
+- Khóa học dùng ESM; đặt `"type": "module"` trong `package.json`
+- ESM: phải ghi đuôi file khi import file của mình, không có `__dirname`
+- Module lõi nên nạp với tiền tố `node:`
+@@quiz 70
+? Trong dự án ESM, muốn import file ./utils của bạn thì cần viết thế nào?
+- import { x } from './utils'
++ import { x } from './utils.js'
+- const { x } = require('./utils')
+? Dự án chưa có "type": "module" mà viết import ở file .js. Điều gì xảy ra?
+- Node tự đoán và chạy bình thường
++ Báo lỗi Cannot use import statement outside a module
+- Node tự chuyển file sang CommonJS và bỏ qua import
+? Muốn lấy đường dẫn thư mục của file hiện tại trong ESM (Node 20.11 trở lên), dùng gì?
+- __dirname
+- process.dirname
++ import.meta.dirname
+?? Những phát biểu nào đúng về ESM so với CommonJS?
++ ESM cho phép dùng await ở cấp cao nhất của file
++ File .mjs luôn được coi là ESM
+- ESM nạp module bằng hàm require
+- ESM không thể import module viết bằng CommonJS
+
+@@lesson npm và package.json
+@@slides
+# npm: kho gói của JavaScript
+- npm: công cụ cài gói đi kèm Node.js
+- package.json: hồ sơ của dự án
+- node_modules: nơi chứa các gói đã cài
+> Hầu như dự án Node nào cũng dùng gói của người khác. Công cụ để cài và quản lý chúng là npm, đi kèm sẵn khi bạn cài Node. Mỗi dự án có một file package json, đóng vai trò hồ sơ: tên dự án, danh sách gói phụ thuộc, và các lệnh chạy. Còn thư mục node modules là nơi chứa mã nguồn của các gói đã cài. Thư mục này rất nặng, nên không bao giờ đưa lên git.
+
+# Một package.json điển hình
+```json
+{
+  "name": "course-api",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": { "express": "^5.1.0" },
+  "devDependencies": { "eslint": "^9.0.0" }
+}
+```
+> Hãy nhìn các phần chính. Trường scripts định nghĩa các lệnh ngắn gọn, ví dụ npm run dev. Cờ watch của Node tự khởi động lại server khi bạn sửa code, nên không cần cài thêm công cụ. Dependencies là gói cần khi chạy thật, như express. DevDependencies là gói chỉ dùng lúc phát triển, như công cụ kiểm tra code. Khi triển khai, ta chỉ cài nhóm đầu.
+
+# Số phiên bản: dấu mũ và dấu ngã
+- 1.4.2 là major.minor.patch
+- ^1.4.2: nhận bản mới đến trước 2.0.0
+- ~1.4.2: chỉ nhận bản vá, đến trước 1.5.0
+> Phiên bản gói có ba số: major, minor và patch. Khi sửa lỗi nhỏ, patch tăng. Khi thêm tính năng mà không phá cũ, minor tăng. Khi có thay đổi phá vỡ, major tăng. Dấu mũ trước số nghĩa là cho phép cập nhật minor và patch, nhưng không nhảy sang major mới. Dấu ngã còn chặt hơn, chỉ cho phép cập nhật patch. Quy tắc này nhỏ nhưng rất đáng nhớ, vì nó quyết định gói của bạn có tự đổi phiên bản khi cài lại hay không.
+
+# Lệnh hay dùng và file lock
+- npm install tên-gói: cài và ghi vào dependencies
+- npm install -D tên-gói: cài vào devDependencies
+- npm ci: cài đúng theo package-lock.json, dùng khi triển khai
+> Bạn sẽ dùng ba lệnh nhiều nhất. Npm install để cài gói. Thêm cờ D nếu gói chỉ dùng lúc phát triển. Và npm ci để cài đúng theo file lock, nhanh và lặp lại được, rất hợp với server và hệ thống kiểm thử tự động. File package lock json ghi lại phiên bản chính xác của từng gói, nên hãy đưa nó vào git, để mọi người trong nhóm cài ra cùng một kết quả.
+
+# An toàn khi dùng gói của người khác
+- npm audit: tìm gói có lỗ hổng đã biết
+- Chỉ cài gói bạn tin tưởng: kiểm tra số lượt tải, tác giả
+- Không chạy lệnh lạ từ nguồn không rõ
+> Mỗi gói bạn cài là một đoạn code của người lạ chạy trong dự án của bạn. Hãy chạy npm audit định kỳ để biết gói nào có lỗ hổng đã công bố. Trước khi cài một gói mới, kiểm tra xem nó còn được bảo trì không, nhiều người dùng không, và đúng tên bạn cần không, vì có kẻ cố tình đặt tên gần giống gói nổi tiếng để lừa. Giờ hãy đọc tài liệu và làm quiz nhé.
+@@content
+`package.json` là hồ sơ của dự án Node: tên, phiên bản, danh sách gói phụ thuộc và các lệnh chạy. Tạo nhanh bằng `npm init -y`.
+
+## Các trường quan trọng
+
+```json
+{
+  "name": "course-api",
+  "version": "1.0.0",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "eslint": "^9.0.0"
+  }
+}
+```
+
+| Trường | Ý nghĩa |
+|---|---|
+| `type` | `module` để `.js` được hiểu là ESM |
+| `scripts` | Lệnh ngắn: `npm run dev`, `npm test`, `npm start` |
+| `dependencies` | Gói cần khi **chạy thật** (Express, mysql2, bcrypt...) |
+| `devDependencies` | Gói chỉ cần khi **phát triển** (linter, công cụ test) |
+| `engines` | Phiên bản Node dự án hỗ trợ |
+
+`node --watch` (Node 18.11 trở lên) tự khởi động lại khi file đổi. Node 20.6 trở lên còn có `--env-file=.env` để nạp biến môi trường, ta sẽ dùng ở bài bảo mật.
+
+## Số phiên bản theo semver
+
+Phiên bản có dạng `MAJOR.MINOR.PATCH`:
+
+- **PATCH** tăng khi sửa lỗi, không đổi cách dùng.
+- **MINOR** tăng khi thêm tính năng mà vẫn tương thích.
+- **MAJOR** tăng khi có thay đổi phá vỡ tương thích.
+
+| Khai báo | Cho phép cập nhật lên | Ví dụ với `1.2.3` |
+|---|---|---|
+| `1.2.3` | Chỉ đúng bản này | `1.2.3` |
+| `~1.2.3` | Bản vá | đến trước `1.3.0` |
+| `^1.2.3` | Bản vá và minor | đến trước `2.0.0` |
+
+Với bản `0.x`, dấu `^` chặt hơn: `^0.2.3` chỉ nhận đến trước `0.3.0`, vì ở giai đoạn `0.x` mọi bản minor đều có thể phá vỡ tương thích.
+
+## Lệnh cơ bản
+
+```bash
+npm install express        # cài và ghi vào dependencies
+npm install -D eslint      # ghi vào devDependencies
+npm ci                     # cài đúng theo package-lock.json (dùng khi triển khai, CI)
+npm run dev                # chạy script "dev"
+npm audit                  # kiểm tra lỗ hổng đã công bố
+npx eslint .               # chạy một công cụ mà không cài toàn cục
+```
+
+## File lock và git
+
+- `package-lock.json` ghi phiên bản **chính xác** của mọi gói (kể cả gói con). **Hãy commit nó** để cả nhóm cài ra cùng kết quả.
+- `node_modules/` rất lớn và sinh lại được từ lock: **không commit**, thêm vào `.gitignore`.
+
+```gitignore
+node_modules/
+.env
+```
+
+> Cảnh báo: cài gói chỉ vì tên nghe quen là cách dễ dính gói giả mạo (typosquatting), ví dụ `expres` thay vì `express`. Kiểm tra tên, tác giả và số lượt tải trước khi cài, và chạy `npm audit` định kỳ.
+
+> Mẹo: dùng `npm ci` (không phải `npm install`) trên server và trong CI. Nó cài đúng theo lock, nhanh hơn, và báo lỗi nếu `package.json` với lock không khớp.
+
+### Ghi nhớ
+- `package.json`: hồ sơ dự án; `scripts` cho lệnh ngắn
+- `dependencies` để chạy thật, `devDependencies` để phát triển
+- `^` nhận minor và patch, `~` chỉ nhận patch
+- Commit `package-lock.json`, không commit `node_modules`
+@@quiz 70
+? Khai báo "express": "^5.1.0" cho phép npm cài bản nào?
+- Chỉ đúng 5.1.0
+- Bất kỳ bản nào, kể cả 6.0.0
++ Bản mới hơn nhưng nhỏ hơn 6.0.0, ví dụ 5.2.0
+? Công cụ kiểm tra code (như ESLint) chỉ dùng khi phát triển nên khai báo ở đâu?
+- dependencies
++ devDependencies
+- scripts
+? Trên server triển khai và trong CI, lệnh cài gói nào lặp lại được tốt nhất?
+- npm install
++ npm ci
+- npm update
+?? Những mục nào nên đưa vào git?
++ package.json
++ package-lock.json
+- node_modules
+- File .env chứa mật khẩu thật
+
+@@lesson File system, stream và HTTP thuần
+@@slides
+# Ba công cụ nền tảng
+- fs: đọc ghi file
+- stream: xử lý dữ liệu lớn theo từng mảnh
+- http: tự dựng server không cần Express
+> Trước khi dùng Express, ta nên hiểu thứ nó được xây trên. Đó là ba công cụ có sẵn của Node: module fs để đọc ghi file, stream để xử lý dữ liệu lớn theo từng mảnh, và module http để mở server. Biết ba thứ này, bạn sẽ hiểu Express thực chất làm gì giúp mình, và đọc được lỗi khi có chuyện xảy ra.
+
+# Đọc ghi file bất đồng bộ
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+
+const text = await readFile('courses.json', 'utf8');
+const courses = JSON.parse(text);
+
+courses.push({ id: 99, title: 'Node.js' });
+await writeFile('courses.json', JSON.stringify(courses, null, 2));
+```
+> Hãy dùng phiên bản promise của fs, nạp từ node hai chấm fs slash promises. Hàm readFile trả về một Promise, ta chờ bằng await. Tham số utf tám giúp ta nhận về chuỗi chữ, thay vì dữ liệu nhị phân thô. Ghi file cũng tương tự. Cách này không chặn event loop, khác với readFileSync mà bài đầu đã cảnh báo.
+
+# Stream: không nạp cả file vào RAM
+```js
+import { createReadStream, createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+
+await pipeline(
+  createReadStream('big.log'),
+  createWriteStream('copy.log'),
+);
+```
+> Giả sử file log nặng hai gigabyte. Nếu dùng readFile, cả file nằm trong bộ nhớ cùng lúc, và server có thể sập. Stream giải quyết bằng cách đọc từng mảnh nhỏ, xử lý xong mảnh nào thì bỏ mảnh đó. Hàm pipeline nối nguồn đọc với đích ghi, tự điều tiết tốc độ, và dọn dẹp đúng cách khi có lỗi. Đây cũng là cách gửi file lớn cho người dùng tải về.
+
+# Server HTTP thuần
+```js
+import { createServer } from 'node:http';
+
+const server = createServer((req, res) => {
+  if (req.method === 'GET' && req.url === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok' }));
+    return;
+  }
+  res.writeHead(404);
+  res.end();
+});
+
+server.listen(3000);
+```
+> Đây là một server hoàn chỉnh, chỉ vài dòng. Hàm createServer nhận một handler, chạy mỗi khi có request. Trong đó, req cho biết phương thức và địa chỉ, còn res để ta viết phản hồi: mã trạng thái, header, rồi nội dung. Nhìn thì đơn giản, nhưng hãy tưởng tượng có ba mươi route, với tham số trên đường dẫn và đọc body JSON. Ta sẽ phải tự viết rất nhiều đoạn lặp lại.
+
+# Vì sao cần Express?
+- Tự phải tách đường dẫn, query, params
+- Tự phải đọc và parse body
+- Tự phải chia route, xử lý lỗi, header
+> Đó chính là lý do Express tồn tại. Nó không thay thế module http, mà đứng ngay trên đó, gom các công việc lặp lại thành những công cụ gọn gàng: routing, middleware, đọc body JSON. Ở bài tập này, bạn sẽ tự viết một phần việc đó, là tách chuỗi query của địa chỉ thành object. Đây là việc mà Express làm hộ bạn mỗi khi bạn gọi req chấm query.
+@@content
+Express chỉ là lớp tiện ích bọc quanh module `http` của Node. Hiểu ba công cụ nền tảng dưới đây giúp bạn biết framework đang làm hộ mình việc gì.
+
+## Đọc ghi file với `fs/promises`
+
+```js
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+
+const file = path.join(import.meta.dirname, 'data', 'courses.json');
+
+const courses = JSON.parse(await readFile(file, 'utf8'));
+courses.push({ id: 99, title: 'Node.js' });
+
+await mkdir(path.dirname(file), { recursive: true });
+await writeFile(file, JSON.stringify(courses, null, 2));
+```
+
+- Dùng `path.join` thay vì ghép chuỗi bằng `/`: nó chạy đúng trên cả Windows lẫn Linux.
+- Đường dẫn tương đối như `'courses.json'` được tính từ **thư mục đang chạy lệnh** (`process.cwd()`), không phải từ vị trí file code. Muốn chắc chắn, hãy ghép với `import.meta.dirname`.
+- Luôn bọc trong `try...catch` hoặc để lỗi nổi lên: file không tồn tại sẽ ném lỗi có `code === 'ENOENT'`.
+
+## Stream: xử lý dữ liệu lớn từng mảnh
+
+`readFile` nạp **cả file** vào bộ nhớ. Với file lớn hoặc dữ liệu đến liên tục (upload, log), hãy dùng stream:
+
+```js
+import { createReadStream, createWriteStream } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+
+await pipeline(
+  createReadStream('big.log'),
+  createWriteStream('copy.log'),
+);
+```
+
+| | `readFile` | Stream |
+|---|---|---|
+| Bộ nhớ | Bằng kích thước file | Chỉ vài chục KB mỗi lần |
+| Bắt đầu xử lý | Sau khi đọc xong | Ngay khi có mảnh đầu |
+| Phù hợp | File nhỏ (JSON cấu hình) | File lớn, upload, tải về |
+
+`pipeline` nối các stream lại với nhau, tự điều tiết tốc độ (backpressure) và dọn dẹp khi một bên lỗi. Gửi file cho người dùng tải về cũng là một pipeline: `await pipeline(createReadStream(file), res)`.
+
+## HTTP thuần
+
+```js
+import { createServer } from 'node:http';
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  if (req.method === 'GET' && url.pathname === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ status: 'ok' }));
+    return;
+  }
+
+  if (req.method === 'POST' && url.pathname === '/echo') {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(body));
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify({ message: 'Không tìm thấy' }));
+});
+
+server.listen(3000, () => console.log('Chạy tại http://localhost:3000'));
+```
+
+Ba điều rút ra:
+
+1. `req` cũng là một **stream**: body đến theo từng mảnh, bạn phải tự gom và parse.
+2. Phải tự chọn route bằng `if` trên `method` và `pathname`.
+3. Quên `res.end()` thì client treo mãi vì không bao giờ nhận được phản hồi.
+
+> Dễ sai: `JSON.parse` trên body hỏng ném lỗi và làm request treo hoặc sập handler nếu bạn không bắt lỗi. Express với `express.json()` gom bước này và trả về lỗi 400 có kiểm soát.
+
+## Query string
+
+Phần sau dấu `?` của địa chỉ, ví dụ `/courses?level=BEGINNER&tag=js&tag=node`, là **query string**. Với Express bạn có sẵn `req.query`; ở đây bạn sẽ tự viết hàm tách nó.
+
+### Ghi nhớ
+- Dùng `fs/promises`; ghép đường dẫn bằng `path.join`
+- Stream xử lý dữ liệu lớn theo mảnh, nối bằng `pipeline`
+- `http.createServer` nhận `(req, res)`; phải gọi `res.end()`
+- Express đứng trên `http`, gom các việc lặp lại thành routing và middleware
+@@exercise parseQuery | Tách query string thành object
+Viết hàm `parseQuery(search)` nhận chuỗi query (có thể bắt đầu bằng `?` hoặc không) và trả về object.
+
+- Chuỗi rỗng trả về `{}`.
+- Các cặp `khóa=giá trị` cách nhau bởi `&`; bỏ qua cặp rỗng (ví dụ `a=1&&b=2`).
+- Khóa không có `=` có giá trị là chuỗi rỗng `''`. Chỉ tách ở dấu `=` **đầu tiên**.
+- Dấu `+` được hiểu là khoảng trắng, và phần `%XX` được giải mã (dùng `decodeURIComponent`).
+- Khóa xuất hiện một lần: giá trị là chuỗi. Xuất hiện nhiều lần: giá trị là **mảng** theo thứ tự xuất hiện.
+
+```js
+parseQuery('?page=2&q=hello%20world') // { page: '2', q: 'hello world' }
+parseQuery('tag=js&tag=node')         // { tag: ['js', 'node'] }
+parseQuery('')                         // {}
+```
+@@starter
+function parseQuery(search) {
+  const result = {};
+  // Viết code của bạn ở đây
+  return result;
+}
+@@solution
+function parseQuery(search) {
+  const text = search.startsWith('?') ? search.slice(1) : search;
+  const result = {};
+  if (!text) return result;
+  const decode = (s) => decodeURIComponent(s.replaceAll('+', ' '));
+  for (const pair of text.split('&')) {
+    if (!pair) continue;
+    const i = pair.indexOf('=');
+    const key = decode(i === -1 ? pair : pair.slice(0, i));
+    const value = i === -1 ? '' : decode(pair.slice(i + 1));
+    if (Object.hasOwn(result, key)) {
+      result[key] = Array.isArray(result[key]) ? [...result[key], value] : [result[key], value];
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+@@tests
+[["?page=2&q=hello%20world"], {"page": "2", "q": "hello world"}]
+[["tag=js&tag=node"], {"tag": ["js", "node"]}]
+[[""], {}]
+~[["?a=1&a=2&a=3"], {"a": ["1", "2", "3"]}]
+~[["?flag&x=1"], {"flag": "", "x": "1"}]
+~[["?q=xin+ch%C3%A0o"], {"q": "xin chào"}]
+~[["?a=1&&b=2"], {"a": "1", "b": "2"}]
+~[["?k=a=b"], {"k": "a=b"}]
+~[["?"], {}]
+~[["?constructor=x"], {"constructor": "x"}]
+@@quiz 70
+? Vì sao nên dùng stream (pipeline) để gửi một file log nặng vài GB cho người dùng?
+- Vì stream luôn nhanh hơn mọi cách khác
++ Vì dữ liệu đi từng mảnh nhỏ, không phải nạp cả file vào bộ nhớ
+- Vì stream tự nén file lại
+? Trong server HTTP thuần, nếu handler không gọi res.end() thì sao?
+- Node tự gọi giúp sau 1 giây
++ Client chờ mãi vì không nhận được phản hồi hoàn chỉnh
+- Server tự tắt
+? Cách nào nối đường dẫn file an toàn trên cả Windows và Linux?
+- dir + '/' + name
++ path.join(dir, name)
+- dir.concat(name)
+
+@@section Phần 2: Express và thiết kế REST API
+
+@@lesson Express: routing, request và response
+@@slides
+# Express trong vài dòng
+- Framework web tối giản cho Node.js
+- Cài bằng npm install express (bản 5 là bản mới nhất)
+- Một app, nhiều route
+> Bây giờ ta bắt đầu dùng Express. Đây là framework web phổ biến nhất của Node, và nó rất tối giản. Nó không áp đặt cấu trúc dự án hay cơ sở dữ liệu, chỉ cung cấp routing và middleware. Khóa học này dùng Express phiên bản năm, là bản mới nhất. Khi có chỗ khác với phiên bản bốn, mà bạn hay gặp trong tài liệu cũ, mình sẽ nhắc rõ.
+
+# Ứng dụng đầu tiên
+```js
+import express from 'express';
+
+const app = express();
+app.use(express.json());
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.listen(3000, () => console.log('API chạy ở cổng 3000'));
+```
+> Đây là ứng dụng Express hoàn chỉnh. Ta tạo app, bật middleware express json để đọc được body JSON, khai báo một route get, rồi cho app lắng nghe ở cổng ba nghìn. Hàm res json tự đặt header content type, chuyển object thành chuỗi JSON, và gửi đi. So với server http thuần ở bài trước, bạn đã không phải viết dòng nào về header hay end nữa.
+
+# Tham số trên đường dẫn, query và body
+```js
+app.get('/api/courses/:id', (req, res) => {
+  const id = Number(req.params.id);
+  const course = courses.find((c) => c.id === id);
+  if (!course) {
+    return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+  }
+  res.json(course);
+});
+```
+> Phần hai chấm id trong đường dẫn là một tham số, và giá trị nằm trong req params. Hãy nhớ nó luôn là chuỗi, nên ta đổi sang số trước khi so sánh. Nếu không tìm thấy, ta trả về mã bốn không bốn kèm thông báo. Còn phần sau dấu hỏi chấm của địa chỉ nằm trong req query, và nội dung JSON người dùng gửi lên nằm trong req body.
+
+# Thứ tự khai báo route rất quan trọng
+```js
+app.get('/api/courses/new', showForm);
+app.get('/api/courses/:id', showDetail);
+```
+> Express thử các route theo đúng thứ tự bạn khai báo, và dùng route đầu tiên khớp. Nếu bạn khai báo route có tham số id trước, thì địa chỉ courses new cũng khớp với nó, và id sẽ là chữ new. Quy tắc: route cụ thể đặt trước, route có tham số đặt sau. Trong bài tập, bạn sẽ tự viết hàm so khớp route để thấy rõ điều này.
+
+# Chia route bằng Router
+```js
+// src/routes/courses.js
+import { Router } from 'express';
+const router = Router();
+
+router.get('/', listCourses);
+router.post('/', createCourse);
+
+export default router;
+
+// src/app.js
+app.use('/api/courses', coursesRouter);
+```
+> Khi số route tăng, ta chia chúng thành từng nhóm bằng Router. Mỗi nhóm nằm trong một file riêng, rồi được gắn vào app dưới một tiền tố chung bằng app use. Nhờ vậy, bên trong file, route chỉ cần viết dấu gạch chéo, và toàn bộ nhóm tự có tiền tố api courses.
+@@content
+Express bọc quanh `http` của Node và thêm routing, các hàm tiện ích cho `req`, `res`, và hệ thống middleware (bài sau). Cài bằng `npm install express`; khóa học dùng **Express 5** (Node 18 trở lên), và nhắc rõ chỗ khác với Express 4.
+
+## Ứng dụng tối thiểu
+
+```js
+import express from 'express';
+
+const app = express();
+app.use(express.json()); // đọc body JSON vào req.body
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.listen(3000, () => console.log('API chạy ở cổng 3000'));
+```
+
+Chạy bằng `node --watch src/server.js` rồi mở `http://localhost:3000/api/health`.
+
+## Dữ liệu từ request
+
+| Ở đâu | Truy cập | Ví dụ với `POST /api/courses/7?draft=true` |
+|---|---|---|
+| Tham số đường dẫn | `req.params` | route `/api/courses/:id` cho `{ id: '7' }` |
+| Query string | `req.query` | `{ draft: 'true' }` |
+| Body JSON | `req.body` | cần `express.json()` |
+| Header | `req.get('Authorization')` | |
+
+> Dễ sai: `req.params.id` và mọi giá trị trong `req.query` đều là **chuỗi**. `req.params.id === 7` luôn sai; hãy đổi bằng `Number(...)`. Quên `app.use(express.json())` thì `req.body` là `undefined`.
+
+## Gửi phản hồi
+
+```js
+res.json(data);                          // 200 + JSON
+res.status(201).json(created);           // 201 Created
+res.status(404).json({ message: '...' });
+res.sendStatus(204);                     // 204, không có body
+res.set('Location', `/api/courses/${id}`);
+```
+
+Mỗi request chỉ được trả lời **một lần**. Gọi `res.json()` hai lần gây lỗi `ERR_HTTP_HEADERS_SENT`. Lỗi phổ biến nhất là quên `return` sau khi trả lời sớm:
+
+```js
+if (!course) {
+  return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+}
+res.json(course);
+```
+
+## Một API CRUD nhỏ
+
+```js
+const courses = [{ id: 1, title: 'Node.js cơ bản' }];
+let nextId = 2;
+
+app.get('/api/courses', (req, res) => res.json({ data: courses }));
+
+app.get('/api/courses/:id', (req, res) => {
+  const course = courses.find((c) => c.id === Number(req.params.id));
+  if (!course) return res.status(404).json({ message: 'Không tìm thấy khóa học' });
+  res.json(course);
+});
+
+app.post('/api/courses', (req, res) => {
+  const course = { id: nextId++, title: req.body.title };
+  courses.push(course);
+  res.status(201).json(course);
+});
+```
+
+## Thứ tự route
+
+Express thử route theo **thứ tự khai báo** và dùng route đầu tiên khớp:
+
+```js
+app.get('/api/courses/new', showForm);   // cụ thể: đặt trước
+app.get('/api/courses/:id', showDetail); // có tham số: đặt sau
+```
+
+Đảo hai dòng thì `/api/courses/new` rơi vào route `:id` với `id = 'new'`.
+
+## Tách route bằng Router
+
+```js
+// src/routes/courses.js
+import { Router } from 'express';
+import * as controller from '../controllers/courses.js';
+
+const router = Router();
+router.get('/', controller.list);
+router.get('/:id', controller.detail);
+router.post('/', controller.create);
+export default router;
+
+// src/app.js
+import coursesRouter from './routes/courses.js';
+app.use('/api/courses', coursesRouter);
+```
+
+> Lưu ý (Express 5): ký tự đại diện phải đặt tên, ví dụ `app.get('/files/*splat', ...)` thay cho `'/files/*'` của Express 4. Ít dự án cần đến, nhưng bạn sẽ gặp lỗi này khi nâng cấp từ bản 4.
+
+### Ghi nhớ
+- `req.params`, `req.query`, `req.body`: dữ liệu vào; params và query luôn là chuỗi
+- `res.status(...).json(...)`; mỗi request chỉ trả lời một lần, nhớ `return`
+- Route khớp theo thứ tự khai báo: cụ thể trước, tham số sau
+- `Router` chia route thành nhóm, gắn vào app bằng `app.use`
+@@exercise matchRoute | Mô phỏng bộ so khớp route
+Viết hàm `matchRoute(routes, method, path)`. `routes` là mảng `{ method, path, name }`, trong đó `path` có thể chứa tham số dạng `:id`.
+
+- Duyệt route **theo thứ tự**; route đầu tiên khớp cả đường dẫn lẫn `method` thắng và trả về `{ name, params }` (giá trị tham số là chuỗi, lấy nguyên từ `path`).
+- Đường dẫn khớp khi cùng số đoạn, đoạn bình thường phải bằng nhau, đoạn `:ten` khớp bất kỳ giá trị nào. Dấu `/` ở cuối bị bỏ qua.
+- Có route khớp đường dẫn nhưng không route nào đúng `method`: trả `{ error: 405 }`.
+- Không route nào khớp đường dẫn: trả `{ error: 404 }`.
+
+```js
+const routes = [
+  { method: 'GET', path: '/courses/new', name: 'form' },
+  { method: 'GET', path: '/courses/:id', name: 'detail' },
+];
+matchRoute(routes, 'GET', '/courses/42')  // { name: 'detail', params: { id: '42' } }
+matchRoute(routes, 'GET', '/courses/new') // { name: 'form', params: {} }
+matchRoute(routes, 'POST', '/courses/42') // { error: 405 }
+matchRoute(routes, 'GET', '/users')       // { error: 404 }
+```
+@@starter
+function matchRoute(routes, method, path) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function matchRoute(routes, method, path) {
+  const split = (p) => p.split('/').filter(Boolean);
+  const parts = split(path);
+  let pathExists = false;
+  for (const route of routes) {
+    const pattern = split(route.path);
+    if (pattern.length !== parts.length) continue;
+    const params = {};
+    const ok = pattern.every((segment, i) => {
+      if (segment.startsWith(':')) {
+        params[segment.slice(1)] = parts[i];
+        return true;
+      }
+      return segment === parts[i];
+    });
+    if (!ok) continue;
+    pathExists = true;
+    if (route.method === method) return { name: route.name, params };
+  }
+  return { error: pathExists ? 405 : 404 };
+}
+@@tests
+[[[{"method": "GET", "path": "/courses", "name": "list"}, {"method": "POST", "path": "/courses", "name": "create"}, {"method": "GET", "path": "/courses/new", "name": "form"}, {"method": "GET", "path": "/courses/:id", "name": "detail"}, {"method": "DELETE", "path": "/courses/:id", "name": "remove"}], "GET", "/courses"], {"name": "list", "params": {}}]
+[[[{"method": "GET", "path": "/courses", "name": "list"}, {"method": "GET", "path": "/courses/new", "name": "form"}, {"method": "GET", "path": "/courses/:id", "name": "detail"}], "GET", "/courses/42"], {"name": "detail", "params": {"id": "42"}}]
+[[[{"method": "GET", "path": "/courses/new", "name": "form"}, {"method": "GET", "path": "/courses/:id", "name": "detail"}], "GET", "/courses/new"], {"name": "form", "params": {}}]
+~[[[{"method": "GET", "path": "/courses/:id", "name": "detail"}, {"method": "DELETE", "path": "/courses/:id", "name": "remove"}], "DELETE", "/courses/7"], {"name": "remove", "params": {"id": "7"}}]
+~[[[{"method": "GET", "path": "/courses/:id", "name": "detail"}, {"method": "DELETE", "path": "/courses/:id", "name": "remove"}], "PUT", "/courses/7"], {"error": 405}]
+~[[[{"method": "GET", "path": "/courses", "name": "list"}], "GET", "/users"], {"error": 404}]
+~[[[{"method": "GET", "path": "/courses/:id/lessons/:lessonId", "name": "lesson"}], "GET", "/courses/5/lessons/9"], {"name": "lesson", "params": {"id": "5", "lessonId": "9"}}]
+~[[[{"method": "GET", "path": "/courses", "name": "list"}], "GET", "/courses/"], {"name": "list", "params": {}}]
+~[[[{"method": "GET", "path": "/courses/new", "name": "form"}, {"method": "GET", "path": "/courses/:id", "name": "detail"}], "POST", "/courses/new"], {"error": 405}]
+~[[[{"method": "GET", "path": "/", "name": "home"}], "GET", "/"], {"name": "home", "params": {}}]
+@@quiz 70
+? Với route app.get('/api/courses/:id', ...), req.params.id của địa chỉ /api/courses/12 có kiểu và giá trị gì?
+- Số 12
++ Chuỗi "12"
+- undefined, vì id phải lấy từ req.body
+? Vì sao đoạn sau gây lỗi ERR_HTTP_HEADERS_SENT? if (!course) { res.status(404).json({ message: 'Không tìm thấy' }); } res.json(course);
+- Vì status 404 không được dùng với json
++ Vì thiếu return nên res.json bị gọi lần thứ hai cho cùng một request
+- Vì res.json chỉ gọi được trong middleware
+? Cần hai route: /api/courses/new và /api/courses/:id. Khai báo thế nào để /api/courses/new vào đúng route của nó?
+- Đặt route :id trước, route new sau
++ Đặt route new trước, route :id sau
+- Thứ tự không quan trọng vì Express tự chọn route cụ thể nhất
+? Quên app.use(express.json()) thì req.body của request POST có JSON là gì?
+- Một chuỗi JSON chưa parse
+- Một object rỗng
++ undefined
+
+@@lesson Middleware và xử lý lỗi tập trung
+@@slides
+# Middleware là gì?
+- Hàm có dạng (req, res, next)
+- Chạy lần lượt theo thứ tự khai báo
+- Gọi next() để chuyển cho hàm kế tiếp
+> Middleware là khái niệm quan trọng nhất của Express. Hiểu đơn giản, đó là một hàm nhận ba tham số: request, response, và next. Các middleware được xếp thành một chuỗi, giống dây chuyền nhà máy. Mỗi trạm làm một việc, như ghi log, kiểm tra đăng nhập, đọc body, rồi gọi next để chuyển sang trạm kế tiếp. Nếu một trạm trả lời luôn, dây chuyền dừng lại ở đó.
+
+# Một middleware ghi log
+```js
+function logger(req, res, next) {
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
+  });
+  next();
+}
+
+app.use(logger);
+```
+> Hãy xem middleware ghi log này. Nó ghi lại thời điểm bắt đầu, đăng ký một hàm chạy khi phản hồi đã gửi xong để in ra phương thức, địa chỉ, mã trạng thái và thời gian xử lý, rồi gọi next để request đi tiếp. Nếu quên gọi next, và cũng không trả lời, request sẽ treo mãi, và đây là một lỗi rất hay gặp ở người mới.
+
+# Middleware chặn request
+```js
+function requireAdminKey(req, res, next) {
+  if (req.get('x-admin-key') !== process.env.ADMIN_KEY) {
+    return res.status(401).json({ message: 'Thiếu hoặc sai khóa' });
+  }
+  next();
+}
+
+app.delete('/api/courses/:id', requireAdminKey, deleteCourse);
+```
+> Middleware cũng có thể gắn riêng cho một route, bằng cách đặt nó trước handler chính. Ở đây, nếu thiếu khóa, ta trả lời bốn không một và dừng, handler xóa khóa học không bao giờ chạy. Có khóa đúng, ta gọi next và đi tiếp. Mẫu này chính là nền tảng của việc kiểm tra đăng nhập và phân quyền mà ta làm ở phần ba.
+
+# Xử lý lỗi ở một chỗ
+```js
+app.use((req, res) => {
+  res.status(404).json({ message: 'Không tìm thấy đường dẫn' });
+});
+
+app.use((err, req, res, next) => {
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({
+    message: status >= 500 ? 'Lỗi hệ thống' : err.message,
+  });
+});
+```
+> Đừng viết try catch trả lỗi ở từng route. Hãy đặt hai middleware đặc biệt ở cuối cùng. Cái đầu bắt mọi đường dẫn không khớp và trả về bốn không bốn. Cái thứ hai có bốn tham số, đầu tiên là err, và Express nhận ra nó là bộ xử lý lỗi nhờ số tham số đó. Với lỗi hệ thống, ta ghi log đầy đủ nhưng chỉ báo chung chung cho người dùng, để không lộ chi tiết nội bộ.
+
+# Lỗi bất đồng bộ
+```js
+app.get('/api/courses/:id', async (req, res) => {
+  const course = await db.findCourse(req.params.id);
+  if (!course) throw new AppError(404, 'Không tìm thấy khóa học');
+  res.json(course);
+});
+```
+> Với Express năm, nếu handler async ném lỗi, hoặc Promise bị từ chối, Express tự chuyển lỗi đó vào bộ xử lý lỗi. Bạn chỉ cần throw. Với Express bốn thì khác, bạn phải tự bọc try catch rồi gọi next với lỗi, nếu không request sẽ treo. Trong bài tập, bạn sẽ mô phỏng đường đi của một request qua chuỗi middleware, kể cả khi có lỗi.
+@@content
+**Middleware** là hàm `(req, res, next)` chạy theo thứ tự khai báo. Mỗi middleware có ba lựa chọn: trả lời luôn (kết thúc chuỗi), gọi `next()` (chuyển tiếp), hoặc gọi `next(err)` (báo lỗi).
+
+## Chuỗi middleware
+
+```js
+import express from 'express';
+
+const app = express();
+
+function logger(req, res, next) {
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - start}ms`);
+  });
+  next();
+}
+
+app.use(logger);          // chạy cho mọi request
+app.use(express.json());  // cũng là một middleware có sẵn
+app.use('/api/courses', coursesRouter);
+```
+
+Một request đi qua `logger`, rồi `express.json()`, rồi router theo đúng thứ tự trên. Có thể gắn middleware cho **riêng một route**:
+
+```js
+function requireAdminKey(req, res, next) {
+  if (req.get('x-admin-key') !== process.env.ADMIN_KEY) {
+    return res.status(401).json({ message: 'Thiếu hoặc sai khóa' });
+  }
+  next();
+}
+
+app.delete('/api/courses/:id', requireAdminKey, deleteCourse);
+```
+
+> Dễ sai: middleware không trả lời và cũng không gọi `next()` làm request **treo mãi** cho đến khi client hết kiên nhẫn. Ngược lại, gọi `next()` rồi vẫn tiếp tục `res.json(...)` thì response bị gửi hai lần.
+
+## Xử lý lỗi tập trung
+
+Middleware có **4 tham số** `(err, req, res, next)` là bộ xử lý lỗi. Express chỉ nhận ra nó nhờ số tham số, nên không được bỏ `next` dù không dùng. Đặt chúng **sau cùng**, sau mọi route:
+
+```js
+export class AppError extends Error {
+  constructor(status, message, details) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+}
+
+// 1. Không route nào khớp
+app.use((req, res) => {
+  res.status(404).json({ message: 'Không tìm thấy đường dẫn' });
+});
+
+// 2. Mọi lỗi cuối cùng đều về đây
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Body không phải JSON hợp lệ' });
+  }
+  const status = err.status ?? 500;
+  if (status >= 500) console.error(err);
+  res.status(status).json({
+    message: status >= 500 ? 'Lỗi hệ thống, vui lòng thử lại sau' : err.message,
+    ...(err.details && { errors: err.details }),
+  });
+});
+```
+
+Lợi ích: mọi lỗi có **cùng một định dạng**, và route chỉ cần `throw new AppError(404, '...')` thay vì tự dựng phản hồi.
+
+> Cảnh báo: với lỗi 500, chỉ ghi chi tiết vào log, **không** trả `err.message` hay `err.stack` cho người dùng. Chúng có thể lộ tên bảng, đường dẫn file, hay câu SQL.
+
+## Lỗi trong handler `async`
+
+| | Express 4 | Express 5 |
+|---|---|---|
+| `throw` trong handler `async` | Không tự bắt: request treo, có thể làm sập tiến trình | Tự chuyển vào bộ xử lý lỗi |
+| Cách xử lý | Bọc `try...catch` rồi `next(err)`, hoặc dùng wrapper | Chỉ cần `throw` |
+
+```js
+// Express 4 cần thế này
+app.get('/api/courses/:id', async (req, res, next) => {
+  try {
+    const course = await findCourse(req.params.id);
+    if (!course) throw new AppError(404, 'Không tìm thấy khóa học');
+    res.json(course);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Express 5: đủ rồi
+app.get('/api/courses/:id', async (req, res) => {
+  const course = await findCourse(req.params.id);
+  if (!course) throw new AppError(404, 'Không tìm thấy khóa học');
+  res.json(course);
+});
+```
+
+## Thứ tự rất quan trọng
+
+1. Middleware chung (`logger`, `express.json()`, bảo mật).
+2. Các router.
+3. Middleware 404.
+4. Bộ xử lý lỗi (4 tham số).
+
+Chạy thử ý tưởng "dây chuyền" bằng đoạn mã thuần JavaScript sau:
+
+```js
+const steps = [
+  (ctx, next) => { ctx.log.push('logger'); next(); },
+  (ctx, next) => { ctx.log.push('auth'); if (!ctx.token) return; next(); },
+  (ctx, next) => { ctx.log.push('handler'); ctx.status = 200; },
+];
+
+function run(ctx) {
+  let i = 0;
+  const next = () => {
+    const step = steps[i++];
+    if (step) step(ctx, next);
+  };
+  next();
+  return ctx;
+}
+
+console.log(run({ token: 'abc', log: [] }));
+console.log(run({ token: '', log: [] })); // dừng ở auth
+```
+
+### Ghi nhớ
+- Middleware `(req, res, next)`: trả lời hoặc gọi `next()`; quên cả hai là treo request
+- Bộ xử lý lỗi có 4 tham số, đặt sau cùng; thêm middleware 404 ngay trước nó
+- Không trả chi tiết lỗi 500 cho người dùng
+- Express 5 tự bắt lỗi của handler `async`, Express 4 thì không
+@@exercise runPipeline | Mô phỏng chuỗi middleware
+Mỗi bước trong `steps` là object `{ name, kind, action, status }`:
+
+- `kind`: `'error'` cho bộ xử lý lỗi; bỏ trống là middleware thường.
+- `action`: `'next'` (chuyển tiếp), `'send'` (trả lời với `status`) hoặc `'fail'` (báo lỗi, như `next(err)`).
+
+Viết hàm `runPipeline(steps)` mô phỏng Express và trả về `{ trace, status }`:
+
+- Đi qua các bước theo thứ tự; `trace` là tên các bước **thật sự được chạy**.
+- Khi chưa có lỗi: bước `error` bị bỏ qua. Sau khi một bước `fail`, trạng thái chuyển sang "có lỗi": chỉ các bước `error` được chạy, bước thường bị bỏ qua.
+- Bước `send` kết thúc ngay, `status` lấy từ bước; nếu bước không ghi `status` thì mặc định `200` (không lỗi) hoặc `500` (đang có lỗi).
+- Chạy hết mà chưa ai trả lời: `404` nếu không có lỗi, `500` nếu đang có lỗi (Express tự trả lỗi mặc định).
+
+```js
+runPipeline([
+  { name: 'log', action: 'next' },
+  { name: 'handler', action: 'fail' },
+  { name: 'onError', kind: 'error', action: 'send', status: 400 },
+])
+// { trace: ['log', 'handler', 'onError'], status: 400 }
+```
+@@starter
+function runPipeline(steps) {
+  const trace = [];
+  // Viết code của bạn ở đây
+  return { trace, status: 404 };
+}
+@@solution
+function runPipeline(steps) {
+  const trace = [];
+  let failed = false;
+  for (const step of steps) {
+    const isErrorStep = step.kind === 'error';
+    if (isErrorStep !== failed) continue;
+    trace.push(step.name);
+    if (step.action === 'send') {
+      return { trace, status: step.status ?? (failed ? 500 : 200) };
+    }
+    if (step.action === 'fail') failed = true;
+  }
+  return { trace, status: failed ? 500 : 404 };
+}
+@@tests
+[[[{"name": "log", "action": "next"}, {"name": "auth", "action": "next"}, {"name": "handler", "action": "send", "status": 200}]], {"trace": ["log", "auth", "handler"], "status": 200}]
+[[[{"name": "log", "action": "next"}, {"name": "auth", "action": "send", "status": 401}, {"name": "handler", "action": "send", "status": 200}]], {"trace": ["log", "auth"], "status": 401}]
+[[[{"name": "log", "action": "next"}, {"name": "handler", "action": "fail"}, {"name": "other", "action": "next"}, {"name": "onError", "kind": "error", "action": "send", "status": 400}]], {"trace": ["log", "handler", "onError"], "status": 400}]
+~[[[{"name": "log", "action": "next"}]], {"trace": ["log"], "status": 404}]
+~[[[{"name": "a", "action": "fail"}, {"name": "b", "action": "next"}]], {"trace": ["a"], "status": 500}]
+~[[[{"name": "h", "action": "send", "status": 201}, {"name": "err", "kind": "error", "action": "send", "status": 500}]], {"trace": ["h"], "status": 201}]
+~[[[{"name": "x", "action": "fail"}, {"name": "e1", "kind": "error", "action": "next"}, {"name": "e2", "kind": "error", "action": "send", "status": 422}]], {"trace": ["x", "e1", "e2"], "status": 422}]
+~[[[{"name": "x", "action": "fail"}, {"name": "e", "kind": "error", "action": "send"}]], {"trace": ["x", "e"], "status": 500}]
+~[[[{"name": "h", "action": "send"}]], {"trace": ["h"], "status": 200}]
+~[[[]], {"trace": [], "status": 404}]
+@@quiz 70
+? Điều gì xảy ra nếu một middleware không trả lời và cũng không gọi next()?
+- Express tự gọi next sau vài giây
++ Request bị treo cho đến khi client hết thời gian chờ
+- Express trả về 404 ngay lập tức
+? Express nhận ra một middleware là bộ xử lý lỗi nhờ điều gì?
+- Tên hàm bắt đầu bằng chữ error
+- Nó được đăng ký bằng app.error()
++ Hàm có đúng 4 tham số (err, req, res, next)
+? Vì sao với lỗi 500 không nên trả err.message hoặc err.stack cho người dùng?
+- Vì chúng quá dài để gửi qua mạng
++ Vì có thể lộ chi tiết nội bộ như tên bảng, đường dẫn file, câu SQL
+- Vì Express cấm gửi thông báo lỗi dạng chữ
+? Với Express 5, handler async gọi throw new AppError(404, '...'). Điều gì xảy ra?
+- Request treo mãi vì Promise bị từ chối không ai bắt
++ Express chuyển lỗi vào bộ xử lý lỗi, client nhận phản hồi 404
+- Server sập ngay lập tức
+
+@@lesson Validate dữ liệu đầu vào
+@@slides
+# Không bao giờ tin dữ liệu từ client
+- Body, query, params, header đều do người ngoài gửi
+- Ai cũng gọi được API mà không qua giao diện của bạn
+- Validate ở server là bắt buộc
+> Quy tắc đầu tiên khi viết API: không bao giờ tin dữ liệu đến từ bên ngoài. Giao diện web của bạn có thể kiểm tra rất kỹ, nhưng ai cũng có thể dùng công cụ như curl hay Postman gửi thẳng request lên server, bỏ qua giao diện. Vì vậy, mọi dữ liệu vào, từ body, query, tham số đường dẫn cho đến header, đều phải được kiểm tra ở server trước khi dùng.
+
+# Kiểm tra những gì?
+- Kiểu dữ liệu: chuỗi, số, boolean
+- Giới hạn: độ dài, khoảng giá trị, định dạng email
+- Chỉ nhận đúng các trường cần: bỏ trường thừa
+> Có ba lớp kiểm tra. Lớp một là kiểu dữ liệu, ví dụ giá phải là số chứ không phải chuỗi. Lớp hai là giới hạn, như tiêu đề từ ba đến một trăm ký tự, giá không âm, email đúng định dạng. Lớp ba rất hay bị quên, là chỉ lấy những trường bạn cho phép. Nếu bạn ném thẳng req body vào cơ sở dữ liệu, kẻ xấu có thể gửi thêm trường như role bằng admin để tự nâng quyền.
+
+# Dùng thư viện schema
+```js
+import { z } from 'zod';
+
+const createCourseSchema = z.object({
+  title: z.string().trim().min(3).max(100),
+  price: z.number().int().min(0),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
+});
+
+const result = createCourseSchema.safeParse(req.body);
+```
+> Thay vì viết tay hàng chục câu if, ta dùng thư viện khai báo schema, ví dụ zod. Schema mô tả hình dạng dữ liệu hợp lệ. Hàm safeParse không ném lỗi mà trả về một object cho biết thành công hay không. Zod chỉ giữ lại các trường có trong schema, nên trường thừa như role tự bị loại bỏ. Ngoài zod còn có Joi hay express validator, ý tưởng đều giống nhau.
+
+# Middleware validate dùng lại được
+```js
+const validate = (schema) => (req, res, next) => {
+  const r = schema.safeParse(req.body);
+  if (!r.success) {
+    const errors = r.error.issues.map((i) => i.message);
+    return res.status(400).json({ errors });
+  }
+  req.body = r.data;
+  next();
+};
+app.post('/api/courses', validate(schema), createCourse);
+```
+> Ta gói việc kiểm tra thành một middleware nhận vào schema. Dữ liệu sai thì trả về bốn không không, kèm danh sách lỗi theo từng trường, để giao diện hiện đúng chỗ. Dữ liệu đúng thì gán bản đã làm sạch vào req body rồi gọi next. Nhờ vậy handler phía sau chỉ việc xử lý nghiệp vụ, và mọi route đều có cùng định dạng báo lỗi.
+@@content
+Mọi thứ đến từ bên ngoài (`req.body`, `req.query`, `req.params`, header) là **dữ liệu không đáng tin**. Giao diện kiểm tra kỹ đến đâu cũng vô ích, vì ai cũng gửi được request trực tiếp bằng `curl` hay Postman.
+
+## Validate gồm những lớp nào?
+
+1. **Kiểu**: `price` phải là số, `tags` phải là mảng.
+2. **Ràng buộc**: độ dài, khoảng giá trị, định dạng, giá trị nằm trong danh sách cho phép.
+3. **Danh sách trường được phép** (whitelist): chỉ lấy trường bạn khai báo, bỏ phần còn lại.
+
+> Cảnh báo: ném thẳng `req.body` vào câu lệnh `INSERT` hay `UPDATE` cho phép kẻ xấu gửi thêm `"role": "ADMIN"` hay `"price": 0` rồi tự nâng quyền, sửa giá. Lỗi này gọi là **mass assignment**. Luôn chọn từng trường được phép.
+
+## Viết tay cho dễ hiểu
+
+```js
+function validateCourse(body) {
+  const errors = {};
+  const title = typeof body?.title === 'string' ? body.title.trim() : '';
+  if (title.length < 3 || title.length > 100) {
+    errors.title = 'Tiêu đề từ 3 đến 100 ký tự';
+  }
+  if (!Number.isInteger(body?.price) || body.price < 0) {
+    errors.price = 'Giá phải là số nguyên không âm';
+  }
+  return { errors, value: { title, price: body?.price } };
+}
+
+console.log(validateCourse({ title: '  Node.js  ', price: 549000, role: 'ADMIN' }));
+console.log(validateCourse({ title: 'ab', price: -5 }));
+```
+
+Chạy thử: trường `role` không có trong `value`, vì ta chỉ lấy `title` và `price`.
+
+## Dùng thư viện schema (zod)
+
+Khi số trường tăng, viết tay rất dài. Thư viện schema như **zod**, Joi hay `express-validator` khai báo hình dạng dữ liệu hợp lệ:
+
+```js
+import { z } from 'zod';
+
+export const createCourseSchema = z.object({
+  title: z.string().trim().min(3, 'Tiêu đề tối thiểu 3 ký tự').max(100),
+  price: z.number().int().min(0, 'Giá không được âm'),
+  level: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
+});
+```
+
+`safeParse` không ném lỗi mà trả về `{ success, data }` hoặc `{ success: false, error }`. Zod mặc định **bỏ các trường không có trong schema**, nên `role` bị loại.
+
+## Middleware validate dùng lại được
+
+```js
+export const validate = (schema, source = 'body') => (req, res, next) => {
+  const result = schema.safeParse(req[source]);
+  if (!result.success) {
+    return res.status(400).json({
+      message: 'Dữ liệu không hợp lệ',
+      errors: result.error.issues.map((issue) => ({
+        field: issue.path.join('.'),
+        message: issue.message,
+      })),
+    });
+  }
+  req[source] = result.data;
+  next();
+};
+
+app.post('/api/courses', validate(createCourseSchema), createCourse);
+```
+
+> Lưu ý (Express 5): `req.query` là thuộc tính chỉ đọc, không gán lại được như Express 4. Với query, hãy lưu kết quả vào chỗ khác, ví dụ `res.locals.query = result.data`.
+
+## Query string luôn là chuỗi
+
+`?page=2&minPrice=100000` cho `page === '2'`. Phải ép kiểu trước khi so sánh, ví dụ `z.coerce.number().int().min(1).default(1)`. Cũng nhớ giới hạn kích thước body để chặn gói tin khổng lồ:
+
+```js
+app.use(express.json({ limit: '100kb' }));
+```
+
+## Báo lỗi sao cho dễ dùng
+
+| Nên | Tránh |
+|---|---|
+| `400` hoặc `422` với danh sách lỗi theo từng trường | `500` cho dữ liệu sai |
+| `{ field: 'price', message: 'Giá không được âm' }` | `"Invalid input"` chung chung |
+| Cùng một định dạng ở mọi route | Mỗi route một kiểu |
+
+### Ghi nhớ
+- Validate mọi dữ liệu vào ở server: kiểu, ràng buộc, trường được phép
+- Không bao giờ ném thẳng `req.body` vào câu lệnh ghi dữ liệu
+- Dùng thư viện schema và gói thành một middleware dùng lại
+- Query và params là chuỗi: ép kiểu trước khi dùng
+@@quiz 70
+? Giao diện web đã kiểm tra form rất kỹ. Vì sao server vẫn phải validate?
+- Vì trình duyệt cũ không chạy được JavaScript
++ Vì ai cũng có thể gửi request trực tiếp, bỏ qua giao diện
+- Vì validate ở server chạy nhanh hơn ở trình duyệt
+? Mass assignment là lỗi gì?
+- Gửi quá nhiều request cùng lúc
++ Nhận thẳng cả body vào câu lệnh ghi, khiến kẻ xấu đặt được trường không được phép như role
+- Lưu quá nhiều bản ghi trong một lần
+? Dữ liệu sai định dạng thì API nên trả mã nào?
+- 200 kèm chữ "error" trong body
+- 500 vì request lỗi
++ 400 (hoặc 422) kèm danh sách lỗi theo từng trường
+? Request GET /api/courses?page=2 thì req.query.page có giá trị gì?
+- Số 2
++ Chuỗi "2"
+- true
+
+@@lesson REST đúng cách: status code, phân trang và lọc
+@@slides
+# REST là gì?
+- Thiết kế API quanh tài nguyên (danh từ), không quanh hành động
+- Dùng phương thức HTTP để nói "làm gì"
+- Dùng mã trạng thái để nói "kết quả ra sao"
+> REST là một phong cách thiết kế API. Ý tưởng cốt lõi rất đơn giản: đường dẫn là danh từ, chỉ tài nguyên, như khóa học hay bài học. Còn phương thức HTTP là động từ, nói bạn muốn làm gì: get để lấy, post để tạo, put hoặc patch để sửa, delete để xóa. Thay vì đặt tên như get course list hay delete course, ta chỉ cần api courses với phương thức tương ứng.
+
+# Đường dẫn và phương thức
+```text
+GET    /api/courses            danh sách
+POST   /api/courses            tạo mới        -> 201
+GET    /api/courses/42         chi tiết
+PATCH  /api/courses/42         sửa một phần
+DELETE /api/courses/42         xóa            -> 204
+GET    /api/courses/42/lessons bài học của khóa 42
+```
+> Hãy nhìn bảng này. Danh từ số nhiều, nhất quán ở mọi nơi. Quan hệ cha con được thể hiện bằng đường dẫn lồng nhau, như bài học của khóa bốn mươi hai. Hãy để ý mã trạng thái: tạo mới trả về hai không một, nghĩa là created. Xóa thành công trả về hai không bốn, nghĩa là không có nội dung gì để trả.
+
+# Mã trạng thái: chọn đúng để client hiểu
+- 200, 201, 204: thành công
+- 400, 422: dữ liệu gửi lên sai
+- 401: chưa đăng nhập; 403: đã đăng nhập nhưng không đủ quyền
+- 404: không có; 409: xung đột, ví dụ email đã tồn tại
+- 429: gọi quá nhiều; 500: lỗi phía server
+> Mã trạng thái là ngôn ngữ chung giữa server và client, nên hãy chọn cho đúng. Cặp dễ nhầm nhất là bốn không một và bốn không ba. Bốn không một nghĩa là tôi chưa biết bạn là ai, hãy đăng nhập. Bốn không ba nghĩa là tôi biết bạn rồi, nhưng bạn không có quyền. Còn bốn không chín dùng khi yêu cầu xung đột với trạng thái hiện có, như đăng ký bằng email đã tồn tại.
+
+# Phân trang, lọc, sắp xếp
+- Địa chỉ: /api/courses?page=2&limit=10&level=BEGINNER&sort=-price
+- Phản hồi gồm data và meta
+```json
+{
+  "data": [],
+  "meta": { "page": 2, "limit": 10, "total": 95, "totalPages": 10 }
+}
+```
+> Danh sách không bao giờ nên trả về toàn bộ. Hãy dùng tham số page và limit để phân trang, và luôn đặt giới hạn trên cho limit. Lọc và sắp xếp cũng đi qua query string. Một quy ước phổ biến là dấu trừ trước tên trường để sắp xếp giảm dần. Phản hồi gồm phần data và phần meta, để giao diện biết có bao nhiêu trang mà vẽ nút bấm. Bài tập của bạn là tự tính phần meta này.
+@@content
+REST thiết kế API quanh **tài nguyên** (danh từ) và dùng chính các tính năng của HTTP: phương thức để nói "làm gì", mã trạng thái để nói "kết quả ra sao".
+
+## Đặt tên và chọn phương thức
+
+| Việc cần làm | Phương thức và đường dẫn | Thành công |
+|---|---|---|
+| Lấy danh sách | `GET /api/courses` | `200` |
+| Xem chi tiết | `GET /api/courses/42` | `200` hoặc `404` |
+| Tạo mới | `POST /api/courses` | `201` (kèm header `Location`) |
+| Thay cả tài nguyên | `PUT /api/courses/42` | `200` |
+| Sửa một phần | `PATCH /api/courses/42` | `200` |
+| Xóa | `DELETE /api/courses/42` | `204` |
+| Danh sách con | `GET /api/courses/42/lessons` | `200` |
+
+- Dùng **danh từ số nhiều**, chữ thường, nhất quán: `/api/courses`, không phải `/api/getCourse`.
+- `GET`, `PUT`, `DELETE` là **idempotent** (gọi nhiều lần cho kết quả như gọi một lần); `POST` thì không.
+- Hành động không khớp CRUD vẫn được phép dưới dạng danh từ phụ: `POST /api/courses/42/publish`.
+- Đưa phiên bản vào đường dẫn khi cần: `/api/v1/...`.
+
+## Mã trạng thái hay dùng
+
+| Mã | Ý nghĩa | Khi nào dùng |
+|---|---|---|
+| `200` | OK | Đọc, sửa thành công |
+| `201` | Created | Tạo mới thành công |
+| `204` | No Content | Xóa thành công, không có body |
+| `400` | Bad Request | Dữ liệu sai cú pháp hoặc thiếu |
+| `401` | Unauthorized | Chưa đăng nhập hoặc token sai, hết hạn |
+| `403` | Forbidden | Đã đăng nhập nhưng không đủ quyền |
+| `404` | Not Found | Không có tài nguyên |
+| `409` | Conflict | Xung đột: email đã tồn tại, thao tác trái trạng thái |
+| `422` | Unprocessable Content | Đúng cú pháp nhưng sai nghiệp vụ (nhiều API dùng cho lỗi validate) |
+| `429` | Too Many Requests | Gọi quá giới hạn |
+| `500` | Internal Server Error | Lỗi phía server |
+
+> Dễ sai: trả `200` kèm `{ "success": false }` cho lỗi. Client, công cụ giám sát và bộ nhớ đệm đều dựa vào mã trạng thái nên sẽ hiểu nhầm là thành công. Về lỗi validate, chọn `400` hay `422` đều được, miễn cả API nhất quán.
+
+## Phân trang
+
+Không bao giờ trả toàn bộ bảng. Dùng `page` và `limit`, **luôn chặn giới hạn trên** của `limit`:
+
+```text
+GET /api/courses?page=2&limit=10
+```
+
+```json
+{
+  "data": [],
+  "meta": { "page": 2, "limit": 10, "total": 95, "totalPages": 10 }
+}
+```
+
+Trong SQL: `LIMIT ? OFFSET ?` với `offset = (page - 1) * limit`. Tính thử:
+
+```js
+const total = 95;
+const limit = 10;
+
+for (const page of [1, 2, 10]) {
+  console.log({ page, offset: (page - 1) * limit, totalPages: Math.ceil(total / limit) });
+}
+```
+
+Phân trang theo `OFFSET` đơn giản nhưng chậm dần khi `offset` rất lớn. Với dữ liệu khổng lồ hoặc cuộn vô hạn, dùng **cursor**: `?after=<id cuối cùng>` rồi `WHERE id < ? ORDER BY id DESC LIMIT ?`.
+
+## Lọc và sắp xếp
+
+```text
+GET /api/courses?level=BEGINNER&minPrice=0&maxPrice=500000&sort=-price
+```
+
+- Mỗi bộ lọc là một tham số; bỏ qua tham số không có.
+- `sort=price` tăng dần, `sort=-price` giảm dần. **Chỉ cho sắp xếp theo danh sách trường cho phép**, vì tên cột không thể truyền bằng placeholder SQL (sẽ học ở bài kết nối SQL).
+
+> Mẹo: tạo một định dạng lỗi chung và dùng cho cả API, ví dụ `{ "message": "...", "errors": [{ "field": "price", "message": "..." }] }`. Nhờ vậy giao diện chỉ cần một đoạn code xử lý lỗi.
+
+### Ghi nhớ
+- Đường dẫn là danh từ số nhiều; phương thức HTTP là động từ
+- `401` là chưa xác thực, `403` là không đủ quyền, `409` là xung đột
+- Luôn phân trang và chặn `limit`; trả `meta` để giao diện vẽ nút trang
+- Sắp xếp và lọc chỉ nhận trường nằm trong danh sách cho phép
+@@exercise buildPageMeta | Tính thông tin phân trang
+Viết hàm `buildPageMeta({ total, page, limit })` trả về `{ page, limit, offset, total, totalPages, hasNext, hasPrev }`. `page` và `limit` có thể là chuỗi lấy từ query, hoặc bị thiếu.
+
+- `page`: đổi sang số; nếu không phải số nguyên từ 1 trở lên thì dùng `1`.
+- `limit`: đổi sang số; nếu không phải số nguyên từ 1 trở lên thì dùng `10`; lớn hơn `50` thì giảm xuống `50`.
+- `offset = (page - 1) * limit`, `totalPages = Math.ceil(total / limit)` (bằng `0` khi `total` là `0`).
+- `hasNext` là `true` khi `page < totalPages`; `hasPrev` là `true` khi `page > 1`. Trang vượt quá số trang vẫn giữ nguyên số trang người dùng yêu cầu.
+
+```js
+buildPageMeta({ total: 95, page: '2', limit: '20' })
+// { page: 2, limit: 20, offset: 20, total: 95, totalPages: 5, hasNext: true, hasPrev: true }
+```
+@@starter
+function buildPageMeta({ total, page, limit }) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function buildPageMeta({ total, page, limit }) {
+  let p = Number(page);
+  if (!Number.isInteger(p) || p < 1) p = 1;
+  let l = Number(limit);
+  if (!Number.isInteger(l) || l < 1) l = 10;
+  l = Math.min(l, 50);
+  const totalPages = Math.ceil(total / l);
+  return {
+    page: p,
+    limit: l,
+    offset: (p - 1) * l,
+    total,
+    totalPages,
+    hasNext: p < totalPages,
+    hasPrev: p > 1,
+  };
+}
+@@tests
+[[{"total": 95, "page": "2", "limit": "20"}], {"page": 2, "limit": 20, "offset": 20, "total": 95, "totalPages": 5, "hasNext": true, "hasPrev": true}]
+[[{"total": 95}], {"page": 1, "limit": 10, "offset": 0, "total": 95, "totalPages": 10, "hasNext": true, "hasPrev": false}]
+[[{"total": 0, "page": 1, "limit": 10}], {"page": 1, "limit": 10, "offset": 0, "total": 0, "totalPages": 0, "hasNext": false, "hasPrev": false}]
+~[[{"total": 120, "page": "3", "limit": "1000"}], {"page": 3, "limit": 50, "offset": 100, "total": 120, "totalPages": 3, "hasNext": false, "hasPrev": true}]
+~[[{"total": 30, "page": "abc", "limit": "-5"}], {"page": 1, "limit": 10, "offset": 0, "total": 30, "totalPages": 3, "hasNext": true, "hasPrev": false}]
+~[[{"total": 20, "page": 9, "limit": 10}], {"page": 9, "limit": 10, "offset": 80, "total": 20, "totalPages": 2, "hasNext": false, "hasPrev": true}]
+~[[{"total": 7, "page": 0, "limit": 2.5}], {"page": 1, "limit": 10, "offset": 0, "total": 7, "totalPages": 1, "hasNext": false, "hasPrev": false}]
+~[[{"total": 10, "page": 1, "limit": 10}], {"page": 1, "limit": 10, "offset": 0, "total": 10, "totalPages": 1, "hasNext": false, "hasPrev": false}]
+@@quiz 70
+? Người dùng đã đăng nhập nhưng cố xóa khóa học của người khác. API nên trả mã nào?
+- 401
++ 403
+- 404
+- 500
+? Tạo khóa học mới thành công qua POST /api/courses, mã trạng thái phù hợp nhất là gì?
+- 200 kèm { success: true }
++ 201 Created
+- 204 No Content
+? Đăng ký bằng email đã tồn tại thì trả mã nào là hợp lý nhất?
+- 401 Unauthorized
+- 404 Not Found
++ 409 Conflict
+? Vì sao phải đặt giới hạn trên cho tham số limit của phân trang?
+- Để câu SQL luôn chạy đúng cú pháp
++ Để client không thể xin về hàng triệu bản ghi trong một lần gọi
+- Để tránh phải tính totalPages
+?? Cách đặt tên endpoint nào đúng tinh thần REST?
++ GET /api/courses/42/lessons
++ DELETE /api/courses/42
+- GET /api/getCourseById?id=42
+- POST /api/deleteCourse
+
+@@section Phần 3: Dữ liệu, bảo mật và triển khai
+
+@@lesson Kết nối SQL an toàn với placeholder
+@@slides
+# API cần một nơi lưu dữ liệu
+- Cơ sở dữ liệu quan hệ: MySQL, PostgreSQL
+- Node nói chuyện với DB qua một thư viện (driver)
+- Khóa học dùng mysql2 với kết nối dạng pool
+> Đến giờ dữ liệu của ta nằm trong một mảng, và mất khi khởi động lại server. API thật cần cơ sở dữ liệu. Trong bài này ta dùng MySQL với thư viện mysql2. Nhưng trọng tâm không phải là cú pháp, mà là một lỗ hổng bảo mật nổi tiếng nhất thế giới web: SQL injection, và cách tránh nó một cách triệt để, chỉ bằng một thói quen.
+
+# Kết nối bằng pool
+```js
+import mysql from 'mysql2/promise';
+
+export const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  connectionLimit: 10,
+});
+
+const [rows] = await pool.query(
+  'SELECT id, title FROM courses WHERE level = ?',
+  [level],
+);
+```
+> Thay vì mở một kết nối cho mỗi request, ta tạo một pool, tức là một nhóm kết nối được tái sử dụng. Thông tin đăng nhập lấy từ biến môi trường, không viết cứng trong code. Hàm query trả về một mảng hai phần tử, ta lấy phần đầu là các dòng kết quả. Hãy để ý dấu hỏi chấm trong câu SQL. Đó là placeholder, và nó là nhân vật chính của bài này.
+
+# SQL injection xảy ra thế nào
+```js
+const email = "' OR '1'='1";
+
+const bad = "SELECT * FROM users WHERE email = '" + email + "'";
+console.log(bad);
+```
+> Hãy chạy đoạn này. Kẻ tấn công nhập vào ô email một chuỗi lạ. Vì ta ghép chuỗi trực tiếp, câu SQL trở thành: chọn tất cả người dùng mà email bằng rỗng, hoặc một bằng một. Điều kiện sau luôn đúng, nên câu lệnh trả về toàn bộ người dùng. Biến thể nặng hơn còn xóa cả bảng. Gốc rễ là dữ liệu của người dùng bị trộn vào phần lệnh, nên cơ sở dữ liệu không phân biệt được đâu là lệnh, đâu là dữ liệu.
+
+# Placeholder tách lệnh khỏi dữ liệu
+```js
+const [rows] = await pool.query(
+  'SELECT * FROM users WHERE email = ?',
+  [email],
+);
+```
+> Với placeholder, câu lệnh và dữ liệu đi riêng. Dấu hỏi chấm chỉ giữ chỗ cho một giá trị, và giá trị trong mảng luôn được coi là dữ liệu thuần, không bao giờ được hiểu là lệnh. Dù kẻ tấn công nhập gì, cùng lắm là không tìm thấy email nào khớp. Quy tắc cho cả khóa học: không bao giờ ghép giá trị từ bên ngoài vào chuỗi SQL. Luôn dùng dấu hỏi chấm.
+
+# Chỗ placeholder không làm được
+```js
+const sorts = { price: 'price ASC', '-price': 'price DESC' };
+const order = Object.hasOwn(sorts, sort) ? sorts[sort] : 'id DESC';
+
+const sql = `SELECT id, title FROM courses ORDER BY ${order} LIMIT ? OFFSET ?`;
+```
+> Placeholder chỉ thay được giá trị, không thay được tên cột hay hướng sắp xếp. Với những chỗ đó, ta dùng danh sách cho phép. Người dùng chỉ được chọn một khóa trong danh sách cố định, còn đoạn SQL thật do ta viết sẵn. Giá trị lạ thì dùng mặc định, tuyệt đối không ghép thẳng. Bài tập của bạn sẽ là viết hàm dựng câu truy vấn với đúng nguyên tắc này.
+@@content
+API thật cần cơ sở dữ liệu. Bài này dùng **MySQL** với thư viện `mysql2` (`npm install mysql2`); nguyên tắc an toàn giống hệt với PostgreSQL hay SQLite.
+
+## Kết nối bằng pool
+
+```js
+import mysql from 'mysql2/promise';
+
+export const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+});
+```
+
+**Pool** giữ sẵn một nhóm kết nối và cho các request mượn rồi trả lại, nhanh hơn nhiều so với mở kết nối mới mỗi lần. Thông tin đăng nhập lấy từ biến môi trường, không viết cứng trong code.
+
+## Đọc và ghi dữ liệu
+
+```js
+// SELECT trả về [rows, fields]
+const [rows] = await pool.query(
+  'SELECT id, title, price FROM courses WHERE level = ? AND price <= ?',
+  [level, maxPrice],
+);
+
+// INSERT trả về [kếtQuả], trong đó có insertId và affectedRows
+const [result] = await pool.query(
+  'INSERT INTO courses (title, price, level) VALUES (?, ?, ?)',
+  [title, price, level],
+);
+console.log(result.insertId);
+```
+
+Với mệnh đề `IN`, dùng `pool.query` và truyền cả mảng: `WHERE id IN (?)` với tham số `[[1, 2, 3]]`.
+
+## SQL injection
+
+Ghép chuỗi trực tiếp là con đường của lỗ hổng. Chạy thử để xem câu SQL bị biến dạng ra sao:
+
+```js
+const email = "' OR '1'='1";
+
+const bad = "SELECT * FROM users WHERE email = '" + email + "'";
+console.log(bad);
+// SELECT * FROM users WHERE email = '' OR '1'='1'  -> điều kiện luôn đúng
+```
+
+Kẻ tấn công còn có thể đăng nhập không cần mật khẩu, đọc dữ liệu của bảng khác, hoặc xóa dữ liệu. Nguyên nhân gốc: **dữ liệu của người dùng bị trộn vào phần lệnh**.
+
+> Cảnh báo: dùng template string `${...}` hay phép nối `+` để đưa giá trị vào SQL đều nguy hiểm như nhau, dù trông "gọn" hơn. Thêm `trim()` hay kiểm tra độ dài cũng **không** thay thế được placeholder.
+
+## Placeholder tách lệnh khỏi dữ liệu
+
+```js
+const [rows] = await pool.query(
+  'SELECT * FROM users WHERE email = ?',
+  [email],
+);
+```
+
+Mỗi `?` nhận một giá trị trong mảng và nó luôn được coi là **dữ liệu**, kể cả khi chứa dấu nháy, `OR`, hay `DROP TABLE`. Tìm kiếm gần đúng cũng làm như vậy: ghép dấu `%` vào **giá trị**, không ghép vào câu lệnh.
+
+```js
+await pool.query('SELECT id FROM courses WHERE title LIKE ?', [`%${q}%`]);
+```
+
+## Tên cột và hướng sắp xếp: dùng danh sách cho phép
+
+Placeholder chỉ thay được **giá trị**, không thay được tên cột, tên bảng hay `ASC`/`DESC`. Với chúng, để người dùng chọn **một khóa** trong danh sách cố định, còn đoạn SQL thật do bạn viết sẵn:
+
+```js
+const SORTS = { price: 'price ASC', '-price': 'price DESC', title: 'title ASC' };
+
+function orderBy(sort) {
+  return Object.hasOwn(SORTS, sort) ? SORTS[sort] : 'id DESC';
+}
+
+console.log(orderBy('-price'));
+console.log(orderBy('price; DROP TABLE courses')); // giá trị lạ: dùng mặc định
+console.log(orderBy('constructor'));               // vẫn an toàn nhờ Object.hasOwn
+```
+
+> Dễ sai: tra cứu `SORTS[sort]` mà không kiểm tra bằng `Object.hasOwn` thì giá trị như `'constructor'` hay `'toString'` trả về hàm có sẵn của object, không phải `undefined`.
+
+## Transaction: nhiều bước, hoặc cả hai hoặc không
+
+Khi nhiều câu lệnh phải thành công cùng nhau (ví dụ tạo đơn hàng rồi trừ tồn kho), dùng transaction:
+
+```js
+const conn = await pool.getConnection();
+try {
+  await conn.beginTransaction();
+  const [order] = await conn.query('INSERT INTO orders (user_id) VALUES (?)', [userId]);
+  await conn.query('INSERT INTO order_items (order_id, course_id) VALUES (?, ?)', [order.insertId, courseId]);
+  await conn.commit();
+} catch (err) {
+  await conn.rollback();
+  throw err;
+} finally {
+  conn.release(); // luôn trả kết nối về pool
+}
+```
+
+> Mẹo: tách mọi câu SQL vào một lớp riêng (repository hoặc model), như `findCourseById(id)`. Handler của Express không nên chứa chuỗi SQL, và sau này đổi cơ sở dữ liệu cũng dễ hơn.
+
+### Ghi nhớ
+- Dùng pool và lấy thông tin kết nối từ biến môi trường
+- Mọi giá trị từ bên ngoài đi qua placeholder `?`, không ghép chuỗi
+- Tên cột, hướng sắp xếp: chọn từ danh sách cho phép
+- Nhiều bước phụ thuộc nhau: transaction, nhớ `release()`
+@@exercise buildCourseQuery | Dựng câu truy vấn an toàn
+Viết hàm `buildCourseQuery(filters)` trả về `{ sql, params }`. `filters` có thể chứa: `q`, `level`, `category`, `minPrice`, `maxPrice`, `sort`, `limit`, `offset`.
+
+Một giá trị bị coi là **không có** khi là `undefined`, `null` hoặc chuỗi rỗng (số `0` vẫn là có). Câu SQL bắt đầu bằng `SELECT id, title, price FROM courses`. Thêm điều kiện theo **đúng thứ tự** dưới đây, nối bằng ` AND ` sau ` WHERE `:
+
+| Bộ lọc | Điều kiện | Tham số |
+|---|---|---|
+| `q` | `title LIKE ?` | `` `%${q}%` `` |
+| `level` | `level = ?` | giá trị gốc |
+| `category` | `category_id = ?` | giá trị gốc |
+| `minPrice` | `price >= ?` | giá trị gốc |
+| `maxPrice` | `price <= ?` | giá trị gốc |
+
+Sau đó thêm ` ORDER BY <thứ tự> LIMIT ? OFFSET ?`. Thứ tự lấy từ danh sách cho phép: `price` là `price ASC`, `-price` là `price DESC`, `title` là `title ASC`; giá trị khác hoặc không có thì dùng `id DESC`. Hai tham số cuối là `limit` (mặc định `10`) và `offset` (mặc định `0`).
+
+```js
+buildCourseQuery({ level: 'BEGINNER', maxPrice: 500000 })
+// {
+//   sql: 'SELECT id, title, price FROM courses WHERE level = ? AND price <= ? ORDER BY id DESC LIMIT ? OFFSET ?',
+//   params: ['BEGINNER', 500000, 10, 0],
+// }
+```
+@@starter
+function buildCourseQuery(filters) {
+  const where = [];
+  const params = [];
+  // Viết code của bạn ở đây
+  return { sql: 'SELECT id, title, price FROM courses', params };
+}
+@@solution
+function buildCourseQuery(filters) {
+  const has = (v) => v !== undefined && v !== null && v !== '';
+  const where = [];
+  const params = [];
+  if (has(filters.q)) {
+    where.push('title LIKE ?');
+    params.push(`%${filters.q}%`);
+  }
+  if (has(filters.level)) {
+    where.push('level = ?');
+    params.push(filters.level);
+  }
+  if (has(filters.category)) {
+    where.push('category_id = ?');
+    params.push(filters.category);
+  }
+  if (has(filters.minPrice)) {
+    where.push('price >= ?');
+    params.push(filters.minPrice);
+  }
+  if (has(filters.maxPrice)) {
+    where.push('price <= ?');
+    params.push(filters.maxPrice);
+  }
+  const orders = { price: 'price ASC', '-price': 'price DESC', title: 'title ASC' };
+  const order = Object.hasOwn(orders, filters.sort) ? orders[filters.sort] : 'id DESC';
+  let sql = 'SELECT id, title, price FROM courses';
+  if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
+  sql += ` ORDER BY ${order} LIMIT ? OFFSET ?`;
+  params.push(has(filters.limit) ? filters.limit : 10, has(filters.offset) ? filters.offset : 0);
+  return { sql, params };
+}
+@@tests
+[[{}], {"sql": "SELECT id, title, price FROM courses ORDER BY id DESC LIMIT ? OFFSET ?", "params": [10, 0]}]
+[[{"level": "BEGINNER", "maxPrice": 500000}], {"sql": "SELECT id, title, price FROM courses WHERE level = ? AND price <= ? ORDER BY id DESC LIMIT ? OFFSET ?", "params": ["BEGINNER", 500000, 10, 0]}]
+[[{"q": "node", "sort": "-price", "limit": 5, "offset": 10}], {"sql": "SELECT id, title, price FROM courses WHERE title LIKE ? ORDER BY price DESC LIMIT ? OFFSET ?", "params": ["%node%", 5, 10]}]
+~[[{"q": "'; DROP TABLE courses; --"}], {"sql": "SELECT id, title, price FROM courses WHERE title LIKE ? ORDER BY id DESC LIMIT ? OFFSET ?", "params": ["%'; DROP TABLE courses; --%", 10, 0]}]
+~[[{"sort": "price; DROP TABLE x"}], {"sql": "SELECT id, title, price FROM courses ORDER BY id DESC LIMIT ? OFFSET ?", "params": [10, 0]}]
+~[[{"sort": "constructor"}], {"sql": "SELECT id, title, price FROM courses ORDER BY id DESC LIMIT ? OFFSET ?", "params": [10, 0]}]
+~[[{"minPrice": 0, "category": 3, "level": ""}], {"sql": "SELECT id, title, price FROM courses WHERE category_id = ? AND price >= ? ORDER BY id DESC LIMIT ? OFFSET ?", "params": [3, 0, 10, 0]}]
+~[[{"q": "a", "level": "ADVANCED", "category": 2, "minPrice": 100, "maxPrice": 900, "sort": "title"}], {"sql": "SELECT id, title, price FROM courses WHERE title LIKE ? AND level = ? AND category_id = ? AND price >= ? AND price <= ? ORDER BY title ASC LIMIT ? OFFSET ?", "params": ["%a%", "ADVANCED", 2, 100, 900, 10, 0]}]
+~[[{"sort": "title", "limit": 20, "offset": 0}], {"sql": "SELECT id, title, price FROM courses ORDER BY title ASC LIMIT ? OFFSET ?", "params": [20, 0]}]
+@@quiz 70
+? Cách nào chống SQL injection đúng?
+- Dùng template string và bỏ dấu nháy đơn trong dữ liệu
+- Kiểm tra độ dài của chuỗi người dùng nhập
++ Dùng placeholder ? và truyền giá trị trong mảng tham số
+? Người dùng chọn cột để sắp xếp qua ?sort=. Placeholder ? có dùng cho tên cột được không?
+- Được, miễn là bọc giá trị trong dấu nháy
++ Không, placeholder chỉ thay giá trị. Tên cột phải chọn từ danh sách cho phép do server định nghĩa
+- Chỉ được với câu lệnh DELETE
+? Vì sao dùng pool kết nối thay vì mở kết nối mới cho mỗi request?
+- Vì pool tự kiểm tra SQL injection
++ Vì tái sử dụng kết nối có sẵn nhanh hơn và kiểm soát được số kết nối tối đa
+- Vì MySQL chỉ cho mở đúng một kết nối
+? Trong đoạn transaction, vì sao conn.release() đặt trong finally?
+- Để giảm số dòng code
++ Để kết nối luôn được trả về pool, kể cả khi có lỗi
+- Để commit chạy trước rollback
+
+@@lesson Xác thực người dùng với bcrypt và JWT
+@@slides
+# Xác thực và phân quyền
+- Xác thực: bạn là ai?
+- Phân quyền: bạn được làm gì?
+- Hai việc khác nhau, hai mã lỗi khác nhau
+> Hai khái niệm này hay bị lẫn. Xác thực trả lời câu hỏi bạn là ai, thường bằng email và mật khẩu. Phân quyền trả lời câu hỏi bạn được làm gì, ví dụ chỉ quản trị viên mới được xóa khóa học. Chúng khác nhau, và khi thất bại, trả về hai mã lỗi khác nhau: bốn không một cho xác thực, bốn không ba cho phân quyền.
+
+# Không bao giờ lưu mật khẩu thật
+```js
+import bcrypt from 'bcrypt';
+
+const hash = await bcrypt.hash(password, 10);
+
+const ok = await bcrypt.compare(password, user.passwordHash);
+```
+> Cơ sở dữ liệu có thể bị lộ. Nếu bạn lưu mật khẩu nguyên văn, kẻ tấn công có ngay tài khoản của mọi người, và nhiều người dùng chung mật khẩu ở nhiều nơi. Vì vậy ta chỉ lưu bản băm bằng thuật toán chuyên dụng như bcrypt. Bcrypt cố ý chạy chậm, và tự thêm một chuỗi ngẫu nhiên gọi là salt, nên cùng một mật khẩu cho ra hai bản băm khác nhau. Con số mười là độ khó, tăng một đơn vị thì thời gian gấp đôi.
+
+# JWT: tấm vé có chữ ký
+```js
+import jwt from 'jsonwebtoken';
+
+const token = jwt.sign(
+  { sub: user.id, role: user.role },
+  process.env.JWT_SECRET,
+  { expiresIn: '15m' },
+);
+
+const payload = jwt.verify(token, process.env.JWT_SECRET);
+```
+> Sau khi đăng nhập đúng, server cấp cho người dùng một token, dạng JWT. Hãy coi nó như tấm vé có chữ ký. Bên trong có thông tin như mã người dùng và vai trò, kèm thời điểm hết hạn. Server ký bằng một khóa bí mật. Về sau, người dùng gửi tấm vé này kèm mỗi request, server kiểm tra chữ ký, không cần tra cơ sở dữ liệu. Điều quan trọng: JWT chỉ được ký, không được mã hóa, nên ai cũng đọc được nội dung. Đừng bỏ mật khẩu hay thông tin nhạy cảm vào đó.
+
+# Middleware xác thực và phân quyền
+```js
+function authenticate(req, res, next) {
+  const token = (req.get('Authorization') ?? '').split(' ')[1];
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ message: 'Token không hợp lệ' });
+  }
+}
+const requireRole = (...roles) => (req, res, next) =>
+  roles.includes(req.user.role) ? next() : res.sendStatus(403);
+```
+> Đây là hai middleware cốt lõi. Authenticate đọc header Authorization, tách lấy token, kiểm tra chữ ký và hạn dùng. Thành công thì gắn thông tin người dùng vào request. Thất bại thì trả bốn không một. Còn requireRole chạy sau, kiểm tra vai trò, và nếu không đủ quyền thì trả bốn không ba. Bạn dùng chúng bằng cách xếp vào trước handler, như authenticate rồi requireRole admin. Trong bài tập, bạn sẽ viết phần lõi quyết định trả về mã nào.
+@@content
+**Xác thực** (authentication) trả lời "bạn là ai"; **phân quyền** (authorization) trả lời "bạn được làm gì". Thất bại ở bước đầu là `401`, ở bước sau là `403`.
+
+## Băm mật khẩu bằng bcrypt
+
+Không bao giờ lưu mật khẩu nguyên văn, và không dùng `sha256` thuần để băm mật khẩu (quá nhanh, dễ dò). Dùng thuật toán chuyên dụng chạy chậm có chủ ý:
+
+```js
+import bcrypt from 'bcrypt'; // hoặc 'bcryptjs' nếu không muốn biên dịch gói native
+
+const SALT_ROUNDS = 10; // độ khó: mỗi +1 thì tốn thời gian gấp đôi
+
+export async function registerUser(email, password) {
+  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
+  await pool.query('INSERT INTO users (email, password_hash) VALUES (?, ?)', [email, passwordHash]);
+}
+
+export async function checkPassword(user, password) {
+  return bcrypt.compare(password, user.password_hash);
+}
+```
+
+- bcrypt tự sinh **salt** và nhúng vào bản băm, nên hai người cùng mật khẩu vẫn có hai bản băm khác nhau.
+- Chỉ có `compare` mới so sánh được; bạn không "giải ngược" bản băm.
+- Chỉ dùng phiên bản bất đồng bộ (`hash`, `compare`), tránh `hashSync` chặn event loop.
+- bcrypt chỉ xét 72 byte đầu của mật khẩu, nên đặt giới hạn độ dài mật khẩu hợp lý.
+
+> Lưu ý: khi đăng nhập sai, luôn trả **cùng một thông báo** cho "email không tồn tại" và "sai mật khẩu" ("Email hoặc mật khẩu không đúng"). Nếu hai trường hợp khác nhau, kẻ xấu dò được email nào đã đăng ký.
+
+## JWT là gì?
+
+JWT (JSON Web Token) gồm ba phần cách nhau bằng dấu chấm: `header.payload.signature`. Mỗi phần là JSON mã hóa base64url; **chữ ký** được tạo từ khóa bí mật của server.
+
+```json
+{ "sub": 7, "role": "USER", "iat": 1767000000, "exp": 1767000900 }
+```
+
+`sub` là mã người dùng, `iat` là lúc cấp, `exp` là lúc hết hạn (tính bằng giây từ 1/1/1970). Điểm cần nhớ:
+
+- JWT được **ký**, không được **mã hóa**: ai cầm token cũng đọc được payload. Không đặt mật khẩu hay dữ liệu nhạy cảm vào đó.
+- Sửa payload thì chữ ký không khớp, `verify` sẽ từ chối.
+- Khóa bí mật phải dài, ngẫu nhiên, lấy từ biến môi trường, không commit.
+
+## Cấp và kiểm tra token
+
+```js
+import jwt from 'jsonwebtoken';
+
+export function signAccessToken(user) {
+  return jwt.sign(
+    { sub: user.id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: '15m', algorithm: 'HS256' },
+  );
+}
+
+export function authenticate(req, res, next) {
+  const [scheme, token] = (req.get('Authorization') ?? '').split(' ');
+  if (scheme !== 'Bearer' || !token) {
+    return res.status(401).json({ message: 'Thiếu token đăng nhập' });
+  }
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    next();
+  } catch {
+    res.status(401).json({ message: 'Token không hợp lệ hoặc đã hết hạn' });
+  }
+}
+
+export const requireRole = (...roles) => (req, res, next) =>
+  roles.includes(req.user.role)
+    ? next()
+    : res.status(403).json({ message: 'Bạn không có quyền thực hiện thao tác này' });
+
+app.delete('/api/courses/:id', authenticate, requireRole('ADMIN'), deleteCourse);
+```
+
+Client gửi token trong header `Authorization: Bearer <token>`. Hãy chỉ định rõ `algorithms` khi `verify`.
+
+## Access token và refresh token
+
+| | Access token | Refresh token |
+|---|---|---|
+| Hạn dùng | Ngắn (khoảng 15 phút) | Dài (nhiều ngày) |
+| Gửi kèm | Mọi request API | Chỉ khi xin access token mới |
+| Lưu ở server | Không | Có, nên lưu bản băm để thu hồi được |
+
+Token đã cấp không "rút lại" được cho đến khi hết hạn, nên access token phải ngắn. Refresh token cho phép đăng xuất thật sự: xóa nó khỏi cơ sở dữ liệu là xong.
+
+> Cảnh báo: token để trong `localStorage` bị đọc được nếu trang dính XSS; cookie `httpOnly` thì JavaScript không đọc được nhưng cần phòng CSRF. Không có lựa chọn hoàn hảo; điều quan trọng là hiểu đánh đổi và chống XSS thật tốt.
+
+### Ghi nhớ
+- Mật khẩu chỉ lưu bản băm bcrypt; so sánh bằng `bcrypt.compare`
+- JWT được ký chứ không mã hóa; access token ngắn hạn, refresh token lưu phía server
+- `401`: chưa xác thực hoặc token hỏng, hết hạn; `403`: đã xác thực nhưng không đủ quyền
+- Đăng nhập sai: dùng một thông báo chung
+@@exercise checkAccess | Quyết định 401 hay 403
+Viết hàm `checkAccess(payload, now, requiredRole)` quyết định một request có được đi tiếp không. `payload` là nội dung token đã giải mã (hoặc `null` nếu không có token hay chữ ký sai), `now` là thời gian hiện tại tính bằng giây, `requiredRole` là vai trò yêu cầu (hoặc `null` nếu route chỉ cần đăng nhập).
+
+Kiểm tra **theo thứ tự** và trả về kết quả đầu tiên khớp:
+
+1. `payload` là `null`: `{ ok: false, status: 401, reason: 'NO_TOKEN' }`.
+2. `payload.exp` không phải số: `{ ok: false, status: 401, reason: 'INVALID_TOKEN' }`.
+3. `payload.exp <= now`: `{ ok: false, status: 401, reason: 'TOKEN_EXPIRED' }`.
+4. Có `requiredRole`, `payload.role` khác nó và không phải `'ADMIN'`: `{ ok: false, status: 403, reason: 'FORBIDDEN' }`.
+5. Còn lại: `{ ok: true, status: 200, userId: payload.sub }`.
+
+```js
+checkAccess({ sub: 7, role: 'USER', exp: 2000 }, 1000, null)
+// { ok: true, status: 200, userId: 7 }
+checkAccess({ sub: 7, role: 'USER', exp: 2000 }, 1000, 'ADMIN')
+// { ok: false, status: 403, reason: 'FORBIDDEN' }
+```
+@@starter
+function checkAccess(payload, now, requiredRole) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function checkAccess(payload, now, requiredRole) {
+  if (payload === null || payload === undefined) return { ok: false, status: 401, reason: 'NO_TOKEN' };
+  if (typeof payload.exp !== 'number') return { ok: false, status: 401, reason: 'INVALID_TOKEN' };
+  if (payload.exp <= now) return { ok: false, status: 401, reason: 'TOKEN_EXPIRED' };
+  if (requiredRole && payload.role !== requiredRole && payload.role !== 'ADMIN') {
+    return { ok: false, status: 403, reason: 'FORBIDDEN' };
+  }
+  return { ok: true, status: 200, userId: payload.sub };
+}
+@@tests
+[[null, 1000, null], {"ok": false, "status": 401, "reason": "NO_TOKEN"}]
+[[{"sub": 7, "role": "USER", "exp": 2000}, 1000, null], {"ok": true, "status": 200, "userId": 7}]
+[[{"sub": 7, "role": "USER", "exp": 900}, 1000, null], {"ok": false, "status": 401, "reason": "TOKEN_EXPIRED"}]
+[[{"sub": 7, "role": "USER", "exp": 2000}, 1000, "ADMIN"], {"ok": false, "status": 403, "reason": "FORBIDDEN"}]
+~[[{"sub": 1, "role": "ADMIN", "exp": 2000}, 1000, "INSTRUCTOR"], {"ok": true, "status": 200, "userId": 1}]
+~[[{"sub": 7, "role": "USER", "exp": 1000}, 1000, null], {"ok": false, "status": 401, "reason": "TOKEN_EXPIRED"}]
+~[[{"sub": 7, "role": "USER"}, 1000, null], {"ok": false, "status": 401, "reason": "INVALID_TOKEN"}]
+~[[{"sub": 3, "role": "INSTRUCTOR", "exp": 5000}, 1000, "INSTRUCTOR"], {"ok": true, "status": 200, "userId": 3}]
+~[[{"sub": 7, "role": "USER", "exp": 10}, 1000, "ADMIN"], {"ok": false, "status": 401, "reason": "TOKEN_EXPIRED"}]
+~[[{"sub": 7, "role": "USER", "exp": "2000"}, 1000, null], {"ok": false, "status": 401, "reason": "INVALID_TOKEN"}]
+@@quiz 70
+? Vì sao lưu mật khẩu bằng bcrypt tốt hơn lưu mật khẩu nguyên văn?
+- Vì bcrypt mã hóa hai chiều nên khôi phục được mật khẩu khi người dùng quên
++ Vì chỉ lưu bản băm có salt, chạy chậm có chủ ý, kẻ lấy được DB rất khó dò ra mật khẩu
+- Vì bcrypt làm cho mật khẩu ngắn hơn
+? Người dùng gửi token hợp lệ nhưng vai trò USER, gọi endpoint chỉ dành cho ADMIN. Mã nào đúng?
+- 401
++ 403
+- 404
+? Phát biểu nào đúng về JWT?
+- Payload được mã hóa nên không ai đọc được
++ Payload chỉ được ký: ai cũng đọc được, nhưng sửa đổi sẽ làm chữ ký sai
+- JWT không bao giờ hết hạn
+? Đăng nhập sai email hoặc sai mật khẩu, thông báo nào nên trả về?
+- "Email không tồn tại" hoặc "Sai mật khẩu" tùy trường hợp
++ Một thông báo chung: "Email hoặc mật khẩu không đúng"
+- Không trả gì, chỉ đóng kết nối
+?? Những điều nào nên làm với token?
++ Cho access token hạn ngắn
++ Lấy khóa bí mật ký token từ biến môi trường
+- Đặt mật khẩu người dùng vào payload để tiện kiểm tra
+- Commit khóa bí mật lên git để cả nhóm dùng chung
+
+@@lesson Bảo mật cơ bản: helmet, rate limit, CORS và biến môi trường
+@@slides
+# Bảo mật theo lớp
+- Không có một công tắc "bảo mật"
+- Mỗi lớp chặn một loại rủi ro
+- Hôm nay: helmet, rate limit, CORS, biến môi trường
+> Bảo mật không phải là một tính năng bật lên là xong. Nó là nhiều lớp phòng vệ, mỗi lớp chặn một loại rủi ro. Những bài trước ta đã có validate dữ liệu, placeholder cho SQL, và băm mật khẩu. Hôm nay ta thêm bốn lớp nữa, đều rất ít code nhưng đáng giá: helmet, giới hạn tần suất, CORS, và quản lý biến môi trường.
+
+# helmet: header bảo mật mặc định
+```js
+import helmet from 'helmet';
+
+app.use(helmet());
+```
+> Helmet là một middleware thêm vào phản hồi một loạt header bảo mật có ích, như chặn trình duyệt đoán sai loại nội dung, hạn chế trang bị nhúng vào khung của trang khác, và bật Strict Transport Security cho kết nối an toàn. Nó cũng bỏ header lộ rằng server dùng Express. Chỉ một dòng, đặt ở đầu chuỗi middleware.
+
+# Giới hạn tần suất
+```js
+import { rateLimit } from 'express-rate-limit';
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+});
+
+app.post('/api/auth/login', loginLimiter, login);
+```
+> Không có giới hạn, kẻ tấn công thử hàng nghìn mật khẩu mỗi phút cũng không ai ngăn. Rate limit đếm số request của mỗi địa chỉ trong một khoảng thời gian. Ở đây, mỗi địa chỉ chỉ được thử đăng nhập sai năm lần trong mười lăm phút, quá thì nhận mã bốn hai chín. Với các endpoint nhạy cảm như đăng nhập, quên mật khẩu, nên đặt giới hạn riêng, chặt hơn mức chung của toàn API.
+
+# CORS: trình duyệt cho phép trang nào gọi API
+```js
+import cors from 'cors';
+
+app.use(cors({
+  origin: ['http://localhost:5173', 'https://app.example.com'],
+  credentials: true,
+}));
+```
+> Khi giao diện chạy ở một địa chỉ, còn API ở địa chỉ khác, trình duyệt chặn cuộc gọi, trừ khi API cho phép. Đó là CORS. Hãy liệt kê chính xác những địa chỉ giao diện được phép, đừng để dấu sao cho mọi nơi nếu API dùng đăng nhập. Điều quan trọng cần hiểu: CORS là quy tắc của trình duyệt để bảo vệ người dùng, không phải hàng rào bảo vệ server. Công cụ như curl không bị ảnh hưởng, nên bạn vẫn phải xác thực mọi request.
+
+# Biến môi trường và bí mật
+- Nạp file bằng lệnh: node --env-file=.env src/server.js
+- File .env không bao giờ được commit
+```text
+# .env
+DB_HOST=localhost
+DB_PASSWORD=...
+JWT_SECRET=...
+```
+> Mật khẩu cơ sở dữ liệu, khóa bí mật JWT không được nằm trong code, vì code sẽ lên git và ai có quyền xem đều thấy. Hãy để chúng trong file env, và thêm file đó vào gitignore. Từ Node hai mươi chấm sáu, bạn nạp file này bằng cờ env file, không cần cài thêm thư viện. Mỗi môi trường, như máy bạn và server thật, dùng giá trị riêng. Và hãy kiểm tra các biến bắt buộc ngay lúc khởi động, thiếu thì dừng luôn.
+@@content
+Bảo mật là **nhiều lớp phòng vệ**, mỗi lớp chặn một loại rủi ro. Các bài trước đã có: validate dữ liệu, placeholder SQL, băm mật khẩu, JWT. Bài này thêm bốn lớp rẻ mà hiệu quả.
+
+## helmet: header bảo mật
+
+```js
+import helmet from 'helmet';
+
+app.use(helmet());
+```
+
+`helmet()` đặt một bộ header bảo mật hợp lý, ví dụ `X-Content-Type-Options: nosniff` (không để trình duyệt đoán loại nội dung), `Strict-Transport-Security` (ép dùng HTTPS), hạn chế việc nhúng trang vào khung (`frame`) của trang khác, và bỏ header `X-Powered-By` làm lộ framework. Đặt nó **đầu tiên** trong chuỗi middleware. Với API trả JSON thuần, cấu hình mặc định là đủ dùng.
+
+## Giới hạn tần suất (rate limit)
+
+```js
+import { rateLimit } from 'express-rate-limit';
+
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // cửa sổ 15 phút
+  limit: 100,               // tối đa 100 request mỗi địa chỉ trong cửa sổ
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+});
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true, // chỉ đếm lần đăng nhập thất bại
+  message: { message: 'Thử quá nhiều lần, vui lòng quay lại sau 15 phút' },
+});
+
+app.use('/api', apiLimiter);
+app.post('/api/auth/login', loginLimiter, login);
+```
+
+Quá giới hạn, client nhận `429 Too Many Requests`. Các điểm cần nhớ:
+
+- Bản cũ của thư viện dùng tùy chọn `max`, bản mới dùng `limit`.
+- Mặc định bộ đếm nằm **trong bộ nhớ** của một tiến trình. Chạy nhiều tiến trình hay nhiều máy thì cần kho dùng chung như Redis.
+- Đứng sau reverse proxy (Nginx, dịch vụ đám mây) thì phải cấu hình `app.set('trust proxy', 1)`, nếu không mọi request trông như đến từ cùng một địa chỉ của proxy.
+
+> Mẹo: endpoint nhạy cảm (đăng nhập, đăng ký, quên mật khẩu, gửi email) cần giới hạn **riêng và chặt hơn** mức chung của API.
+
+## CORS
+
+Trình duyệt chặn trang ở `http://localhost:5173` gọi API ở `http://localhost:3000` (khác **origin**: giao thức, tên miền hoặc cổng) trừ khi API cho phép bằng header CORS:
+
+```js
+import cors from 'cors';
+
+app.use(cors({
+  origin: process.env.CORS_ORIGIN.split(','), // ví dụ: http://localhost:5173,https://app.example.com
+  credentials: true,
+}));
+```
+
+> Dễ sai: coi CORS là bảo vệ server. Nó là **quy tắc của trình duyệt** nhằm bảo vệ người dùng; `curl`, Postman hay một server khác không bị ràng buộc. Server vẫn phải xác thực và phân quyền mọi request. Cũng đừng đặt `origin: '*'` cho API dùng cookie hoặc đăng nhập; hãy liệt kê chính xác từng origin.
+
+## Biến môi trường và bí mật
+
+Mật khẩu DB, khóa JWT, khóa dịch vụ bên thứ ba **không được nằm trong code**. Đặt chúng trong file `.env` (đã thêm vào `.gitignore`) và commit kèm file mẫu `.env.example` không chứa giá trị thật:
+
+```text
+# .env.example
+PORT=3000
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=courses
+JWT_SECRET=
+CORS_ORIGIN=http://localhost:5173
+```
+
+Từ Node 20.6, nạp file bằng cờ có sẵn, không cần cài `dotenv`:
+
+```bash
+node --env-file=.env src/server.js
+```
+
+Kiểm tra biến bắt buộc **ngay lúc khởi động** để lỗi cấu hình lộ ra sớm, thay vì sập giữa chừng:
+
+```js
+// src/config.js
+const required = ['DB_HOST', 'DB_USER', 'DB_PASSWORD', 'DB_NAME', 'JWT_SECRET'];
+const missing = required.filter((name) => !process.env[name]);
+if (missing.length) {
+  throw new Error(`Thiếu biến môi trường: ${missing.join(', ')}`);
+}
+
+export const config = {
+  port: Number(process.env.PORT ?? 3000),
+  jwtSecret: process.env.JWT_SECRET,
+  isProduction: process.env.NODE_ENV === 'production',
+};
+```
+
+> Cảnh báo: lỡ commit một bí mật lên git thì **coi như đã lộ**, kể cả khi đã xóa ở commit sau. Hãy đổi (rotate) khóa đó ngay.
+
+### Ghi nhớ
+- `helmet()` đặt header bảo mật; để đầu chuỗi middleware
+- Rate limit chặn dò mật khẩu và spam; endpoint nhạy cảm cần giới hạn riêng
+- CORS là quy tắc của trình duyệt, không thay thế xác thực; liệt kê chính xác origin
+- Bí mật nằm trong biến môi trường, `.env` không commit, kiểm tra khi khởi động
+@@exercise rateLimit | Mô phỏng giới hạn tần suất
+Mô phỏng bộ giới hạn kiểu **cửa sổ cố định** (fixed window). `requests` là mảng `[key, time]` sắp xếp theo thời gian tăng dần, trong đó `key` là địa chỉ khách và `time` tính bằng mili giây.
+
+Viết hàm `rateLimit(requests, limit, windowMs)` trả về mảng boolean cùng độ dài: `true` nếu request được chấp nhận, `false` nếu bị chặn.
+
+- Thời gian chia thành các cửa sổ liên tiếp độ dài `windowMs`: cửa sổ số `Math.floor(time / windowMs)`.
+- Mỗi `key` đếm riêng trong từng cửa sổ; sang cửa sổ mới thì đếm lại từ đầu.
+- Request thứ `n` của một `key` trong một cửa sổ được chấp nhận khi `n <= limit`. Request bị chặn **vẫn được tính** vào bộ đếm.
+
+```js
+rateLimit([['a', 0], ['a', 100], ['a', 200], ['a', 300]], 3, 1000)
+// [true, true, true, false]
+```
+@@starter
+function rateLimit(requests, limit, windowMs) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function rateLimit(requests, limit, windowMs) {
+  const counts = new Map();
+  return requests.map(([key, time]) => {
+    const id = `${key}:${Math.floor(time / windowMs)}`;
+    const n = (counts.get(id) ?? 0) + 1;
+    counts.set(id, n);
+    return n <= limit;
+  });
+}
+@@tests
+[[[["a", 0], ["a", 100], ["a", 200], ["a", 300]], 3, 1000], [true, true, true, false]]
+[[[["a", 900], ["a", 950], ["a", 1000]], 2, 1000], [true, true, true]]
+[[[["a", 0], ["b", 0], ["a", 1], ["a", 2], ["b", 3]], 2, 1000], [true, true, true, false, true]]
+~[[[["a", 0], ["a", 1], ["a", 2]], 1, 1000], [true, false, false]]
+~[[[], 5, 1000], []]
+~[[[["x", 0], ["x", 999], ["x", 1000], ["x", 1999], ["x", 2000]], 1, 1000], [true, false, true, false, true]]
+~[[[["a", 10], ["b", 20], ["c", 30]], 1, 1000], [true, true, true]]
+~[[[["a", 0], ["a", 10], ["a", 20], ["a", 30], ["a", 40]], 0, 1000], [false, false, false, false, false]]
+@@quiz 70
+? Vì sao cần rate limit riêng, chặt hơn cho endpoint đăng nhập?
+- Vì đăng nhập tốn nhiều bộ nhớ nhất
++ Để chặn việc dò mật khẩu bằng cách thử hàng loạt
+- Vì HTTPS không bảo vệ được đăng nhập
+? CORS bảo vệ điều gì?
+- Chặn mọi request tới server từ các nguồn không được phép, kể cả curl
++ Là quy tắc của trình duyệt: ngăn trang ở origin lạ đọc phản hồi của API khi API không cho phép
+- Mã hóa dữ liệu truyền giữa client và server
+? Bạn lỡ commit file .env chứa khóa JWT lên git rồi xóa ở commit sau. Nên làm gì?
+- Không sao, vì đã xóa khỏi bản mới nhất
++ Coi như đã lộ và đổi khóa mới ngay
+- Chỉ cần xóa lịch sử trên máy mình
+? Server đứng sau Nginx nhưng rate limit coi mọi request cùng một địa chỉ. Cần cấu hình gì?
+- Tắt rate limit
++ app.set('trust proxy', 1) để Express đọc địa chỉ thật của client
+- Đổi cổng của server
+
+@@lesson Cấu trúc dự án và triển khai
+@@slides
+# Từ file nhỏ đến dự án lớn
+- Một file app.js 1000 dòng: khó đọc, khó test
+- Chia lớp: route, controller, service, repository
+- Tách app và server
+> Đến đây bạn đã biết các mảnh ghép. Câu hỏi cuối cùng là sắp xếp chúng thế nào cho một dự án còn dễ đọc sau nhiều tháng. Một file nghìn dòng chứa route, câu SQL và logic nghiệp vụ trộn lẫn nhau sẽ rất khó sửa và khó kiểm thử. Giải pháp là chia thành các lớp, mỗi lớp có một trách nhiệm rõ ràng.
+
+# Cấu trúc thư mục gợi ý
+```text
+src/
+  app.js            tạo app Express, gắn middleware
+  server.js         app.listen, tắt server an toàn
+  config.js         đọc và kiểm tra biến môi trường
+  routes/           khai báo đường dẫn
+  controllers/      đọc req, gọi service, trả res
+  services/         logic nghiệp vụ
+  repositories/     câu SQL
+  middleware/       authenticate, validate, errorHandler
+```
+> Đây là một cách chia thường dùng. Routes chỉ nối đường dẫn với controller. Controller đọc dữ liệu từ request, gọi service, rồi trả phản hồi. Service chứa quy tắc nghiệp vụ, không biết gì về Express. Repository là nơi duy nhất có câu SQL. Hãy để ý hai file đầu. Tách app khỏi server giúp ta đưa app vào bài kiểm thử mà không phải mở cổng mạng thật.
+
+# Tắt server an toàn
+```js
+const server = app.listen(config.port);
+
+process.on('SIGTERM', () => {
+  server.close(async () => {
+    await pool.end();
+    process.exit(0);
+  });
+});
+```
+> Khi triển khai bản mới, hệ thống gửi tín hiệu SIGTERM để yêu cầu tiến trình cũ dừng lại. Nếu bạn không xử lý, các request đang chạy dở bị cắt ngang. Ở đây ta ngừng nhận kết nối mới, đợi các request hiện tại xong, đóng pool cơ sở dữ liệu, rồi mới thoát. Kèm theo, nên có một endpoint kiểm tra sức khỏe, như api health, để hệ thống biết server còn sống.
+
+# Đóng gói bằng Docker
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+ENV NODE_ENV=production
+EXPOSE 3000
+CMD ["node", "src/server.js"]
+```
+> Docker đóng gói ứng dụng cùng đúng phiên bản Node và thư viện, nên chạy ở đâu cũng giống nhau. Hãy nhìn Dockerfile này. Ta chép package json và cài thư viện trước, rồi mới chép code, để Docker tận dụng được bộ nhớ đệm khi chỉ code thay đổi. Cờ omit dev bỏ các gói chỉ dùng lúc phát triển. Bí mật như mật khẩu cơ sở dữ liệu không được đưa vào ảnh, mà truyền qua biến môi trường lúc chạy.
+
+# Bức tranh triển khai
+- Reverse proxy (Nginx) đứng trước: HTTPS, nén, chuyển request
+- Trình quản lý tiến trình tự khởi động lại khi sập
+- Log ra stdout, giám sát và cảnh báo
+> Cuối cùng, hãy hình dung toàn cảnh. Người dùng gọi vào một reverse proxy như Nginx, nơi xử lý HTTPS rồi chuyển request vào ứng dụng. Một trình quản lý tiến trình, hoặc chính Docker, tự khởi động lại ứng dụng nếu nó sập. Ứng dụng ghi log ra đầu ra chuẩn, để hệ thống thu thập và cảnh báo. Chúc mừng bạn đã đi hết khóa học. Bước tiếp theo hay nhất là tự làm một API riêng và viết kiểm thử cho nó.
+@@content
+Khi dự án lớn dần, câu hỏi không còn là "viết được không" mà là "sau ba tháng còn đọc và sửa được không". Bài này chốt lại cách tổ chức code và đưa API lên chạy thật.
+
+## Chia lớp
+
+```text
+course-api/
+  package.json
+  .env.example
+  Dockerfile
+  src/
+    server.js          # app.listen, tắt server an toàn
+    app.js             # tạo app, gắn middleware và router
+    config.js          # đọc và kiểm tra biến môi trường
+    db.js              # pool kết nối
+    routes/
+      courses.js       # khai báo đường dẫn
+      auth.js
+    controllers/
+      courses.js       # đọc req, gọi service, trả res
+    services/
+      courses.js       # quy tắc nghiệp vụ, không biết Express
+    repositories/
+      courses.js       # nơi duy nhất có câu SQL
+    middleware/
+      authenticate.js
+      validate.js
+      errorHandler.js
+```
+
+| Lớp | Làm gì | Không làm |
+|---|---|---|
+| Route | Nối đường dẫn, middleware với controller | Chứa logic |
+| Controller | Lấy dữ liệu từ `req`, gọi service, trả `res` | Viết SQL |
+| Service | Quy tắc nghiệp vụ (ai được làm gì, tính toán) | Đụng đến `req`, `res` |
+| Repository | Truy vấn cơ sở dữ liệu bằng placeholder | Quyết định nghiệp vụ |
+
+Một ví dụ ngắn xuyên các lớp:
+
+```js
+// controllers/courses.js
+export async function detail(req, res) {
+  const course = await coursesService.getById(Number(req.params.id));
+  res.json(course);
+}
+
+// services/courses.js
+export async function getById(id) {
+  const course = await coursesRepo.findById(id);
+  if (!course) throw new AppError(404, 'Không tìm thấy khóa học');
+  return course;
+}
+
+// repositories/courses.js
+export async function findById(id) {
+  const [rows] = await pool.query('SELECT id, title, price FROM courses WHERE id = ?', [id]);
+  return rows[0] ?? null;
+}
+```
+
+## Tách `app` và `server`
+
+```js
+// src/app.js
+import express from 'express';
+export const app = express();
+// ... middleware, router, 404, errorHandler
+
+// src/server.js
+import { app } from './app.js';
+import { config } from './config.js';
+import { pool } from './db.js';
+
+const server = app.listen(config.port, () => {
+  console.log(`API chạy ở cổng ${config.port}`);
+});
+
+process.on('SIGTERM', () => {
+  server.close(async () => {
+    await pool.end();
+    process.exit(0);
+  });
+});
+```
+
+`app.js` không gọi `listen`, nên công cụ kiểm thử (ví dụ Supertest) nạp `app` và gửi request thử mà không mở cổng thật. Khi nhận `SIGTERM` (lúc triển khai bản mới), server ngừng nhận kết nối mới, chờ request đang chạy xong, đóng pool rồi mới thoát.
+
+## Endpoint sức khỏe và log
+
+```js
+app.get('/api/health', async (req, res) => {
+  await pool.query('SELECT 1');
+  res.json({ status: 'ok' });
+});
+```
+
+Nền tảng triển khai gọi endpoint này để biết bản mới đã sẵn sàng. Dùng thư viện log có cấu trúc như `pino`; ghi log ra **stdout** thay vì ra file, để nền tảng tự thu thập.
+
+## Đóng gói bằng Docker
+
+```dockerfile
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+ENV NODE_ENV=production
+EXPOSE 3000
+CMD ["node", "src/server.js"]
+```
+
+- Chép `package*.json` và cài thư viện **trước** khi chép code, để Docker dùng lại lớp cache khi chỉ code đổi.
+- `--omit=dev` bỏ `devDependencies`.
+- Thêm `.dockerignore` với `node_modules`, `.env`, `.git`.
+- Bí mật truyền qua biến môi trường lúc chạy, **không** đưa vào ảnh.
+
+## Bức tranh triển khai (mức khái niệm)
+
+1. **Reverse proxy** (Nginx, Caddy hoặc dịch vụ của nền tảng): xử lý HTTPS, nén, chuyển request vào ứng dụng.
+2. **Trình quản lý tiến trình** hoặc bộ điều phối container: tự khởi động lại khi sập, chạy nhiều bản để chịu tải.
+3. **Cơ sở dữ liệu** nằm ngoài ứng dụng, có sao lưu định kỳ; thay đổi cấu trúc bảng chạy qua migration.
+4. **Giám sát**: log, số liệu, cảnh báo.
+
+> Mẹo: trước khi đưa lên chạy thật, duyệt nhanh danh sách: `NODE_ENV=production`; bí mật nằm trong biến môi trường; HTTPS bật; có `helmet`, rate limit, CORS đúng origin; lỗi 500 không lộ chi tiết; có endpoint sức khỏe; có sao lưu cơ sở dữ liệu.
+
+### Ghi nhớ
+- Chia lớp: route, controller, service, repository; chỉ repository có SQL
+- Tách `app.js` khỏi `server.js` để dễ kiểm thử
+- Xử lý `SIGTERM` để tắt server an toàn; có endpoint `/api/health`
+- Docker: cài thư viện trước, bí mật truyền lúc chạy, reverse proxy lo HTTPS
+@@quiz 70
+? Vì sao nên tách app.js (tạo app) khỏi server.js (gọi listen)?
+- Để chạy được nhiều cổng cùng lúc
++ Để công cụ kiểm thử nạp app và gửi request thử mà không phải mở cổng mạng thật
+- Vì Express cấm gọi listen trong cùng file với route
+? Trong kiến trúc nhiều lớp, câu lệnh SQL nên nằm ở đâu?
+- Trong route
+- Trong controller, cùng với đọc req
++ Trong repository
+? Server nhận tín hiệu SIGTERM khi triển khai bản mới. Cách xử lý đúng là gì?
+- Gọi process.exit(0) ngay lập tức
++ Ngừng nhận kết nối mới, đợi request đang chạy xong, đóng pool rồi mới thoát
+- Bỏ qua tín hiệu để server chạy mãi
+? Trong Dockerfile, vì sao chép package.json và chạy npm ci trước khi chép toàn bộ code?
+- Vì npm ci chỉ chạy được trước khi có code
++ Để Docker dùng lại lớp cache của thư viện khi chỉ code thay đổi, build nhanh hơn
+- Để giảm số lượng gói được cài

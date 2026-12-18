@@ -1,0 +1,2170 @@
+@@course
+{
+  "title": "JavaScript chuyên sâu: scope, closure, this và prototype",
+  "slug": "javascript-chuyen-sau-scope-closure-this-prototype",
+  "short": "Hiểu tận gốc những khái niệm khiến người học JavaScript nản nhất: execution context, hoisting, closure, this, prototype và class. Học để đọc được đoạn code lạ và đoán đúng kết quả của nó.",
+  "level": "INTERMEDIATE",
+  "category": "js-core",
+  "instructor": "minh.triet@hoisted.dev",
+  "price": 399000,
+  "originalPrice": 599000,
+  "glyph": "()",
+  "thumb": "indigo",
+  "learn": [
+    "Giải thích được execution context, call stack và hoisting đang làm gì phía sau mỗi dòng code",
+    "Đọc scope chain để biết chính xác một biến lấy giá trị từ đâu",
+    "Dùng closure để làm trạng thái riêng tư, once, memoize và debounce",
+    "Xác định giá trị của this bằng bốn quy tắc, dùng thành thạo call, apply, bind",
+    "Hiểu prototype chain và vì sao class thực chất là cú pháp gọn trên prototype",
+    "Nhận ra và sửa những lỗi hay gặp: mất this, var trong vòng lặp, vùng chết TDZ"
+  ],
+  "requirements": [
+    "Biết biến, hàm, mảng và object trong JavaScript",
+    "Đã dùng qua let, const và arrow function",
+    "Có trình duyệt hoặc Node.js để chạy thử code"
+  ],
+  "about": "Phần lớn lỗi khó hiểu trong JavaScript đều đến từ một vài khái niệm nền tảng: biến nằm ở đâu, hàm nhớ gì, this trỏ vào đâu, và object kế thừa từ ai. Khóa học này đi chậm qua từng khái niệm, luôn kèm ví dụ chạy được để bạn tự kiểm chứng.\n\n### Bạn sẽ làm ra\n\nMột bộ tiện ích nhỏ viết bằng closure (bộ đếm, once, memoize, debounce), một hệ thống class kế thừa có đa hình, và quan trọng hơn cả: khả năng nhìn một đoạn code lạ rồi tự đoán đúng nó sẽ in ra gì.\n\n### Cách học hiệu quả\n\n- Trước khi bấm Chạy ở mỗi ví dụ, hãy viết ra dự đoán của bạn. Sai chỗ nào, chỗ đó chính là điều đáng học nhất.\n- Tự gõ lại ví dụ, đổi một chi tiết rồi quan sát kết quả thay đổi thế nào.\n- Làm bài tập trước khi nhờ trợ lý AI gợi ý."
+}
+
+@@section Phần 1: Phạm vi biến và closure
+
+@@lesson Execution context và call stack | preview
+@@slides
+# Bên trong JavaScript
+- Vì sao cùng một đoạn code, kết quả đôi khi bất ngờ?
+- Muốn hiểu, phải biết engine chạy code như thế nào
+- Khóa học này mở nắp ca-pô của JavaScript
+> Chào mừng bạn đến với khóa học JavaScript chuyên sâu. Có thể bạn đã viết JavaScript được một thời gian, nhưng thỉnh thoảng vẫn gặp những kết quả khó hiểu: biến bỗng nhiên là undefined, từ khóa this trỏ sai chỗ, hay một vòng lặp in ra toàn số giống nhau. Khóa học này sẽ mở nắp ca-pô, để bạn hiểu engine thật sự chạy code của bạn như thế nào.
+
+# Execution context
+- Mỗi lần chạy code, engine tạo một execution context
+- Context toàn cục tạo một lần khi chương trình bắt đầu
+- Mỗi lần gọi hàm lại tạo thêm một context mới
+> Khái niệm đầu tiên là execution context, tạm dịch là ngữ cảnh thực thi. Đó là một chiếc hộp mà engine dựng lên để chạy một đoạn code. Khi chương trình bắt đầu, có một context toàn cục. Sau đó, mỗi lần bạn gọi một hàm, engine lại dựng thêm một context mới cho riêng lần gọi đó. Hai lần gọi cùng một hàm sẽ có hai context hoàn toàn tách biệt.
+
+# Trong chiếc hộp có gì?
+- Các biến và hàm khai báo trong phạm vi đó
+- Liên kết tới phạm vi bên ngoài: scope chain
+- Giá trị của this
+> Chiếc hộp đó chứa ba thứ. Thứ nhất là các biến, tham số và hàm được khai báo trong phạm vi ấy. Thứ hai là một liên kết tới phạm vi bên ngoài, để khi không tìm thấy biến ở đây thì đi tìm tiếp ở ngoài. Ta gọi đó là scope chain. Thứ ba là giá trị của this. Cả khóa học này, thực chất chỉ xoay quanh ba thứ đó.
+
+# Call stack
+```js
+function third() { console.log('third'); }
+function second() { third(); }
+function first() { second(); }
+
+first();
+```
+> Các context được xếp chồng lên nhau trong một cấu trúc gọi là call stack, hay ngăn xếp lời gọi. Khi gọi hàm first, context của nó được đặt lên đỉnh. Bên trong first gọi second, context của second đè lên trên. Rồi third đè lên nữa. Khi third chạy xong, nó được lấy ra khỏi đỉnh, rồi đến second, rồi đến first. Vào sau thì ra trước.
+
+# Tràn call stack
+```js
+function forever() {
+  return forever();
+}
+
+forever();
+// RangeError: Maximum call stack size exceeded
+```
+> Ngăn xếp có giới hạn. Hàm forever này gọi chính nó mãi mãi, mỗi lần gọi lại đặt thêm một context lên đỉnh. Đến một lúc ngăn xếp đầy, và engine ném lỗi RangeError, kèm dòng chữ Maximum call stack size exceeded. Bạn sẽ gặp lỗi này khi viết hàm đệ quy mà quên điều kiện dừng.
+
+# Lộ trình của khóa học
+- Phần 1: phạm vi biến, hoisting và closure
+- Phần 2: từ khóa this, call, apply, bind
+- Phần 3: prototype, class và những lỗi hay gặp
+> Khóa học có ba phần. Phần một, ta nói về phạm vi của biến, hiện tượng hoisting và closure. Phần hai, ta giải quyết từ khóa this một lần cho xong. Phần ba, ta tìm hiểu prototype, rồi hiểu vì sao class thực chất chỉ là lớp vỏ bên ngoài. Bây giờ, hãy đọc tài liệu và làm bài quiz ngắn nhé.
+@@content
+Mỗi dòng JavaScript bạn viết đều chạy bên trong một **execution context** (ngữ cảnh thực thi). Hiểu ngữ cảnh này là chìa khóa để giải thích scope, hoisting, closure và `this` ở các bài sau.
+
+## Execution context là gì?
+
+Đó là môi trường mà engine dựng lên để chạy một đoạn code. Có hai loại bạn cần biết:
+
+- **Global context**: tạo một lần khi chương trình bắt đầu.
+- **Function context**: tạo mới **mỗi lần một hàm được gọi**, kể cả khi gọi cùng một hàm nhiều lần.
+
+Mỗi context chứa ba thứ:
+
+| Thành phần | Ý nghĩa |
+|---|---|
+| Biến và hàm | Mọi thứ khai báo trong phạm vi đó, kể cả tham số của hàm |
+| Tham chiếu ra ngoài | Liên kết tới context bao ngoài, tạo nên **scope chain** (bài 3) |
+| `this` | Đối tượng mà `this` đang trỏ tới (phần 2) |
+
+## Hai pha của một context
+
+1. **Pha tạo**: engine quét code, ghi nhận các khai báo (biến, hàm, tham số) trước khi chạy dòng nào. Hiện tượng *hoisting* ở bài sau bắt nguồn từ đây.
+2. **Pha thực thi**: chạy từng dòng, gán giá trị, gọi hàm.
+
+## Call stack
+
+Các context xếp chồng thành **call stack**: gọi hàm thì đặt context lên đỉnh, hàm chạy xong thì lấy ra. Quy tắc là **vào sau, ra trước** (LIFO). Chạy thử để thấy thứ tự vào và ra:
+
+```js
+function c() {
+  console.log('vào c');
+  console.log('ra c');
+}
+function b() {
+  console.log('vào b');
+  c();
+  console.log('ra b');
+}
+function a() {
+  console.log('vào a');
+  b();
+  console.log('ra a');
+}
+
+a();
+```
+
+Hàm `a` vào đầu tiên nhưng **ra cuối cùng**, vì nó phải chờ `b`, mà `b` lại chờ `c`.
+
+> Lưu ý: JavaScript chỉ có **một** call stack, nên tại mỗi thời điểm chỉ chạy được một việc. Đây là lý do một vòng lặp quá nặng làm đơ cả trang web.
+
+## Tràn call stack
+
+Mỗi context chiếm bộ nhớ nên ngăn xếp có giới hạn. Đệ quy không có điều kiện dừng sẽ làm nó tràn:
+
+```js
+let depth = 0;
+
+function recurse() {
+  depth += 1;
+  recurse();
+}
+
+try {
+  recurse();
+} catch (err) {
+  console.log(err instanceof RangeError);
+  console.log(err.message);
+  console.log(depth > 1000);
+}
+```
+
+Đọc stack trace trong DevTools từ **trên xuống dưới** chính là đọc call stack từ đỉnh xuống đáy: dòng đầu là hàm đang chạy khi lỗi xảy ra.
+
+> Dễ sai: thông báo `Maximum call stack size exceeded` gần như luôn do hàm đệ quy thiếu hoặc sai điều kiện dừng, hiếm khi do "ngăn xếp nhỏ quá".
+
+### Ý chính
+- Execution context: môi trường chạy code, gồm biến, scope chain và `this`
+- Mỗi lần gọi hàm tạo một context mới, kể cả gọi lại cùng một hàm
+- Call stack xếp các context theo kiểu vào sau, ra trước
+- Đệ quy thiếu điều kiện dừng gây `RangeError` do tràn call stack
+@@quiz 70
+? Call stack hoạt động theo nguyên tắc nào?
+- Vào trước, ra trước
++ Vào sau, ra trước
+- Ngẫu nhiên, tùy độ ưu tiên của hàm
+? Execution context mới của một hàm được tạo ra khi nào?
+- Khi file JavaScript được tải về
+- Khi hàm được khai báo
++ Mỗi lần hàm đó được gọi
+? Một hàm đệ quy không có điều kiện dừng sẽ dẫn đến điều gì?
+- Chạy mãi mà không báo lỗi vì engine tự tối ưu
++ Ném RangeError: Maximum call stack size exceeded
+- Báo SyntaxError ngay khi nạp file
+?? Một execution context chứa những gì?
++ Các biến, tham số và hàm khai báo trong phạm vi đó
++ Liên kết tới phạm vi bên ngoài (scope chain)
++ Giá trị của this
+- Toàn bộ mã nguồn của các file khác trong dự án
+
+@@lesson var, let, const: hoisting và vùng chết TDZ
+@@slides
+# Dùng trước khi khai báo?
+```js
+console.log(a);
+var a = 5;
+console.log(a);
+```
+> Hãy đoán xem đoạn code này in ra gì. Nhiều người nghĩ dòng đầu tiên sẽ báo lỗi, vì biến a chưa được khai báo. Nhưng thực tế nó in ra undefined, rồi mới in ra năm. Hiện tượng này gọi là hoisting, nghĩa là nhấc lên. Bài này giải thích nó, và vì sao let với const cư xử khác.
+
+# Hoisting với var
+```js
+// Engine hiểu như thế này:
+var a;
+console.log(a); // undefined
+a = 5;
+console.log(a); // 5
+```
+> Nhớ lại pha tạo của execution context. Trước khi chạy dòng nào, engine đã quét toàn bộ code và ghi nhận khai báo của biến a, rồi đặt giá trị mặc định là undefined. Phép gán bằng năm vẫn nằm đúng chỗ cũ. Cho nên, thứ được nhấc lên chỉ là phần khai báo, không phải phần gán giá trị.
+
+# Hàm cũng được hoisting
+```js
+sayHi(); // chạy được
+
+function sayHi() {
+  console.log('Xin chào');
+}
+
+sayBye(); // TypeError: sayBye is not a function
+
+var sayBye = function () {
+  console.log('Tạm biệt');
+};
+```
+> Với hàm khai báo bằng từ khóa function, engine nhấc lên cả thân hàm, nên bạn gọi trước khi khai báo vẫn được. Nhưng hàm gán vào biến var thì khác. Chỉ có tên biến được nhấc lên và mang giá trị undefined. Gọi undefined như một hàm cho ra lỗi sayBye is not a function. Đây là lỗi rất hay gặp.
+
+# let, const và vùng chết
+```js
+console.log(score); // ReferenceError
+let score = 10;
+// Cannot access 'score' before initialization
+```
+> Biến khai báo bằng let và const cũng được ghi nhận từ đầu, nhưng không được khởi tạo. Từ đầu phạm vi cho đến dòng khai báo là một vùng cấm, gọi là vùng chết tạm thời, tiếng Anh là temporal dead zone. Đụng vào biến trong vùng này, engine ném ReferenceError. Thiết kế này giúp bạn phát hiện lỗi dùng biến quá sớm, thay vì âm thầm nhận undefined.
+
+# Vùng chết che cả biến bên ngoài
+```js
+const x = 'ngoài';
+{
+  console.log(x); // ReferenceError, không phải 'ngoài'
+  const x = 'trong';
+}
+```
+> Có một chi tiết thú vị. Trong khối ngoặc nhọn này, const x thứ hai che mất biến x bên ngoài, ngay từ đầu khối. Vì vậy dòng console log không lấy được chữ ngoài, mà rơi vào vùng chết của biến x bên trong. Bạn sẽ gặp tình huống này khi đổi tên biến mà quên sửa chỗ dùng.
+
+# Quy tắc thực tế
+- Mặc định dùng const, cần gán lại thì dùng let
+- Không dùng var trong code mới
+- Khai báo ở đầu phạm vi, trước khi dùng
+> Từ đó ta rút ra quy tắc thực tế. Mặc định hãy dùng const. Chỉ khi biến cần được gán lại thì dùng let. Gần như không còn lý do để dùng var trong code mới. Và hãy khai báo biến ở đầu phạm vi, trước chỗ dùng đầu tiên. Làm vậy, bạn không cần nhớ hoisting vận hành ra sao, vì nó không còn gây ảnh hưởng gì nữa.
+@@content
+**Hoisting** là tên gọi cho việc engine ghi nhận các khai báo ở pha tạo của execution context, trước khi chạy dòng code nào. Kết quả: bạn có thể dùng một số tên trước dòng khai báo, và mỗi loại khai báo cư xử khác nhau.
+
+## Bảng so sánh
+
+| | `var` | `let` / `const` | `function` khai báo |
+|---|---|---|---|
+| Được ghi nhận từ đầu phạm vi | Có | Có | Có |
+| Giá trị trước dòng khai báo | `undefined` | Không dùng được (TDZ) | Dùng được, đủ cả thân hàm |
+| Phạm vi | Cả hàm | Khối `{ }` | Cả hàm hoặc khối chứa nó |
+| Khai báo lại cùng tên | Được | Báo lỗi | Được |
+
+## var: nhấc khai báo, không nhấc giá trị
+
+```js
+console.log(a);   // undefined
+var a = 5;
+console.log(a);   // 5
+```
+
+Engine hiểu đoạn trên như `var a; console.log(a); a = 5; console.log(a);`.
+
+## Hàm khai báo và hàm gán vào biến
+
+```js
+sayHi(); // chạy được: cả thân hàm đã được nhấc lên
+function sayHi() {
+  console.log('Xin chào');
+}
+
+try {
+  sayBye();
+} catch (err) {
+  console.log(err.name + ': ' + err.message);
+}
+var sayBye = function () {
+  console.log('Tạm biệt');
+};
+```
+
+> Dễ sai: với `var sayBye = function () {...}`, chỉ tên `sayBye` được nhấc lên (giá trị `undefined`), nên gọi trước dòng gán cho `TypeError: sayBye is not a function`. Tương tự với arrow function.
+
+## let, const và TDZ
+
+**TDZ** (Temporal Dead Zone, vùng chết tạm thời) là đoạn từ đầu phạm vi đến dòng khai báo `let` hoặc `const`. Truy cập biến trong vùng này ném `ReferenceError`:
+
+```js
+try {
+  console.log(score);
+} catch (err) {
+  console.log(err.name + ': ' + err.message);
+}
+let score = 10;
+console.log(score);
+```
+
+Ngay cả `typeof` cũng không an toàn trong TDZ: `typeof` chỉ trả về `"undefined"` cho tên **chưa từng được khai báo**, còn tên đang nằm trong TDZ vẫn ném lỗi.
+
+## TDZ che cả biến bên ngoài
+
+```js
+const x = 'ngoài';
+{
+  try {
+    console.log(x);
+  } catch (err) {
+    console.log(err.name);
+  }
+  const x = 'trong';
+}
+```
+
+Ví dụ này in ra `ReferenceError`, không phải `'ngoài'`: `const x` trong khối che biến `x` bên ngoài **ngay từ đầu khối**, chứ không phải từ dòng khai báo.
+
+> Mẹo: `const` không có nghĩa là giá trị bất biến, chỉ là **không gán lại được tên**. `const list = []; list.push(1);` vẫn hợp lệ vì ta sửa nội dung mảng, không gán lại `list`.
+
+## Quy tắc thực tế
+
+1. Mặc định dùng `const`; cần gán lại thì dùng `let`.
+2. Tránh `var` trong code mới.
+3. Khai báo ngay đầu phạm vi, trước chỗ dùng đầu tiên.
+
+### Ý chính
+- Hoisting: khai báo được ghi nhận trước khi chạy, giá trị gán thì không
+- var được khởi tạo là undefined; let và const nằm trong TDZ cho đến dòng khai báo
+- Hàm khai báo (function) được nhấc cả thân hàm; hàm gán vào biến thì không
+- Dùng const mặc định, let khi cần gán lại, tránh var
+@@quiz 70
+? Đoạn "console.log(x); var x = 3;" in ra gì?
+- ReferenceError
++ undefined
+- 3
+? Đoạn "console.log(y); let y = 3;" cho kết quả nào?
+- undefined
++ ReferenceError: Cannot access 'y' before initialization
+- 3
+? Đoạn "greet(); function greet() { console.log('hi'); }" cho kết quả nào?
+- TypeError: greet is not a function
+- ReferenceError
++ In ra hi, vì cả thân hàm khai báo được nhấc lên
+? Đoạn "run(); var run = function () {};" gây ra lỗi gì?
++ TypeError: run is not a function
+- ReferenceError: run is not defined
+- Không lỗi, run được nhấc lên cùng thân hàm
+?? Những phát biểu nào đúng về let và const?
++ Được ghi nhận từ đầu phạm vi nhưng nằm trong TDZ đến dòng khai báo
++ Có phạm vi theo khối
++ const với object vẫn cho phép đổi thuộc tính bên trong object
+- Giống var: được khởi tạo bằng undefined từ đầu phạm vi
+- const cho phép gán lại sang giá trị khác
+
+@@lesson Scope và scope chain
+@@slides
+# Biến nhìn thấy được ở đâu?
+- Scope: vùng code mà một biến dùng được
+- Ba loại: toàn cục, hàm, khối
+- Biến trong scope trong thì scope ngoài không thấy
+> Scope, hay phạm vi, trả lời câu hỏi: biến này dùng được ở những dòng nào. Có ba loại. Phạm vi toàn cục, phạm vi hàm, và phạm vi khối, tức là nằm trong cặp ngoặc nhọn. Quy tắc chung rất đơn giản. Code ở bên trong nhìn thấy biến bên ngoài, còn code bên ngoài thì không nhìn thấy biến bên trong.
+
+# Scope chain
+```js
+const a = 'toàn cục';
+
+function outer() {
+  const b = 'outer';
+  function inner() {
+    const c = 'inner';
+    console.log(a, b, c);
+  }
+  inner();
+}
+
+outer();
+```
+> Hãy xem hàm inner. Nó dùng ba biến: a, b và c. Biến c nằm ngay trong inner. Không có b ở đó, engine đi ra ngoài, tìm thấy ở outer. Không có a ở outer, engine đi tiếp ra ngoài cùng, và tìm thấy ở phạm vi toàn cục. Chuỗi liên kết từ trong ra ngoài ấy gọi là scope chain. Không tìm thấy ở đâu cả thì báo ReferenceError.
+
+# Lexical scope
+```js
+const name = 'toàn cục';
+
+function show() {
+  console.log(name);
+}
+
+function wrapper() {
+  const name = 'trong wrapper';
+  show();
+}
+
+wrapper();
+```
+> Đây là đoạn code quan trọng nhất của bài. Hàm show được gọi bên trong wrapper, nơi có biến name là trong wrapper. Vậy nó in ra gì? Câu trả lời là chữ toàn cục. Vì JavaScript dùng lexical scope, nghĩa là phạm vi được quyết định bởi nơi hàm được viết ra, chứ không phải nơi hàm được gọi. Hàm show được viết ở ngoài cùng, nên chỉ nhìn thấy phạm vi toàn cục.
+
+# Shadowing
+```js
+let level = 1;
+
+{
+  let level = 2;
+  console.log(level); // 2
+}
+
+console.log(level); // 1
+```
+> Khi một biến bên trong trùng tên với biến bên ngoài, biến bên trong che khuất biến bên ngoài. Hiện tượng này gọi là shadowing. Hai biến vẫn là hai biến khác nhau. Trong khối ngoặc nhọn, level là hai. Ra khỏi khối, level vẫn là một. Đừng cố tình đặt trùng tên, vì rất dễ nhầm.
+
+# var không có phạm vi khối
+```js
+if (true) {
+  var a = 1;
+  let b = 2;
+}
+
+console.log(a);          // 1
+console.log(typeof b);   // 'undefined'
+```
+> Điểm khác biệt cuối cùng. Biến var chỉ có phạm vi hàm, nên nó rò ra khỏi khối if, và ta đọc được ở bên ngoài. Còn let và const bị nhốt trong khối. Đây là một lý do nữa để ưu tiên let với const. Giờ hãy thử sức với bài tập mô phỏng việc tìm biến theo scope chain.
+@@content
+**Scope** là vùng code mà một tên biến dùng được. Khi gặp một tên, engine tìm nó từ phạm vi hiện tại **ra ngoài dần** theo scope chain, tìm thấy ở đâu thì dùng ở đó.
+
+## Ba loại phạm vi
+
+| Loại | Tạo bởi | Biến nào thuộc loại này |
+|---|---|---|
+| Toàn cục | Cả chương trình | Khai báo ở ngoài cùng |
+| Hàm | Mỗi hàm | `var`, `let`, `const`, tham số trong hàm |
+| Khối | Cặp `{ }` của `if`, `for`, `while`, khối trống | Chỉ `let`, `const` (và `class`) |
+
+## Scope chain
+
+```js
+const a = 'toàn cục';
+
+function outer() {
+  const b = 'outer';
+  function inner() {
+    const c = 'inner';
+    console.log(a, b, c);
+  }
+  inner();
+}
+
+outer();
+```
+
+Với `a`, engine đi từ `inner` ra `outer` rồi ra toàn cục. Không tìm thấy ở đâu thì ném `ReferenceError: x is not defined`. Việc tìm luôn đi **từ trong ra ngoài**, không bao giờ đi ngược vào trong.
+
+## Lexical scope: phạm vi theo nơi viết code
+
+```js
+const name = 'toàn cục';
+
+function show() {
+  console.log(name);
+}
+
+function wrapper() {
+  const name = 'trong wrapper';
+  show();
+}
+
+wrapper();
+```
+
+In ra `toàn cục`. Chuỗi scope của `show` được cố định **lúc hàm được viết**, không phụ thuộc nơi nó được gọi. Đây chính là nền móng của closure ở bài sau.
+
+> Lưu ý: `this` thì ngược lại, nó phụ thuộc **nơi gọi** hàm. Đừng nhầm hai quy tắc này (xem phần 2).
+
+## Shadowing
+
+```js
+let level = 1;
+{
+  let level = 2;
+  console.log(level); // 2
+}
+console.log(level);   // 1
+```
+
+Biến bên trong **che** biến cùng tên bên ngoài nhưng không thay đổi nó. Che là cách nhiều lỗi phát sinh, nhất là khi kết hợp với TDZ ở bài trước.
+
+## var không có phạm vi khối
+
+```js
+if (true) {
+  var a = 1;
+  let b = 2;
+}
+console.log(a);        // 1: var rò ra khỏi khối
+console.log(typeof b); // 'undefined': b chỉ tồn tại trong khối
+```
+
+> Dễ sai: gán giá trị cho một tên **chưa khai báo** (ví dụ `total = 5` mà quên `let`) trong chế độ thường sẽ tạo ra một biến toàn cục ngầm. Trong chế độ `'use strict'` và trong code của `class` hoặc module, nó ném `ReferenceError`. Đó là lý do nên bật strict mode.
+
+### Ý chính
+- Tên biến được tìm từ trong ra ngoài theo scope chain
+- Lexical scope: scope chain của hàm được cố định ở nơi hàm được viết
+- Biến bên trong có thể che (shadow) biến cùng tên bên ngoài
+- let và const có phạm vi khối; var chỉ có phạm vi hàm
+@@exercise resolveVariable | Mô phỏng scope chain: tìm biến
+Scope chain được mô tả bằng một mảng các object, **từ phạm vi trong cùng ra phạm vi ngoài cùng**. Mỗi object là một phạm vi: khóa là tên biến, giá trị là giá trị của biến.
+
+Viết hàm `resolveVariable(scopes, name)`:
+
+- Trả về giá trị của `name` ở phạm vi **đầu tiên** (tính từ trong ra ngoài) có khai báo biến đó. Giá trị `0`, `false`, `""` hay `null` vẫn là giá trị hợp lệ và vẫn che biến bên ngoài.
+- Không phạm vi nào có khai báo thì trả về chuỗi `"ReferenceError: <name> is not defined"`.
+- Chỉ tính khai báo của chính phạm vi đó, không tính thuộc tính thừa kế từ `Object.prototype` (ví dụ `toString`).
+
+```js
+resolveVariable([{ x: 1 }, { x: 2, y: 3 }], 'x') // 1  (biến trong cùng che biến ngoài)
+resolveVariable([{ x: 1 }, { x: 2, y: 3 }], 'y') // 3
+resolveVariable([{ x: 1 }], 'z') // "ReferenceError: z is not defined"
+```
+@@starter
+function resolveVariable(scopes, name) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function resolveVariable(scopes, name) {
+  for (const scope of scopes) {
+    if (Object.prototype.hasOwnProperty.call(scope, name)) return scope[name];
+  }
+  return `ReferenceError: ${name} is not defined`;
+}
+@@tests
+[[[{"x": 1}, {"x": 2, "y": 3}], "x"], 1]
+[[[{"x": 1}, {"x": 2, "y": 3}], "y"], 3]
+[[[{"x": 1}], "z"], "ReferenceError: z is not defined"]
+~[[[{"a": 0}, {"a": 9}], "a"], 0]
+~[[[{"a": null}, {"a": 9}], "a"], null]
+~[[[{"flag": false}, {"flag": true}], "flag"], false]
+~[[[{}, {}, {"deep": "ở đáy"}], "deep"], "ở đáy"]
+~[[[{}], "toString"], "ReferenceError: toString is not defined"]
+~[[[], "x"], "ReferenceError: x is not defined"]
+@@quiz 70
+? Với "const x = 'a'; function f() { return x; } function g() { const x = 'b'; return f(); }", g() trả về gì?
++ 'a', vì f dùng scope chain nơi nó được viết
+- 'b', vì f được gọi bên trong g
+- undefined
+? Với "let n = 1; { let n = 2; } console.log(n);", kết quả là gì?
+- 2
++ 1
+- ReferenceError
+? Với "if (true) { var v = 1; let l = 2; } console.log(typeof v, typeof l);", kết quả là gì?
+- number number
++ number undefined
+- undefined undefined
+
+@@lesson Closure là gì?
+@@slides
+# Hàm nhớ được gì?
+```js
+function makeCounter() {
+  let count = 0;
+  return function () {
+    count += 1;
+    return count;
+  };
+}
+
+const counter = makeCounter();
+```
+> Hãy nhìn hàm makeCounter. Nó tạo biến count, rồi trả về một hàm khác. Sau khi makeCounter chạy xong, context của nó đã rời khỏi call stack, và theo lẽ thường biến count phải biến mất. Nhưng liệu có như vậy không? Hãy gọi hàm counter vài lần và xem.
+
+# Biến vẫn còn sống
+```js
+console.log(counter()); // 1
+console.log(counter()); // 2
+console.log(counter()); // 3
+```
+> Kết quả là một, hai, ba. Biến count vẫn còn đó, và hàm counter vẫn đọc và ghi được nó. Hiện tượng này gọi là closure. Một closure là một hàm, cộng với môi trường nơi hàm đó được tạo ra. Hàm mang theo chiếc ba lô chứa các biến mà nó cần, đi đến bất kỳ đâu nó được gọi.
+
+# Mỗi lần gọi, một ba lô riêng
+```js
+const a = makeCounter();
+const b = makeCounter();
+
+a(); a();
+console.log(b()); // 1
+```
+> Mỗi lần gọi makeCounter tạo ra một execution context mới, và do đó có một biến count mới. Hai bộ đếm a và b hoàn toàn độc lập. Gọi a hai lần không ảnh hưởng gì đến b. Đây là lý do closure rất hợp để tạo ra các đối tượng nhỏ có trạng thái riêng.
+
+# Bắt biến, không bắt giá trị
+```js
+function demo() {
+  let x = 1;
+  const read = () => x;
+  x = 2;
+  return read();
+}
+
+console.log(demo()); // 2
+```
+> Một hiểu lầm phổ biến là closure chụp lại giá trị tại thời điểm hàm được tạo. Không phải vậy. Closure giữ liên kết tới chính biến đó. Trong ví dụ này, hàm read được tạo khi x bằng một, nhưng sau đó x đổi thành hai, và read đọc ra hai. Closure thấy được mọi thay đổi của biến.
+
+# Bẫy kinh điển: var trong vòng lặp
+```js
+const fns = [];
+for (var i = 0; i < 3; i++) {
+  fns.push(() => i);
+}
+console.log(fns.map((f) => f())); // [3, 3, 3]
+
+// Sửa bằng let
+const ok = [];
+for (let j = 0; j < 3; j++) {
+  ok.push(() => j);
+}
+console.log(ok.map((f) => f())); // [0, 1, 2]
+```
+> Đây là câu hỏi phỏng vấn quen thuộc. Với var, cả vòng lặp chỉ có một biến i duy nhất, và ba hàm cùng bắt lấy biến đó. Khi chúng được gọi, vòng lặp đã kết thúc và i bằng ba, nên cả ba cùng trả về ba. Với let, mỗi vòng lặp tạo một biến j mới, nên mỗi hàm bắt được một biến riêng, và ta nhận được không, một, hai.
+@@content
+**Closure** là một hàm cùng với **môi trường lexical nơi nó được tạo ra**. Nhờ vậy hàm vẫn đọc và ghi được các biến bên ngoài, kể cả khi hàm bao ngoài đã chạy xong từ lâu.
+
+## Ví dụ cơ bản
+
+```js
+function makeCounter() {
+  let count = 0;
+  return function () {
+    count += 1;
+    return count;
+  };
+}
+
+const counter = makeCounter();
+console.log(counter()); // 1
+console.log(counter()); // 2
+console.log(counter()); // 3
+```
+
+Sau khi `makeCounter` chạy xong, biến `count` **không bị thu hồi**, vì hàm trả về vẫn còn tham chiếu tới nó. Ngoài hàm đó ra, không ai chạm được vào `count`.
+
+## Mỗi lần gọi tạo một môi trường riêng
+
+```js
+function makeCounter() {
+  let count = 0;
+  return () => ++count;
+}
+
+const a = makeCounter();
+const b = makeCounter();
+
+a();
+a();
+console.log(b()); // 1: b có count riêng của nó
+```
+
+## Closure bắt biến, không bắt giá trị
+
+```js
+function demo() {
+  let x = 1;
+  const read = () => x;
+  x = 2;
+  return read();
+}
+
+console.log(demo()); // 2
+```
+
+Hàm `read` giữ liên kết tới **biến** `x`, nên thấy được lần gán `x = 2` sau khi `read` đã được tạo.
+
+## Bẫy var trong vòng lặp
+
+```js
+const fns = [];
+for (var i = 0; i < 3; i++) {
+  fns.push(() => i);
+}
+console.log(fns.map((f) => f()));
+
+const ok = [];
+for (let j = 0; j < 3; j++) {
+  ok.push(() => j);
+}
+console.log(ok.map((f) => f()));
+```
+
+Dòng đầu in `[3, 3, 3]`, dòng sau in `[0, 1, 2]`:
+
+- `var i`: cả vòng lặp dùng **một** biến `i`; khi các hàm chạy thì `i` đã là `3`.
+- `let j`: mỗi lượt lặp có **một biến `j` mới**, mỗi hàm bắt một biến riêng.
+
+> Mẹo: nhờ `let`, bạn hiếm khi cần mẹo cũ "bọc vòng lặp trong một hàm tự gọi (IIFE)" nữa.
+
+## Closure và bộ nhớ
+
+Hàm bên trong giữ các biến mà nó dùng. Nếu closure sống lâu (ví dụ được gắn làm event listener) và giữ một dữ liệu rất lớn, dữ liệu đó cũng sống lâu theo.
+
+> Lưu ý: chỉ giữ lại những gì cần thiết, và gỡ listener hoặc gán `null` cho tham chiếu lớn khi không còn dùng. Closure không "rò rỉ" tự nhiên, vấn đề chỉ phát sinh khi bạn vô tình giữ nó quá lâu.
+
+### Ý chính
+- Closure = hàm + môi trường lexical nơi nó được tạo
+- Biến được giữ lại chừng nào còn hàm tham chiếu tới nó
+- Mỗi lần gọi hàm bao ngoài tạo một môi trường độc lập
+- Closure giữ liên kết tới biến, không chụp lại giá trị
+- var trong vòng lặp dùng chung một biến; let tạo biến mới mỗi lượt
+@@quiz 70
+? Closure là gì?
+- Một hàm không có tên
+- Một hàm chạy ngay lập tức khi được khai báo
++ Một hàm cùng với tham chiếu tới môi trường nơi nó được tạo
+? Với "const a = makeCounter(); const b = makeCounter(); a(); a(); console.log(b());" (makeCounter như trong bài), kết quả là gì?
+- 3
++ 1
+- 0
+? Với "const fns = []; for (var i = 0; i < 3; i++) fns.push(() => i);", fns[0]() trả về gì?
+- 0
+- undefined
++ 3
+? Vì sao đổi var thành let trong vòng lặp ở câu trên cho kết quả 0, 1, 2?
+- Vì let chạy nhanh hơn var
++ Vì mỗi lượt lặp tạo một biến i mới nên mỗi hàm bắt một biến riêng
+- Vì let sao chép giá trị của i vào hàm
+?? Những phát biểu nào đúng về closure?
++ Giữ được trạng thái giữa các lần gọi hàm
++ Bắt liên kết tới biến, nên thấy được giá trị mới khi biến được gán lại
+- Chụp lại giá trị của biến tại thời điểm hàm được tạo
+- Chỉ hoạt động với hàm không có tham số
+
+@@lesson Ứng dụng của closure: private state, once, memoize, debounce
+@@slides
+# Closure dùng để làm gì?
+- Giữ dữ liệu riêng tư
+- Chạy một lần duy nhất: once
+- Ghi nhớ kết quả: memoize
+- Trì hoãn gọi hàm: debounce
+> Hiểu closure để làm gì? Bài này trả lời bằng bốn ứng dụng thực tế, mà bạn sẽ gặp ở mọi dự án. Dữ liệu riêng tư, hàm chỉ chạy một lần, ghi nhớ kết quả tính toán, và trì hoãn việc gọi hàm. Cả bốn đều chỉ dùng một ý tưởng duy nhất: một biến được giữ lại giữa các lần gọi.
+
+# Dữ liệu riêng tư
+```js
+function createAccount(initial) {
+  let balance = initial;
+  return {
+    deposit: (n) => (balance += n),
+    getBalance: () => balance,
+  };
+}
+const acc = createAccount(100);
+acc.deposit(50);
+console.log(acc.getBalance()); // 150
+console.log(acc.balance);      // undefined
+```
+> Biến balance nằm trong createAccount, nên bên ngoài không thể đọc hay sửa trực tiếp. Muốn thay đổi, bắt buộc phải đi qua hai hàm deposit và getBalance. Đây là cách đóng gói dữ liệu, rất lâu đời, và vẫn hữu ích. Người dùng không thể vô tình gán balance bằng một số âm.
+
+# once: chỉ chạy một lần
+```js
+function once(fn) {
+  let called = false;
+  let result;
+  return function (...args) {
+    if (!called) {
+      called = true;
+      result = fn.apply(this, args);
+    }
+    return result;
+  };
+}
+
+const init = once(() => { console.log('Khởi tạo'); return 42; });
+init(); init();
+```
+> Hàm once nhận một hàm, và trả về một phiên bản chỉ chạy được một lần. Hai biến called và result nằm trong closure. Lần gọi đầu, ta chạy hàm gốc và lưu kết quả. Các lần sau, ta trả lại kết quả cũ mà không chạy lại. Rất hợp cho việc khởi tạo kết nối, hoặc chặn người dùng bấm nút thanh toán hai lần.
+
+# memoize: ghi nhớ kết quả
+```js
+function memoize(fn) {
+  const cache = new Map();
+  return (key) => {
+    if (!cache.has(key)) {
+      cache.set(key, fn(key));
+    }
+    return cache.get(key);
+  };
+}
+```
+> Hàm memoize dùng một Map làm bộ nhớ đệm, nằm trong closure. Lần đầu gọi với một đầu vào, ta tính và lưu lại. Lần sau với cùng đầu vào, ta trả lại kết quả đã lưu, không tính lại. Hãy chú ý cách kiểm tra bằng has, chứ không phải kiểm tra giá trị có đúng hay không. Nếu kết quả hợp lệ là số không, cách kiểm tra bằng giá trị sẽ sai.
+
+# debounce: đợi người dùng dừng tay
+```js
+function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+const search = debounce((text) => console.log('Tìm:', text), 300);
+search('j');
+search('ja');
+search('java'); // chỉ lần này chạy
+```
+> Debounce là ứng dụng closure quen thuộc nhất ở giao diện. Biến timer được giữ lại giữa các lần gọi. Mỗi lần có lời gọi mới, ta hủy hẹn giờ cũ và đặt hẹn giờ mới. Gõ chữ java ba lần liên tiếp thì chỉ lần cuối thật sự chạy, sau khi bạn ngừng gõ ba trăm mili giây. Bây giờ bạn hãy tự viết memoize trong bài tập nhé.
+@@content
+Bốn mẫu dưới đây đều dựa trên cùng một ý: **một biến sống trong closure và được giữ lại giữa các lần gọi**.
+
+## 1. Dữ liệu riêng tư
+
+```js
+function createAccount(initial) {
+  let balance = initial;
+  return {
+    deposit(amount) {
+      if (amount <= 0) throw new Error('Số tiền phải lớn hơn 0');
+      balance += amount;
+      return balance;
+    },
+    getBalance() {
+      return balance;
+    },
+  };
+}
+
+const acc = createAccount(100);
+acc.deposit(50);
+console.log(acc.getBalance()); // 150
+console.log(acc.balance);      // undefined: không chạm trực tiếp được
+```
+
+Vì `balance` chỉ truy cập được qua hai hàm trên, mọi thay đổi đều đi qua đoạn kiểm tra `amount <= 0`.
+
+> Mẹo: ngày nay `class` còn có trường riêng tư `#balance` (bài 10), nhưng closure vẫn là cách đơn giản nhất cho các module nhỏ.
+
+## 2. once: chỉ chạy một lần
+
+```js
+function once(fn) {
+  let called = false;
+  let result;
+  return function (...args) {
+    if (!called) {
+      called = true;
+      result = fn.apply(this, args);
+    }
+    return result;
+  };
+}
+
+const init = once(() => {
+  console.log('Khởi tạo...');
+  return 42;
+});
+
+console.log(init());
+console.log(init());
+```
+
+Dòng `Khởi tạo...` chỉ in **một lần**; lần gọi thứ hai trả về kết quả đã lưu. Ví dụ dùng: khởi tạo kết nối, hoặc chặn bấm nút thanh toán hai lần.
+
+## 3. memoize: nhớ kết quả đã tính
+
+```js
+function memoize(fn) {
+  const cache = new Map();
+  return (key) => {
+    if (!cache.has(key)) cache.set(key, fn(key));
+    return cache.get(key);
+  };
+}
+
+let calls = 0;
+const slowSquare = (n) => {
+  calls += 1;
+  return n * n;
+};
+
+const fastSquare = memoize(slowSquare);
+console.log(fastSquare(9), fastSquare(9), fastSquare(9));
+console.log('Số lần tính thật:', calls);
+```
+
+Hàm thật chỉ chạy **một** lần cho mỗi đầu vào khác nhau.
+
+> Dễ sai: viết `if (cache[key])` để kiểm tra cache sẽ hỏng khi kết quả là `0`, `''` hoặc `false` (giá trị falsy). Hãy dùng `Map.has` hoặc `key in cache`.
+
+| Cân nhắc | Lời khuyên |
+|---|---|
+| Hàm có tác dụng phụ (ghi file, gọi API đổi dữ liệu) | Không memoize |
+| Đầu vào là object | `Map` so sánh theo tham chiếu, hai object giống nội dung vẫn là hai khóa |
+| Cache lớn dần | Giới hạn kích thước hoặc đặt thời hạn |
+
+## 4. debounce: đợi người dùng dừng tay
+
+```js
+function debounce(fn, wait) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+const search = debounce((text) => console.log('Tìm:', text), 200);
+search('j');
+search('ja');
+search('java');
+```
+
+Chỉ có `Tìm: java` được in ra, sau khi ngừng gọi khoảng 200 ms. `timer` là biến nằm trong closure, được dùng chung giữa các lần gọi.
+
+### Ý chính
+- Closure cho phép giữ trạng thái riêng tư mà bên ngoài không chạm tới được
+- once dùng một cờ called; memoize dùng một Map làm cache; debounce giữ một timer
+- Kiểm tra cache bằng Map.has, đừng dựa vào giá trị truthy
+- Chỉ memoize hàm thuần, không memoize hàm có tác dụng phụ
+@@exercise memoizedSquares | Viết memoize bằng closure
+Trong hàm `memoizedSquares(inputs)` đã có sẵn hàm `square` chậm: mỗi lần được tính thật nó tăng biến đếm `computed`.
+
+Hãy viết hàm `memoize` bằng closure, bọc `square` lại, rồi gọi hàm đã bọc lần lượt với từng phần tử của `inputs`. Trả về object `{ results, computed }`:
+
+- `results`: mảng bình phương theo đúng thứ tự `inputs`.
+- `computed`: số lần `square` **thực sự** được tính (cùng đầu vào chỉ tính một lần).
+
+```js
+memoizedSquares([2, 3, 2, 2, 3])
+// { results: [4, 9, 4, 4, 9], computed: 2 }
+```
+
+Gợi ý: kết quả `0` cũng phải được nhớ như mọi kết quả khác.
+@@starter
+function memoizedSquares(inputs) {
+  let computed = 0;
+  const square = (n) => {
+    computed += 1;
+    return n * n;
+  };
+
+  // Viết memoize (dùng closure) rồi gọi qua từng phần tử của inputs
+  return { results: [], computed };
+}
+@@solution
+function memoizedSquares(inputs) {
+  let computed = 0;
+  const square = (n) => {
+    computed += 1;
+    return n * n;
+  };
+
+  const memoize = (fn) => {
+    const cache = new Map();
+    return (n) => {
+      if (!cache.has(n)) cache.set(n, fn(n));
+      return cache.get(n);
+    };
+  };
+
+  const fast = memoize(square);
+  const results = inputs.map((n) => fast(n));
+  return { results, computed };
+}
+@@tests
+[[[2, 3, 2, 2, 3]], {"results": [4, 9, 4, 4, 9], "computed": 2}]
+[[[5]], {"results": [25], "computed": 1}]
+[[[1, 2, 3, 4]], {"results": [1, 4, 9, 16], "computed": 4}]
+~[[[]], {"results": [], "computed": 0}]
+~[[[0, 0, 0]], {"results": [0, 0, 0], "computed": 1}]
+~[[[-3, 3, -3]], {"results": [9, 9, 9], "computed": 2}]
+~[[[7, 7, 7, 7, 7, 7]], {"results": [49, 49, 49, 49, 49, 49], "computed": 1}]
+@@quiz 70
+? Trong createAccount, vì sao bên ngoài không đọc trực tiếp được balance?
+- Vì balance được khai báo bằng const
++ Vì balance là biến cục bộ của createAccount, chỉ các hàm trong closure truy cập được
+- Vì JavaScript tự ẩn mọi biến tên balance
+? Hàm once nên làm gì ở lần gọi thứ hai?
+- Chạy lại hàm gốc và ghi đè kết quả
+- Ném lỗi để báo hàm đã được gọi
++ Trả lại kết quả đã lưu của lần gọi đầu, không chạy lại hàm gốc
+? Vì sao memoize nên kiểm tra bằng cache.has(key) thay vì "if (cache[key])"?
++ Vì kết quả hợp lệ như 0 hoặc chuỗi rỗng là falsy, sẽ bị tính lại nhầm
+- Vì Map không cho đọc bằng cache[key]
+- Vì has chạy nhanh hơn gấp nhiều lần
+? Trong debounce, biến timer sống ở đâu và vì sao nó tồn tại giữa các lần gọi?
+- Ở phạm vi toàn cục, vì mọi biến let đều là toàn cục
++ Trong closure của hàm debounce, vì hàm trả về vẫn giữ tham chiếu tới nó
+- Trong DOM của trang web
+
+@@section Phần 2: Từ khóa this
+
+@@lesson Bốn quy tắc xác định this
+@@slides
+# this là gì?
+- Một từ khóa trỏ tới "đối tượng đang gọi"
+- Giá trị của this do cách gọi hàm quyết định
+- Không phải do nơi hàm được viết
+> Bước sang phần hai, ta giải quyết từ khóa this. Nhiều người sợ this vì nó khó đoán. Thực ra nó tuân theo bốn quy tắc rất rõ ràng. Có một điều cần nhớ ngay từ đầu. Khác với biến, giá trị của this không phụ thuộc vào nơi hàm được viết, mà phụ thuộc vào cách hàm được gọi.
+
+# Quy tắc 1: gọi thường
+```js
+function showThis() {
+  'use strict';
+  return this;
+}
+
+console.log(showThis()); // undefined
+```
+> Quy tắc đầu tiên, gọi hàm một cách bình thường, không có đối tượng đứng trước dấu chấm. Trong strict mode, this là undefined. Còn ở chế độ thường, this là đối tượng toàn cục, tức window trên trình duyệt. Đó là lý do bạn nên luôn bật strict mode. Module và class mặc định đã là strict.
+
+# Quy tắc 2: gọi như method
+```js
+const user = {
+  name: 'An',
+  greet() {
+    return 'Xin chào, ' + this.name;
+  },
+};
+
+console.log(user.greet()); // 'Xin chào, An'
+```
+> Quy tắc thứ hai, gọi hàm như method của object. Khi có đối tượng đứng trước dấu chấm, như user chấm greet, thì this chính là đối tượng đó. Đây là cách dùng phổ biến nhất. Hãy ghi nhớ mẹo sau. Muốn biết this là gì, hãy nhìn vào lời gọi, và xem cái gì đứng ngay trước dấu chấm cuối cùng.
+
+# Quy tắc 3: chỉ định rõ ràng
+```js
+function introduce(greeting) {
+  return greeting + ', tôi là ' + this.name;
+}
+
+const binh = { name: 'Bình' };
+console.log(introduce.call(binh, 'Chào'));
+```
+> Quy tắc thứ ba, ta tự chỉ định this bằng các hàm call, apply hoặc bind. Ở ví dụ này, hàm introduce không thuộc về đối tượng nào. Nhưng ta dùng call để bảo: hãy chạy hàm này, với this là binh. Bài sau ta sẽ học kỹ ba hàm này.
+
+# Quy tắc 4: new
+```js
+function Person(name) {
+  this.name = name;
+}
+
+const p = new Person('Chi');
+console.log(p.name); // 'Chi'
+```
+> Quy tắc cuối cùng, gọi hàm với từ khóa new. Engine tạo ra một object mới, rỗng, và đặt this trỏ vào object đó. Hàm gán thuộc tính cho this, rồi object được trả về. Vì vậy ta mới viết được this chấm name bằng name bên trong hàm tạo.
+
+# Khi bị mất this
+```js
+const fn = user.greet;
+fn(); // gọi thường: this không còn là user
+```
+> Cuối cùng là lỗi hay gặp nhất. Khi bạn lấy method ra khỏi object, gán vào một biến, rồi gọi, thì không còn đối tượng nào đứng trước dấu chấm. Quy tắc gọi thường được áp dụng, và this không còn là user. Truyền method làm callback cũng gây ra đúng lỗi này. Bài tiếp theo sẽ cho bạn các cách sửa.
+@@content
+Giá trị của `this` được quyết định **tại thời điểm gọi hàm**, dựa vào cách gọi, chứ không phải nơi viết hàm. (Arrow function là ngoại lệ, xem bài 8.)
+
+## Bốn quy tắc
+
+| # | Cách gọi | `this` là | Ví dụ |
+|---|---|---|---|
+| 1 | Gọi thường | `undefined` (strict) hoặc đối tượng toàn cục | `fn()` |
+| 2 | Gọi như method | Object đứng trước dấu chấm | `user.greet()` |
+| 3 | Chỉ định rõ | Object bạn truyền vào | `fn.call(obj)` |
+| 4 | Gọi với `new` | Object mới được tạo | `new Person()` |
+
+Khi nhiều quy tắc cùng áp dụng, thứ tự ưu tiên từ cao đến thấp là: `new` > `call / apply / bind` > gọi như method > gọi thường.
+
+## Cả bốn quy tắc trong một ví dụ
+
+```js
+function describeThis() {
+  'use strict';
+  const rules = {};
+
+  function plain() {
+    return this;
+  }
+
+  rules.default = plain() === undefined;
+
+  const obj = { plain };
+  rules.implicit = obj.plain() === obj;
+
+  const other = {};
+  rules.explicit = plain.call(other) === other;
+
+  rules.constructed = new plain() instanceof plain;
+  return rules;
+}
+
+console.log(describeThis());
+```
+
+## Quy tắc 2 và chuyện mất this
+
+```js
+function makeUser() {
+  'use strict';
+  const user = {
+    name: 'An',
+    greet() {
+      return this === undefined ? 'mất this' : 'Xin chào, ' + this.name;
+    },
+  };
+  const fn = user.greet;
+  return [user.greet(), fn()];
+}
+
+console.log(makeUser());
+```
+
+`user.greet()` có `user` đứng trước dấu chấm, nên `this` là `user`. `fn()` thì không còn gì đứng trước, nên rơi về quy tắc 1.
+
+> Dễ sai: truyền method làm callback, ví dụ `button.addEventListener('click', user.greet)` hoặc `setTimeout(user.greet, 100)`, cũng là gọi thường. `this` sẽ **không** còn là `user`. Cách sửa ở bài 7 và bài 8.
+
+## Ưu tiên của bind
+
+```js
+function who() {
+  return this.name;
+}
+
+const bound = who.bind({ name: 'An' });
+console.log(bound.call({ name: 'Bình' })); // 'An': đã bind thì call không đổi được
+```
+
+> Mẹo: khi gặp `this` khó hiểu, hãy dừng lại và hỏi lần lượt: có `new` không? có `call`, `apply`, `bind` không? có object đứng trước dấu chấm không? Nếu không, đó là gọi thường.
+
+### Ý chính
+- this do cách gọi quyết định, không do nơi viết hàm
+- Bốn quy tắc: gọi thường, gọi như method, chỉ định rõ, new
+- Ưu tiên: new, rồi call / apply / bind, rồi method, rồi gọi thường
+- Lấy method ra khỏi object rồi gọi là gọi thường, this bị mất
+@@quiz 70
+? Giá trị của this trong một hàm thường được xác định khi nào?
+- Khi hàm được khai báo
+- Khi file JavaScript được nạp
++ Khi hàm được gọi, dựa vào cách gọi
+? Với "user.greet()", this bên trong greet là gì?
++ Object user
+- undefined
+- Đối tượng toàn cục
+? Với "const f = user.greet; f();" trong strict mode, this bên trong greet là gì?
+- Object user
++ undefined
+- Một object rỗng mới
+? Với "new Person('An')", this bên trong hàm Person là gì?
+- Person.prototype
+- undefined
++ Một object mới được tạo ra cho lần gọi đó
+? Thứ tự ưu tiên đúng của các quy tắc xác định this là gì?
+- Gọi thường, rồi method, rồi call / apply / bind, rồi new
++ new, rồi call / apply / bind, rồi gọi như method, rồi gọi thường
+- Gọi như method, rồi new, rồi gọi thường, rồi call / apply / bind
+
+@@lesson call, apply và bind
+@@slides
+# Tự chọn this
+- call: gọi ngay, truyền tham số rời nhau
+- apply: gọi ngay, truyền tham số trong mảng
+- bind: không gọi, trả về hàm mới đã khóa this
+> Ở bài trước ta thấy this có thể bị mất. Bài này ta học ba công cụ để tự chọn this. Đó là call, apply và bind. Cả ba đều là method có sẵn của mọi hàm. Hai cái đầu gọi hàm ngay lập tức. Cái cuối cùng thì không gọi, mà trả về một hàm mới.
+
+# call và apply
+```js
+function introduce(greeting, mark) {
+  return greeting + ', tôi là ' + this.name + mark;
+}
+
+const an = { name: 'An' };
+
+introduce.call(an, 'Chào', '!');
+introduce.apply(an, ['Chào', '!']);
+// cả hai: 'Chào, tôi là An!'
+```
+> Cả call và apply đều nhận tham số đầu tiên là giá trị của this. Điểm khác nhau chỉ nằm ở các tham số còn lại. Với call, ta liệt kê từng tham số cách nhau dấu phẩy. Với apply, ta đưa tất cả vào một mảng. Có một mẹo để nhớ. Apply bắt đầu bằng chữ a, giống array, nghĩa là mảng.
+
+# bind
+```js
+const introduceAn = introduce.bind(an, 'Chào');
+
+introduceAn('!');  // 'Chào, tôi là An!'
+introduceAn('?');  // 'Chào, tôi là An?'
+```
+> Còn bind thì không gọi hàm ngay. Nó trả về một hàm mới, trong đó this đã bị khóa vào đối tượng bạn chọn. Bạn còn có thể điền sẵn một vài tham số đầu tiên, kỹ thuật này gọi là partial application. Ở ví dụ, introduceAn đã nhớ sẵn this là an và lời chào là Chào. Ta chỉ cần truyền thêm dấu câu.
+
+# Sửa lỗi mất this
+```js
+const user = {
+  name: 'An',
+  greet() { return 'Xin chào, ' + this.name; },
+};
+
+const safe = user.greet.bind(user);
+console.log(safe()); // 'Xin chào, An'
+```
+> Bây giờ ta sửa được lỗi mất this ở bài trước. Chỉ cần bind method vào đúng đối tượng của nó, rồi mới đem đi làm callback. Hàm safe luôn trả về An, dù được gọi ở đâu. Hãy nhớ rằng một hàm đã bind thì không đổi được this nữa, kể cả khi bạn dùng call lên nó.
+
+# Mượn hàm
+```js
+const numbers = [3, 1, 4, 1, 5];
+
+Math.max.apply(null, numbers);  // 5
+Math.max(...numbers);           // 5, cách hiện đại
+```
+> Một công dụng cổ điển của apply là truyền mảng vào hàm nhận từng tham số, như Math max. Ngày nay ta có toán tử trải, ba dấu chấm, gọn hơn nhiều, nên apply ít khi cần. Nhưng call và bind thì vẫn xuất hiện thường xuyên, nhất là khi làm việc với code cũ hoặc thư viện. Giờ bạn hãy thử viết bài tập nhé.
+@@content
+Mọi hàm đều có ba method để **tự chọn `this`**: `call`, `apply` và `bind`.
+
+## So sánh
+
+| Method | Gọi hàm ngay? | Cách truyền tham số | Trả về |
+|---|---|---|---|
+| `fn.call(thisArg, a, b)` | Có | Từng giá trị, cách nhau dấu phẩy | Kết quả của `fn` |
+| `fn.apply(thisArg, [a, b])` | Có | Một mảng | Kết quả của `fn` |
+| `fn.bind(thisArg, a)` | **Không** | Điền sẵn một số tham số đầu | Một hàm mới |
+
+Mẹo nhớ: **a**pply nhận **a**rray; **b**ind trả về hàm đã **b**uộc `this`.
+
+## Chạy thử cả ba
+
+```js
+function introduce(greeting, mark) {
+  return greeting + ', tôi là ' + this.name + mark;
+}
+
+const an = { name: 'An' };
+
+console.log(introduce.call(an, 'Chào', '!'));
+console.log(introduce.apply(an, ['Chào', '!']));
+
+const introduceAn = introduce.bind(an, 'Chào');
+console.log(introduceAn('!'));
+console.log(introduceAn('?'));
+```
+
+Cả bốn dòng đều dùng `this` là `an`. `introduceAn` nhớ sẵn `this` và tham số đầu (kỹ thuật này gọi là *partial application*).
+
+## Bind để chữa mất this
+
+```js
+const user = {
+  name: 'An',
+  greet() {
+    return 'Xin chào, ' + this.name;
+  },
+};
+
+const lost = user.greet;
+const safe = user.greet.bind(user);
+
+console.log(safe());
+console.log(['Bình', 'Chi'].map(safe));
+```
+
+> Lưu ý: hàm đã `bind` thì `this` bị khóa vĩnh viễn: `safe.call(other)` vẫn dùng `user`. Mỗi lần `bind` tạo ra một hàm **mới**, nên hãy lưu hàm đó vào biến nếu sau này cần gỡ listener.
+
+## apply và toán tử trải
+
+```js
+const numbers = [3, 1, 4, 1, 5];
+
+console.log(Math.max.apply(null, numbers));
+console.log(Math.max(...numbers));
+```
+
+Truyền `null` làm `thisArg` khi hàm không dùng `this`. Với cú pháp hiện đại, `...numbers` gọn hơn nên `apply` ngày nay ít khi cần.
+
+> Dễ sai: `fn.call(obj, [1, 2])` truyền **một** tham số là cả mảng, không phải hai tham số. Muốn truyền mảng như danh sách tham số, hãy dùng `apply` hoặc `fn.call(obj, ...mang)`.
+
+### Ý chính
+- call và apply gọi hàm ngay; khác nhau ở cách truyền tham số
+- bind trả về hàm mới với this đã bị khóa, có thể điền sẵn tham số
+- Dùng bind (hoặc arrow function) để method không mất this khi làm callback
+- Hàm đã bind không đổi được this nữa
+@@exercise callWithContext | Gọi hàm với this tùy chọn
+Trong bài có sẵn hàm `introduce(greeting, mark)` dùng `this.name`, trả về chuỗi `"<greeting>, tôi là <name><mark>"`.
+
+Viết hàm `callWithContext(mode, ctx, args)` với `mode` là `"call"`, `"apply"` hoặc `"bind"`, `ctx` là object đóng vai `this`, `args` là mảng gồm đúng hai phần tử `[greeting, mark]`:
+
+- `"call"`: dùng `introduce.call`.
+- `"apply"`: dùng `introduce.apply`.
+- `"bind"`: dùng `introduce.bind(ctx, greeting)` rồi gọi hàm kết quả với `mark`.
+- `mode` khác: trả về `null`.
+
+```js
+callWithContext('call', { name: 'An' }, ['Chào', '!'])   // "Chào, tôi là An!"
+callWithContext('bind', { name: 'Chi' }, ['Hi', '?'])    // "Hi, tôi là Chi?"
+```
+@@starter
+function introduce(greeting, mark) {
+  return `${greeting}, tôi là ${this.name}${mark}`;
+}
+
+function callWithContext(mode, ctx, args) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function introduce(greeting, mark) {
+  return `${greeting}, tôi là ${this.name}${mark}`;
+}
+
+function callWithContext(mode, ctx, args) {
+  if (mode === 'call') return introduce.call(ctx, args[0], args[1]);
+  if (mode === 'apply') return introduce.apply(ctx, args);
+  if (mode === 'bind') return introduce.bind(ctx, args[0])(args[1]);
+  return null;
+}
+@@tests
+[["call", {"name": "An"}, ["Chào", "!"]], "Chào, tôi là An!"]
+[["apply", {"name": "Bình"}, ["Hello", "."]], "Hello, tôi là Bình."]
+[["bind", {"name": "Chi"}, ["Hi", "?"]], "Hi, tôi là Chi?"]
+~[["new", {"name": "X"}, ["a", "b"]], null]
+~[["CALL", {"name": "X"}, ["a", "b"]], null]
+~[["apply", {"name": ""}, ["Xin chào", "!"]], "Xin chào, tôi là !"]
+~[["bind", {"name": "Dũng", "age": 30}, ["Chào", "..."]], "Chào, tôi là Dũng..."]
+@@quiz 70
+? Điểm khác nhau chính giữa call và apply là gì?
+- call gọi hàm ngay còn apply thì không
++ call nhận tham số rời nhau, apply nhận các tham số trong một mảng
+- apply khóa this vĩnh viễn còn call thì không
+? fn.bind(obj) trả về gì?
+- Kết quả của fn sau khi chạy với this là obj
+- Chính hàm fn, đã bị sửa this
++ Một hàm mới có this đã khóa là obj, chưa được gọi
+? Với "const bound = fn.bind(a); bound.call(b);", this bên trong fn là gì?
++ a, vì hàm đã bind thì this không đổi được nữa
+- b, vì call luôn thắng
+- undefined
+? Cách nào đưa mảng nums vào Math.max như danh sách tham số?
+- Math.max.call(null, nums)
++ Math.max(...nums)
+- Math.max.bind(nums)
+
+@@lesson Arrow function và những lần mất this
+@@slides
+# Arrow function không có this riêng
+- Arrow function lấy this từ phạm vi bao quanh
+- Không dùng bốn quy tắc của bài 6
+- Giải quyết hầu hết lỗi mất this trong callback
+> Bài này nói về arrow function, và một điểm khác biệt quan trọng nhất của nó so với hàm thường. Arrow function không có this riêng. Nó lấy this từ phạm vi bao quanh nơi nó được viết, giống hệt cách nó lấy một biến bình thường. Bốn quy tắc ở bài sáu không áp dụng cho nó.
+
+# Callback trong method
+```js
+const team = {
+  name: 'Frontend',
+  members: ['An', 'Bình'],
+  list() {
+    return this.members.map((m) => m + ' thuộc ' + this.name);
+  },
+};
+
+console.log(team.list());
+```
+> Đây là tình huống arrow function tỏa sáng. Bên trong method list, this là team vì ta gọi team chấm list. Hàm mũi tên trong map không có this riêng, nên this ở đó cũng chính là this của list, tức là team. Nếu thay bằng hàm thường, this ở trong callback của map sẽ bị mất, và code báo lỗi.
+
+# Không dùng arrow làm method
+```js
+const counter = {
+  count: 0,
+  inc: () => {
+    this.count += 1; // this KHÔNG phải counter
+  },
+};
+```
+> Nhưng đừng viết method của object bằng arrow function. Hàm inc này không có this riêng, nên this lấy từ phạm vi bao ngoài object, thường là đối tượng toàn cục hoặc undefined, chứ không phải counter. Với method của object, hãy dùng cú pháp method gọn, hoặc từ khóa function.
+
+# Những thứ arrow không có
+- Không có this riêng
+- Không có biến arguments: dùng tham số rest
+- Không dùng được với new
+- call, apply, bind không đổi được this của nó
+> Arrow function còn thiếu một vài thứ khác. Nó không có biến arguments, nên hãy dùng tham số rest, ba chấm. Nó không dùng được với từ khóa new, vì không có prototype. Và vì this của nó cố định theo nơi viết, nên call, apply và bind không thay đổi được this. Những điều này không phải nhược điểm, mà là hệ quả của thiết kế.
+
+# Arrow trong class
+```js
+class Button {
+  label = 'OK';
+  handleClick = () => this.label;
+}
+
+const { handleClick } = new Button();
+console.log(handleClick()); // 'OK'
+```
+> Một dùng phổ biến khác là trường class kiểu arrow. Mỗi object Button khi tạo ra có sẵn một hàm handleClick, với this đã gắn vào chính nó. Dù ta tách hàm ra khỏi object, như ở dòng cuối, this vẫn đúng. Mẫu này rất hay gặp trong React kiểu cũ, để truyền hàm xử lý sự kiện mà không lo mất this.
+@@content
+**Arrow function không có `this` riêng.** Nó dùng `this` của phạm vi bao quanh nơi nó được viết, y như cách nó tìm một biến thông thường.
+
+## Khi arrow giải quyết vấn đề
+
+```js
+const team = {
+  name: 'Frontend',
+  members: ['An', 'Bình'],
+
+  listArrow() {
+    return this.members.map((m) => m + ' thuộc ' + this.name);
+  },
+
+  listRegular() {
+    'use strict';
+    try {
+      return this.members.map(function (m) {
+        return m + ' thuộc ' + this.name;
+      });
+    } catch (err) {
+      return err.message;
+    }
+  },
+};
+
+console.log(team.listArrow());
+console.log(team.listRegular());
+```
+
+- `listArrow`: arrow lấy `this` của `listArrow`, tức `team`. Chạy đúng.
+- `listRegular`: callback là hàm thường được `map` gọi theo kiểu gọi thường nên `this` bị mất. Ở strict mode, nó là `undefined` và code báo `Cannot read properties of undefined`.
+
+## Khi arrow gây rắc rối
+
+```js
+const counter = {
+  count: 0,
+  inc: () => {
+    this.count += 1; // this lấy từ ngoài object, không phải counter
+  },
+  safeInc() {
+    this.count += 1; // cú pháp method: đúng
+  },
+};
+```
+
+> Dễ sai: không dùng arrow function để viết **method của object** hoặc `prototype` khi bên trong cần `this` là object đó.
+
+## Bảng so sánh
+
+| | Hàm thường | Arrow function |
+|---|---|---|
+| `this` | Theo cách gọi (4 quy tắc) | Theo nơi viết, cố định |
+| `call`, `apply`, `bind` đổi được `this` | Có | Không |
+| Biến `arguments` | Có | Không (dùng `...rest`) |
+| Dùng với `new` | Được | Không |
+
+## Trường arrow trong class
+
+```js
+class Button {
+  label = 'OK';
+  handleClick = () => this.label;
+}
+
+const { handleClick } = new Button();
+console.log(handleClick()); // 'OK': this vẫn là đối tượng Button
+```
+
+Mỗi object `Button` có hàm `handleClick` riêng với `this` đã gắn sẵn, nên tách hàm ra truyền làm callback vẫn an toàn. Đổi lại, mỗi object tốn thêm một hàm thay vì dùng chung method trên prototype.
+
+## Chọn loại hàm nào?
+
+- Callback ngắn trong `map`, `filter`, `setTimeout`, nhất là khi cần `this` của hàm bao ngoài: **arrow**.
+- Method của object, hàm tạo, hàm cần `arguments` hoặc `new`: **hàm thường** hoặc cú pháp method.
+
+> Mẹo: nếu thấy mình viết `const self = this` hoặc `.bind(this)` ở nhiều chỗ, hãy xem thử arrow function có giải quyết gọn hơn không.
+
+### Ý chính
+- Arrow function dùng this của phạm vi bao quanh, cố định từ lúc viết
+- call, apply, bind không đổi được this của arrow function
+- Không dùng arrow cho method của object hay hàm tạo
+- Arrow không có arguments và không dùng với new
+@@quiz 70
+? Arrow function lấy giá trị this từ đâu?
+- Từ object đứng trước dấu chấm lúc gọi
+- Từ tham số đầu tiên của call
++ Từ phạm vi bao quanh nơi arrow function được viết
+? Với "const f = () => this; f.call({ a: 1 });", lời gọi call có đổi được this của f không?
+- Có, this thành { a: 1 }
++ Không, this của arrow function không đổi
+- Có, nhưng chỉ khi dùng strict mode
+? Vì sao không nên viết method của object literal bằng arrow function khi cần dùng this?
++ Vì this không trỏ tới object chứa method đó mà lấy từ phạm vi ngoài
+- Vì arrow function không nhận được tham số
+- Vì arrow function chạy chậm hơn
+? Điều nào sau đây arrow function KHÔNG làm được?
+- Dùng làm callback của map
+- Trả về một object
++ Được gọi bằng new để tạo object
+?? Nơi nào nên dùng arrow function?
++ Callback bên trong một method, khi cần giữ this của method
++ Hàm ngắn truyền vào map hoặc filter
+- Hàm tạo, để dùng với new
+- Method của prototype cần this là object đang gọi
+
+@@section Phần 3: Prototype, class và những lỗi hay gặp
+
+@@lesson Prototype và prototype chain
+@@slides
+# Object kế thừa từ object
+- Mỗi object có một liên kết tới object khác: prototype
+- Không có thuộc tính? Đi tìm ở prototype
+- Chuỗi liên kết ấy gọi là prototype chain
+> Phần cuối của khóa học nói về kế thừa. Nếu bạn từng học Java hay C sharp, hãy quên khái niệm class đi một lát. Trong JavaScript, kế thừa hoạt động theo cách đơn giản hơn nhiều. Mỗi object có một liên kết ẩn tới một object khác, gọi là prototype. Khi bạn đọc một thuộc tính mà object không có, engine tự động đi tìm ở prototype của nó.
+
+# Object.create
+```js
+const animal = {
+  eats: true,
+  walk() { return 'đi bộ'; },
+};
+
+const dog = Object.create(animal);
+dog.barks = true;
+
+console.log(dog.eats);   // true
+console.log(dog.walk()); // 'đi bộ'
+```
+> Hàm Object create tạo một object mới, và đặt prototype của nó là object bạn truyền vào. Ở đây, dog không có thuộc tính eats, cũng không có hàm walk. Nhưng đọc dog chấm eats vẫn ra true, vì engine không thấy ở dog thì đi tiếp lên animal. Dog đã kế thừa từ animal mà không cần class nào.
+
+# Thuộc tính riêng và thừa kế
+```js
+Object.hasOwn(dog, 'barks'); // true
+Object.hasOwn(dog, 'eats');  // false
+
+Object.getPrototypeOf(dog) === animal; // true
+```
+> Ta phân biệt hai loại thuộc tính. Thuộc tính riêng, hay own property, nằm ngay trên object. Thuộc tính thừa kế nằm ở prototype. Hàm Object hasOwn cho biết thuộc tính có thuộc về riêng object hay không. Còn Object getPrototypeOf giúp ta xem prototype của một object là gì.
+
+# Chuỗi prototype
+```js
+// dog → animal → Object.prototype → null
+
+dog.toString();            // tìm thấy ở Object.prototype
+dog.fly;                   // undefined: đi hết chuỗi mà không thấy
+Object.getPrototypeOf(Object.prototype); // null
+```
+> Prototype của animal lại có prototype của nó, và cứ thế tạo thành một chuỗi. Chuỗi này luôn kết thúc ở Object prototype, rồi đến null. Đó là lý do mọi object đều có sẵn hàm toString. Nếu đi hết chuỗi mà không thấy thuộc tính nào, kết quả là undefined, chứ không phải lỗi.
+
+# Hàm tạo và thuộc tính prototype
+```js
+function Person(name) {
+  this.name = name;
+}
+Person.prototype.sayHi = function () {
+  return 'Xin chào, ' + this.name;
+};
+
+const a = new Person('An');
+const b = new Person('Bình');
+console.log(a.sayHi === b.sayHi); // true
+```
+> Với hàm tạo, mọi object tạo bằng new Person đều có prototype là Person chấm prototype. Ta đặt hàm sayHi lên đó một lần, và mọi object cùng dùng chung. Hai biểu thức a chấm sayHi và b chấm sayHi trỏ tới đúng một hàm, nên tiết kiệm bộ nhớ. Còn name là thuộc tính riêng, mỗi object một giá trị.
+
+# Gán thuộc tính luôn ghi lên object
+```js
+dog.eats = false;
+
+console.log(dog.eats);    // false
+console.log(animal.eats); // true
+```
+> Một chi tiết quan trọng. Khi bạn đọc, engine tìm dọc theo chuỗi. Nhưng khi bạn gán, engine luôn ghi trực tiếp lên chính object, tạo ra một thuộc tính riêng mới. Ví dụ ở đây, gán dog chấm eats bằng false chỉ tạo thuộc tính riêng cho dog, che đi giá trị thừa kế. Object animal vẫn giữ nguyên true. Hãy làm bài tập để tự cài đặt cách tìm này.
+@@content
+Mỗi object có một liên kết nội bộ tới một object khác gọi là **prototype**. Đọc một thuộc tính mà object không có, engine tìm tiếp ở prototype, rồi prototype của prototype..., tạo thành **prototype chain**.
+
+## Object.create
+
+```js
+const animal = {
+  eats: true,
+  walk() {
+    return 'đi bộ';
+  },
+};
+
+const dog = Object.create(animal);
+dog.barks = true;
+
+console.log(dog.eats);   // true: kế thừa từ animal
+console.log(dog.walk()); // 'đi bộ'
+console.log(Object.hasOwn(dog, 'barks')); // true: thuộc tính riêng
+console.log(Object.hasOwn(dog, 'eats'));  // false: thuộc tính thừa kế
+console.log(Object.getPrototypeOf(dog) === animal); // true
+```
+
+## Chuỗi tra cứu
+
+```js
+const animal = { eats: true };
+const dog = Object.create(animal);
+
+console.log(dog.toString === Object.prototype.toString);
+console.log(dog.fly);
+console.log(Object.getPrototypeOf(Object.prototype));
+```
+
+Chuỗi của `dog` là: `dog` → `animal` → `Object.prototype` → `null`. Đi hết chuỗi mà không thấy thì kết quả là `undefined`, không phải lỗi.
+
+> Mẹo: tạo object **không** có prototype bằng `Object.create(null)`. Nó hữu ích làm "từ điển" thuần, vì không có sẵn các khóa như `toString` hay `constructor` gây nhầm.
+
+## Hàm tạo và `.prototype`
+
+```js
+function Person(name) {
+  this.name = name;
+}
+
+Person.prototype.sayHi = function () {
+  return 'Xin chào, ' + this.name;
+};
+
+const a = new Person('An');
+const b = new Person('Bình');
+
+console.log(a.sayHi());
+console.log(a.sayHi === b.sayHi);
+console.log(Object.getPrototypeOf(a) === Person.prototype);
+```
+
+`new Person()` làm bốn việc: tạo object rỗng, nối prototype của nó tới `Person.prototype`, chạy hàm với `this` là object đó, rồi trả về object. Method đặt trên `Person.prototype` được **dùng chung** bởi mọi object, còn `name` là thuộc tính riêng của từng object.
+
+## Đọc đi theo chuỗi, ghi vào chính object
+
+```js
+const animal = { eats: true };
+const dog = Object.create(animal);
+
+dog.eats = false;
+console.log(dog.eats);    // false: thuộc tính riêng đã che giá trị thừa kế
+console.log(animal.eats); // true: prototype không đổi
+```
+
+> Dễ sai: `for...in` liệt kê cả thuộc tính **thừa kế** (nếu enumerable), còn `Object.keys` chỉ liệt kê thuộc tính riêng. Khi duyệt object, hãy dùng `Object.keys`, `Object.values` hoặc `Object.entries`.
+
+| Muốn | Dùng |
+|---|---|
+| Biết thuộc tính có phải của riêng object | `Object.hasOwn(obj, key)` |
+| Xem prototype của object | `Object.getPrototypeOf(obj)` |
+| Tạo object với prototype chọn trước | `Object.create(proto)` |
+| Kiểm tra có nằm trong chuỗi không | `proto.isPrototypeOf(obj)` hoặc `obj instanceof Ctor` |
+
+### Ý chính
+- Prototype: liên kết nội bộ của object tới object khác, dùng để tra cứu thuộc tính
+- Đọc thì đi dọc chuỗi tới Object.prototype rồi null; ghi thì luôn ghi lên chính object
+- Method đặt trên prototype được dùng chung, không sao chép cho từng object
+- Dùng Object.hasOwn để phân biệt thuộc tính riêng và thừa kế
+@@exercise lookupInChain | Tra cứu thuộc tính theo prototype chain
+Cho `layers` là mảng các object mô tả một chuỗi prototype, **từ gốc đến lá**: `layers[0]` là object gốc (không có prototype), `layers[1]` có prototype là `layers[0]`, và cứ thế. Phần tử cuối là object "lá" mà ta đang tra cứu.
+
+Viết hàm `lookupInChain(layers, prop)`:
+
+1. Dựng chuỗi bằng `Object.create` (sao chép thuộc tính của từng phần tử vào object tương ứng).
+2. Tìm `prop` bắt đầu từ lá, đi dần lên gốc, dùng đúng quy tắc **thuộc tính riêng** (`hasOwnProperty`), và đếm số bước đã đi lên (`depth`, lá là `0`).
+3. Trả về `{ value, depth }`. Không thấy thì trả về `{ value: null, depth: -1 }`.
+
+Object gốc dựng bằng `Object.create(null)`, nên không có `toString` hay thuộc tính nào của `Object.prototype`.
+
+```js
+const layers = [{ eats: true, legs: 4 }, { legs: 2, barks: true }];
+
+lookupInChain(layers, 'legs')  // { value: 2, depth: 0 }
+lookupInChain(layers, 'eats')  // { value: true, depth: 1 }
+lookupInChain(layers, 'fly')   // { value: null, depth: -1 }
+```
+@@starter
+function lookupInChain(layers, prop) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function lookupInChain(layers, prop) {
+  let current = null;
+  for (const props of layers) {
+    current = Object.assign(Object.create(current), props);
+  }
+
+  let depth = 0;
+  while (current !== null) {
+    if (Object.prototype.hasOwnProperty.call(current, prop)) {
+      return { value: current[prop], depth };
+    }
+    current = Object.getPrototypeOf(current);
+    depth += 1;
+  }
+  return { value: null, depth: -1 };
+}
+@@tests
+[[[{"eats": true, "legs": 4}, {"legs": 2, "barks": true}], "legs"], {"value": 2, "depth": 0}]
+[[[{"eats": true, "legs": 4}, {"legs": 2, "barks": true}], "eats"], {"value": true, "depth": 1}]
+[[[{"eats": true, "legs": 4}, {"legs": 2, "barks": true}], "fly"], {"value": null, "depth": -1}]
+~[[[{"a": 1}, {"b": 2}, {"c": 3}], "a"], {"value": 1, "depth": 2}]
+~[[[{"a": 1}, {"b": 2}, {"c": 3}], "b"], {"value": 2, "depth": 1}]
+~[[[{"x": 0}, {"y": 1}], "x"], {"value": 0, "depth": 1}]
+~[[[{"x": 5}, {"x": null}], "x"], {"value": null, "depth": 0}]
+~[[[{"a": 1}], "toString"], {"value": null, "depth": -1}]
+~[[[], "x"], {"value": null, "depth": -1}]
+@@quiz 70
+? Khi đọc dog.eats mà dog không có thuộc tính eats, engine làm gì?
+- Ném ReferenceError ngay lập tức
+- Trả về undefined ngay lập tức
++ Tìm tiếp ở prototype của dog, rồi lên cao dần theo chuỗi
+? Với hàm tạo Person, biểu thức "new Person('An').sayHi === new Person('Bình').sayHi" (sayHi đặt trên Person.prototype) cho kết quả gì?
++ true, vì cả hai cùng dùng một hàm trên prototype
+- false, vì mỗi object có bản sao riêng của hàm
+- Báo lỗi vì không so sánh được hai hàm
+? Với "const dog = Object.create(animal); dog.eats = false;" (animal.eats vốn là true), sau đó animal.eats là gì?
+- false, vì dog và animal là một
++ true, vì phép gán tạo thuộc tính riêng trên dog chứ không sửa animal
+- undefined
+? Prototype chain của một object thông thường kết thúc ở đâu?
+- Ở chính object đó
++ Ở Object.prototype rồi đến null
+- Ở Function.prototype
+
+@@lesson class, extends và super
+@@slides
+# class là gì?
+- Cú pháp gọn để viết hàm tạo và prototype
+- Không phải một hệ thống kế thừa mới
+- Bên dưới vẫn là prototype chain
+> Ở bài trước ta đã dựng kế thừa bằng prototype, khá dài dòng. Từ năm hai nghìn không trăm mười lăm, JavaScript có từ khóa class. Điều quan trọng cần hiểu là class không tạo ra một cơ chế kế thừa mới. Nó chỉ là cú pháp gọn hơn, bên dưới vẫn là hàm tạo và prototype chain mà bạn vừa học.
+
+# Viết một class
+```js
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+
+  speak() {
+    return `${this.name} phát ra tiếng`;
+  }
+}
+
+console.log(new Animal('Mực').speak());
+console.log(typeof Animal); // 'function'
+```
+> Hàm constructor chạy khi ta gọi new, và gán các thuộc tính riêng cho this. Các hàm còn lại, như speak, được đặt lên prototype, dùng chung cho mọi object. Hãy nhìn dòng cuối. Typeof của class vẫn là function, vì class thực chất chính là một hàm tạo.
+
+# extends và super
+```js
+class Dog extends Animal {
+  speak() {
+    return `${super.speak()}: gâu gâu`;
+  }
+}
+
+console.log(new Dog('Mực').speak());
+// 'Mực phát ra tiếng: gâu gâu'
+```
+> Từ khóa extends khiến Dog kế thừa Animal. Dog định nghĩa lại hàm speak, gọi là ghi đè. Bên trong, super chấm speak gọi lại phiên bản của lớp cha, để ta mở rộng thay vì viết lại từ đầu. Nhờ prototype chain, một object Dog dùng được cả hàm của Dog lẫn hàm của Animal.
+
+# Constructor của lớp con
+```js
+class Cat extends Animal {
+  constructor(name, indoor) {
+    super(name);        // bắt buộc, và phải trước this
+    this.indoor = indoor;
+  }
+}
+```
+> Nếu lớp con có constructor riêng, bạn phải gọi super trước khi đụng tới this. Lý do là object chỉ được tạo ra bởi constructor của lớp cha. Nếu quên, bạn sẽ gặp lỗi ReferenceError, nói rằng phải gọi super trước khi truy cập this. Đây là lỗi rất phổ biến với người mới.
+
+# static, trường riêng tư và getter
+```js
+class Wallet {
+  #balance = 0;
+
+  static zero() { return new Wallet(); }
+
+  deposit(n) { this.#balance += n; return this; }
+  get balance() { return this.#balance; }
+}
+
+console.log(Wallet.zero().deposit(50).balance); // 50
+```
+> Class còn cung cấp vài tiện ích. Hàm static thuộc về chính class, không thuộc object, như Wallet chấm zero. Trường bắt đầu bằng dấu thăng là riêng tư thật sự, bên ngoài class không truy cập được, kể cả bằng cách khác. Và getter cho phép đọc balance như một thuộc tính bình thường. Giờ hãy làm bài tập về đa hình nhé.
+@@content
+`class` là **cú pháp gọn** để viết hàm tạo và prototype. Bên dưới vẫn là prototype chain của bài trước.
+
+## Một class đơn giản
+
+```js
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+
+  speak() {
+    return `${this.name} phát ra tiếng`;
+  }
+}
+
+const cat = new Animal('Mực');
+console.log(cat.speak());
+console.log(typeof Animal);
+console.log(Object.getPrototypeOf(cat) === Animal.prototype);
+console.log(Object.hasOwn(cat, 'speak'));
+```
+
+- `constructor` chạy khi gọi `new` và gán thuộc tính **riêng** cho `this`.
+- Các method đặt lên `Animal.prototype` và được dùng chung. Vì vậy `hasOwn(cat, 'speak')` là `false`.
+- `typeof Animal` là `'function'`: class chính là hàm tạo.
+
+> Lưu ý: khác hàm thường, class **không được hoisting như hàm** (nó nằm trong TDZ như `let`), và gọi class không có `new` ném `TypeError: Class constructor Animal cannot be invoked without 'new'`.
+
+## extends và super
+
+```js
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+  speak() {
+    return `${this.name} phát ra tiếng`;
+  }
+}
+
+class Dog extends Animal {
+  speak() {
+    return `${super.speak()}: gâu gâu`;
+  }
+}
+
+const dog = new Dog('Mực');
+console.log(dog.speak());
+console.log(dog instanceof Dog, dog instanceof Animal);
+console.log(Object.getPrototypeOf(Dog) === Animal);
+console.log(Object.getPrototypeOf(Dog.prototype) === Animal.prototype);
+```
+
+- `extends` nối `Dog.prototype` tới `Animal.prototype`: đây là prototype chain `dog` → `Dog.prototype` → `Animal.prototype` → `Object.prototype`.
+- `super.speak()` gọi method của lớp cha, còn `super(...)` trong constructor gọi constructor của lớp cha.
+- Method cùng tên ở lớp con **ghi đè** (override) lớp cha. Cùng một lời gọi `speak()`, mỗi lớp cho kết quả khác nhau: đó là **đa hình**.
+
+## Constructor của lớp con
+
+```js
+class Animal {
+  constructor(name) {
+    this.name = name;
+  }
+}
+
+class Cat extends Animal {
+  constructor(name, indoor) {
+    super(name); // phải gọi trước khi dùng this
+    this.indoor = indoor;
+  }
+}
+
+console.log(new Cat('Tom', true));
+```
+
+> Dễ sai: trong lớp con có `constructor`, dùng `this` trước khi gọi `super()` ném `ReferenceError: Must call super constructor in derived class before accessing 'this'...`. Nếu lớp con không viết `constructor`, engine tự động gọi `super(...args)`.
+
+## static, trường riêng tư, getter
+
+```js
+class Wallet {
+  #balance = 0;
+
+  static zero() {
+    return new Wallet();
+  }
+
+  deposit(n) {
+    this.#balance += n;
+    return this;
+  }
+
+  get balance() {
+    return this.#balance;
+  }
+}
+
+console.log(Wallet.zero().deposit(50).balance);
+```
+
+| Cú pháp | Ý nghĩa |
+|---|---|
+| `static zero() {}` | Thuộc về class, gọi bằng `Wallet.zero()` |
+| `#balance` | Trường riêng tư thật sự, ngoài class truy cập là lỗi cú pháp |
+| `get balance() {}` | Đọc như thuộc tính: `wallet.balance` |
+
+> Mẹo: đừng lạm dụng kế thừa nhiều tầng. Khi quan hệ là "có một" thay vì "là một" (xe **có** động cơ), hãy ghép đối tượng (composition) thay vì `extends`.
+
+### Ý chính
+- class là cú pháp gọn trên prototype; typeof class là function
+- extends nối prototype chain; super gọi lớp cha
+- Constructor lớp con phải gọi super() trước khi dùng this
+- Method cùng tên ghi đè lớp cha, tạo ra đa hình
+- Ưu tiên ghép đối tượng khi quan hệ không phải "là một"
+@@exercise describeShapes | Đa hình với class và extends
+Trong bài có sẵn class cha `Shape`. Hãy viết thêm ba class:
+
+- `Circle extends Shape`: `new Circle(r)`, nhãn `"Hình tròn"`, diện tích `Math.PI * r * r`.
+- `Rectangle extends Shape`: `new Rectangle(w, h)`, nhãn `"Hình chữ nhật"`, diện tích `w * h`.
+- `Square extends Rectangle`: `new Square(side)`, nhãn `"Hình vuông"` (gọi `super` với `side, side`).
+
+Sau đó viết `describeShapes(shapes)`: nhận mảng các object `{ type, ... }` với `type` là `"circle"` (có `r`), `"rect"` (có `w`, `h`) hoặc `"square"` (có `side`), và trả về mảng chuỗi `describe()` tương ứng. Phần tử có `type` khác thì **bỏ qua**.
+
+```js
+describeShapes([{ type: 'circle', r: 1 }, { type: 'square', side: 5 }])
+// ['Hình tròn: diện tích 3.14', 'Hình vuông: diện tích 25.00']
+```
+
+Gợi ý: nhãn truyền lên `super(label)`; `Square` chỉ cần gọi `super('Hình vuông')` rồi đặt lại kích thước, hoặc cho `Rectangle` nhận nhãn tùy chọn.
+@@starter
+class Shape {
+  constructor(label) {
+    this.label = label;
+  }
+
+  area() {
+    return 0;
+  }
+
+  describe() {
+    return `${this.label}: diện tích ${this.area().toFixed(2)}`;
+  }
+}
+
+// Viết Circle, Rectangle và Square (kế thừa Rectangle)
+
+function describeShapes(shapes) {
+  return [];
+}
+@@solution
+class Shape {
+  constructor(label) {
+    this.label = label;
+  }
+
+  area() {
+    return 0;
+  }
+
+  describe() {
+    return `${this.label}: diện tích ${this.area().toFixed(2)}`;
+  }
+}
+
+class Circle extends Shape {
+  constructor(r) {
+    super('Hình tròn');
+    this.r = r;
+  }
+
+  area() {
+    return Math.PI * this.r * this.r;
+  }
+}
+
+class Rectangle extends Shape {
+  constructor(w, h, label = 'Hình chữ nhật') {
+    super(label);
+    this.w = w;
+    this.h = h;
+  }
+
+  area() {
+    return this.w * this.h;
+  }
+}
+
+class Square extends Rectangle {
+  constructor(side) {
+    super(side, side, 'Hình vuông');
+  }
+}
+
+function describeShapes(shapes) {
+  const result = [];
+  for (const s of shapes) {
+    if (s.type === 'circle') result.push(new Circle(s.r).describe());
+    else if (s.type === 'rect') result.push(new Rectangle(s.w, s.h).describe());
+    else if (s.type === 'square') result.push(new Square(s.side).describe());
+  }
+  return result;
+}
+@@tests
+[[[{"type": "circle", "r": 1}, {"type": "square", "side": 5}]], ["Hình tròn: diện tích 3.14", "Hình vuông: diện tích 25.00"]]
+[[[{"type": "rect", "w": 3, "h": 4}]], ["Hình chữ nhật: diện tích 12.00"]]
+[[[{"type": "circle", "r": 2}]], ["Hình tròn: diện tích 12.57"]]
+~[[[]], []]
+~[[[{"type": "triangle", "base": 3, "h": 4}, {"type": "square", "side": 2}]], ["Hình vuông: diện tích 4.00"]]
+~[[[{"type": "circle", "r": 3}, {"type": "rect", "w": 1.5, "h": 2}, {"type": "square", "side": 0.5}]], ["Hình tròn: diện tích 28.27", "Hình chữ nhật: diện tích 3.00", "Hình vuông: diện tích 0.25"]]
+~[[[{"type": "circle", "r": 0}]], ["Hình tròn: diện tích 0.00"]]
+@@quiz 70
+? Điều nào mô tả đúng nhất về class trong JavaScript?
+- Một kiểu dữ liệu hoàn toàn mới, khác hẳn hàm tạo và prototype
+- Một cách để khai báo biến có phạm vi khối
++ Cú pháp gọn để viết hàm tạo và prototype, bên dưới vẫn là prototype chain
+? Trong constructor của lớp con (dùng extends), điều gì xảy ra nếu dùng this trước khi gọi super()?
++ ReferenceError, vì object chỉ được tạo sau khi constructor lớp cha chạy
+- this có giá trị undefined và code vẫn chạy tiếp
+- Engine tự động gọi super() thay bạn
+? Lớp con định nghĩa lại method speak của lớp cha, và bên trong gọi super.speak(). Mục đích của lời gọi super.speak() là gì?
+- Xóa method speak của lớp cha
++ Chạy phiên bản của lớp cha để mở rộng thêm thay vì viết lại từ đầu
+- Gọi speak của một object khác cùng tên
+? Với "class Animal {}", lời gọi "Animal()" không có new cho kết quả gì?
+- Trả về một object Animal mới
+- Trả về undefined
++ Ném TypeError, vì class phải được gọi bằng new
+
+@@lesson Những lỗi hay gặp và cách gỡ
+@@slides
+# Tổng hợp các cạm bẫy
+- Mất this khi truyền method làm callback
+- var trong vòng lặp, vùng chết TDZ
+- for...in và thuộc tính thừa kế
+> Bài cuối cùng gom lại những lỗi mà bạn sẽ gặp ngoài thực tế, và gắn mỗi lỗi với khái niệm đã học. Mục tiêu không phải để bạn học thuộc, mà để lần sau gặp lỗi, bạn biết ngay nên nghi ngờ điều gì, và sửa như thế nào.
+
+# Lỗi 1: mất this
+```js
+const user = {
+  name: 'An',
+  greet() { return this.name; },
+};
+
+const names = ['x'].map(user.greet);        // this bị mất
+const ok = ['x'].map(user.greet.bind(user)); // đúng
+const ok2 = ['x'].map(() => user.greet());   // đúng
+```
+> Lỗi đầu tiên và phổ biến nhất. Truyền user chấm greet thẳng vào hàm khác, thì hàm greet được gọi như hàm thường, và this bị mất. Có hai cách sửa quen thuộc. Một là bind method vào đúng đối tượng. Hai là bọc trong arrow function, rồi gọi user chấm greet bình thường. Cả hai đều dựa vào bốn quy tắc của bài sáu.
+
+# Lỗi 2: quên new, quên super
+```js
+function Person(name) {
+  'use strict';
+  this.name = name;
+}
+
+Person('An');
+// TypeError: Cannot set properties of undefined
+```
+> Lỗi thứ hai. Gọi hàm tạo mà quên new, thì đây là gọi thường, và this không phải là object mới. Ở strict mode nó là undefined và báo lỗi, còn ở chế độ thường thì âm thầm gán thuộc tính lên đối tượng toàn cục, còn tệ hơn. Dùng class sẽ tránh được cả hai, vì class luôn đòi hỏi new, và đòi hỏi super trong lớp con.
+
+# Lỗi 3: duyệt object bằng for...in
+```js
+const parent = { inherited: 1 };
+const child = Object.create(parent);
+child.own = 2;
+
+for (const key in child) console.log(key);
+// 'own', 'inherited'
+
+console.log(Object.keys(child)); // ['own']
+```
+> Lỗi thứ ba liên quan đến prototype. Vòng lặp for in liệt kê cả thuộc tính thừa kế, nên bạn nhận được thêm những khóa mình không ngờ tới. Muốn chỉ lấy thuộc tính riêng, hãy dùng Object keys, Object values hoặc Object entries. Đó cũng là cách làm hiện đại, và gọn hơn.
+
+# Lỗi 4: closure giữ giá trị cũ
+```js
+function makeFilter() {
+  let words = ['js'];
+  const check = (w) => words.includes(w);
+  words = ['css'];   // gán lại SAU khi tạo check
+  return check;
+}
+
+console.log(makeFilter()('css')); // true
+```
+> Lỗi thứ tư là hiểu lầm về closure. Nhiều người nghĩ hàm check đã chụp lại mảng js lúc nó được tạo. Nhưng closure giữ liên kết tới biến words, không phải giá trị. Vì vậy khi words được gán lại, check thấy mảng mới, và kết quả là true. Đây cũng là nguồn gốc của nhiều lỗi khó hiểu khi làm việc với giao diện.
+
+# Lỗi 5: sửa prototype của đối tượng có sẵn
+- Thêm hàm vào Array.prototype: ảnh hưởng toàn bộ chương trình
+- Dễ xung đột với thư viện, hoặc chuẩn JavaScript tương lai
+- Thay bằng hàm tiện ích riêng
+> Lỗi cuối là một lời khuyên. Prototype của các đối tượng có sẵn như Array hay Object là dùng chung cho cả chương trình. Thêm hàm của riêng bạn vào đó có thể xung đột với thư viện, hoặc với chính JavaScript khi chuẩn bổ sung hàm cùng tên. Hãy viết hàm tiện ích riêng. Chúc mừng bạn đã hoàn thành khóa học. Hãy thử đoán kết quả code lạ trước khi chạy, và bạn sẽ thấy mình tiến bộ rất nhanh.
+@@content
+Bài cuối tổng hợp các lỗi gặp nhiều nhất, mỗi lỗi gắn với khái niệm đã học để bạn biết ngay phải nghi ngờ điều gì.
+
+## Bảng tra nhanh
+
+| Triệu chứng | Nghi ngờ | Cách sửa |
+|---|---|---|
+| `this` là `undefined` hoặc sai object trong callback | Mất `this` (bài 6) | `bind`, arrow function bọc ngoài |
+| Vòng lặp tạo hàm, mọi hàm trả về cùng một số | `var` trong vòng lặp (bài 4) | Dùng `let` |
+| `Cannot access 'x' before initialization` | TDZ (bài 2) | Khai báo trước khi dùng, kiểm tra biến bị che |
+| `x is not a function` ngay khi gọi sớm | `var` + hàm gán vào biến (bài 2) | Chuyển xuống dưới hoặc dùng hàm khai báo |
+| `for...in` ra khóa lạ | Thuộc tính thừa kế (bài 9) | `Object.keys`, `Object.entries` |
+| `Must call super constructor...` | Quên `super()` (bài 10) | Gọi `super(...)` trước `this` |
+
+## Lỗi 1: mất this khi truyền method
+
+```js
+const user = {
+  name: 'An',
+  greet() {
+    'use strict';
+    return this === undefined ? 'mất this' : this.name;
+  },
+};
+
+console.log(['x'].map(user.greet));
+console.log(['x'].map(user.greet.bind(user)));
+console.log(['x'].map(() => user.greet()));
+```
+
+Dòng đầu `this` không còn là `user` (callback của `map` được gọi theo quy tắc gọi thường). Hai dòng sau sửa bằng `bind` hoặc arrow function bọc ngoài.
+
+## Lỗi 2: quên new
+
+```js
+function Person(name) {
+  'use strict';
+  this.name = name;
+}
+
+try {
+  Person('An');
+} catch (err) {
+  console.log(err.name + ': ' + err.message);
+}
+```
+
+Không có `new` thì `this` là `undefined` (strict mode), nên gán `this.name` báo lỗi. Ở chế độ thường, nó âm thầm tạo thuộc tính trên đối tượng toàn cục, tệ hơn nhiều. Dùng `class` loại bỏ cả hai vấn đề, vì class luôn đòi hỏi `new`.
+
+## Lỗi 3: for...in và thuộc tính thừa kế
+
+```js
+const parent = { inherited: 1 };
+const child = Object.create(parent);
+child.own = 2;
+
+for (const key in child) console.log(key);
+console.log(Object.keys(child));
+```
+
+## Lỗi 4: closure thấy giá trị mới của biến
+
+```js
+function makeFilter() {
+  let words = ['js'];
+  const check = (w) => words.includes(w);
+  words = ['css'];
+  return check;
+}
+
+console.log(makeFilter()('css'));
+console.log(makeFilter()('js'));
+```
+
+Kết quả là `true` rồi `false`: `check` giữ liên kết tới **biến** `words`, nên thấy mảng được gán sau cùng. Đây là gốc của nhiều lỗi "dữ liệu cũ" khi làm giao diện: một hàm sống lâu vẫn đọc biến đã đổi (hoặc, ngược lại, giữ một giá trị cũ vì bạn đã sao chép nó vào biến khác).
+
+## Lỗi 5: sửa prototype của đối tượng có sẵn
+
+Thêm hàm vào `Array.prototype` hay `Object.prototype` ảnh hưởng **toàn bộ** chương trình, mọi thư viện. Nó dễ xung đột, và nếu chuẩn JavaScript sau này thêm hàm cùng tên với hành vi khác, code của bạn sẽ hỏng.
+
+> Cảnh báo: đừng sửa prototype của các kiểu có sẵn. Hãy viết hàm tiện ích riêng, ví dụ `function last(arr) { return arr[arr.length - 1]; }`.
+
+## Cách đọc code lạ
+
+Khi cần đoán kết quả, đi qua danh sách này theo thứ tự:
+
+1. **Biến**: nó được khai báo bằng gì, ở phạm vi nào? Có bị hoisting hoặc TDZ không?
+2. **Hàm**: nó được viết ở đâu (scope chain) và nhớ biến nào (closure)?
+3. **this**: hàm được gọi bằng cách nào (bốn quy tắc)? Là arrow function không?
+4. **Object**: thuộc tính nằm trên object hay trên prototype?
+
+> Mẹo: khi hai người cùng đọc một đoạn code mà ra hai kết quả khác nhau, hãy chạy nó trong Console rồi ghi lại dự đoán của từng người. Sai chỗ nào, chỗ đó là điểm cần ôn lại.
+
+### Ý chính
+- Mất this khi truyền method: sửa bằng bind hoặc arrow function bọc ngoài
+- Quên new gây this sai; class loại bỏ lỗi này
+- for...in duyệt cả thuộc tính thừa kế; Object.keys chỉ duyệt thuộc tính riêng
+- Closure giữ liên kết tới biến, thấy giá trị được gán lại về sau
+- Không sửa prototype của các đối tượng có sẵn
+@@quiz 70
+? Để dùng user.greet làm callback của map mà không mất this, cách nào đúng?
+- ['x'].map(user.greet)
++ ['x'].map(user.greet.bind(user))
+- ['x'].map(user.greet.call)
+? Với "const child = Object.create({ inherited: 1 }); child.own = 2;", vòng lặp "for (const k in child)" duyệt qua những khóa nào?
+- Chỉ own
++ own và inherited
+- Chỉ inherited
+? Gọi hàm tạo "function Person(name) { 'use strict'; this.name = name; }" bằng "Person('An')" (không có new) cho kết quả gì?
++ TypeError, vì this là undefined
+- Tạo ra một object Person bình thường
+- Tạo thêm thuộc tính name trên đối tượng toàn cục
+? Với "let words = ['js']; const check = (w) => words.includes(w); words = ['css'];", check('css') trả về gì?
+- false, vì check chụp lại mảng ['js'] lúc được tạo
++ true, vì check giữ liên kết tới biến words và thấy mảng được gán sau cùng
+- Báo lỗi vì words đã bị gán lại
+?? Những thực hành nào nên làm?
++ Dùng let hoặc const thay cho var
++ Dùng Object.keys hoặc Object.entries để duyệt thuộc tính riêng
++ Dùng bind hoặc arrow function khi truyền method làm callback
+- Thêm hàm tiện ích vào Array.prototype cho cả dự án dùng chung

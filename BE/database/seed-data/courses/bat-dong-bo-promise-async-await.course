@@ -1,0 +1,2299 @@
+@@course
+{
+  "title": "Bất đồng bộ trong JavaScript: từ callback đến async/await",
+  "slug": "bat-dong-bo-javascript-promise-async-await",
+  "short": "Hiểu event loop, thứ tự chạy của microtask và timer, rồi làm chủ callback, Promise và async/await. Học cách viết retry, timeout, giới hạn đồng thời và hủy request để code gọi API chạy đúng và chạy bền.",
+  "level": "INTERMEDIATE",
+  "category": "async",
+  "instructor": "lina.tran@hoisted.dev",
+  "price": 499000,
+  "originalPrice": 699000,
+  "glyph": "async",
+  "thumb": "green",
+  "learn": [
+    "Giải thích được call stack, event loop, task và microtask, và đoán đúng thứ tự in ra của đoạn code",
+    "Nhận ra callback hell và hiểu vì sao Promise ra đời",
+    "Tạo, nối chuỗi và xử lý lỗi Promise đúng cách với then, catch, finally",
+    "Chọn đúng Promise.all, allSettled, race hay any cho từng tình huống",
+    "Viết async/await dễ đọc, bắt lỗi đúng chỗ, chọn chạy tuần tự hay song song có chủ đích",
+    "Tự viết retry, timeout, giới hạn đồng thời và hủy request bằng AbortController"
+  ],
+  "requirements": [
+    "Biết hàm, mảng, object và arrow function trong JavaScript",
+    "Đã từng dùng setTimeout hoặc gọi API bằng fetch ở mức cơ bản",
+    "Có trình duyệt hoặc Node.js để chạy thử code"
+  ],
+  "about": "Gần như mọi ứng dụng web thật đều phải chờ: chờ server trả dữ liệu, chờ người dùng bấm, chờ một khoảng thời gian. Khóa học này giúp bạn hiểu JavaScript xử lý việc chờ đợi như thế nào, để code của bạn không bị đơ, không bị lộn thứ tự và không nuốt mất lỗi.\n\n### Bạn sẽ làm ra\n\nMột bộ công cụ bất đồng bộ nhỏ viết từ đầu: hàm retry có chờ tăng dần, withTimeout, mapLimit giới hạn số tác vụ chạy cùng lúc, và mẫu hủy request cũ khi người dùng gõ tìm kiếm tiếp. Đây đều là những đoạn code bạn sẽ gặp lại trong công việc.\n\n### Cách học hiệu quả\n\n- Trước khi bấm Chạy, hãy viết ra thứ tự bạn dự đoán code sẽ in. Đoán sai ở đâu, bạn học được nhiều nhất ở đó.\n- Tự đổi các con số thời gian trong ví dụ rồi quan sát kết quả thay đổi.\n- Làm bài tập trước khi nhờ trợ lý AI gợi ý."
+}
+
+@@section Phần 1: Nền tảng: event loop và callback
+
+@@lesson Vì sao cần bất đồng bộ? Call stack và event loop | preview
+@@slides
+# Chờ đợi là chuyện thường ngày
+- Gọi API, đọc file, đặt hẹn giờ, chờ người dùng bấm
+- JavaScript chỉ có một luồng chạy code
+- Đứng chờ thì cả trang bị đơ
+> Chào mừng bạn đến với khóa học về bất đồng bộ trong JavaScript. Hầu hết ứng dụng thật đều phải chờ một thứ gì đó. Chờ server trả dữ liệu, chờ người dùng bấm nút, hay chờ một khoảng thời gian. Vấn đề là JavaScript chỉ có một luồng để chạy code. Nếu luồng đó đứng chờ, thì toàn bộ trang web sẽ đơ, không bấm được, không cuộn được.
+
+# Đồng bộ và bất đồng bộ
+- Đồng bộ: xong việc này mới sang việc kế tiếp
+- Bất đồng bộ: giao việc chờ đi, làm tiếp, khi xong thì được báo
+- Việc chờ do trình duyệt hoặc Node.js đảm nhiệm
+> Hãy hình dung một quán cà phê chỉ có một nhân viên. Nếu nhân viên đứng nhìn máy pha cho đến khi xong ly cà phê thì khách phía sau phải đợi. Cách làm hợp lý là bấm máy pha, rồi quay sang nhận order khác, đến khi máy báo xong thì quay lại giao ly cà phê. Bất đồng bộ cũng vậy. Ta giao việc chờ cho trình duyệt, rồi tiếp tục chạy code khác.
+
+# Các mảnh ghép
+- Call stack: nơi đang chạy code
+- Web API hoặc Node API: timer, fetch, sự kiện DOM
+- Hàng đợi: nơi các hàm callback chờ đến lượt
+- Event loop: người điều phối
+> Có bốn mảnh ghép. Call stack là nơi code đang chạy, mà ta đã biết. Các tính năng chờ đợi như timer, fetch, hay sự kiện chuột do trình duyệt xử lý ở bên ngoài, không chiếm luồng của bạn. Khi một việc xong, hàm callback của nó được xếp vào hàng đợi. Cuối cùng là event loop. Nó liên tục kiểm tra: call stack có đang rỗng không? Nếu rỗng thì lấy một việc trong hàng đợi đưa vào chạy.
+
+# Thứ tự có thể bất ngờ
+```js
+console.log('A');
+
+setTimeout(() => console.log('B'), 0);
+
+console.log('C');
+```
+> Hãy đoán xem đoạn code này in ra gì. Nhiều người nghĩ là A, B, C, vì thời gian chờ là số không. Nhưng thực tế kết quả là A, C, B. Hàm setTimeout chỉ đăng ký callback và đi tiếp. Callback đó phải nằm chờ trong hàng đợi, cho đến khi call stack rỗng, tức là sau khi dòng console log chữ C đã chạy xong. Số không nghĩa là ngay khi có thể, chứ không phải ngay lập tức.
+
+# Code nặng làm trễ mọi thứ
+```js
+const start = Date.now();
+
+setTimeout(() => console.log('timer chạy'), 0);
+
+while (Date.now() - start < 200) {
+  // vòng lặp nặng chiếm luồng
+}
+console.log('vòng lặp xong');
+```
+> Event loop chỉ lấy việc mới khi call stack rỗng. Trong ví dụ này, timer đã sẵn sàng ngay, nhưng vòng lặp nặng chiếm call stack hai trăm mili giây. Timer buộc phải chờ hết thời gian đó. Trong ứng dụng thật, một đoạn tính toán nặng sẽ làm giao diện đứng hình, vì sự kiện bấm chuột cũng phải xếp hàng. Bài sau, ta sẽ đào sâu thứ tự chạy của hàng đợi.
+@@content
+JavaScript chạy code trên **một luồng duy nhất**: tại mỗi thời điểm chỉ làm được một việc. Nếu mỗi lần chờ mạng 2 giây mà phải đứng im, trang web sẽ đơ. Giải pháp là **bất đồng bộ**: giao việc chờ đợi cho môi trường (trình duyệt hoặc Node.js), chạy tiếp code khác, rồi xử lý kết quả khi nó về.
+
+## Đồng bộ và bất đồng bộ
+
+| | Đồng bộ | Bất đồng bộ |
+|---|---|---|
+| Thứ tự | Dòng trên xong mới tới dòng dưới | Việc chờ chạy "nền", kết quả về sau |
+| Chiếm luồng JavaScript | Có, suốt thời gian chạy | Không, chỉ khi chạy callback |
+| Ví dụ | Vòng lặp, `JSON.parse`, `array.map` | `setTimeout`, `fetch`, sự kiện `click` |
+
+## Bốn mảnh ghép
+
+```text
+        +----------------+     callback xong      +-----------------+
+  gọi   |  Web API / Node |  ------------------>  |  Hàng đợi (queue)|
+ ---->  |  timer, fetch   |                       +--------+--------+
+        +----------------+                                 |
+                                       event loop lấy 1 việc khi stack rỗng
+        +----------------+                                 |
+        |   Call stack   |  <------------------------------+
+        +----------------+
+```
+
+- **Call stack**: nơi code đang chạy, theo nguyên tắc vào sau, ra trước.
+- **Web API / Node API**: timer, `fetch`, sự kiện DOM... do môi trường xử lý, **không** chiếm luồng của bạn.
+- **Hàng đợi (queue)**: nơi callback chờ đến lượt.
+- **Event loop**: vòng lặp kiểm tra "call stack rỗng chưa?", rỗng thì đưa việc kế tiếp vào chạy.
+
+## setTimeout(fn, 0) không chạy ngay
+
+```js
+console.log('A');
+
+setTimeout(() => console.log('B'), 0);
+
+console.log('C');
+```
+
+Kết quả là `A`, `C`, `B`: callback của `setTimeout` luôn phải chờ call stack rỗng, kể cả khi thời gian chờ là `0`.
+
+## Code nặng làm trễ timer
+
+```js
+const start = Date.now();
+
+setTimeout(() => {
+  const late = Date.now() - start;
+  console.log('timer chạy sau ít nhất 200 ms:', late >= 200);
+}, 0);
+
+while (Date.now() - start < 200) {
+  // vòng lặp nặng chiếm luồng trong 200 ms
+}
+console.log('vòng lặp nặng xong');
+```
+
+Timer đặt `0 ms` nhưng phải chờ vòng lặp xong mới được chạy. Trong trình duyệt, cùng lý do đó khiến giao diện đứng hình: sự kiện `click` cũng xếp hàng sau code nặng.
+
+> Lưu ý: `setTimeout(fn, ms)` chỉ đảm bảo `fn` chạy **không sớm hơn** `ms` mili giây. Nó chạy muộn hơn nếu call stack đang bận.
+
+> Mẹo: tác vụ tính toán thật sự nặng nên chia nhỏ ra từng đợt, hoặc đưa sang Web Worker (trình duyệt) hay worker thread (Node.js) để không chặn luồng chính.
+
+### Ý chính
+- JavaScript chạy trên một luồng, nên việc chờ phải làm bất đồng bộ
+- Việc chờ do môi trường xử lý; callback xếp vào hàng đợi khi xong
+- Event loop chỉ lấy việc mới khi call stack rỗng
+- setTimeout với 0 ms vẫn chạy sau code đồng bộ hiện tại
+- Code đồng bộ nặng chặn mọi callback và làm giao diện đứng hình
+@@quiz 70
+? Vì sao JavaScript cần xử lý việc chờ đợi một cách bất đồng bộ?
+- Vì máy tính hiện đại không chờ được
++ Vì chỉ có một luồng chạy code, đứng chờ sẽ làm cả chương trình bị đơ
+- Vì fetch và setTimeout chạy nhanh hơn code đồng bộ
+? Event loop làm nhiệm vụ gì?
+- Lặp lại mọi hàm đã khai báo cho đến khi có lỗi
+- Chạy song song nhiều đoạn code JavaScript trên nhiều luồng
++ Khi call stack rỗng, lấy một công việc đang chờ trong hàng đợi đưa vào chạy
+? Đoạn code "console.log('A'); setTimeout(() => console.log('B'), 0); console.log('C');" in ra thứ tự nào?
+- A, B, C
++ A, C, B
+- C, A, B
+?? Phát biểu nào đúng về setTimeout(fn, 0)?
++ fn chỉ chạy sau khi call stack rỗng
++ fn không chạy ngay lập tức tại dòng gọi setTimeout
+- fn chạy đồng bộ tại chỗ vì thời gian chờ là 0
+- fn chạy trên một luồng khác song song với code còn lại
+? Một vòng lặp nặng chạy 3 giây trên luồng chính. Timer đặt 100 ms trước đó sẽ như thế nào?
+- Vẫn chạy đúng sau 100 ms vì timer chạy ở luồng riêng
++ Bị trễ đến khi vòng lặp xong, vì call stack phải rỗng thì callback mới được chạy
+- Bị hủy bỏ
+
+@@lesson Task, microtask và thứ tự chạy
+@@slides
+# Không phải hàng đợi nào cũng như nhau
+- Task: setTimeout, sự kiện, I/O
+- Microtask: Promise, queueMicrotask, await
+- Microtask luôn được ưu tiên hơn task
+> Ở bài trước ta nói có một hàng đợi. Thực tế có hai loại, và phân biệt chúng là chìa khóa để đoán đúng thứ tự in ra. Loại thứ nhất là task, gồm callback của setTimeout, sự kiện chuột, và các thao tác nhập xuất. Loại thứ hai là microtask, gồm callback của Promise, hàm queueMicrotask, và phần code sau mỗi từ khóa await. Microtask luôn được ưu tiên hơn task.
+
+# Vòng lặp chạy thế nào
+- Chạy một task, ví dụ đoạn script chính
+- Khi call stack rỗng: chạy hết mọi microtask
+- Rồi mới sang task kế tiếp
+> Một vòng của event loop diễn ra như sau. Đầu tiên chạy một task, đoạn script chính của bạn cũng là một task. Khi call stack rỗng, engine chạy hết toàn bộ microtask, kể cả những microtask mới sinh ra trong lúc đó. Chỉ khi hàng microtask rỗng hẳn, vòng lặp mới chuyển sang task tiếp theo, chẳng hạn một callback của setTimeout.
+
+# Ví dụ kinh điển
+```js
+console.log('1: đồng bộ');
+
+setTimeout(() => console.log('4: timeout'), 0);
+
+Promise.resolve().then(() => console.log('3: microtask'));
+
+console.log('2: đồng bộ');
+```
+> Cùng xem thứ tự. Hai dòng đồng bộ chạy trước, vì chúng nằm trong task hiện tại. Sau đó call stack rỗng, nên microtask của Promise được chạy, in ra số ba. Cuối cùng mới đến callback của setTimeout, in ra số bốn, dù thời gian chờ là số không. Hãy ghi nhớ quy tắc: đồng bộ, rồi microtask, rồi task.
+
+# await cũng là microtask
+```js
+async function main() {
+  console.log('1');
+  await null;
+  console.log('3');
+}
+
+main();
+console.log('2');
+```
+> Từ khóa await cắt hàm thành hai nửa. Nửa trước chạy đồng bộ, nên in ra số một. Gặp await, hàm tạm dừng và trả quyền cho code bên ngoài, nên dòng console log số hai chạy. Nửa sau của hàm được xếp vào hàng microtask, và chạy ngay khi call stack rỗng. Vì vậy kết quả là một, hai, ba.
+
+# Microtask sinh microtask
+```js
+Promise.resolve()
+  .then(() => console.log('then 1'))
+  .then(() => console.log('then 2'));
+
+setTimeout(() => console.log('timeout'), 0);
+```
+> Mỗi lần then chạy xong, then kế tiếp mới được xếp vào hàng. Nhưng vì engine chạy hết microtask trước khi sang task, nên cả hai then đều chạy xong trước callback của timeout. Mặt trái của quy tắc này là nếu microtask cứ tự sinh ra microtask mãi mãi, timer và sự kiện chuột sẽ không bao giờ được chạy. Giờ bạn hãy thử viết bộ mô phỏng thứ tự này trong bài tập.
+@@content
+Có **hai loại hàng đợi** callback, và microtask luôn được xử lý trước task.
+
+| | Task (macrotask) | Microtask |
+|---|---|---|
+| Nguồn | `setTimeout`, `setInterval`, sự kiện DOM, I/O | Callback của `then` / `catch` / `finally`, `queueMicrotask`, phần code sau `await` |
+| Khi nào chạy | Mỗi vòng event loop lấy **một** task | Sau mỗi task, khi call stack rỗng, chạy **hết** hàng đợi |
+
+## Một vòng của event loop
+
+1. Chạy một task (đoạn script chính cũng là một task).
+2. Khi call stack rỗng, chạy **toàn bộ microtask**, kể cả microtask mới sinh ra trong lúc đó.
+3. (Trình duyệt) vẽ lại màn hình nếu cần.
+4. Lấy task kế tiếp, quay lại bước 1.
+
+> Lưu ý: Node.js còn có `process.nextTick` và `setImmediate` với thứ tự riêng. Khóa học này nói về mô hình chung của trình duyệt và Node.js.
+
+## Ví dụ kinh điển
+
+```js
+console.log('1: đồng bộ');
+
+setTimeout(() => console.log('4: timeout'), 0);
+
+Promise.resolve().then(() => console.log('3: microtask'));
+
+console.log('2: đồng bộ');
+```
+
+Thứ tự: đồng bộ, rồi microtask, rồi task. Vì vậy dù `setTimeout` được đăng ký **trước** `then`, callback của `then` vẫn chạy trước.
+
+## await cắt hàm làm đôi
+
+```js
+async function main() {
+  console.log('1');
+  await null;
+  console.log('3');
+}
+
+main();
+console.log('2');
+```
+
+Phần trước `await` chạy đồng bộ. Phần sau `await` là một microtask. Kết quả `1`, `2`, `3`.
+
+## Các microtask xếp xen kẽ theo thứ tự đăng ký
+
+```js
+console.log('A');
+
+setTimeout(() => console.log('F: timeout'), 0);
+
+Promise.resolve()
+  .then(() => console.log('C: then 1'))
+  .then(() => console.log('E: then 2'));
+
+queueMicrotask(() => console.log('D: queueMicrotask'));
+
+console.log('B');
+```
+
+Thứ tự thật sự là `A`, `B`, `C`, `D`, `E`, `F`. Khi `then 1` chạy, `then 2` mới được xếp vào hàng, nên nó nằm **sau** `queueMicrotask` đã đăng ký trước đó.
+
+> Dễ sai: nếu microtask liên tục sinh ra microtask mới, hàng microtask không bao giờ rỗng, nên timer và sự kiện chuột không bao giờ được chạy. Đừng viết vòng lặp vô tận bằng Promise.
+
+### Ý chính
+- Task: setTimeout, sự kiện, I/O. Microtask: then / catch / finally, queueMicrotask, phần sau await
+- Sau mỗi task, engine chạy hết microtask rồi mới lấy task kế tiếp
+- Thứ tự chung: code đồng bộ, rồi microtask, rồi task
+- Phần code đứng sau await là một microtask
+@@exercise eventLoopOrder | Mô phỏng thứ tự chạy của event loop
+`program` là mảng các dòng lệnh của đoạn script chính, theo thứ tự viết. Mỗi dòng có một trong ba dạng:
+
+- `"sync:X"`: in `X` ngay (code đồng bộ).
+- `"micro:X"`: đăng ký một microtask sẽ in `X` (ví dụ `Promise.resolve().then(...)`).
+- `"timeout:D:X"`: gọi `setTimeout` với thời gian chờ `D` ms, callback in `X`.
+
+Viết hàm `eventLoopOrder(program)` trả về mảng các nhãn `X` **theo thứ tự thật sự được in ra**, với quy tắc:
+
+1. Mọi dòng `sync` chạy trước, đúng thứ tự viết.
+2. Sau đó là các microtask, theo thứ tự đăng ký.
+3. Cuối cùng là các timer: thời gian chờ nhỏ hơn chạy trước; cùng thời gian chờ thì theo thứ tự đăng ký. Thời gian chờ `0` được tính như `1`, giống trình duyệt và Node.js.
+
+```js
+eventLoopOrder(['sync:A', 'timeout:0:B', 'micro:C', 'sync:D'])
+// ['A', 'D', 'C', 'B']
+```
+@@starter
+function eventLoopOrder(program) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function eventLoopOrder(program) {
+  const sync = [];
+  const micro = [];
+  const timers = [];
+
+  program.forEach((line, order) => {
+    const [type, ...rest] = line.split(':');
+    if (type === 'sync') sync.push(rest[0]);
+    else if (type === 'micro') micro.push(rest[0]);
+    else if (type === 'timeout') timers.push({ delay: Math.max(1, Number(rest[0])), label: rest[1], order });
+  });
+
+  timers.sort((a, b) => a.delay - b.delay || a.order - b.order);
+  return [...sync, ...micro, ...timers.map((t) => t.label)];
+}
+@@tests
+[[["sync:A", "timeout:0:B", "micro:C", "sync:D"]], ["A", "D", "C", "B"]]
+[[["timeout:100:A", "timeout:50:B", "sync:C"]], ["C", "B", "A"]]
+[[["micro:A", "micro:B", "sync:C"]], ["C", "A", "B"]]
+~[[[]], []]
+~[[["timeout:1:A", "timeout:0:B"]], ["A", "B"]]
+~[[["timeout:20:X", "timeout:20:Y", "timeout:5:Z", "micro:M", "sync:S"]], ["S", "M", "Z", "X", "Y"]]
+~[[["timeout:0:T1", "sync:S1", "micro:M1", "timeout:0:T2", "micro:M2", "sync:S2"]], ["S1", "S2", "M1", "M2", "T1", "T2"]]
+@@quiz 70
+? Đâu là một microtask?
+- Callback của setTimeout
+- Callback của sự kiện click
++ Callback của then trên một Promise
+? Đoạn "console.log(1); setTimeout(() => console.log(2)); Promise.resolve().then(() => console.log(3)); console.log(4);" in ra thứ tự nào?
+- 1, 2, 3, 4
+- 1, 3, 4, 2
++ 1, 4, 3, 2
+? Với "async function f() { console.log('a'); await null; console.log('b'); } f(); console.log('c');", thứ tự in ra là gì?
+- a, b, c
++ a, c, b
+- c, a, b
+? Khi nào engine chạy các microtask?
+- Chỉ sau khi mọi timer đã chạy xong
++ Khi call stack rỗng, chạy hết hàng microtask rồi mới sang task kế tiếp
+- Ngay lúc một Promise được tạo ra, chen vào giữa code đang chạy
+
+@@lesson Callback và callback hell
+@@slides
+# Callback: hàm được gọi khi xong việc
+- Truyền một hàm vào để nó được gọi sau
+- Không phải callback nào cũng bất đồng bộ
+- Quy ước của Node.js: tham số đầu tiên là lỗi
+> Callback là hàm bạn đưa cho một hàm khác, để hàm kia gọi lại khi xong việc. Đây là cơ chế bất đồng bộ đầu tiên của JavaScript. Hãy lưu ý, không phải callback nào cũng bất đồng bộ. Callback của array map chạy đồng bộ, ngay trong lúc map đang lặp. Chỉ những callback gắn với timer, mạng hay sự kiện mới chạy về sau.
+
+# Việc phụ thuộc nhau
+```js
+getUser(1, (err, user) => {
+  if (err) return console.error(err);
+  getOrders(user.id, (err, orders) => {
+    if (err) return console.error(err);
+    getPrice(orders[0], (err, price) => {
+      if (err) return console.error(err);
+      console.log(user.name, orders[0], price);
+    });
+  });
+});
+```
+> Giả sử bạn cần lấy người dùng, rồi lấy đơn hàng của người đó, rồi lấy giá của đơn đầu tiên. Mỗi bước cần kết quả của bước trước, nên ta lồng callback vào nhau. Hãy nhìn hình dạng đoạn code. Nó trôi dần sang bên phải như một kim tự tháp. Người ta gọi đó là callback hell, hay địa ngục callback.
+
+# Vì sao nó tệ?
+- Khó đọc, khó sửa khi có thêm bước
+- Phải lặp lại việc kiểm tra lỗi ở từng tầng
+- Không dùng được return, throw, try catch như bình thường
+- Giao quyền kiểm soát cho code bên ngoài
+> Vấn đề không chỉ ở chỗ xấu. Mỗi tầng phải tự kiểm tra lỗi, quên một chỗ là lỗi bị nuốt mất. Các công cụ quen thuộc như return, throw và try catch không còn dùng được. Tệ hơn, khi đưa callback cho một hàm lạ, bạn phải tin rằng nó gọi callback đúng một lần. Nếu nó gọi hai lần, hoặc không bao giờ gọi, chương trình của bạn sai mà bạn không có cách nào ngăn.
+
+# try catch không bắt được
+```js
+try {
+  setTimeout(() => {
+    throw new Error('lỗi trong callback');
+  }, 0);
+} catch (err) {
+  console.log('Không bao giờ vào đây');
+}
+```
+> Đây là một bẫy lớn. Khối try catch kết thúc ngay sau khi gọi setTimeout, rất lâu trước khi callback chạy. Khi callback ném lỗi, call stack lúc đó là một call stack mới, và try catch cũ đã không còn nữa. Lỗi không bị bắt, và có thể làm sập chương trình. Đó là lý do ta cần một cách xử lý lỗi tốt hơn cho code bất đồng bộ.
+
+# Giải pháp
+- Tách thành các hàm có tên để bớt thụt lề
+- Promise: giá trị đại diện cho kết quả tương lai
+- async và await: viết như code đồng bộ
+> Có thể bớt thụt lề bằng cách tách mỗi bước thành một hàm có tên. Nhưng cách giải quyết tận gốc là Promise, một đối tượng đại diện cho kết quả chưa có, mà ta có thể truyền đi, nối chuỗi và bắt lỗi ở một nơi. Trên nền Promise, async và await cho phép ta viết code bất đồng bộ trông như code đồng bộ. Hai bài tiếp theo sẽ đi vào Promise.
+@@content
+**Callback** là hàm bạn truyền cho một hàm khác để nó được gọi lại khi có kết quả. Đây là cách bất đồng bộ đầu tiên của JavaScript và vẫn có mặt khắp nơi: `setTimeout`, sự kiện DOM, nhiều API của Node.js.
+
+## Callback đồng bộ và bất đồng bộ
+
+```js
+const log = [];
+const note = (text) => {
+  log.push(text);
+};
+
+[1, 2, 3].forEach((n) => note('forEach ' + n));
+setTimeout(() => {
+  note('setTimeout');
+  console.log(log);
+}, 0);
+note('hết code đồng bộ');
+```
+
+Callback của `forEach` chạy đồng bộ, ngay trong lúc lặp. Callback của `setTimeout` chạy sau cùng.
+
+## Quy ước error-first
+
+Trong Node.js, callback nhận **lỗi ở tham số đầu tiên**, kết quả ở tham số thứ hai:
+
+```js
+function getUser(id, callback) {
+  setTimeout(() => {
+    if (id <= 0) callback(new Error('id không hợp lệ'));
+    else callback(null, { id, name: 'An' });
+  }, 20);
+}
+
+getUser(1, (err, user) => {
+  if (err) return console.log('Lỗi:', err.message);
+  console.log('Người dùng:', user.name);
+});
+
+getUser(0, (err, user) => {
+  if (err) return console.log('Lỗi:', err.message);
+  console.log('Người dùng:', user.name);
+});
+```
+
+Luôn kiểm tra `err` **trước** khi dùng kết quả.
+
+## Callback hell
+
+```js
+function getUser(id, callback) {
+  setTimeout(() => callback(null, { id, name: 'An' }), 20);
+}
+function getOrders(userId, callback) {
+  setTimeout(() => callback(null, ['Sách JS', 'Bàn phím']), 20);
+}
+function getPrice(item, callback) {
+  setTimeout(() => callback(null, item.length * 1000), 20);
+}
+
+getUser(1, (err, user) => {
+  if (err) return console.error(err);
+  getOrders(user.id, (err, orders) => {
+    if (err) return console.error(err);
+    getPrice(orders[0], (err, price) => {
+      if (err) return console.error(err);
+      console.log(user.name, orders[0], price);
+    });
+  });
+});
+```
+
+Ba bước phụ thuộc nhau đã tạo ra ba tầng thụt lề. Thêm bước thứ tư, thứ năm, đoạn code trôi dần sang phải: **callback hell** (còn gọi là *pyramid of doom*).
+
+| Vấn đề | Hậu quả |
+|---|---|
+| Lồng sâu | Khó đọc, khó thêm hoặc đổi thứ tự bước |
+| Kiểm tra lỗi lặp ở mọi tầng | Quên một chỗ là lỗi bị nuốt |
+| Không dùng được `return`, `throw`, `try/catch` bình thường | Phải tự truyền lỗi qua từng tầng |
+| Giao quyền gọi callback cho code khác | Nếu nó gọi hai lần hoặc không gọi, bạn không ngăn được |
+
+## try/catch không bắt được lỗi trong callback
+
+```js
+try {
+  setTimeout(() => {
+    console.log('callback chạy khi try/catch đã kết thúc từ lâu');
+  }, 0);
+  console.log('try kết thúc ngay');
+} catch (err) {
+  console.log('không bao giờ vào đây');
+}
+```
+
+Callback chạy sau, trên một call stack **mới**. Nếu nó `throw`, `catch` ở ngoài không bắt được.
+
+> Dễ sai: viết `throw` trong callback bất đồng bộ rồi mong bắt bằng `try/catch` bao ngoài. Với callback, lỗi phải được **truyền đi** qua tham số `err`.
+
+> Lưu ý: callback không "xấu". Sự kiện DOM và `array.map` vẫn dùng callback rất tự nhiên. Vấn đề chỉ phát sinh khi nhiều bước bất đồng bộ phụ thuộc nhau.
+
+### Ý chính
+- Callback là hàm truyền vào để được gọi lại; chỉ một số callback là bất đồng bộ
+- Quy ước error-first: lỗi ở tham số đầu, kiểm tra trước khi dùng kết quả
+- Nhiều bước phụ thuộc nhau gây callback hell: lồng sâu, lỗi lặp, mất kiểm soát
+- try/catch bao ngoài không bắt được lỗi ném trong callback chạy sau
+- Promise và async/await ra đời để giải quyết các vấn đề này
+@@quiz 70
+? "Callback hell" là gì?
+- Lỗi khi callback được gọi hai lần
++ Nhiều callback lồng vào nhau khiến code trôi sang phải, khó đọc và khó xử lý lỗi
+- Lỗi tràn call stack khi gọi callback đệ quy
+? Theo quy ước error-first của Node.js, tham số đầu tiên của callback là gì?
+- Kết quả của tác vụ
++ Đối tượng lỗi, hoặc null nếu không có lỗi
+- Một hàm callback khác để báo hoàn tất
+? Callback của [1, 2, 3].map(...) chạy như thế nào?
++ Đồng bộ, ngay trong lúc map đang lặp
+- Bất đồng bộ, sau khi code hiện tại chạy xong
+- Chạy trong microtask
+? Vì sao try/catch bao ngoài setTimeout không bắt được lỗi ném trong callback của nó?
+- Vì setTimeout không cho phép ném lỗi
++ Vì callback chạy sau, trên call stack mới, khi try/catch đã kết thúc từ lâu
+- Vì try/catch chỉ hoạt động với lỗi cú pháp
+
+@@lesson Promise cơ bản: then, catch, finally
+@@slides
+# Promise là gì?
+- Đại diện cho một kết quả chưa có
+- Ba trạng thái: pending, fulfilled, rejected
+- Đã xong thì không đổi nữa
+> Promise là một đối tượng đại diện cho kết quả của một việc chưa xong. Hãy tưởng tượng một phiếu hẹn lấy đồ. Lúc nhận phiếu, đồ chưa có. Sau đó, hoặc bạn nhận được đồ, hoặc cửa hàng báo hết hàng. Promise cũng vậy. Nó bắt đầu ở trạng thái pending, tức là đang chờ, rồi chuyển sang fulfilled nếu thành công, hoặc rejected nếu thất bại. Khi đã chuyển, nó không bao giờ đổi lại.
+
+# Tạo một Promise
+```js
+const wait = (ms, value) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms, value);
+  });
+
+wait(100, 'xong').then((v) => console.log(v));
+```
+> Ta tạo Promise bằng new Promise, truyền vào một hàm gọi là executor. Executor nhận hai hàm là resolve và reject. Gọi resolve để báo thành công kèm giá trị. Gọi reject để báo thất bại kèm lỗi. Hàm wait này là một tiện ích rất hay dùng. Nó bọc setTimeout thành Promise. Ta sẽ dùng lại nó nhiều lần trong khóa học.
+
+# Executor chạy ngay lập tức
+```js
+console.log('trước');
+
+new Promise((resolve) => {
+  console.log('executor chạy đồng bộ');
+  resolve('giá trị');
+});
+
+console.log('sau');
+```
+> Một chi tiết hay gây bất ngờ. Hàm executor chạy ngay lập tức, đồng bộ, ngay lúc bạn gọi new Promise. Kết quả là trước, rồi executor chạy đồng bộ, rồi sau. Chỉ có các callback của then, catch và finally mới chạy bất đồng bộ, trong hàng microtask. Dù Promise đã xong từ lâu, then vẫn không chạy ngay mà phải chờ.
+
+# then, catch, finally
+```js
+fetchUser()
+  .then((user) => console.log('thành công', user))
+  .catch((err) => console.log('thất bại', err.message))
+  .finally(() => console.log('dọn dẹp'));
+```
+> Có ba cách nhận kết quả. Then nhận giá trị khi thành công. Catch nhận lỗi khi thất bại. Còn finally chạy trong cả hai trường hợp, và thường dùng để dọn dẹp, như tắt biểu tượng đang tải. Finally không nhận đối số nào, và nó không làm thay đổi kết quả đang đi qua nó.
+
+# Chỉ có kết quả đầu tiên
+```js
+const p = new Promise((resolve, reject) => {
+  resolve('thành công');
+  reject(new Error('muộn rồi'));
+  resolve('lần hai');
+});
+
+p.then((v) => console.log(v)); // 'thành công'
+```
+> Cuối cùng, một Promise chỉ được quyết định một lần. Ở ví dụ này, resolve đầu tiên đã chốt kết quả là thành công. Các lệnh reject và resolve phía sau bị bỏ qua hoàn toàn, không có lỗi nào. Tính chất này làm Promise đáng tin cậy hơn callback, vì kết quả không thể bị gọi hai lần. Bài tiếp theo ta sẽ nối chuỗi nhiều Promise.
+@@content
+Một **Promise** là đối tượng đại diện cho kết quả của một tác vụ bất đồng bộ chưa xong. Nó giải quyết ba vấn đề của callback: kết quả được truyền đi như một giá trị, lỗi đi theo một đường riêng, và kết quả chỉ được quyết định đúng một lần.
+
+## Ba trạng thái
+
+| Trạng thái | Ý nghĩa | Chuyển sang |
+|---|---|---|
+| `pending` | Đang chờ | `fulfilled` hoặc `rejected` |
+| `fulfilled` | Thành công, có giá trị | Không đổi nữa |
+| `rejected` | Thất bại, có lý do (thường là `Error`) | Không đổi nữa |
+
+Khi đã `fulfilled` hoặc `rejected`, Promise được gọi là **settled** và không bao giờ đổi trạng thái.
+
+## Tạo Promise và hàm wait
+
+```js
+const wait = (ms, value) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms, value);
+  });
+
+wait(50, 'xong việc').then((v) => console.log(v));
+```
+
+Hàm truyền vào `new Promise` gọi là **executor**, nhận hai hàm: `resolve(giáTrị)` báo thành công, `reject(lỗi)` báo thất bại. `wait` bọc `setTimeout` thành Promise, bạn sẽ dùng lại nó nhiều lần.
+
+> Mẹo: luôn `reject` bằng một đối tượng `Error` (`reject(new Error('...'))`), không phải chuỗi. `Error` mang theo stack trace giúp bạn tìm lỗi.
+
+## Executor chạy đồng bộ
+
+```js
+console.log('trước');
+
+new Promise((resolve) => {
+  console.log('executor chạy đồng bộ');
+  resolve('giá trị');
+}).then((v) => console.log('then nhận:', v));
+
+console.log('sau');
+```
+
+Thứ tự: `trước`, `executor chạy đồng bộ`, `sau`, rồi mới đến `then nhận: giá trị`. Callback của `then` **luôn** chạy bất đồng bộ (microtask), kể cả khi Promise đã xong từ trước.
+
+## then, catch, finally
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+const failAfter = (ms) =>
+  new Promise((_, reject) => setTimeout(reject, ms, new Error('Máy chủ không phản hồi')));
+
+wait(10, 'dữ liệu')
+  .then((v) => console.log('thành công:', v))
+  .catch((err) => console.log('thất bại:', err.message))
+  .finally(() => console.log('dọn dẹp 1'));
+
+failAfter(20)
+  .then((v) => console.log('không chạy', v))
+  .catch((err) => console.log('thất bại:', err.message))
+  .finally(() => console.log('dọn dẹp 2'));
+```
+
+- `then(onFulfilled)` nhận giá trị khi thành công.
+- `catch(onRejected)` nhận lỗi khi thất bại. Nó tương đương `then(undefined, onRejected)`.
+- `finally(fn)` chạy cả hai trường hợp, **không nhận đối số** và **không đổi kết quả** đang đi qua.
+
+```js
+Promise.resolve(1)
+  .finally(() => {
+    console.log('dọn dẹp');
+    return 99; // bị bỏ qua
+  })
+  .then((v) => console.log('vẫn là', v));
+```
+
+## Chỉ có kết quả đầu tiên
+
+```js
+const p = new Promise((resolve, reject) => {
+  resolve('thành công');
+  reject(new Error('muộn rồi'));
+  resolve('lần hai');
+});
+
+p.then((v) => console.log(v));
+```
+
+Chỉ lần `resolve` đầu tiên có hiệu lực, các lệnh sau bị bỏ qua. Đây là điểm Promise đáng tin hơn callback: kết quả không thể bị báo hai lần.
+
+> Dễ sai: `Promise.resolve(x)` và `Promise.reject(err)` tạo nhanh một Promise đã settled. Chúng rất tiện khi bạn cần trả về Promise ở cả nhánh không phải chờ.
+
+### Ý chính
+- Promise có ba trạng thái: pending, fulfilled, rejected; settled rồi không đổi nữa
+- Executor chạy đồng bộ; callback của then / catch / finally chạy bất đồng bộ
+- then nhận giá trị, catch nhận lỗi, finally chạy cả hai và không đổi kết quả
+- Luôn reject bằng đối tượng Error
+@@quiz 70
+? Một Promise có những trạng thái nào?
++ pending, fulfilled, rejected
+- waiting, success, failure
+- ready, running, done
+? Với "new Promise((resolve, reject) => { resolve('A'); reject(new Error('B')); })", Promise này kết thúc ở trạng thái nào?
+- rejected, vì lệnh reject chạy sau cùng
++ fulfilled với giá trị 'A', vì lệnh đầu tiên quyết định kết quả
+- Báo lỗi vì gọi hai lần
+? Hàm executor truyền vào new Promise chạy khi nào?
+- Khi gọi then lần đầu tiên
+- Trong microtask, sau khi code đồng bộ xong
++ Ngay lập tức và đồng bộ, lúc gọi new Promise
+? Với "Promise.resolve(1).finally(() => 99).then((v) => console.log(v))", in ra gì?
+- 99
++ 1
+- undefined
+?? Những phát biểu nào đúng về then?
++ Luôn trả về một Promise mới
++ Callback của nó chạy bất đồng bộ, kể cả khi Promise đã fulfilled từ trước
+- Callback chạy ngay lập tức nếu Promise đã fulfilled
+- Sửa đổi chính Promise gốc thay vì tạo Promise mới
+
+@@section Phần 2: Promise nâng cao và async/await
+
+@@lesson Chuỗi Promise và xử lý lỗi
+@@slides
+# Nối chuỗi để thay cho lồng nhau
+- Mỗi then trả về một Promise mới
+- Giá trị return trở thành đầu vào của then kế tiếp
+- Code đi thẳng xuống thay vì trôi sang phải
+> Sức mạnh thật sự của Promise nằm ở việc nối chuỗi. Mỗi lần gọi then, ta nhận về một Promise mới, nên có thể gọi then tiếp ngay phía sau. Giá trị mà callback trả về sẽ trở thành đầu vào của bước kế tiếp. Nhờ vậy, ba bước phụ thuộc nhau trong bài callback hell bây giờ xếp thẳng hàng từ trên xuống, không còn thụt lề.
+
+# Return một Promise
+```js
+getUser(1)
+  .then((user) => getOrders(user.id))
+  .then((orders) => getPrice(orders[0]))
+  .then((price) => console.log('Giá:', price))
+  .catch((err) => console.error('Lỗi:', err.message));
+```
+> Điều kỳ diệu là nếu callback của then trả về một Promise, thì chuỗi sẽ chờ Promise đó xong, rồi mới chuyển kết quả của nó cho bước sau. Đây là chỗ ta thay thế các tầng callback lồng nhau. Cũng hãy chú ý, chỉ cần một catch ở cuối là đủ để bắt lỗi của mọi bước phía trên, vì lỗi sẽ chảy xuống dọc theo chuỗi cho đến khi gặp catch.
+
+# Lỗi chảy xuống catch gần nhất
+```js
+Promise.resolve(1)
+  .then(() => { throw new Error('hỏng'); })
+  .then(() => console.log('bị bỏ qua'))
+  .catch((err) => console.log('catch:', err.message))
+  .then(() => console.log('chạy tiếp bình thường'));
+```
+> Khi một bước ném lỗi, hoặc trả về Promise bị rejected, mọi then phía sau bị bỏ qua, cho đến khi gặp catch. Ở ví dụ này, then thứ hai bị bỏ qua. Catch bắt lỗi và in ra. Quan trọng nhất là then cuối cùng: vì catch đã xử lý xong lỗi, chuỗi quay lại trạng thái thành công và then đó vẫn chạy. Muốn truyền lỗi đi tiếp, bạn phải ném lại lỗi trong catch.
+
+# Lỗi kinh điển: quên return
+```js
+wait(10, 1)
+  .then((v) => {
+    wait(10, v + 1);  // quên return
+  })
+  .then((v) => console.log(v)); // undefined
+```
+> Đây là lỗi phổ biến nhất khi dùng Promise. Callback của then dùng dấu ngoặc nhọn nhưng quên từ khóa return. Khi đó nó trả về undefined, chuỗi không chờ Promise bên trong, và bước sau nhận được undefined. Lỗi còn nguy hiểm hơn khi Promise bên trong bị lỗi, vì không ai bắt, nên lỗi trở thành lỗi unhandled rejection. Hãy luôn return, hoặc dùng arrow function không có ngoặc nhọn.
+
+# Lỗi không ai bắt
+- Promise bị rejected mà không có catch
+- Trình duyệt: báo Uncaught in promise
+- Node.js: mặc định làm dừng chương trình
+- Luôn kết thúc chuỗi bằng catch
+> Cuối cùng, nếu một Promise bị rejected mà không có catch ở đâu cả, ta có lỗi unhandled rejection. Trình duyệt in ra một thông báo lỗi trong Console. Còn Node.js, từ phiên bản mười lăm trở đi, mặc định sẽ dừng cả chương trình. Vì vậy hãy tập thói quen: mọi chuỗi Promise đều phải kết thúc bằng catch, hoặc được trả về cho nơi khác lo xử lý. Giờ hãy làm bài tập về chuỗi Promise nhé.
+@@content
+`then` luôn trả về **Promise mới**, nên bạn nối được nhiều bước thành một chuỗi phẳng thay cho các tầng callback lồng nhau.
+
+## Giá trị đi qua chuỗi như thế nào?
+
+| Callback của `then` làm gì | Promise mới |
+|---|---|
+| `return giáTrị` | fulfilled với `giáTrị` |
+| `return promise` | Chờ `promise`, rồi **theo** kết quả của nó |
+| `throw lỗi` (hoặc trả về Promise bị reject) | rejected với `lỗi` |
+| Không `return` gì | fulfilled với `undefined` |
+
+## Chạy thử một chuỗi
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+
+Promise.resolve(2)
+  .then((n) => n * 10)
+  .then((n) => {
+    console.log('n =', n);
+    return wait(20, n + 1);
+  })
+  .then((n) => {
+    console.log('sau khi chờ:', n);
+    throw new Error('hỏng ở bước 3');
+  })
+  .then(() => console.log('bước này bị bỏ qua'))
+  .catch((err) => {
+    console.log('catch:', err.message);
+    return 'đã phục hồi';
+  })
+  .then((v) => console.log('tiếp tục với:', v))
+  .finally(() => console.log('finally luôn chạy'));
+```
+
+- Trả về `wait(...)` khiến chuỗi **chờ** rồi mới đi tiếp.
+- `throw` làm mọi `then` phía sau bị bỏ qua cho đến khi gặp `catch`.
+- `catch` **xử lý xong** lỗi nên chuỗi quay lại trạng thái thành công; muốn tiếp tục báo lỗi, hãy `throw err` lại trong `catch`.
+
+## Lỗi kinh điển: quên return
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+
+wait(10, 1)
+  .then((v) => {
+    wait(10, v + 1); // quên return: chuỗi không chờ
+  })
+  .then((v) => console.log('nhận được:', v));
+
+wait(10, 1)
+  .then((v) => wait(10, v + 1)) // arrow không ngoặc nhọn: tự return
+  .then((v) => console.log('nhận được:', v));
+```
+
+Chuỗi đầu in `undefined`, chuỗi sau in `2`. Quên `return` còn làm lỗi của Promise bên trong **không ai bắt** (unhandled rejection).
+
+> Cảnh báo: Promise bị reject mà không có `catch` gây `unhandledrejection`. Trình duyệt in `Uncaught (in promise)` ra Console; Node.js (từ phiên bản 15) mặc định **dừng cả tiến trình**. Hãy kết thúc mọi chuỗi bằng `catch`, hoặc `return` chuỗi để nơi gọi xử lý.
+
+## catch ở đâu?
+
+```js
+const fail = () => Promise.reject(new Error('lỗi gốc'));
+
+fail()
+  .catch((err) => {
+    console.log('ghi log:', err.message);
+    throw err; // ném lại để nơi gọi biết
+  })
+  .catch((err) => console.log('nơi gọi nhận:', err.message));
+```
+
+Một `catch` ở cuối chuỗi bắt lỗi của **mọi bước** phía trên. Đặt `catch` ở giữa nếu bạn muốn khôi phục rồi chạy tiếp.
+
+### Ý chính
+- then trả về Promise mới; giá trị return đi vào then kế tiếp, return Promise thì chuỗi chờ nó
+- Lỗi chảy xuống catch gần nhất; catch xử lý xong thì chuỗi quay lại thành công
+- Quên return trong then là lỗi phổ biến nhất
+- Luôn kết thúc chuỗi bằng catch hoặc trả chuỗi về cho nơi gọi
+@@exercise pipeline | Chạy một chuỗi bước bằng Promise
+Viết hàm `pipeline(value, steps)` trả về một **Promise**. Hàm dựng một chuỗi Promise bắt đầu từ `value`, rồi áp dụng lần lượt từng bước trong mảng `steps`:
+
+| Bước | Tác dụng |
+|---|---|
+| `"double"` | nhân đôi |
+| `"inc"` | cộng 1 |
+| `"square"` | bình phương |
+| `"fail"` | ném `Error('Bước lỗi')` |
+| bước khác | ném `Error('Bước không hợp lệ: ' + tênBước)` |
+
+Kết quả của Promise:
+
+- Mọi bước thành công: `{ ok: true, value }` với `value` là giá trị cuối cùng.
+- Có bước bị lỗi: `{ ok: false, message }` với `message` là thông báo lỗi. Các bước phía sau bị bỏ qua. Promise trả về **không bao giờ bị rejected**.
+
+```js
+await pipeline(3, ['double', 'inc'])   // { ok: true, value: 7 }
+await pipeline(3, ['inc', 'fail', 'double']) // { ok: false, message: 'Bước lỗi' }
+```
+
+Gợi ý: dùng `steps.reduce` để nối `then`, kết thúc bằng `then` và `catch`. Dùng `Object.hasOwn` để phân biệt bước hợp lệ.
+@@starter
+function pipeline(value, steps) {
+  const ops = {
+    double: (n) => n * 2,
+    inc: (n) => n + 1,
+    square: (n) => n * n,
+    fail: () => {
+      throw new Error('Bước lỗi');
+    },
+  };
+
+  // Viết code của bạn ở đây, trả về một Promise
+  return Promise.resolve({ ok: true, value });
+}
+@@solution
+function pipeline(value, steps) {
+  const ops = {
+    double: (n) => n * 2,
+    inc: (n) => n + 1,
+    square: (n) => n * n,
+    fail: () => {
+      throw new Error('Bước lỗi');
+    },
+  };
+
+  return steps
+    .reduce(
+      (promise, step) =>
+        promise.then((n) => {
+          if (!Object.hasOwn(ops, step)) throw new Error('Bước không hợp lệ: ' + step);
+          return ops[step](n);
+        }),
+      Promise.resolve(value),
+    )
+    .then((n) => ({ ok: true, value: n }))
+    .catch((err) => ({ ok: false, message: err.message }));
+}
+@@tests
+[[3, ["double", "inc"]], {"ok": true, "value": 7}]
+[[3, ["inc", "fail", "double"]], {"ok": false, "message": "Bước lỗi"}]
+[[2, ["square", "square"]], {"ok": true, "value": 16}]
+~[[5, []], {"ok": true, "value": 5}]
+~[[1, ["double", "bay"]], {"ok": false, "message": "Bước không hợp lệ: bay"}]
+~[[1, ["toString"]], {"ok": false, "message": "Bước không hợp lệ: toString"}]
+~[[0, ["inc", "inc", "double", "square"]], {"ok": true, "value": 16}]
+~[[4, ["fail", "bay"]], {"ok": false, "message": "Bước lỗi"}]
+@@quiz 70
+? Trong "wait(10, 1).then((v) => { wait(10, v + 1); }).then((v) => console.log(v));", then cuối cùng in ra gì?
+- 2
++ undefined
+- Promise { <pending> }
+? Một then ném lỗi, theo sau là hai then rồi một catch. Điều gì xảy ra?
+- Cả hai then phía sau vẫn chạy rồi mới tới catch
++ Hai then phía sau bị bỏ qua, catch nhận lỗi
+- Chương trình dừng ngay vì lỗi chưa bắt
+? Một catch xử lý lỗi và trả về một giá trị bình thường. Then đặt ngay sau catch có chạy không?
++ Có, chuỗi quay lại trạng thái fulfilled với giá trị đó
+- Không, vì chuỗi đã bị rejected
+- Có, nhưng nhận giá trị là đối tượng lỗi
+? Callback của then trả về một Promise khác. Then kế tiếp nhận gì?
+- Chính đối tượng Promise đó
++ Giá trị mà Promise đó fulfilled, sau khi chuỗi chờ nó xong
+- undefined, vì Promise là bất đồng bộ
+
+@@lesson Promise.all, allSettled, race và any
+@@slides
+# Nhiều việc cùng lúc
+- Khi các việc không phụ thuộc nhau, hãy chạy cùng lúc
+- Bốn hàm tĩnh gộp nhiều Promise thành một
+- Mỗi hàm trả lời một câu hỏi khác nhau
+> Ở bài trước ta nối các bước phụ thuộc nhau. Nhưng nhiều khi các việc không liên quan gì đến nhau, ví dụ tải thông tin người dùng, danh sách khóa học và thông báo cùng lúc. Chạy chúng nối đuôi nhau là lãng phí thời gian. JavaScript có bốn hàm để gộp nhiều Promise thành một. Mỗi hàm trả lời một câu hỏi khác nhau.
+
+# Promise.all: cần tất cả
+```js
+const [user, courses] = await Promise.all([
+  getUser(1),
+  getCourses(1),
+]);
+```
+> Promise all nhận một mảng Promise và trả về một Promise mới. Nó thành công khi tất cả cùng thành công, và kết quả là mảng giá trị theo đúng thứ tự đầu vào, không phụ thuộc cái nào xong trước. Nhưng chỉ cần một Promise thất bại, Promise all bị rejected ngay lập tức với lỗi đó. Ta gọi hành vi này là fail fast. Hãy dùng nó khi thiếu một mảnh là không thể hiển thị được trang.
+
+# Promise.allSettled: cần biết từng kết quả
+```js
+const results = await Promise.allSettled([a(), b(), c()]);
+
+// [{ status: 'fulfilled', value: ... },
+//  { status: 'rejected',  reason: ... }, ...]
+```
+> Promise allSettled chờ tất cả xong, dù thành công hay thất bại, và không bao giờ bị rejected. Kết quả là mảng các object. Mỗi object có trường status là fulfilled hoặc rejected, kèm value hoặc reason. Dùng nó khi các việc độc lập, và bạn muốn xử lý từng cái, ví dụ tải lên mười ảnh và báo ảnh nào lỗi, thay vì bỏ cả mười chỉ vì một ảnh hỏng.
+
+# Promise.race: ai xong trước
+```js
+const result = await Promise.race([
+  fetchData(),
+  timeoutAfter(3000),
+]);
+```
+> Promise race lấy kết quả của Promise đầu tiên được hoàn tất, dù là thành công hay thất bại. Công dụng điển hình là đặt giới hạn thời gian. Ta cho cuộc gọi dữ liệu đua với một Promise tự thất bại sau ba giây. Nếu hết giờ mà dữ liệu chưa về thì Promise đua thua bị coi là lỗi. Ở bài sau, ta sẽ viết hàm này hoàn chỉnh.
+
+# Promise.any: thành công đầu tiên
+```js
+const fastest = await Promise.any([
+  fetch('https://mirror-1.example/data'),
+  fetch('https://mirror-2.example/data'),
+]);
+```
+> Promise any giống race, nhưng bỏ qua các lỗi. Nó chỉ trả về Promise thành công đầu tiên. Khi tất cả đều thất bại, nó mới bị rejected, với một AggregateError chứa danh sách mọi lỗi. Hãy dùng nó khi có nhiều nguồn dự phòng, như các máy chủ phản chiếu, và bạn chỉ cần một nguồn trả lời được. Cả bốn hàm đều không hủy các Promise còn lại, chúng vẫn tiếp tục chạy.
+@@content
+Bốn hàm tĩnh của `Promise` nhận một mảng Promise và trả về **một Promise** gộp. Chúng khác nhau ở chỗ trả lời câu hỏi nào.
+
+| Hàm | Thành công khi | Thất bại khi | Giá trị |
+|---|---|---|---|
+| `Promise.all` | **Tất cả** thành công | **Một** cái thất bại (fail fast) | Mảng giá trị, đúng thứ tự đầu vào |
+| `Promise.allSettled` | Luôn thành công, sau khi **tất cả** xong | Không bao giờ | Mảng `{ status, value }` hoặc `{ status, reason }` |
+| `Promise.race` | Cái **đầu tiên xong** là thành công | Cái đầu tiên xong là thất bại | Giá trị hoặc lỗi của nó |
+| `Promise.any` | Cái **thành công đầu tiên** | **Tất cả** thất bại | Giá trị đầu tiên; lỗi là `AggregateError` |
+
+## Chạy thử cả bốn
+
+```js
+const wait = (ms, value, fail = false) =>
+  new Promise((resolve, reject) => setTimeout(fail ? reject : resolve, ms, value));
+
+async function demo() {
+  const all = await Promise.all([wait(30, 'a'), wait(10, 'b'), wait(20, 'c')]);
+  console.log('all:', all); // đúng thứ tự đầu vào, không theo thời gian xong
+
+  try {
+    await Promise.all([wait(30, 'a'), wait(10, new Error('lỗi ở b'), true)]);
+  } catch (err) {
+    console.log('all fail fast:', err.message);
+  }
+
+  const settled = await Promise.allSettled([wait(10, 'ok'), wait(10, new Error('hỏng'), true)]);
+  console.log('allSettled:', settled.map((r) => r.status));
+
+  console.log('race:', await Promise.race([wait(30, 'chậm'), wait(10, 'nhanh')]));
+  console.log('any:', await Promise.any([wait(10, new Error('x'), true), wait(20, 'thành công')]));
+}
+
+demo();
+```
+
+## Promise.any khi tất cả đều lỗi
+
+```js
+const wait = (ms, value, fail = false) =>
+  new Promise((resolve, reject) => setTimeout(fail ? reject : resolve, ms, value));
+
+Promise.any([wait(10, new Error('nguồn 1'), true), wait(20, new Error('nguồn 2'), true)]).catch((err) => {
+  console.log(err.name);
+  console.log(err.errors.map((e) => e.message));
+});
+```
+
+## Chọn hàm nào?
+
+| Tình huống | Hàm nên dùng |
+|---|---|
+| Trang cần đủ cả dữ liệu A, B, C mới hiển thị được | `Promise.all` |
+| Tải lên nhiều file, báo từng file thành công hoặc thất bại | `Promise.allSettled` |
+| Đặt giới hạn thời gian cho một việc | `Promise.race` (với một Promise hết giờ) |
+| Nhiều máy chủ dự phòng, lấy cái nào trả lời trước | `Promise.any` |
+
+> Dễ sai: cả bốn hàm **không hủy** các Promise còn lại. Khi `Promise.all` đã bị reject hay `race` đã có người thắng, các tác vụ khác vẫn chạy tiếp ngầm. Muốn dừng hẳn cần AbortController (bài 11).
+
+> Lưu ý: với mảng rỗng, `Promise.all([])` và `Promise.allSettled([])` thành công ngay với `[]`, `Promise.any([])` bị reject, còn `Promise.race([])` **không bao giờ xong**.
+
+### Ý chính
+- all: cần tất cả, fail fast, kết quả đúng thứ tự đầu vào
+- allSettled: chờ tất cả, không bao giờ reject, cho biết từng kết quả
+- race: người đầu tiên xong (thành công hoặc thất bại) quyết định
+- any: thành công đầu tiên; tất cả lỗi thì AggregateError
+- Không hàm nào hủy các Promise còn lại
+@@exercise settleSummary | Tóm tắt kết quả bằng Promise.allSettled
+Trong bài có sẵn hàm `doubleAsync(n)` trả về Promise: với `n >= 0` thành công với `n * 2`, ngược lại bị reject bằng `new Error('Số âm: ' + n)`.
+
+Viết hàm **async** `settleSummary(numbers)`: gọi `doubleAsync` cho mọi số trong `numbers`, chạy cùng lúc bằng `Promise.allSettled`, rồi trả về:
+
+```js
+{ values: [...], errors: [...], allOk: true | false }
+```
+
+- `values`: các giá trị thành công, theo đúng thứ tự đầu vào.
+- `errors`: các thông báo lỗi (`err.message`), theo đúng thứ tự đầu vào.
+- `allOk`: `true` khi không có lỗi nào.
+
+```js
+await settleSummary([1, -2, 3])
+// { values: [2, 6], errors: ['Số âm: -2'], allOk: false }
+```
+@@starter
+function doubleAsync(n) {
+  return n >= 0 ? Promise.resolve(n * 2) : Promise.reject(new Error('Số âm: ' + n));
+}
+
+async function settleSummary(numbers) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function doubleAsync(n) {
+  return n >= 0 ? Promise.resolve(n * 2) : Promise.reject(new Error('Số âm: ' + n));
+}
+
+async function settleSummary(numbers) {
+  const results = await Promise.allSettled(numbers.map((n) => doubleAsync(n)));
+  const values = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+  const errors = results.filter((r) => r.status === 'rejected').map((r) => r.reason.message);
+  return { values, errors, allOk: errors.length === 0 };
+}
+@@tests
+[[[1, 2, 3]], {"values": [2, 4, 6], "errors": [], "allOk": true}]
+[[[1, -2, 3, -4]], {"values": [2, 6], "errors": ["Số âm: -2", "Số âm: -4"], "allOk": false}]
+[[[-5]], {"values": [], "errors": ["Số âm: -5"], "allOk": false}]
+~[[[]], {"values": [], "errors": [], "allOk": true}]
+~[[[0]], {"values": [0], "errors": [], "allOk": true}]
+~[[[10, -1, 0, -3, 7]], {"values": [20, 0, 14], "errors": ["Số âm: -1", "Số âm: -3"], "allOk": false}]
+@@quiz 70
+? Trang cần đủ cả dữ liệu người dùng và danh sách khóa học mới hiển thị được. Nên dùng hàm nào?
++ Promise.all
+- Promise.race
+- Promise.any
+? Bạn tải lên 10 ảnh và muốn báo ảnh nào lỗi, ảnh nào thành công, không bỏ cả mười vì một ảnh hỏng. Nên dùng hàm nào?
+- Promise.all
++ Promise.allSettled
+- Promise.race
+? Có ba máy chủ dự phòng, bạn chỉ cần lấy được phản hồi thành công từ bất kỳ máy nào, bỏ qua máy bị lỗi. Nên dùng hàm nào?
+- Promise.all
+- Promise.allSettled
++ Promise.any
+? Điều nào đúng về Promise.all khi một Promise trong mảng bị reject?
+- Nó chờ các Promise còn lại xong rồi mới reject
++ Nó reject ngay với lỗi đó, nhưng các Promise còn lại vẫn tiếp tục chạy ngầm
+- Nó hủy toàn bộ các Promise còn lại
+?? Điều nào đúng về Promise.race và Promise.any?
++ race lấy kết quả của Promise xong đầu tiên, kể cả khi đó là lỗi
++ any bỏ qua lỗi và chỉ lấy Promise thành công đầu tiên
+- any thành công ngay cả khi mọi Promise đều thất bại
+- race chờ tất cả Promise xong rồi trả về mảng
+
+@@lesson async/await và xử lý lỗi bằng try/catch
+@@slides
+# Viết code bất đồng bộ như đồng bộ
+- async: hàm luôn trả về Promise
+- await: chờ Promise xong, lấy giá trị ra
+- Chỉ là cú pháp gọn trên Promise
+> Chuỗi then dài vẫn khó đọc khi logic phức tạp, nhất là khi có rẽ nhánh hoặc vòng lặp. Async và await được tạo ra để giải quyết điều đó. Chúng cho phép ta viết code bất đồng bộ theo thứ tự từ trên xuống dưới, trông như code đồng bộ. Điều quan trọng cần hiểu là async và await chỉ là cú pháp gọn trên nền Promise, không phải một cơ chế mới.
+
+# Hàm async
+```js
+async function loadProfile(id) {
+  const user = await getUser(id);
+  const orders = await getOrders(user.id);
+  return { user, orders };
+}
+
+loadProfile(1).then((profile) => console.log(profile));
+```
+> Từ khóa async đặt trước hàm có hai tác dụng. Thứ nhất, hàm luôn trả về một Promise, giá trị return trở thành giá trị thành công. Thứ hai, bên trong hàm ta được phép dùng await. Await tạm dừng hàm cho đến khi Promise xong, rồi trả giá trị ra như một biểu thức bình thường. Hãy so sánh với chuỗi then ở bài trước, đoạn code này đọc dễ hơn nhiều.
+
+# await không chặn luồng
+- await chỉ tạm dừng hàm async đang chạy
+- Code bên ngoài hàm vẫn tiếp tục chạy
+- Phần sau await là một microtask
+> Một hiểu lầm hay gặp là await làm đứng cả chương trình. Không phải vậy. Await chỉ tạm dừng chính hàm async chứa nó. Ngay lúc đó, quyền điều khiển trả về cho nơi gọi, và phần còn lại của chương trình vẫn chạy bình thường. Khi Promise xong, phần code phía sau await được xếp vào hàng microtask để chạy tiếp. Đây chính là điều ta đã học ở bài hai.
+
+# Bắt lỗi bằng try catch
+```js
+async function main() {
+  try {
+    const user = await getUser(0);
+    console.log(user);
+  } catch (err) {
+    console.log('Lỗi:', err.message);
+  } finally {
+    console.log('Dọn dẹp');
+  }
+}
+```
+> Một lợi ích lớn của await là ta dùng lại được try, catch và finally quen thuộc. Khi Promise được await bị rejected, await ném lỗi đó ra, và khối catch bắt được, y như lỗi đồng bộ. Lỗi ném bên trong hàm async cũng không làm hàm ném ngoài, mà biến thành Promise bị rejected. Nhờ vậy cả code đồng bộ lẫn bất đồng bộ dùng chung một cách xử lý lỗi.
+
+# Bẫy: return trong try
+```js
+async function a() {
+  try {
+    return failingTask();        // lỗi KHÔNG bị bắt
+  } catch {
+    return 'đã bắt';
+  }
+}
+
+async function b() {
+  try {
+    return await failingTask();  // lỗi bị bắt
+  } catch {
+    return 'đã bắt';
+  }
+}
+```
+> Bẫy cuối cùng rất tinh tế. Ở hàm a, ta return thẳng Promise mà không await. Hàm trả Promise ra khỏi khối try ngay lập tức, nên khi nó bị rejected, đã không còn try catch nào bao quanh. Lỗi trượt qua catch. Ở hàm b, từ khóa await buộc hàm chờ ngay trong khối try, nên lỗi bị bắt đúng chỗ. Quy tắc: muốn bắt lỗi của một Promise ở chính hàm này, hãy return await trong khối try.
+@@content
+`async` / `await` là cú pháp gọn trên Promise, cho phép viết code bất đồng bộ theo thứ tự từ trên xuống, và xử lý lỗi bằng `try/catch` quen thuộc.
+
+## Hai quy tắc
+
+1. Hàm `async` **luôn trả về Promise**. `return x` thành Promise fulfilled với `x`; `throw err` thành Promise rejected với `err`.
+2. `await` chỉ dùng được **bên trong hàm async** (hoặc ở cấp cao nhất của module). Nó chờ một Promise xong rồi trả giá trị ra, hoặc ném lỗi nếu Promise bị reject.
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+
+async function loadProfile(id) {
+  if (id <= 0) throw new Error('id không hợp lệ');
+  await wait(10);
+  return { id, name: 'An' };
+}
+
+async function main() {
+  console.log(await loadProfile(1));
+
+  try {
+    await loadProfile(0);
+  } catch (err) {
+    console.log('Bắt được:', err.message);
+  } finally {
+    console.log('finally luôn chạy');
+  }
+
+  const promise = loadProfile(0);
+  console.log(promise instanceof Promise);
+  promise.catch(() => {});
+}
+
+main();
+```
+
+Dù `loadProfile(0)` dùng `throw`, hàm vẫn **không ném lỗi đồng bộ**: nó trả về một Promise bị rejected. Vì vậy `loadProfile(0)` không bao giờ làm sập dòng code gọi nó.
+
+## So sánh với chuỗi then
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+const getUser = (id) => wait(10, { id, name: 'An' });
+const getOrders = (userId) => wait(10, ['Sách JS', 'Bàn phím']);
+
+// Dùng then
+getUser(1)
+  .then((user) => getOrders(user.id).then((orders) => ({ user, orders })))
+  .then((profile) => console.log('then:', profile.user.name, profile.orders.length));
+
+// Dùng async/await
+async function loadProfile(id) {
+  const user = await getUser(id);
+  const orders = await getOrders(user.id);
+  return { user, orders };
+}
+loadProfile(1).then((profile) => console.log('await:', profile.user.name, profile.orders.length));
+```
+
+Với `await`, biến `user` vẫn dùng được ở bước sau mà không cần lồng thêm một tầng `then`.
+
+## await không chặn luồng
+
+`await` chỉ tạm dừng **hàm async đang chạy**. Code bên ngoài tiếp tục chạy; phần sau `await` được xếp vào hàng microtask khi Promise xong.
+
+```js
+async function task() {
+  console.log('task: bắt đầu');
+  await null;
+  console.log('task: sau await');
+}
+
+task();
+console.log('code bên ngoài vẫn chạy');
+```
+
+## Bẫy: return không await trong try
+
+```js
+const fail = () => Promise.reject(new Error('hỏng'));
+
+async function withoutAwait() {
+  try {
+    return fail(); // Promise rời khỏi try ngay, catch không bắt được
+  } catch {
+    return 'đã bắt';
+  }
+}
+
+async function withAwait() {
+  try {
+    return await fail(); // chờ ngay trong try, catch bắt được
+  } catch {
+    return 'đã bắt';
+  }
+}
+
+async function main() {
+  try {
+    console.log('withoutAwait:', await withoutAwait());
+  } catch (err) {
+    console.log('withoutAwait: lỗi vượt qua catch:', err.message);
+  }
+  console.log('withAwait:', await withAwait());
+}
+
+main();
+```
+
+> Dễ sai: trong `try`, `return promise` khác `return await promise`. Muốn `catch` của chính hàm này bắt lỗi, bạn cần `await`.
+
+## Một vài điều cần nhớ
+
+| Tình huống | Điều gì xảy ra |
+|---|---|
+| `await` một giá trị không phải Promise | Vẫn chờ một microtask rồi trả giá trị đó |
+| Dùng `await` trong hàm không có `async` | `SyntaxError` |
+| Quên `await` trước một Promise | Bạn nhận về chính Promise, không phải giá trị |
+| Dùng `await` ở cấp cao nhất | Chỉ được trong module (ES module) |
+
+> Mẹo: vẫn cần có `.catch(...)` hoặc `try/catch` cho mọi hàm async mà bạn gọi mà không `await`. Promise bị reject mà không ai bắt vẫn là unhandled rejection.
+
+### Ý chính
+- async luôn trả về Promise; throw trong hàm async thành Promise bị reject
+- await tạm dừng hàm async, không chặn luồng; phần sau await là microtask
+- try / catch / finally bắt được lỗi của Promise được await
+- Trong try, dùng return await để catch của chính hàm bắt được lỗi
+- Quên await thì nhận về Promise thay vì giá trị
+@@quiz 70
+? Hàm khai báo với async luôn trả về gì?
+- Giá trị mà bạn return, đúng như viết
++ Một Promise
+- undefined nếu bên trong có await
+? await làm gì khi gặp một Promise chưa xong?
+- Chặn toàn bộ chương trình cho đến khi Promise xong
++ Tạm dừng riêng hàm async đó, phần còn lại của chương trình vẫn chạy
+- Bỏ qua Promise và chạy tiếp ngay
+? Một hàm async dùng throw new Error('x'). Gọi f() ở nơi khác thì chuyện gì xảy ra?
+- Lỗi được ném đồng bộ ngay tại dòng gọi f()
++ f() trả về một Promise bị rejected
+- Hàm trả về undefined và lỗi bị bỏ qua
+? Trong "async function a() { try { return failingTask(); } catch { return 'đã bắt'; } }", nếu failingTask() trả về Promise bị rejected thì sao?
++ Lỗi không bị catch bắt, vì Promise rời khỏi try trước khi bị reject
+- catch bắt được và hàm trả về 'đã bắt'
+- Chương trình dừng ngay vì SyntaxError
+? Dùng await trong một hàm thường (không có async) cho kết quả gì?
+- Chạy bình thường, await chỉ bị bỏ qua
++ SyntaxError
+- Hàm tự động trở thành async
+
+@@lesson Chạy tuần tự hay song song?
+@@slides
+# Hai cách chạy nhiều việc
+- Tuần tự: xong việc này mới bắt đầu việc kế
+- Song song: bắt đầu tất cả cùng lúc, rồi chờ tất cả
+- Chọn sai là lãng phí thời gian, hoặc sai logic
+> Khi có nhiều việc bất đồng bộ, ta có hai lựa chọn. Chạy tuần tự, tức là xong việc này mới bắt đầu việc kế. Hoặc chạy song song, tức là bắt đầu tất cả cùng lúc rồi chờ tất cả xong. Chọn sai sẽ gây lãng phí thời gian, hoặc tệ hơn, làm sai kết quả. Bài này giúp bạn nhận ra nên chọn cách nào.
+
+# Tuần tự: await trong vòng lặp
+```js
+async function sequential(ids) {
+  const results = [];
+  for (const id of ids) {
+    results.push(await fetchItem(id)); // chờ xong mới sang id kế
+  }
+  return results;
+}
+```
+> Đặt await bên trong vòng lặp for of là cách chạy tuần tự. Mỗi lần lặp, hàm chờ việc hiện tại xong rồi mới sang việc tiếp theo. Với ba việc, mỗi việc một trăm mili giây, tổng thời gian là ba trăm mili giây. Cách này đúng khi các việc phụ thuộc nhau, hoặc khi thứ tự thực hiện quan trọng, ví dụ ghi lần lượt vào cùng một tệp.
+
+# Song song: map rồi all
+```js
+async function parallel(ids) {
+  const promises = ids.map((id) => fetchItem(id)); // bắt đầu tất cả
+  return Promise.all(promises);                    // chờ tất cả
+}
+```
+> Muốn chạy song song, ta gọi tất cả các hàm trước, bằng map, mà chưa await. Khi đó cả ba việc bắt đầu gần như cùng lúc. Sau đó dùng Promise all để chờ tất cả. Với ba việc một trăm mili giây, tổng thời gian chỉ còn khoảng một trăm mili giây. Chính cái ý tưởng bắt đầu rồi mới chờ này là điều cần nhớ.
+
+# Đo thử
+```js
+// tuần tự ≈ 300 ms
+await wait(100); await wait(100); await wait(100);
+
+// song song ≈ 100 ms
+await Promise.all([wait(100), wait(100), wait(100)]);
+```
+> Hãy xem con số cụ thể. Ba lần await nối đuôi nhau tốn khoảng ba trăm mili giây. Còn ba việc chạy song song bằng Promise all chỉ tốn khoảng một trăm mili giây, tức là bằng việc chậm nhất. Công thức cần nhớ: tuần tự là tổng thời gian các việc. Song song là thời gian của việc lâu nhất.
+
+# Việc phụ thuộc và không phụ thuộc
+```js
+async function loadPage(userId) {
+  const user = await getUser(userId);          // cần trước
+  const [orders, ads] = await Promise.all([    // hai việc này
+    getOrders(user.id),                        // độc lập nhau
+    getAds(),
+  ]);
+  return { user, orders, ads };
+}
+```
+> Trong thực tế, ta kết hợp cả hai. Việc lấy đơn hàng cần mã người dùng, nên phải chờ việc lấy người dùng xong. Nhưng lấy đơn hàng và lấy quảng cáo không phụ thuộc nhau, nên ta chạy song song. Thời gian tổng bằng thời gian lấy người dùng, cộng với việc lâu hơn trong hai việc còn lại. Đó cũng chính là bài toán trong bài tập. Hãy tính đường đi dài nhất của các việc.
+@@content
+Có hai cách chạy nhiều tác vụ bất đồng bộ, và chọn đúng cách quyết định cả tốc độ lẫn tính đúng đắn.
+
+| | Tuần tự | Song song |
+|---|---|---|
+| Cách viết | `await` trong vòng lặp `for...of` | `map` để bắt đầu tất cả, rồi `Promise.all` |
+| Thời gian | **Tổng** thời gian các việc | Thời gian của việc **lâu nhất** |
+| Dùng khi | Việc sau cần kết quả việc trước, hoặc thứ tự quan trọng | Các việc độc lập nhau |
+
+## Đo thời gian thật
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const round = (ms) => Math.round(ms / 100) * 100;
+
+async function main() {
+  let start = Date.now();
+  await wait(100);
+  await wait(100);
+  await wait(100);
+  console.log('tuần tự ≈', round(Date.now() - start), 'ms');
+
+  start = Date.now();
+  await Promise.all([wait(100), wait(100), wait(100)]);
+  console.log('song song ≈', round(Date.now() - start), 'ms');
+}
+
+main();
+```
+
+Kết quả khoảng `300 ms` và `100 ms`. Số liệu thực tế dao động đôi chút, nên ví dụ làm tròn đến hàng trăm.
+
+## Cách viết song song đúng
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+const fetchItem = (id) => wait(50, 'item ' + id);
+
+async function sequential(ids) {
+  const results = [];
+  for (const id of ids) {
+    results.push(await fetchItem(id)); // chờ xong mới sang id kế
+  }
+  return results;
+}
+
+async function parallel(ids) {
+  const promises = ids.map((id) => fetchItem(id)); // bắt đầu tất cả, chưa chờ
+  return Promise.all(promises);
+}
+
+async function main() {
+  console.log(await sequential([1, 2, 3]));
+  console.log(await parallel([1, 2, 3]));
+}
+
+main();
+```
+
+> Dễ sai: viết `await Promise.all(ids.map(async (id) => await fetchItem(id)))` thì song song đúng. Còn `ids.forEach(async (id) => { await ... })` **không chờ** gì cả (bài 12).
+
+## Kết hợp: việc phụ thuộc và không phụ thuộc
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+const getUser = () => wait(100, { id: 1 });
+const getOrders = () => wait(200, ['đơn 1']);
+const getAds = () => wait(150, ['quảng cáo']);
+
+async function loadPage() {
+  const user = await getUser();
+  const [orders, ads] = await Promise.all([getOrders(user.id), getAds()]);
+  return { user, orders, ads };
+}
+
+const start = Date.now();
+loadPage().then(() => {
+  console.log('tổng ≈', Math.round((Date.now() - start) / 100) * 100, 'ms');
+});
+```
+
+Tổng thời gian ≈ `100 + max(200, 150) = 300 ms`. Nếu viết cả ba bằng `await` nối đuôi, mất `450 ms`. Với một tập tác vụ có quan hệ phụ thuộc, thời gian tổng bằng **đường đi dài nhất** (còn gọi là critical path).
+
+> Mẹo: trước khi viết `await` mới, hãy hỏi: việc này thật sự cần kết quả của việc ngay trên nó không? Nếu không, có thể chạy song song với việc trên.
+
+> Lưu ý: song song không có nghĩa là không giới hạn. Gửi 1000 request cùng lúc có thể làm máy chủ từ chối hoặc làm trình duyệt chậm. Bài sau sẽ giới hạn số việc chạy đồng thời.
+
+### Ý chính
+- Tuần tự: await trong vòng lặp, thời gian bằng tổng các việc
+- Song song: map để bắt đầu tất cả, Promise.all để chờ, thời gian bằng việc lâu nhất
+- Việc phụ thuộc nhau phải tuần tự; việc độc lập nên song song
+- Thời gian của một tập tác vụ có phụ thuộc bằng đường đi dài nhất
+@@exercise totalTime | Tính tổng thời gian của các tác vụ
+`tasks` là mảng tác vụ `{ id, duration, after }`:
+
+- `duration`: thời gian chạy (ms).
+- `after` (có thể không có): mảng `id` các tác vụ phải **xong trước** thì tác vụ này mới được bắt đầu.
+
+Không giới hạn số tác vụ chạy cùng lúc: một tác vụ bắt đầu ngay khi mọi tác vụ trong `after` đã xong (hoặc tại thời điểm `0` nếu không có `after`). Các `id` là duy nhất và không có vòng phụ thuộc, nhưng mảng có thể sắp xếp theo thứ tự bất kỳ.
+
+Viết hàm `totalTime(tasks)` trả về **thời điểm tác vụ cuối cùng kết thúc**. Mảng rỗng trả về `0`.
+
+```js
+totalTime([
+  { id: 'user', duration: 100 },
+  { id: 'orders', duration: 200, after: ['user'] },
+  { id: 'ads', duration: 150, after: ['user'] },
+])
+// 300  (100 + max(200, 150))
+```
+@@starter
+function totalTime(tasks) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function totalTime(tasks) {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const finish = new Map();
+
+  const finishOf = (id) => {
+    if (!finish.has(id)) {
+      const task = byId.get(id);
+      const start = Math.max(0, ...(task.after ?? []).map((dep) => finishOf(dep)));
+      finish.set(id, start + task.duration);
+    }
+    return finish.get(id);
+  };
+
+  return Math.max(0, ...tasks.map((t) => finishOf(t.id)));
+}
+@@tests
+[[[{"id": "user", "duration": 100}, {"id": "orders", "duration": 200, "after": ["user"]}, {"id": "ads", "duration": 150, "after": ["user"]}]], 300]
+[[[{"id": "a", "duration": 100}, {"id": "b", "duration": 200}, {"id": "c", "duration": 50}]], 200]
+[[[{"id": "a", "duration": 100}, {"id": "b", "duration": 200, "after": ["a"]}, {"id": "c", "duration": 150, "after": ["b"]}]], 450]
+~[[[]], 0]
+~[[[{"id": "d", "duration": 5, "after": ["b", "c"]}, {"id": "b", "duration": 20, "after": ["a"]}, {"id": "c", "duration": 50, "after": ["a"]}, {"id": "a", "duration": 10}]], 65]
+~[[[{"id": "x", "duration": 0}]], 0]
+~[[[{"id": "slow", "duration": 500}, {"id": "p", "duration": 100}, {"id": "q", "duration": 100, "after": ["p"]}, {"id": "r", "duration": 100, "after": ["q"]}]], 500]
+@@quiz 70
+? Ba việc độc lập, mỗi việc 100 ms. Chạy tuần tự bằng await nối đuôi tốn khoảng bao lâu?
+- 100 ms
++ 300 ms
+- 0 ms
+? Cũng ba việc đó nhưng chạy song song bằng Promise.all tốn khoảng bao lâu?
++ 100 ms, bằng việc lâu nhất
+- 300 ms
+- 600 ms
+? Cách nào làm các việc chạy song song đúng?
++ const ps = ids.map(fetchItem); await Promise.all(ps);
+- for (const id of ids) { await fetchItem(id); }
+- ids.forEach(async (id) => { await fetchItem(id); });
+? Việc B cần kết quả của việc A để chạy. Nên làm gì?
+- Chạy A và B song song bằng Promise.all
++ Chạy tuần tự: await A rồi mới dùng kết quả để chạy B
+- Chạy B trước, A sau
+
+@@section Phần 3: Mẫu thực tế và những cái bẫy
+
+@@lesson Giới hạn số tác vụ chạy đồng thời
+@@slides
+# Song song không có nghĩa là vô hạn
+- Gửi 1000 request cùng lúc thì sao?
+- Máy chủ từ chối, API giới hạn tốc độ
+- Trình duyệt chậm, tốn bộ nhớ
+> Ở bài trước, ta chạy song song bằng Promise all. Nhưng nếu có một nghìn ảnh cần tải lên, và bạn gọi một nghìn request cùng lúc thì sao? Máy chủ có thể từ chối vì quá tải, API bên thứ ba có thể trả lỗi giới hạn tốc độ, còn trình duyệt thì chậm đi và tốn bộ nhớ. Giải pháp là giới hạn số việc chạy đồng thời, chẳng hạn chỉ cho phép năm việc cùng lúc.
+
+# Ý tưởng: nhóm worker
+- Tạo N worker, mỗi worker là một vòng lặp
+- Worker lấy việc kế tiếp trong danh sách
+- Xong việc nào thì lấy việc tiếp, đến khi hết
+> Ý tưởng khá đơn giản. Ta tạo ra N worker, mỗi worker thực chất là một vòng lặp chạy bằng await. Mỗi worker lần lượt nhận việc kế tiếp từ chung một danh sách. Xong việc nào, nó lấy việc tiếp theo, cho đến khi hết. Như vậy tại mọi thời điểm chỉ có tối đa N việc đang chạy. Giống một quán có N quầy phục vụ, khách đến thì vào quầy nào đang rảnh.
+
+# Viết mapLimit
+```js
+async function mapLimit(items, limit, worker) {
+  const results = [];
+  let next = 0;
+  const run = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await worker(items[i], i);
+    }
+  };
+  await Promise.all(Array.from({ length: limit }, run));
+  return results;
+}
+```
+> Đây là toàn bộ hàm mapLimit. Biến next là chỉ số việc kế tiếp, dùng chung cho các worker. Câu hỏi hay gặp là: hai worker có lấy trùng một việc không? Không, vì JavaScript chỉ có một luồng. Dòng lấy chỉ số và tăng next chạy trọn vẹn đồng bộ, không ai chen vào được. Kết quả được ghi vào đúng vị trí i, nên thứ tự đầu ra vẫn giống thứ tự đầu vào.
+
+# Kiểm chứng
+```js
+let active = 0;
+let maxActive = 0;
+
+async function job(n) {
+  active += 1;
+  maxActive = Math.max(maxActive, active);
+  await wait(20);
+  active -= 1;
+  return n * 2;
+}
+
+const out = await mapLimit([1, 2, 3, 4, 5, 6], 2, job);
+console.log(out, maxActive); // [2, 4, 6, 8, 10, 12] 2
+```
+> Ta kiểm chứng bằng cách đếm số việc đang chạy. Biến active tăng khi bắt đầu, giảm khi xong, còn maxActive ghi lại mức cao nhất. Với sáu việc và giới hạn hai, maxActive đúng bằng hai, còn kết quả vẫn đúng thứ tự. Thư viện p-limit hay p-map làm đúng việc này, nhưng giờ bạn đã hiểu bên trong chúng có gì.
+
+# Tính tổng thời gian
+- Giới hạn 1: tuần tự, thời gian bằng tổng
+- Giới hạn lớn hơn số việc: song song hoàn toàn
+- Ở giữa: việc mới vào chỗ của worker nào rảnh sớm nhất
+> Giới hạn cũng quyết định tổng thời gian. Giới hạn bằng một thì chính là chạy tuần tự. Giới hạn lớn hơn số việc thì là song song hoàn toàn. Ở giữa, mỗi việc mới sẽ được nhận bởi worker nào rảnh sớm nhất. Trong bài tập, bạn sẽ mô phỏng đúng quy tắc này để tính tổng thời gian chạy của một danh sách việc.
+@@content
+Chạy mọi thứ cùng lúc bằng `Promise.all(items.map(...))` rất tiện, nhưng với hàng trăm hay hàng nghìn việc nó gây ra vấn đề thật:
+
+- Máy chủ hoặc API bên thứ ba **giới hạn tốc độ** (rate limit) và từ chối request.
+- Trình duyệt chỉ cho một số kết nối đồng thời tới cùng một máy chủ; phần còn lại phải xếp hàng.
+- Tốn bộ nhớ và băng thông cùng một lúc.
+
+Giải pháp: **giới hạn số việc chạy đồng thời** (concurrency limit).
+
+## Ý tưởng: nhóm worker
+
+Tạo `N` "worker", mỗi worker là một vòng lặp lấy việc kế tiếp trong danh sách chung, làm xong thì lấy tiếp, đến khi hết. Tại mọi thời điểm có tối đa `N` việc đang chạy.
+
+```js
+async function mapLimit(items, limit, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+
+  async function run() {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await worker(items[i], i);
+    }
+  }
+
+  const count = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: count }, run));
+  return results;
+}
+```
+
+- `next++` chạy **đồng bộ** trọn vẹn, và JavaScript chỉ có một luồng, nên hai worker không bao giờ lấy trùng một việc.
+- Kết quả ghi vào `results[i]`, nên thứ tự đầu ra giống thứ tự đầu vào dù việc nào xong trước.
+
+## Kiểm chứng bằng bộ đếm
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function mapLimit(items, limit, worker) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function run() {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await worker(items[i], i);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return results;
+}
+
+let active = 0;
+let maxActive = 0;
+
+async function job(n) {
+  active += 1;
+  maxActive = Math.max(maxActive, active);
+  await wait(20);
+  active -= 1;
+  return n * 2;
+}
+
+mapLimit([1, 2, 3, 4, 5, 6], 2, job).then((out) => {
+  console.log(out);
+  console.log('Số việc chạy đồng thời nhiều nhất:', maxActive);
+});
+```
+
+## Giới hạn quyết định tổng thời gian
+
+| Giới hạn | Kết quả |
+|---|---|
+| `1` | Tuần tự: tổng thời gian các việc |
+| Lớn hơn hoặc bằng số việc | Song song hoàn toàn: thời gian của việc lâu nhất |
+| Ở giữa | Mỗi việc mới được nhận bởi worker rảnh sớm nhất |
+
+> Lưu ý: `mapLimit` ở trên dừng lại ngay khi có một việc ném lỗi (`Promise.all` bị reject), còn các worker khác vẫn chạy tiếp ngầm. Nếu muốn xử lý mọi việc dù có lỗi, hãy bọc `worker` trong `try/catch` rồi ghi kết quả lỗi vào `results`.
+
+> Mẹo: trong dự án thật bạn có thể dùng thư viện đã được kiểm chứng như `p-limit` hoặc `p-map`. Hiểu cách tự viết giúp bạn debug và chọn đúng giới hạn.
+
+### Ý chính
+- Promise.all trên hàng nghìn việc có thể làm quá tải máy chủ, API và bộ nhớ
+- Giới hạn đồng thời bằng nhóm N worker cùng lấy việc từ một danh sách chung
+- next++ an toàn vì JavaScript chạy đồng bộ trên một luồng
+- Ghi kết quả theo chỉ số để giữ nguyên thứ tự
+- Giới hạn 1 là tuần tự; giới hạn lớn là song song hoàn toàn
+@@exercise poolFinishTime | Tính thời gian chạy của nhóm worker
+Có `durations` là thời gian chạy (ms) của các việc, theo thứ tự trong danh sách, và `limit` là số worker (`limit >= 1`). Mọi worker rảnh ở thời điểm `0`. Việc kế tiếp trong danh sách luôn được **worker nào rảnh sớm nhất** nhận; nếu nhiều worker cùng rảnh lúc đó thì chọn worker có số thứ tự nhỏ nhất.
+
+Viết hàm `poolFinishTime(durations, limit)` trả về thời điểm mọi việc đã xong. Danh sách rỗng trả về `0`.
+
+```js
+poolFinishTime([100, 100, 100, 100], 2) // 200
+poolFinishTime([300, 100, 100, 100], 2) // 300
+poolFinishTime([100, 200, 300], 1)      // 600  (tuần tự)
+poolFinishTime([100, 200, 300], 5)      // 300  (song song hoàn toàn)
+```
+@@starter
+function poolFinishTime(durations, limit) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function poolFinishTime(durations, limit) {
+  const free = new Array(Math.min(limit, durations.length)).fill(0);
+  for (const duration of durations) {
+    const i = free.indexOf(Math.min(...free));
+    free[i] += duration;
+  }
+  return Math.max(0, ...free);
+}
+@@tests
+[[[100, 100, 100, 100], 2], 200]
+[[[300, 100, 100, 100], 2], 300]
+[[[100, 200, 300], 1], 600]
+[[[100, 200, 300], 5], 300]
+~[[[], 3], 0]
+~[[[5, 5, 5, 5, 5], 2], 15]
+~[[[50, 40, 30, 20, 10], 2], 80]
+~[[[400, 100, 100, 100, 100], 2], 400]
+~[[[7], 4], 7]
+@@quiz 70
+? Vì sao không nên gọi Promise.all trên 1000 request cùng lúc?
+- Vì Promise.all chỉ nhận tối đa 100 phần tử
++ Vì có thể làm quá tải máy chủ, vượt giới hạn tốc độ của API và tốn nhiều bộ nhớ
+- Vì JavaScript không cho phép chạy quá 10 Promise
+? Trong mapLimit, vì sao hai worker không bao giờ lấy trùng một chỉ số i?
+- Vì mỗi worker có một danh sách việc riêng
++ Vì dòng "const i = next++" chạy đồng bộ trọn vẹn trên một luồng, không ai chen vào giữa được
+- Vì await luôn chạy tuần tự
+? Vì sao mapLimit ghi kết quả vào results[i] thay vì dùng push?
+- Để tiết kiệm bộ nhớ
+- Để các worker chạy nhanh hơn
++ Để thứ tự kết quả giống thứ tự đầu vào, dù việc nào xong trước cũng không bị đảo
+? Giới hạn đồng thời bằng 1 tương đương với cách chạy nào?
++ Tuần tự
+- Song song hoàn toàn
+- Không chạy việc nào
+
+@@lesson Retry và timeout
+@@slides
+# Mạng thì hay chập chờn
+- Lỗi thoáng qua: mạng yếu, máy chủ bận
+- Thử lại thường là đủ
+- Nhưng thử lại bừa bãi thì có hại
+> Mạng không bao giờ hoàn hảo. Một request thất bại vì mạng chập chờn hoặc máy chủ bận trong giây lát, thường chỉ cần thử lại là xong. Nhưng thử lại cũng có cái giá của nó. Nếu mọi người cùng thử lại ngay lập tức, họ có thể làm máy chủ vốn đang quá tải bị sập hẳn. Vì vậy ta cần một chiến lược thử lại có suy nghĩ.
+
+# Chờ lâu dần: exponential backoff
+- Lần 1 lỗi: chờ 100 ms
+- Lần 2 lỗi: chờ 200 ms
+- Lần 3 lỗi: chờ 400 ms, và cứ thế gấp đôi
+- Đặt trần để không chờ quá lâu
+> Kỹ thuật phổ biến nhất là exponential backoff, nghĩa là chờ lâu dần theo cấp số nhân. Sau lần lỗi đầu, ta chờ một khoảng ngắn. Mỗi lần lỗi tiếp theo, khoảng chờ nhân lên, ví dụ gấp đôi. Nhờ vậy máy chủ có thời gian hồi phục. Ta cũng đặt một mức trần, ví dụ không chờ quá mười giây, và thường thêm một chút ngẫu nhiên để các máy khách không đồng loạt thử lại cùng một lúc.
+
+# Viết hàm retry
+```js
+async function retry(task, { retries = 3, base = 100 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await task(attempt);
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) await wait(base * 2 ** attempt);
+    }
+  }
+  throw lastError;
+}
+```
+> Hàm retry nhận một hàm task và số lần thử lại. Vòng lặp thử gọi task. Nếu thành công thì return luôn. Nếu lỗi, ta nhớ lỗi cuối cùng, rồi chờ với thời gian nhân đôi ở mỗi lần. Hết số lần mà vẫn lỗi thì ném lỗi cuối cùng ra ngoài. Hãy chú ý return await bên trong try, đúng như ta đã học, để catch bắt được lỗi.
+
+# Khi nào được thử lại?
+- Chỉ thử lại lỗi tạm thời: mạng, 503, 429
+- Không thử lại lỗi 400, 401, 404: sẽ vẫn lỗi
+- Cẩn thận với thao tác ghi: có thể bị làm hai lần
+> Không phải lỗi nào cũng nên thử lại. Lỗi mạng hoặc mã trạng thái năm trăm lẻ ba là tạm thời, đáng thử lại. Nhưng lỗi bốn trăm, như sai dữ liệu hay chưa đăng nhập, thì thử bao nhiêu lần cũng vẫn lỗi. Đặc biệt nguy hiểm là thao tác ghi, ví dụ thanh toán. Nếu request đầu thật ra đã thành công nhưng phản hồi bị mất, thử lại có thể trừ tiền hai lần. Hãy chỉ thử lại thao tác an toàn, hoặc dùng khóa chống trùng lặp.
+
+# Timeout bằng Promise.race
+```js
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`Quá ${ms} ms`)), ms);
+  });
+  return Promise.race([promise, timeout])
+    .finally(() => clearTimeout(timer));
+}
+```
+> Còn khi máy chủ không trả lời, ta cần giới hạn thời gian chờ. Hàm withTimeout cho Promise gốc đua với một Promise tự thất bại sau khoảng thời gian cho trước. Ai xong trước quyết định kết quả. Ta dọn timer trong finally, để không giữ một hẹn giờ thừa. Nhưng hãy nhớ, race không hủy việc gốc. Request vẫn tiếp tục chạy ngầm. Muốn dừng hẳn, ta cần AbortController ở bài sau.
+@@content
+Hai kỹ thuật làm code gọi mạng bền hơn: **thử lại** khi lỗi tạm thời và **giới hạn thời gian chờ**.
+
+## Exponential backoff
+
+Chờ lâu dần giữa các lần thử lại để máy chủ có thời gian hồi phục:
+
+| Lần thử lại | Thời gian chờ (`base = 100`, `factor = 2`) |
+|---|---|
+| 1 | 100 ms |
+| 2 | 200 ms |
+| 3 | 400 ms |
+| 4 | 800 ms |
+
+Công thức: `delay = min(max, base * factor ** lầnThứ)`, với lần thứ đếm từ `0`. Thực tế còn thêm một chút ngẫu nhiên (**jitter**) để các máy khách không đồng loạt thử lại cùng lúc.
+
+## Hàm retry
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function retry(task, { retries = 3, base = 20 } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await task(attempt);
+    } catch (err) {
+      lastError = err;
+      if (attempt < retries) {
+        const delay = base * 2 ** attempt;
+        console.log(`Lần ${attempt + 1} lỗi, thử lại sau ${delay} ms`);
+        await wait(delay);
+      }
+    }
+  }
+  throw lastError;
+}
+
+const flaky = async (attempt) => {
+  if (attempt < 2) throw new Error('Mạng chập chờn');
+  return 'Thành công ở lần ' + (attempt + 1);
+};
+
+retry(flaky).then((result) => console.log(result));
+```
+
+Hai lần đầu lỗi (chờ 20 ms, rồi 40 ms), lần thứ ba thành công. Nếu hết `retries` mà vẫn lỗi, hàm ném **lỗi cuối cùng** ra ngoài.
+
+## Khi nào nên thử lại?
+
+| Tình huống | Có nên thử lại? |
+|---|---|
+| Lỗi mạng, `503`, `429` (quá nhiều request) | Có, đây là lỗi tạm thời |
+| `400`, `401`, `403`, `404` | Không, thử lại vẫn lỗi |
+| Thao tác ghi không idempotent (thanh toán, tạo đơn) | **Rất cẩn thận**: có thể thực hiện hai lần |
+
+> Cảnh báo: nếu request đầu thật ra đã thành công nhưng phản hồi bị mất, thử lại một thao tác thanh toán có thể trừ tiền hai lần. Chỉ thử lại thao tác idempotent (gọi nhiều lần cho kết quả như gọi một lần), hoặc dùng khóa chống trùng lặp phía máy chủ.
+
+## Timeout bằng Promise.race
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+
+function withTimeout(promise, ms) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Quá ${ms} ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function main() {
+  console.log(await withTimeout(wait(10, 'kịp giờ'), 50));
+
+  try {
+    await withTimeout(wait(200, 'quá chậm'), 50);
+  } catch (err) {
+    console.log(err.message);
+  }
+}
+
+main();
+```
+
+`finally(() => clearTimeout(timer))` dọn hẹn giờ khi việc gốc xong trước, để không giữ một timer thừa.
+
+> Dễ sai: `Promise.race` **không hủy** việc gốc. Sau khi hết giờ, request vẫn tiếp tục chạy ngầm và vẫn tốn tài nguyên. Muốn hủy thật sự cần `AbortController` (bài sau).
+
+### Ý chính
+- Thử lại với thời gian chờ tăng dần (backoff) cho lỗi tạm thời, có trần và nên có jitter
+- Chỉ thử lại lỗi tạm thời và thao tác idempotent
+- Timeout bằng Promise.race giữa việc gốc và một Promise tự reject; dọn timer bằng finally
+- race không hủy việc gốc; cần AbortController để hủy thật
+@@exercise backoffDelays | Lịch chờ của exponential backoff
+Viết hàm `backoffDelays(retries, base, factor, max)` trả về mảng thời gian chờ (ms) trước **từng lần thử lại**, gồm đúng `retries` phần tử.
+
+Phần tử thứ `i` (đếm từ `0`) bằng `Math.min(max, base * factor ** i)`.
+
+```js
+backoffDelays(4, 100, 2, 1000) // [100, 200, 400, 800]
+backoffDelays(5, 100, 2, 500)  // [100, 200, 400, 500, 500]  (bị chặn bởi max)
+backoffDelays(0, 100, 2, 500)  // []
+```
+@@starter
+function backoffDelays(retries, base, factor, max) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function backoffDelays(retries, base, factor, max) {
+  return Array.from({ length: retries }, (_, i) => Math.min(max, base * factor ** i));
+}
+@@tests
+[[4, 100, 2, 1000], [100, 200, 400, 800]]
+[[5, 100, 2, 500], [100, 200, 400, 500, 500]]
+[[0, 100, 2, 500], []]
+~[[3, 50, 3, 10000], [50, 150, 450]]
+~[[3, 200, 1, 1000], [200, 200, 200]]
+~[[2, 500, 2, 300], [300, 300]]
+~[[1, 250, 2, 2000], [250]]
+@@quiz 70
+? Mục đích của exponential backoff là gì?
+- Thử lại nhanh nhất có thể để không mất thời gian
++ Tăng dần thời gian chờ giữa các lần thử lại để máy chủ có thời gian hồi phục
+- Chạy nhiều lần thử lại cùng lúc
+? Lỗi nào nên thử lại?
+- 404 Not Found
+- 401 Unauthorized
++ Lỗi mạng chập chờn hoặc 503 Service Unavailable
+? Vì sao thử lại tự động một request thanh toán có thể nguy hiểm?
+- Vì thanh toán không dùng được fetch
++ Vì request đầu có thể đã thành công nhưng phản hồi bị mất, thử lại có thể trừ tiền hai lần
+- Vì thanh toán luôn trả về lỗi 400
+? Sau khi withTimeout báo hết giờ bằng Promise.race, việc gốc (ví dụ request) đang ở trạng thái nào?
+- Đã bị hủy hoàn toàn
++ Vẫn tiếp tục chạy ngầm vì race không hủy các Promise còn lại
+- Tự động thử lại
+? Thêm jitter (một chút ngẫu nhiên) vào thời gian chờ có tác dụng gì?
++ Tránh việc rất nhiều máy khách cùng thử lại đúng một thời điểm
+- Làm mỗi lần thử lại chạy nhanh hơn
+- Cho phép thử lại vô hạn
+
+@@lesson Hủy tác vụ với AbortController
+@@slides
+# Làm sao để dừng một việc đang chạy?
+- Promise không có nút hủy
+- race hay all chỉ bỏ qua kết quả, việc vẫn chạy
+- AbortController là cơ chế hủy chuẩn
+> Promise có một điểm yếu: nó không có nút hủy. Khi hết giờ bằng race, hay khi người dùng rời trang, ta chỉ bỏ qua kết quả. Còn request thì vẫn chạy ngầm, tốn băng thông và có thể gây ra hiệu ứng không mong muốn. Trình duyệt và Node.js cung cấp cơ chế chuẩn để hủy, gọi là AbortController.
+
+# Cách hoạt động
+```js
+const controller = new AbortController();
+const { signal } = controller;
+
+fetch('/api/data', { signal });
+
+controller.abort();
+```
+> Cách dùng gồm hai phần. Ta tạo một AbortController. Nó có một thuộc tính là signal, tức là tín hiệu. Ta đưa signal cho hàm cần có thể hủy, như fetch. Khi muốn hủy, ta gọi abort trên controller. Lập tức mọi nơi đang giữ signal đó biết là đã bị hủy. Có thể hình dung controller là chiếc điều khiển, còn signal là chiếc đèn báo ở phía người nhận.
+
+# Bắt lỗi AbortError
+```js
+try {
+  const res = await fetch(url, { signal });
+  return await res.json();
+} catch (err) {
+  if (err.name === 'AbortError') {
+    return null;   // bị hủy: không phải lỗi thật
+  }
+  throw err;
+}
+```
+> Khi fetch bị hủy, Promise của nó bị rejected với một lỗi có tên là AbortError. Đây không phải lỗi thật sự, mà là kết quả mong đợi khi ta chủ động hủy. Vì vậy ta kiểm tra err name, nếu là AbortError thì bỏ qua một cách im lặng, còn lỗi khác thì ném tiếp. Nếu không phân biệt, người dùng sẽ thấy thông báo lỗi đỏ mỗi lần họ chuyển trang.
+
+# Mẫu: tìm kiếm khi gõ
+```js
+let current;
+
+async function search(text) {
+  current?.abort();                    // hủy request cũ
+  current = new AbortController();
+  try {
+    const res = await fetch(`/api/search?q=${text}`,
+      { signal: current.signal });
+    render(await res.json());
+  } catch (err) {
+    if (err.name !== 'AbortError') showError(err);
+  }
+}
+```
+> Đây là ứng dụng thực tế quan trọng nhất. Người dùng gõ nhanh, ta gửi nhiều request liên tiếp. Nếu request cũ về chậm hơn request mới, kết quả cũ sẽ ghi đè kết quả mới, và màn hình hiện sai nội dung. Hàm search này hủy request trước, rồi mới tạo request mới. Mỗi controller chỉ dùng cho một lần, vì khi đã abort thì không dùng lại được.
+
+# AbortSignal.timeout
+```js
+const res = await fetch(url, {
+  signal: AbortSignal.timeout(5000),
+});
+// quá 5 giây: lỗi có tên TimeoutError
+```
+> Với giới hạn thời gian, trình duyệt hiện đại có sẵn hàm AbortSignal timeout. Bạn truyền số mili giây, nó tự tạo một signal sẽ tự hủy sau khoảng thời gian đó, và request thật sự bị dừng, khác với cách dùng race. Lỗi lần này có tên là TimeoutError, chứ không phải AbortError. Đến đây bạn đã có đủ công cụ. Bài cuối cùng sẽ tổng hợp những cái bẫy hay gặp.
+@@content
+`Promise` không có nút hủy. Khi dùng `Promise.race` làm timeout hay khi người dùng rời trang, bạn chỉ **bỏ qua kết quả**, request vẫn chạy ngầm. **AbortController** là cơ chế chuẩn (có trong trình duyệt và Node.js) để thật sự hủy.
+
+> Lưu ý: các ví dụ trong bài này dùng `AbortController`, `fetch` và địa chỉ API ví dụ, nên khung chạy thử của trang không chạy được chúng. Hãy chép vào Console của trình duyệt hoặc Node.js để thử.
+
+## Hai nửa của cơ chế
+
+- **`AbortController`**: chiếc "điều khiển", gọi `controller.abort()` để hủy.
+- **`AbortSignal`** (`controller.signal`): chiếc "đèn báo" đưa cho nơi nhận (ví dụ `fetch`). Nơi nhận lắng nghe signal và dừng khi nó bị hủy.
+
+```js
+const controller = new AbortController();
+const { signal } = controller;
+
+signal.addEventListener('abort', () => {
+  console.log('đã bị hủy, lý do:', signal.reason.name);
+});
+
+console.log(signal.aborted); // false
+controller.abort();
+console.log(signal.aborted); // true
+```
+
+`controller.abort(reason)` nhận lý do tùy ý; mặc định `signal.reason` là một `DOMException` có tên `AbortError`. Gọi `abort()` nhiều lần chỉ có tác dụng ở lần đầu.
+
+## Hủy fetch và bắt AbortError
+
+```js
+const controller = new AbortController();
+
+async function load(url) {
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    return await res.json();
+  } catch (err) {
+    if (err.name === 'AbortError') return null; // chủ động hủy, không phải lỗi thật
+    throw err;
+  }
+}
+
+const result = load('/api/data');
+controller.abort();
+```
+
+Khi bị hủy, `fetch` reject với lỗi có `name === 'AbortError'`. Hãy phân biệt nó với lỗi thật, nếu không người dùng sẽ thấy báo lỗi mỗi lần họ chuyển trang.
+
+## Mẫu tìm kiếm khi gõ: hủy request cũ
+
+```js
+let current;
+
+async function search(text) {
+  current?.abort(); // hủy request trước đó
+  current = new AbortController();
+
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(text)}`, {
+      signal: current.signal,
+    });
+    render(await res.json());
+  } catch (err) {
+    if (err.name !== 'AbortError') showError(err);
+  }
+}
+```
+
+Không hủy request cũ thì có thể xảy ra **race condition**: request cũ về sau request mới và ghi đè kết quả đúng bằng kết quả cũ. Mỗi `AbortController` chỉ dùng **một lần**: đã `abort()` rồi thì phải tạo cái mới.
+
+## Tự viết hàm có thể hủy
+
+```js
+function wait(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
+
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      },
+      { once: true },
+    );
+  });
+}
+
+const controller = new AbortController();
+wait(5000, controller.signal).catch((err) => console.log('bị hủy:', err.name));
+controller.abort();
+```
+
+Quy trình chuẩn: kiểm tra `signal.aborted` ngay từ đầu, lắng nghe sự kiện `abort`, dọn dẹp tài nguyên (timer) rồi reject.
+
+## Timeout thật sự
+
+```js
+async function load(url) {
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    return await res.json();
+  } catch (err) {
+    if (err.name === 'TimeoutError') console.log('Quá 5 giây, đã hủy request');
+    else throw err;
+  }
+}
+```
+
+`AbortSignal.timeout(ms)` tạo signal tự hủy sau `ms` mili giây; khác `Promise.race`, request **thật sự bị dừng**. Lỗi khi đó có tên `TimeoutError`, không phải `AbortError`.
+
+| Cần | Dùng |
+|---|---|
+| Hủy khi người dùng đổi ý, chuyển trang, gõ tiếp | `new AbortController()` rồi `abort()` |
+| Hủy sau một khoảng thời gian | `AbortSignal.timeout(ms)` |
+| Kiểm tra và ném lỗi trong hàm của bạn | `signal.aborted`, `signal.throwIfAborted()` |
+
+> Mẹo: trong React, tạo `AbortController` trong `useEffect` và gọi `abort()` ở hàm dọn dẹp (cleanup) để hủy request khi component bị gỡ.
+
+### Ý chính
+- AbortController phát lệnh hủy; AbortSignal đưa cho nơi cần lắng nghe
+- fetch bị hủy reject với lỗi AbortError; hãy phân biệt nó với lỗi thật
+- Hủy request cũ khi có request mới để tránh race condition kết quả cũ ghi đè kết quả mới
+- Mỗi controller chỉ dùng một lần
+- AbortSignal.timeout hủy thật sự sau một khoảng thời gian, khác với Promise.race
+@@quiz 70
+? Gọi controller.abort() có tác dụng gì?
+- Xóa Promise khỏi bộ nhớ
++ Báo hiệu cho mọi nơi đang giữ signal rằng việc đã bị hủy, ví dụ fetch sẽ dừng và reject
+- Tự động thử lại request
+? Khi một fetch bị hủy bằng AbortController, Promise của nó như thế nào?
+- fulfilled với giá trị null
++ rejected với lỗi có tên AbortError
+- Vẫn pending mãi mãi
+? Vì sao khi bắt lỗi từ fetch nên kiểm tra err.name === 'AbortError'?
++ Để phân biệt việc chủ động hủy (bỏ qua im lặng) với lỗi thật cần báo cho người dùng
+- Vì AbortError luôn là lỗi nghiêm trọng cần ghi log
+- Vì các lỗi khác không có thuộc tính name
+? Một AbortController sau khi đã gọi abort() thì sao?
+- Có thể gọi reset() để dùng lại
++ Không dùng lại được, muốn hủy một việc mới phải tạo AbortController mới
+- Tự động tạo signal mới
+? Trong ô tìm kiếm tự gợi ý, vì sao nên hủy request cũ khi gõ thêm?
++ Để request cũ về chậm không ghi đè kết quả của request mới hơn
+- Để máy chủ nhận được ít chữ hơn
+- Vì fetch chỉ cho phép một request tại một thời điểm
+
+@@lesson Những cái bẫy thường gặp và cách tránh
+@@slides
+# Tám cái bẫy
+- Quên await
+- forEach với async
+- Quên return trong then
+- Promise bị bỏ rơi, không ai bắt lỗi
+> Bài cuối cùng gom lại những lỗi bất đồng bộ mà gần như ai cũng từng mắc. Mục tiêu là để khi gặp chúng ngoài đời, bạn nhận ra ngay. Ta sẽ đi qua bốn cái bẫy chính trong phần này, mỗi bẫy kèm cách sửa, rồi nhắc nhanh các bẫy còn lại trong tài liệu.
+
+# Bẫy 1: quên await
+```js
+async function isAdmin(id) {
+  return id === 1;
+}
+
+if (isAdmin(2)) {
+  console.log('Cho vào trang quản trị!'); // luôn chạy
+}
+```
+> Bẫy đầu tiên và nguy hiểm nhất. Hàm isAdmin là async nên trả về một Promise. Mà Promise là một đối tượng, nên trong câu lệnh if nó luôn được coi là đúng. Kết quả là người không phải quản trị viên vẫn được vào trang. Cách sửa là thêm await trước lời gọi hàm. Hãy tập thói quen: gặp hàm async thì tự hỏi mình đã await chưa.
+
+# Bẫy 2: forEach với async
+```js
+const results = [];
+
+[1, 2, 3].forEach(async (n) => {
+  await wait(10);
+  results.push(n);
+});
+
+console.log(results.length); // 0
+```
+> Bẫy thứ hai. Hàm forEach không biết gì về Promise. Nó gọi từng callback async rồi đi tiếp, không chờ ai cả. Vì vậy dòng console log chạy khi mảng kết quả vẫn rỗng. Cách sửa tùy ý định. Muốn chạy tuần tự, dùng vòng lặp for of với await. Muốn chạy song song, dùng map rồi await Promise all.
+
+# Bẫy 3: quên return trong then
+```js
+getUser(1)
+  .then((user) => {
+    getOrders(user.id); // quên return
+  })
+  .then((orders) => console.log(orders)); // undefined
+```
+> Bẫy thứ ba ta đã gặp ở bài chuỗi Promise, nhưng đáng nhắc lại vì nó rất phổ biến. Quên return khiến chuỗi không chờ, và bước sau nhận undefined. Cách tránh: khi viết callback của then với ngoặc nhọn, luôn dừng lại hỏi mình đã return chưa. Hoặc chuyển hẳn sang async và await, nơi lỗi này gần như không xảy ra.
+
+# Bẫy 4: Promise không ai bắt lỗi
+```js
+async function save() {
+  throw new Error('Không lưu được');
+}
+
+save();   // không await, không catch
+```
+> Bẫy thứ tư là gọi hàm async mà không await và cũng không catch. Lỗi biến thành một Promise bị rejected mà không ai nhận. Trình duyệt chỉ in một dòng đỏ trong Console, người dùng không biết gì. Node.js thì mặc định dừng cả chương trình. Hãy luôn await trong try catch, hoặc gắn catch vào. Chúc mừng bạn đã hoàn thành khóa học. Hãy áp dụng ngay vào dự án của mình nhé.
+@@content
+Bài cuối tổng hợp tám cái bẫy bất đồng bộ phổ biến nhất. Mỗi bẫy kèm cách nhận ra và cách sửa.
+
+## Bẫy 1: quên await
+
+```js
+async function isAdmin(id) {
+  return id === 1;
+}
+
+async function main() {
+  if (isAdmin(2)) {
+    console.log('Sai: Promise luôn là truthy, người này vẫn được vào!');
+  }
+  if (await isAdmin(2)) {
+    console.log('Không chạy: đã await đúng');
+  } else {
+    console.log('Đúng: người này không phải quản trị viên');
+  }
+}
+
+main();
+```
+
+Hàm `async` trả về **Promise**, mà một Promise (là object) luôn là `truthy`. Quên `await` ở điều kiện `if` là một lỗi bảo mật thật sự.
+
+> Mẹo: bật quy tắc ESLint `@typescript-eslint/no-floating-promises` (hoặc `no-misused-promises`) trong dự án có TypeScript để công cụ báo Promise bị bỏ rơi.
+
+## Bẫy 2: forEach với async
+
+```js
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function main() {
+  const a = [];
+  [1, 2, 3].forEach(async (n) => {
+    await wait(10);
+    a.push(n);
+  });
+  console.log('Sau forEach:', a.length); // 0: forEach không chờ
+
+  const b = [];
+  for (const n of [1, 2, 3]) {
+    await wait(10);
+    b.push(n);
+  }
+  console.log('Sau for...of:', b.length); // 3
+}
+
+main();
+```
+
+`forEach` không biết gì về Promise: nó gọi từng callback rồi đi tiếp. Sửa: dùng `for...of` + `await` (tuần tự) hoặc `await Promise.all(items.map(async ...))` (song song).
+
+## Bẫy 3: quên return trong then
+
+```js
+const wait = (ms, value) => new Promise((resolve) => setTimeout(resolve, ms, value));
+const getOrders = () => wait(10, ['đơn 1']);
+
+Promise.resolve({ id: 1 })
+  .then((user) => {
+    getOrders(user.id); // quên return
+  })
+  .then((orders) => console.log('nhận được:', orders));
+```
+
+Kết quả `undefined`. Sửa: thêm `return`, hoặc dùng arrow function không ngoặc nhọn, hoặc chuyển sang `async/await`.
+
+## Bẫy 4: Promise bị bỏ rơi
+
+```js
+async function save() {
+  throw new Error('Không lưu được');
+}
+
+save().catch((err) => console.log('Đã bắt:', err.message));
+```
+
+Gọi hàm async mà không `await` cũng không `.catch` thì lỗi trở thành **unhandled rejection**: trình duyệt chỉ in lỗi ra Console, Node.js (từ phiên bản 15) mặc định dừng tiến trình. Luôn `await` trong `try/catch` hoặc gắn `.catch`.
+
+## Bẫy 5: new Promise(async ...)
+
+```js
+// Sai: lỗi ném trong executor async bị nuốt, Promise bên ngoài treo mãi
+const bad = new Promise(async (resolve) => {
+  const data = await load();
+  resolve(data);
+});
+
+// Đúng: hàm async đã trả về Promise rồi
+const good = load();
+```
+
+`async` bên trong executor là thừa và nguy hiểm: nếu `load()` ném lỗi, Promise bên ngoài **không bị reject** mà treo mãi. Nếu đã có Promise thì không cần bọc thêm.
+
+## Bẫy 6: await tuần tự khi các việc độc lập
+
+```js
+const a = await getA();
+const b = await getB(); // không cần kết quả của getA, nhưng phải chờ
+
+// Tốt hơn:
+const [a2, b2] = await Promise.all([getA(), getB()]);
+```
+
+## Bẫy 7: race condition của kết quả cũ
+
+Người dùng chọn lần lượt danh mục A rồi B. Nếu request A về chậm hơn request B, màn hình hiện dữ liệu của A dù người dùng đang chọn B. Cách sửa: hủy request cũ bằng `AbortController`, hoặc so sánh một mã định danh của request với request mới nhất trước khi ghi kết quả.
+
+## Bẫy 8: nuốt lỗi trong catch
+
+```js
+async function load() {
+  try {
+    return await getData();
+  } catch (err) {
+    console.log(err); // chỉ in rồi trả về undefined
+  }
+}
+```
+
+Nơi gọi sẽ nhận `undefined` như thể thành công. Hãy xử lý thật sự (trả giá trị mặc định có chủ đích, hiện thông báo) hoặc **ném lại** lỗi bằng `throw err`.
+
+## Danh sách kiểm tra nhanh
+
+| Câu hỏi | Nếu "không" |
+|---|---|
+| Mọi lời gọi hàm async đã `await` hoặc có `.catch` chưa? | Bẫy 1 và 4 |
+| Có `async` bên trong `forEach` không? | Bẫy 2 |
+| Mọi `then` có `return` chưa? | Bẫy 3 |
+| Các việc độc lập đã chạy song song chưa? | Bẫy 6 |
+| Request cũ có thể ghi đè request mới không? | Bẫy 7 |
+
+### Ý chính
+- Quên await: Promise luôn truthy, điều kiện sai mà không báo lỗi
+- forEach không chờ callback async; dùng for...of hoặc map với Promise.all
+- Mọi Promise đều cần await hoặc catch, nếu không là unhandled rejection
+- Không viết new Promise(async ...); không nuốt lỗi trong catch
+- Hủy hoặc đối chiếu request cũ để tránh race condition
+@@quiz 70
+? Với "async function isAdmin() { return false; }", câu lệnh "if (isAdmin()) { ... }" (không await) hoạt động thế nào?
+- Không bao giờ vào khối if vì hàm trả về false
++ Luôn vào khối if, vì isAdmin() trả về một Promise, luôn là giá trị truthy
+- Báo lỗi cú pháp
+? Với "[1, 2, 3].forEach(async (n) => { await wait(10); results.push(n); }); console.log(results.length);", in ra gì?
+- 3
++ 0, vì forEach không chờ các callback async
+- Báo lỗi vì forEach không nhận hàm async
+? Cách nào chạy song song các việc async trên mảng và chờ tất cả xong?
+- items.forEach(async (item) => { await work(item); })
+- for (const item of items) { await work(item); }
++ await Promise.all(items.map((item) => work(item)))
+? Một hàm async ném lỗi và được gọi bằng "save();" (không await, không catch). Điều gì xảy ra?
++ Lỗi trở thành unhandled rejection: trình duyệt in lỗi ra Console, Node.js mặc định dừng tiến trình
+- Lỗi tự biến mất vì hàm async nuốt mọi lỗi
+- Lỗi được bắt bởi try/catch ở nơi gọi, dù không có try/catch nào
+?? Những việc nào nên tránh?
++ Viết new Promise(async (resolve) => { ... })
++ Bắt lỗi trong catch rồi chỉ console.log mà không xử lý hay ném lại
++ Dùng await tuần tự cho các việc không phụ thuộc nhau
+- Dùng try/catch quanh await để bắt lỗi của Promise

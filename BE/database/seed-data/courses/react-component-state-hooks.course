@@ -1,0 +1,2214 @@
+@@course
+{
+  "title": "React từ nền tảng: component, state và hooks",
+  "slug": "react-component-state-hooks",
+  "short": "Học React hiện đại bằng function component và hooks: JSX, props, state, form, useEffect, useReducer, Context, custom hook và cách tối ưu hợp lý, rồi ghép lại thành ứng dụng giỏ hàng.",
+  "level": "BEGINNER",
+  "category": "react",
+  "instructor": "hoang.nam@hoisted.dev",
+  "price": 449000,
+  "originalPrice": 649000,
+  "glyph": "Rx",
+  "thumb": "sky",
+  "learn": [
+    "Hiểu giao diện React là kết quả của state và viết JSX đúng quy tắc",
+    "Chia giao diện thành component, truyền dữ liệu bằng props và children",
+    "Quản lý state bất biến với useState và useReducer",
+    "Xử lý form controlled và đồng bộ với bên ngoài bằng useEffect, có cleanup",
+    "Chia sẻ logic bằng custom hook và chia sẻ dữ liệu bằng Context",
+    "Biết khi nào cần memo, useMemo, useCallback và khi nào không cần"
+  ],
+  "requirements": [
+    "Nắm vững JavaScript cơ bản: hàm, mảng, object, destructuring, arrow function",
+    "Biết HTML và CSS ở mức cơ bản",
+    "Đã cài Node.js và có trình soạn thảo code"
+  ],
+  "about": "Khóa học dạy React theo cách mà các dự án hiện nay đang viết: function component và hooks, không dùng class. Mỗi khái niệm đều đi từ câu hỏi \"vì sao cần nó\" trước khi đến cách dùng, để bạn hiểu chứ không chỉ chép code.\n\n### Bạn sẽ làm ra\n\nMột ứng dụng giỏ hàng nhỏ có danh sách sản phẩm, tìm kiếm, sắp xếp, thêm bớt số lượng, mã giảm giá và lưu lại giỏ hàng. Phần 3 ghép toàn bộ kiến thức thành dự án này. Các bài tập trong khóa là logic thuần bằng JavaScript (reducer, cập nhật state bất biến, tính tổng giỏ hàng), đúng những phần bạn sẽ tự viết hằng ngày.\n\n### Cách học hiệu quả\n\n- Tạo sẵn một dự án Vite với template React và gõ lại từng ví dụ, đừng chỉ đọc.\n- Sau mỗi bài, thử phá code: bỏ key, bỏ mảng deps, sửa state trực tiếp, rồi quan sát điều gì xảy ra.\n- Làm bài tập trước khi nhờ trợ lý AI gợi ý, và đọc kỹ thông báo lỗi trong Console."
+}
+
+@@section Phần 1: Component, props và state
+
+@@lesson React là gì? JSX và dự án đầu tiên | preview
+@@slides
+# React là gì?
+- Thư viện để dựng giao diện từ các component
+- Bạn mô tả giao diện cần có, React lo việc cập nhật
+- Giao diện là kết quả của dữ liệu
+> Chào mừng bạn đến với khóa học React. React là một thư viện JavaScript để dựng giao diện. Ý tưởng cốt lõi rất đơn giản. Bạn không ra lệnh cho trình duyệt từng bước, như tìm thẻ này, đổi chữ kia. Thay vào đó, bạn mô tả giao diện nên trông như thế nào với dữ liệu hiện tại. Khi dữ liệu đổi, React tự tính ra phần nào trên màn hình cần cập nhật, và làm giúp bạn.
+
+# Giao diện là hàm của dữ liệu
+```js
+function Greeting(name) {
+  return `Xin chào, ${name}!`;
+}
+
+Greeting('An');   // "Xin chào, An!"
+Greeting('Bình'); // "Xin chào, Bình!"
+```
+> Hãy nhìn một hàm bình thường. Cùng một hàm, đưa tên khác vào thì ra kết quả khác. React nhìn giao diện theo đúng cách này. Một component là một hàm, nhận dữ liệu vào, và trả về mô tả giao diện. Cùng dữ liệu thì luôn ra cùng giao diện. Khi hiểu điều này, bạn đã hiểu một nửa React rồi.
+
+# JSX
+```jsx
+function Welcome() {
+  const name = 'An';
+  return (
+    <h1 className="title">
+      Xin chào, {name}!
+    </h1>
+  );
+}
+```
+> Đoạn mã trông giống HTML này gọi là JSX. Nó không phải HTML, mà là cú pháp mở rộng của JavaScript. Công cụ build sẽ biến nó thành những lời gọi hàm bình thường. Trong JSX, bạn dùng cặp ngoặc nhọn để chèn bất kỳ biểu thức JavaScript nào, ví dụ một biến, một phép tính, hay kết quả của một hàm. Để ý là thuộc tính class của HTML được viết thành className.
+
+# Các quy tắc của JSX
+- Mỗi component trả về một phần tử gốc, hoặc dùng Fragment
+- Mọi thẻ phải được đóng, kể cả img và input
+- Thuộc tính viết kiểu camelCase: className, onClick, htmlFor
+- Ngoặc nhọn chỉ chứa biểu thức, không chứa câu lệnh if hay for
+> JSX có vài quy tắc cần nhớ. Thứ nhất, một component chỉ trả về một phần tử gốc. Nếu cần nhiều phần tử ngang hàng, hãy bọc chúng trong Fragment, tức là cặp thẻ rỗng. Thứ hai, thẻ nào cũng phải đóng, kể cả thẻ ảnh và thẻ input. Thứ ba, thuộc tính viết theo kiểu camelCase. Cuối cùng, trong ngoặc nhọn bạn chỉ đặt biểu thức. Muốn điều kiện, hãy dùng toán tử ba ngôi hoặc dấu và hai lần.
+
+# Tạo dự án đầu tiên
+```bash
+npm create vite@latest hoc-react -- --template react
+cd hoc-react
+npm install
+npm run dev
+```
+> Để bắt đầu, ta dùng Vite, một công cụ build nhanh và là lựa chọn phổ biến hiện nay. Chạy bốn lệnh này trong terminal. Lệnh đầu tạo dự án từ template React, lệnh cuối chạy máy chủ phát triển. Mở địa chỉ mà terminal in ra, bạn sẽ thấy trang mẫu. Hãy mở file App chấm jsx và sửa thử một dòng chữ, trang sẽ cập nhật ngay mà không cần tải lại. Bây giờ hãy đọc tài liệu và làm quiz nhé.
+@@content
+React là thư viện JavaScript để dựng giao diện. Bạn chia giao diện thành các **component**, mỗi component là một hàm nhận dữ liệu và trả về mô tả giao diện bằng **JSX**.
+
+## Giao diện là kết quả của dữ liệu
+
+Trước đây, với DOM thuần, bạn phải ra lệnh từng bước: tìm phần tử, đổi chữ, thêm class. React đảo ngược cách nghĩ:
+
+| | DOM thuần | React |
+|---|---|---|
+| Bạn viết | Các bước thay đổi giao diện | Giao diện ứng với dữ liệu hiện tại |
+| Khi dữ liệu đổi | Tự tìm và sửa từng chỗ | React tính phần khác biệt và cập nhật |
+| Nguồn sự thật | Cả DOM lẫn biến JavaScript | Chỉ dữ liệu (state) |
+
+Ý tưởng này viết gọn là `UI = f(state)`. Ví dụ dưới đây là phiên bản thu nhỏ bằng JavaScript thuần, bấm **Chạy** để thử:
+
+```js
+const view = (user) => `${user.name} (${user.online ? 'đang online' : 'offline'})`;
+
+console.log(view({ name: 'An', online: true }));
+console.log(view({ name: 'An', online: false }));
+```
+
+## JSX là gì?
+
+JSX là cú pháp trông giống HTML nhưng nằm trong JavaScript. Công cụ build (Vite) biến nó thành lời gọi hàm thông thường, nên trình duyệt không bao giờ thấy JSX.
+
+```jsx
+function Welcome() {
+  const name = 'An';
+  const unread = 3;
+  return (
+    <section>
+      <h1 className="title">Xin chào, {name}!</h1>
+      <p>Bạn có {unread > 0 ? `${unread} thông báo mới` : 'không có thông báo mới'}.</p>
+    </section>
+  );
+}
+```
+
+## Khác biệt giữa JSX và HTML
+
+| HTML | JSX |
+|---|---|
+| `class="box"` | `className="box"` |
+| `for="email"` | `htmlFor="email"` |
+| `onclick="..."` (chuỗi) | `onClick={handleClick}` (hàm) |
+| `<img src="a.png">` | `<img src="a.png" />` (phải đóng thẻ) |
+| `style="color: red"` | `style={{ color: 'red' }}` (object) |
+
+Cặp ngoặc nhọn kép trong `style={{ ... }}` không phải cú pháp đặc biệt: ngoặc ngoài là chỗ chèn biểu thức, ngoặc trong là một object.
+
+> Lưu ý: React tự escape mọi giá trị chèn bằng `{}`, nên `<p>{userInput}</p>` an toàn trước XSS. Rủi ro chỉ xuất hiện khi bạn cố tình dùng `dangerouslySetInnerHTML`.
+
+## Điều kiện trong JSX
+
+Trong `{}` chỉ đặt được biểu thức, không đặt được `if`. Có ba cách quen thuộc:
+
+```jsx
+{isLoggedIn ? <Dashboard /> : <Login />}   // chọn một trong hai
+{hasError && <ErrorMessage />}              // hiện hoặc không hiện
+```
+
+> Dễ sai: `{items.length && <List />}` khi `items.length` bằng 0 sẽ hiện chữ **0** lên màn hình, vì 0 là giá trị React vẫn vẽ. Hãy viết `items.length > 0 && <List />`.
+
+## Dự án đầu tiên với Vite
+
+```bash
+npm create vite@latest hoc-react -- --template react
+cd hoc-react
+npm install
+npm run dev
+```
+
+Mở file `src/App.jsx`, sửa một dòng chữ và lưu: trang tự cập nhật nhờ HMR (hot module replacement).
+
+### Ý chính
+- Component là hàm nhận dữ liệu, trả về JSX
+- JSX là cú pháp của JavaScript, không phải HTML: className, htmlFor, thẻ phải đóng
+- Ngoặc nhọn chèn biểu thức; dùng toán tử ba ngôi hoặc && để hiện theo điều kiện
+- Vite là cách nhanh để tạo dự án React
+@@quiz 70
+? JSX thực chất là gì?
+- Một ngôn ngữ mới thay thế JavaScript
+- HTML chạy trực tiếp trong trình duyệt
++ Cú pháp mở rộng của JavaScript, được công cụ build biến thành lời gọi hàm
+- Một thư viện CSS đi kèm React
+? Cách viết nào đúng để gán class trong JSX?
+- <div class="box">
++ <div className="box">
+- <div classname="box">
+? Vì sao {items.length && <List />} có thể hiện số 0 trên màn hình?
+- Vì React luôn in ra độ dài của mảng
++ Vì khi items.length bằng 0, biểu thức trả về 0 và React vẫn vẽ số 0
+- Vì toán tử && không hoạt động trong JSX
+? Trong JSX, ngoặc nhọn { } dùng để làm gì?
++ Chèn một biểu thức JavaScript vào giao diện
+- Khai báo một object mới
+- Viết chú thích cho đoạn mã
+
+@@lesson Component và props
+@@slides
+# Component là gì?
+- Một hàm trả về JSX
+- Tên bắt đầu bằng chữ in hoa
+- Dùng như một thẻ HTML mới
+> Component là viên gạch của mọi ứng dụng React. Về bản chất, nó chỉ là một hàm trả về JSX. Có một quy tắc quan trọng, tên component phải bắt đầu bằng chữ in hoa. Nhờ vậy React phân biệt được thẻ do bạn tạo ra với thẻ HTML có sẵn, như div hay button. Khi đã có component, bạn dùng nó như một thẻ mới, và dùng lại bao nhiêu lần tùy ý.
+
+# Props: dữ liệu truyền vào
+```jsx
+function CourseCard({ title, price }) {
+  return (
+    <article>
+      <h3>{title}</h3>
+      <p>{price.toLocaleString('vi-VN')}đ</p>
+    </article>
+  );
+}
+
+<CourseCard title="React cơ bản" price={449000} />
+```
+> Props là cách component cha đưa dữ liệu cho component con. Nó giống như tham số của một hàm. Ở đây, CourseCard nhận title và price, và ta lấy ra ngay bằng destructuring. Khi dùng, bạn viết chúng như thuộc tính của thẻ. Chuỗi thì đặt trong dấu nháy. Còn số, biến hay biểu thức thì đặt trong ngoặc nhọn.
+
+# Props là chỉ đọc
+```jsx
+function Badge({ label }) {
+  // Sai: sửa props
+  // label = label.toUpperCase();
+
+  // Đúng: tạo giá trị mới
+  const text = label.toUpperCase();
+  return <span>{text}</span>;
+}
+```
+> Có một nguyên tắc không bao giờ được phá. Props là chỉ đọc. Component con không được sửa props mà nó nhận. Nếu cần một giá trị khác đi, hãy tính ra một biến mới như ví dụ này. Nguyên tắc này giúp dữ liệu chảy theo một chiều, từ cha xuống con, nên khi có lỗi bạn biết ngay nên tìm ở đâu.
+
+# Giá trị mặc định và children
+```jsx
+function Card({ title, tone = 'plain', children }) {
+  return (
+    <section className={`card card-${tone}`}>
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+<Card title="Lưu ý">
+  <p>Nội dung nằm giữa hai thẻ.</p>
+</Card>
+```
+> Bạn có thể đặt giá trị mặc định ngay khi destructuring, như tone bằng plain ở đây. Còn children là một prop đặc biệt, chứa mọi thứ nằm giữa thẻ mở và thẻ đóng. Nhờ children, bạn tạo được những khung dùng chung, như thẻ, hộp thoại hay bố cục trang, mà không cần biết bên trong sẽ chứa gì.
+
+# Thiết kế component
+- Một component nên làm một việc rõ ràng
+- Tách khi bị lặp lại hoặc quá dài
+- Đặt tên theo ý nghĩa, không theo giao diện
+> Vậy chia component thế nào cho hợp lý? Hãy để mỗi component làm một việc rõ ràng. Khi một đoạn JSX bị lặp lại, hoặc file dài đến mức khó đọc, đó là lúc tách ra. Và hãy đặt tên theo ý nghĩa. Một component tên là ProductCard thì dễ hiểu hơn nhiều so với BlueBox. Giờ bạn hãy làm quiz để kiểm tra nhé.
+@@content
+Component là hàm trả về JSX; **props** là đối số duy nhất của hàm đó, do component cha truyền xuống.
+
+## Định nghĩa và sử dụng
+
+```jsx
+function CourseCard({ title, price, level = 'Cơ bản' }) {
+  return (
+    <article className="card">
+      <h3>{title}</h3>
+      <p>{level}</p>
+      <p>{price === 0 ? 'Miễn phí' : `${price.toLocaleString('vi-VN')}đ`}</p>
+    </article>
+  );
+}
+
+function App() {
+  return (
+    <>
+      <CourseCard title="React cơ bản" price={449000} />
+      <CourseCard title="DOM và sự kiện" price={0} level="Cơ bản" />
+    </>
+  );
+}
+```
+
+- Tên component **bắt buộc** viết hoa chữ đầu: `<CourseCard />` là component, `<div />` là thẻ HTML.
+- Truyền chuỗi bằng nháy (`title="..."`), mọi thứ khác bằng ngoặc nhọn (`price={449000}`, `onBuy={handleBuy}`).
+- `<>...</>` là **Fragment**: nhóm nhiều phần tử mà không thêm thẻ thừa vào DOM.
+
+## Props là chỉ đọc
+
+Một component phải là hàm **thuần** theo props: cùng props thì cùng kết quả, và không sửa props. Ví dụ chạy được dưới đây cho thấy cách tạo giá trị mới thay vì sửa giá trị cũ:
+
+```js
+const props = Object.freeze({ label: 'mới' });
+
+function Badge({ label }) {
+  const text = label.toUpperCase(); // giá trị mới, props giữ nguyên
+  return `[${text}]`;
+}
+
+console.log(Badge(props)); // [MỚI]
+console.log(props.label);  // mới
+```
+
+> Lưu ý: React hy vọng component không có tác dụng phụ khi render (không gọi API, không sửa biến bên ngoài). Việc đó thuộc về event handler hoặc `useEffect`, sẽ học ở các bài sau.
+
+## children và composition
+
+`children` là prop đặc biệt, chứa mọi thứ nằm giữa thẻ mở và thẻ đóng:
+
+```jsx
+function Panel({ title, children }) {
+  return (
+    <section className="panel">
+      <h2>{title}</h2>
+      <div className="panel-body">{children}</div>
+    </section>
+  );
+}
+
+<Panel title="Giỏ hàng">
+  <CartList />
+  <CartTotal />
+</Panel>
+```
+
+Cách ghép component như vậy gọi là **composition** và thường tốt hơn việc tạo một component khổng lồ với hàng chục prop bật tắt.
+
+## Truyền cả object bằng spread
+
+```jsx
+const course = { title: 'React', price: 449000 };
+<CourseCard {...course} />
+```
+
+> Mẹo: spread tiện nhưng khó đọc nếu object có nhiều trường. Chỉ dùng khi bạn thực sự muốn truyền toàn bộ.
+
+## Cách tách component
+
+1. Thấy đoạn JSX lặp lại nhiều lần: tách thành component nhận props.
+2. Component dài quá một màn hình hoặc làm nhiều việc: tách theo trách nhiệm.
+3. Đặt tên theo **ý nghĩa** (`ProductCard`), không theo hình thức (`BlueBox`).
+
+### Ý chính
+- Component là hàm có tên viết hoa, trả về JSX
+- Props chảy một chiều từ cha xuống con và là chỉ đọc
+- children cho phép ghép component linh hoạt
+- Giá trị mặc định đặt ngay khi destructuring
+@@quiz 70
+? Vì sao tên component phải bắt đầu bằng chữ in hoa?
+- Chỉ để code đẹp hơn, không có tác dụng gì
++ Để React phân biệt component với thẻ HTML có sẵn
+- Vì JavaScript không cho phép hàm tên chữ thường
+? Component con có nên gán lại giá trị cho props của nó không?
+- Có, miễn là gán ở đầu hàm
++ Không, props là chỉ đọc; hãy tạo một biến mới nếu cần giá trị khác
+- Có, nhưng chỉ với props kiểu chuỗi
+? Prop children chứa gì?
++ Mọi thứ nằm giữa thẻ mở và thẻ đóng của component
+- Danh sách các component con được import trong file
+- Số lượng thẻ HTML bên trong component
+? Fragment (<>...</>) dùng để làm gì?
+- Tạo một thẻ div ẩn
++ Nhóm nhiều phần tử mà không thêm thẻ thừa vào DOM
+- Tải chậm một component
+
+@@lesson Render danh sách và key
+@@slides
+# Từ mảng ra giao diện
+- Dùng map để biến mảng thành mảng JSX
+- Mỗi phần tử cần một thuộc tính key
+- Danh sách rỗng cần một thông báo riêng
+> Gần như ứng dụng nào cũng hiển thị danh sách, như sản phẩm, bình luận hay thông báo. Trong React, bạn dùng hàm map có sẵn của mảng để biến mỗi phần tử dữ liệu thành một phần tử JSX. Bài này giải thích thuộc tính key, một thứ nhỏ nhưng gây ra nhiều lỗi khó hiểu nếu dùng sai.
+
+# map và key
+```jsx
+function ProductList({ products }) {
+  return (
+    <ul>
+      {products.map((p) => (
+        <li key={p.id}>
+          {p.name} - {p.price}đ
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+> Đây là mẫu chuẩn. Ta gọi map trên mảng products, mỗi sản phẩm thành một thẻ li. Để ý thuộc tính key đặt trên phần tử ngoài cùng trong map. Key là một mã định danh giúp React nhận ra phần tử nào là phần tử nào giữa các lần vẽ. Nhờ vậy khi danh sách đổi, React chỉ thêm, xóa hay di chuyển đúng những phần tử cần thiết.
+
+# Key phải ổn định
+```jsx
+// Tốt: id đến từ dữ liệu
+items.map((item) => <Row key={item.id} item={item} />)
+
+// Nguy hiểm khi danh sách có thể đổi thứ tự
+items.map((item, index) => <Row key={index} item={item} />)
+
+// Sai: key đổi mỗi lần vẽ
+items.map((item) => <Row key={Math.random()} item={item} />)
+```
+> Key cần ổn định và duy nhất trong danh sách. Tốt nhất là dùng id từ dữ liệu. Dùng chỉ số mảng chỉ tạm ổn khi danh sách không bao giờ đổi thứ tự hay bị xóa. Nếu không, state bên trong từng dòng, như nội dung ô nhập, sẽ bị gán nhầm sang dòng khác. Còn dùng số ngẫu nhiên là sai hẳn, vì mỗi lần vẽ React lại tưởng toàn bộ phần tử đều mới, và hủy dựng lại tất cả.
+
+# Lọc và sắp xếp
+```jsx
+const visible = products
+  .filter((p) => p.name.toLowerCase().includes(query))
+  .toSorted((a, b) => a.price - b.price);
+
+if (visible.length === 0) return <p>Không có sản phẩm phù hợp</p>;
+```
+> Muốn hiển thị theo bộ lọc, hãy lọc và sắp xếp dữ liệu trước, rồi mới map. Chú ý hàm sort sửa trực tiếp mảng gốc, mà ta không được sửa dữ liệu của React. Vì vậy hãy dùng toSorted, hoặc sao chép mảng trước khi sắp xếp. Và đừng quên trạng thái rỗng. Một dòng thông báo giúp người dùng hiểu là không có kết quả, chứ trang không bị lỗi.
+
+# Bài tập của bạn
+- Viết hàm filterAndSort thuần túy
+- Chưa cần React: chỉ là logic dữ liệu
+- Component chỉ việc gọi hàm rồi map
+> Trong bài tập, bạn sẽ viết chính hàm lọc và sắp xếp này, dưới dạng hàm thuần. Tách logic ra khỏi component là một thói quen rất tốt, vì hàm thuần dễ kiểm thử, và component trở nên gọn hơn. Hãy đọc tài liệu rồi bắt tay vào làm nhé.
+@@content
+Hiển thị danh sách trong React là biến **mảng dữ liệu** thành **mảng phần tử JSX** bằng `map`, mỗi phần tử có một `key`.
+
+## Mẫu chuẩn
+
+```jsx
+function ProductList({ products }) {
+  if (products.length === 0) return <p>Không có sản phẩm phù hợp</p>;
+
+  return (
+    <ul>
+      {products.map((p) => (
+        <li key={p.id}>
+          {p.name}: {p.price.toLocaleString('vi-VN')}đ
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+`key` đặt trên phần tử **ngoài cùng** trong `map`. Nếu mỗi mục gồm nhiều phần tử, dùng Fragment có key: `<Fragment key={p.id}>...</Fragment>` (không viết được `<>` kèm key).
+
+## key để làm gì?
+
+Khi danh sách thay đổi, React dùng `key` để biết phần tử nào là phần tử nào giữa hai lần vẽ, từ đó giữ nguyên state và DOM của phần tử cũ.
+
+| Lựa chọn key | Đánh giá |
+|---|---|
+| `item.id` từ dữ liệu | Tốt nhất |
+| Chỉ số `index` | Chỉ ổn khi danh sách không đổi thứ tự, không thêm hoặc xóa giữa chừng |
+| `Math.random()` | Sai: key mới mỗi lần vẽ, React hủy và dựng lại mọi thứ |
+
+> Dễ sai: dùng `index` làm key cho danh sách có ô nhập. Khi xóa dòng đầu, nội dung ô nhập của dòng sau bị "dính" sang dòng khác, vì React thấy key không đổi và giữ nguyên state.
+
+> Lưu ý: `key` không phải prop. Component con không đọc được `props.key`; nếu cần id, hãy truyền thêm prop `id`.
+
+## Lọc và sắp xếp mà không sửa dữ liệu gốc
+
+`Array.prototype.sort` **sửa trực tiếp** mảng. Trong React, không được sửa dữ liệu của state hay props, nên hãy sao chép trước:
+
+```js
+const products = [
+  { id: 1, name: 'Áo', price: 300 },
+  { id: 2, name: 'Mũ', price: 100 },
+];
+
+const sorted = [...products].sort((a, b) => a.price - b.price);
+// hoặc products.toSorted(...) trong môi trường hỗ trợ
+
+console.log(sorted.map((p) => p.id));   // [2, 1]
+console.log(products.map((p) => p.id)); // [1, 2]: mảng gốc còn nguyên
+```
+
+## Dữ liệu dẫn xuất
+
+Danh sách đã lọc là thứ **tính ra** từ `products`, `query` và `sortBy`. Đừng lưu nó vào một state riêng: hai nơi giữ cùng một thông tin sớm muộn sẽ lệch nhau. Chỉ cần tính ngay trong lúc render.
+
+### Ý chính
+- map biến mảng dữ liệu thành mảng JSX
+- key phải duy nhất và ổn định, ưu tiên id từ dữ liệu
+- Không dùng Math.random() làm key
+- Sao chép mảng trước khi sort, và luôn xử lý trường hợp danh sách rỗng
+@@exercise filterAndSort | Lọc và sắp xếp danh sách sản phẩm
+Viết hàm `filterAndSort(products, query, sortBy)` trả về **mảng mới** gồm các sản phẩm `{ id, name, price }`:
+
+- Giữ sản phẩm có `name` chứa `query` (không phân biệt hoa thường; bỏ khoảng trắng hai đầu của `query` trước khi so). `query` rỗng thì giữ tất cả.
+- Sắp xếp theo `sortBy`:
+  - `"price-asc"`: giá tăng dần
+  - `"price-desc"`: giá giảm dần
+  - `"name"`: tên theo thứ tự chữ cái (dùng `localeCompare`)
+  - giá trị khác: giữ nguyên thứ tự ban đầu
+- Không được làm thay đổi mảng `products` truyền vào.
+
+```js
+filterAndSort([{ id: 1, name: 'Mu', price: 5 }, { id: 2, name: 'Ao', price: 3 }], '', 'price-asc')
+// [{ id: 2, name: 'Ao', price: 3 }, { id: 1, name: 'Mu', price: 5 }]
+```
+@@starter
+function filterAndSort(products, query, sortBy) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function filterAndSort(products, query, sortBy) {
+  const q = query.trim().toLowerCase();
+  const result = products.filter((p) => p.name.toLowerCase().includes(q));
+  if (sortBy === 'price-asc') result.sort((a, b) => a.price - b.price);
+  else if (sortBy === 'price-desc') result.sort((a, b) => b.price - a.price);
+  else if (sortBy === 'name') result.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  return result;
+}
+@@tests
+[[[{"id": 1, "name": "Ao thun", "price": 200000}, {"id": 2, "name": "Quan jean", "price": 450000}, {"id": 3, "name": "Ao khoac", "price": 650000}, {"id": 4, "name": "Non luoi trai", "price": 90000}], "", "price-asc"], [{"id": 4, "name": "Non luoi trai", "price": 90000}, {"id": 1, "name": "Ao thun", "price": 200000}, {"id": 2, "name": "Quan jean", "price": 450000}, {"id": 3, "name": "Ao khoac", "price": 650000}]]
+[[[{"id": 1, "name": "Ao thun", "price": 200000}, {"id": 2, "name": "Quan jean", "price": 450000}, {"id": 3, "name": "Ao khoac", "price": 650000}, {"id": 4, "name": "Non luoi trai", "price": 90000}], "ao", "name"], [{"id": 3, "name": "Ao khoac", "price": 650000}, {"id": 1, "name": "Ao thun", "price": 200000}]]
+[[[{"id": 1, "name": "Ao thun", "price": 200000}, {"id": 2, "name": "Quan jean", "price": 450000}, {"id": 3, "name": "Ao khoac", "price": 650000}], "  AO ", "price-desc"], [{"id": 3, "name": "Ao khoac", "price": 650000}, {"id": 1, "name": "Ao thun", "price": 200000}]]
+~[[[{"id": 1, "name": "Ao", "price": 1}], "xyz", "name"], []]
+~[[[{"id": 2, "name": "B", "price": 5}, {"id": 1, "name": "A", "price": 9}], "", "khong-biet"], [{"id": 2, "name": "B", "price": 5}, {"id": 1, "name": "A", "price": 9}]]
+~[[[], "", "name"], []]
+~[[[{"id": 1, "name": "B", "price": 5}, {"id": 2, "name": "A", "price": 5}], "", "price-asc"], [{"id": 1, "name": "B", "price": 5}, {"id": 2, "name": "A", "price": 5}]]
+
+@@lesson State với useState
+@@slides
+# Vì sao cần state?
+- Biến thường không làm giao diện vẽ lại
+- Giá trị cũng bị reset mỗi lần component chạy lại
+- State: dữ liệu được React nhớ giữa các lần vẽ
+> Hãy thử dùng một biến let thường để đếm số lần bấm. Bạn sẽ thấy giao diện không đổi, vì React không biết biến đó vừa thay đổi. Hơn nữa, mỗi lần component chạy lại, biến được tạo mới từ đầu. State giải quyết cả hai vấn đề. React nhớ giá trị giữa các lần vẽ, và khi bạn cập nhật, React vẽ lại component.
+
+# useState
+```jsx
+import { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <button onClick={() => setCount(count + 1)}>
+      Đã bấm {count} lần
+    </button>
+  );
+}
+```
+> Hàm useState nhận giá trị khởi tạo, và trả về một cặp. Phần tử đầu là giá trị hiện tại, phần tử sau là hàm để cập nhật. Khi gọi setCount, React lên lịch vẽ lại component với giá trị mới. Hãy nhớ, hooks như useState chỉ được gọi ở đầu component, không gọi trong vòng lặp hay trong câu lệnh if.
+
+# State là ảnh chụp
+```jsx
+function handleClick() {
+  setCount(count + 1);
+  setCount(count + 1);
+  setCount(count + 1);
+  // count vẫn là giá trị cũ, kết quả chỉ tăng 1
+}
+
+function handleClickRight() {
+  setCount((c) => c + 1);
+  setCount((c) => c + 1);
+  setCount((c) => c + 1); // tăng 3
+}
+```
+> Một điều hay gây bất ngờ. Trong một lần vẽ, state giống như một tấm ảnh chụp, giá trị không đổi giữa chừng. Ba lệnh setCount count cộng một đều dùng cùng giá trị cũ, nên chỉ tăng một lần. Khi giá trị mới phụ thuộc vào giá trị trước đó, hãy truyền vào một hàm cập nhật, như ví dụ phía dưới. Lúc đó React đưa giá trị mới nhất vào hàm.
+
+# Không sửa state trực tiếp
+```jsx
+// Sai: sửa trực tiếp, React không thấy thay đổi
+user.name = 'Bình';
+setUser(user);
+
+// Đúng: tạo bản sao mới
+setUser({ ...user, name: 'Bình' });
+
+// Mảng cũng vậy
+setTodos([...todos, newTodo]);
+setTodos(todos.filter((t) => t.id !== id));
+```
+> Quy tắc quan trọng nhất của state là tính bất biến. Đừng sửa object hay mảng đang nằm trong state. React so sánh giá trị cũ và mới bằng tham chiếu. Nếu bạn sửa tại chỗ rồi đưa lại đúng object đó, tham chiếu không đổi, và React bỏ qua. Hãy luôn tạo bản sao mới, bằng toán tử trải ba chấm, map hoặc filter.
+
+# Đặt state ở đâu, và gồm những gì
+- Chỉ lưu thứ không thể tính ra từ thứ khác
+- Đừng lưu cùng một thông tin ở hai nơi
+- Tên hàm cập nhật: set cộng tên state
+> Cuối cùng, nên đặt gì vào state? Chỉ những dữ liệu thật sự thay đổi, và không thể tính ra từ dữ liệu khác. Ví dụ bạn đã có danh sách việc, thì số việc chưa xong chỉ cần tính ra lúc vẽ, không cần một state riêng. Trong bài tập, bạn sẽ viết hàm cập nhật một việc theo cách bất biến, chính là kiểu code bạn sẽ gọi trong setTodos.
+@@content
+**State** là dữ liệu mà React ghi nhớ giữa các lần vẽ. Khi bạn gọi hàm cập nhật, React vẽ lại component với giá trị mới.
+
+## useState
+
+```jsx
+import { useState } from 'react';
+
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    <button type="button" onClick={() => setCount(count + 1)}>
+      Đã bấm {count} lần
+    </button>
+  );
+}
+```
+
+`useState(0)` trả về mảng hai phần tử: giá trị hiện tại và hàm cập nhật. Mỗi `Counter` được dùng ở một chỗ khác nhau có state **riêng**.
+
+> Lưu ý: hooks chỉ được gọi ở **cấp cao nhất** của component (hoặc custom hook): không đặt trong `if`, vòng lặp hay hàm lồng. React nhận ra từng state nhờ thứ tự gọi.
+
+## State là ảnh chụp
+
+Trong mỗi lần vẽ, giá trị state **cố định**. Gọi `setCount` không đổi biến `count` đang có, mà yêu cầu một lần vẽ mới. Mô phỏng bằng JavaScript thuần:
+
+```js
+let count = 0;
+const snapshot = count;          // lần vẽ hiện tại thấy count = 0
+
+const setCount = (next) => { count = typeof next === 'function' ? next(count) : next; };
+
+setCount(snapshot + 1);
+setCount(snapshot + 1);
+setCount(snapshot + 1);
+console.log(count); // 1: ba lần cùng dùng giá trị cũ
+
+count = 0;
+setCount((c) => c + 1);
+setCount((c) => c + 1);
+setCount((c) => c + 1);
+console.log(count); // 3: hàm cập nhật nhận giá trị mới nhất
+```
+
+Quy tắc: khi state mới **phụ thuộc state cũ**, dùng dạng hàm `setCount((c) => c + 1)`.
+
+## Cập nhật bất biến
+
+React phát hiện thay đổi bằng cách so sánh **tham chiếu**. Sửa tại chỗ rồi đưa lại đúng object cũ thì React thấy "không đổi".
+
+| Việc cần làm | Cách bất biến |
+|---|---|
+| Thêm vào mảng | `[...list, item]` |
+| Xóa khỏi mảng | `list.filter((x) => x.id !== id)` |
+| Sửa một phần tử | `list.map((x) => (x.id === id ? { ...x, done: true } : x))` |
+| Sửa trường của object | `{ ...obj, name: 'Bình' }` |
+| Sửa object lồng nhau | `{ ...obj, address: { ...obj.address, city: 'Huế' } }` |
+
+Tránh `push`, `splice`, `sort`, `reverse` và gán trực tiếp `obj.x = ...` lên dữ liệu trong state.
+
+> Dễ sai: `{ ...obj }` chỉ sao chép **một tầng**. Với object lồng nhau, phải trải từng tầng bạn muốn đổi như dòng cuối bảng.
+
+## Đừng lưu thứ tính ra được
+
+```jsx
+const [todos, setTodos] = useState([]);
+const remaining = todos.filter((t) => !t.done).length; // tính khi render
+```
+
+Nếu lưu `remaining` thành state riêng, bạn phải nhớ cập nhật nó ở mọi nơi sửa `todos`, và sớm muộn sẽ quên.
+
+> Mẹo: nếu hai state luôn đổi cùng nhau, hoặc state này tính được từ state kia, hãy gộp lại hoặc bỏ bớt.
+
+### Ý chính
+- State được React ghi nhớ; gọi hàm set sẽ vẽ lại component
+- Trong một lần vẽ, state là ảnh chụp cố định
+- State mới phụ thuộc state cũ: dùng set((c) => ...)
+- Không sửa trực tiếp mảng, object trong state: luôn tạo bản sao mới
+@@exercise updateTodo | Cập nhật một việc theo cách bất biến
+Viết hàm `updateTodo(todos, id, patch)` trả về **mảng mới** trong đó việc có `id` khớp được cập nhật bằng các trường trong `patch`. Đây chính là thứ bạn sẽ truyền vào `setTodos`.
+
+- Các việc khác giữ nguyên.
+- `patch` không được đổi `id` của việc (bỏ qua `patch.id`).
+- Không có việc nào khớp: trả về mảng có nội dung như cũ.
+- Không sửa `todos` hay các object bên trong nó.
+
+```js
+updateTodo([{ id: 1, title: 'A', done: false }], 1, { done: true })
+// [{ id: 1, title: 'A', done: true }]
+```
+@@starter
+function updateTodo(todos, id, patch) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function updateTodo(todos, id, patch) {
+  return todos.map((t) => (t.id === id ? { ...t, ...patch, id: t.id } : t));
+}
+@@tests
+[[[{"id": 1, "title": "A", "done": false}], 1, {"done": true}], [{"id": 1, "title": "A", "done": true}]]
+[[[{"id": 1, "title": "A", "done": false}, {"id": 2, "title": "B", "done": false}], 2, {"title": "B moi"}], [{"id": 1, "title": "A", "done": false}, {"id": 2, "title": "B moi", "done": false}]]
+[[[{"id": 1, "title": "A", "done": false}], 9, {"done": true}], [{"id": 1, "title": "A", "done": false}]]
+~[[[{"id": 1, "title": "A", "done": false}], 1, {"id": 99, "done": true}], [{"id": 1, "title": "A", "done": true}]]
+~[[[], 1, {"done": true}], []]
+~[[[{"id": 1, "title": "A", "done": true}, {"id": 2, "title": "B", "done": true}], 1, {"done": false, "note": "x"}], [{"id": 1, "title": "A", "done": false, "note": "x"}, {"id": 2, "title": "B", "done": true}]]
+@@quiz 70
+? Vì sao dùng biến let thường để đếm số lần bấm không làm giao diện cập nhật?
+- Vì let không dùng được trong component
++ Vì thay đổi biến không báo cho React vẽ lại, và biến bị tạo lại mỗi lần component chạy
+- Vì React chỉ chấp nhận số nguyên
+? Gọi setCount(count + 1) ba lần liên tiếp trong một handler, count đang là 0. Kết quả sau lần vẽ tiếp theo?
+- 3
++ 1
+- 0
+? Cách nào cập nhật state mảng đúng chuẩn khi thêm phần tử?
+- todos.push(item); setTodos(todos)
++ setTodos([...todos, item])
+- todos[todos.length] = item
+? Số việc chưa hoàn thành nên được xử lý thế nào?
++ Tính ra từ danh sách todos trong lúc render, không cần state riêng
+- Luôn lưu thành một state riêng cho nhanh
+- Lưu vào biến let ở ngoài component
+
+@@section Phần 2: Sự kiện, form và hiệu ứng phụ
+
+@@lesson Xử lý sự kiện và form controlled
+@@slides
+# Sự kiện trong React
+- Gắn bằng thuộc tính: onClick, onChange, onSubmit
+- Truyền vào một hàm, không phải kết quả gọi hàm
+- Event handler được phép có tác dụng phụ
+> Trong React, bạn không dùng addEventListener. Thay vào đó, bạn gắn hàm xử lý ngay trên thẻ JSX, bằng các thuộc tính như onClick, onChange hay onSubmit. Giống như ở DOM thuần, bạn truyền vào chính hàm, chứ không phải kết quả của việc gọi hàm. Event handler cũng là nơi thích hợp để làm những việc có tác dụng phụ, như gọi API hay lưu dữ liệu.
+
+# Lỗi kinh điển
+```jsx
+// Sai: gọi ngay khi vẽ, gây vòng lặp vô hạn
+<button onClick={setCount(count + 1)}>Tăng</button>
+
+// Đúng
+<button onClick={() => setCount(count + 1)}>Tăng</button>
+
+// Đúng khi không cần tham số
+<button onClick={handleClick}>Tăng</button>
+```
+> Lỗi đầu tiên mà ai học React cũng mắc. Nếu bạn viết setCount có ngoặc ngay trong onClick, hàm được gọi trong lúc vẽ. Nó đổi state, gây vẽ lại, rồi lại gọi tiếp, thành một vòng lặp vô hạn. Hãy bọc trong arrow function, hoặc truyền thẳng tên hàm khi không cần tham số.
+
+# Input controlled
+```jsx
+function SearchBox() {
+  const [query, setQuery] = useState('');
+
+  return (
+    <input
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+      placeholder="Tìm khóa học"
+    />
+  );
+}
+```
+> Với ô nhập, React có khái niệm controlled. Giá trị của ô được lấy từ state qua thuộc tính value, và mỗi lần gõ, onChange cập nhật state. Nghĩa là state mới là nguồn sự thật, chứ không phải DOM. Cách này giúp bạn dễ kiểm tra dữ liệu, xóa ô sau khi gửi, hay hiển thị kết quả ngay khi gõ.
+
+# Form nhiều ô
+```jsx
+const [form, setForm] = useState({ email: '', note: '' });
+
+function handleChange(e) {
+  const { name, value } = e.target;
+  setForm((prev) => ({ ...prev, [name]: value }));
+}
+
+function handleSubmit(e) {
+  e.preventDefault();
+  console.log(form);
+}
+```
+> Khi form có nhiều ô, đừng tạo một state cho từng ô. Hãy gom vào một object, và dùng thuộc tính name của ô để biết đang sửa trường nào. Cú pháp ngoặc vuông ở dòng cuối cho phép dùng giá trị của biến name làm khóa. Nhớ gọi preventDefault trong onSubmit, để trình duyệt không tải lại trang.
+@@content
+Trong React, bạn gắn hàm xử lý sự kiện thẳng vào JSX. Với form, cách phổ biến nhất là **controlled component**: state giữ giá trị, ô nhập chỉ hiển thị nó.
+
+## Gắn event handler
+
+```jsx
+function LikeButton() {
+  const [liked, setLiked] = useState(false);
+
+  function handleClick() {
+    setLiked((v) => !v);
+  }
+
+  return (
+    <button type="button" onClick={handleClick} aria-pressed={liked}>
+      {liked ? 'Đã thích' : 'Thích'}
+    </button>
+  );
+}
+```
+
+Quy ước đặt tên: hàm định nghĩa trong component là `handleXxx`, prop nhận hàm là `onXxx`.
+
+> Dễ sai: `onClick={handleClick()}` gọi hàm ngay lúc vẽ. `onClick={setCount(count + 1)}` còn tệ hơn, vì đổi state trong lúc vẽ gây vòng lặp vô hạn. Truyền **hàm**, không truyền **kết quả của hàm**.
+
+## Controlled input
+
+```jsx
+function SearchBox() {
+  const [query, setQuery] = useState('');
+
+  return (
+    <label>
+      Tìm khóa học
+      <input value={query} onChange={(e) => setQuery(e.target.value)} />
+    </label>
+  );
+}
+```
+
+Hai điều kiện: có `value` (hoặc `checked`) lấy từ state, và có `onChange` cập nhật state. Thiếu `onChange`, ô nhập sẽ bị khóa vì React luôn ép về giá trị của state.
+
+| Loại ô | Thuộc tính giá trị | Đọc từ event |
+|---|---|---|
+| text, email, textarea, select | `value` | `e.target.value` |
+| checkbox | `checked` | `e.target.checked` |
+| radio | `checked` so với `value` | `e.target.value` |
+
+## Form nhiều ô
+
+```jsx
+function ContactForm({ onSend }) {
+  const [form, setForm] = useState({ email: '', message: '', subscribe: false });
+
+  function handleChange(e) {
+    const { name, type, value, checked } = e.target;
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();               // không tải lại trang
+    onSend(form);
+    setForm({ email: '', message: '', subscribe: false });
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input name="email" type="email" value={form.email} onChange={handleChange} />
+      <textarea name="message" value={form.message} onChange={handleChange} />
+      <label>
+        <input name="subscribe" type="checkbox" checked={form.subscribe} onChange={handleChange} />
+        Nhận bản tin
+      </label>
+      <button type="submit">Gửi</button>
+    </form>
+  );
+}
+```
+
+`[name]: value` là **computed property name**: lấy giá trị của biến `name` làm khóa. Thử trong JavaScript thuần:
+
+```js
+const prev = { email: '', message: '' };
+const name = 'email';
+const next = { ...prev, [name]: 'an@mail.com' };
+
+console.log(next); // { email: 'an@mail.com', message: '' }
+```
+
+## Kiểm tra dữ liệu
+
+Hàm kiểm tra là hàm thuần, nhận dữ liệu và trả về object lỗi, giống bài DOM. Khi submit, bạn gọi nó rồi lưu lỗi vào state (hoặc tính ngay lúc render từ state của form). Kiểm tra ở trình duyệt chỉ để người dùng thuận tiện; server vẫn phải kiểm tra lại.
+
+> Mẹo: luôn dùng `<label>` gắn với ô nhập (bọc ngoài hoặc dùng `htmlFor`) để người dùng bấm vào chữ cũng focus được, và trình đọc màn hình đọc đúng tên ô.
+
+### Ý chính
+- Truyền hàm cho onClick, không gọi hàm trong JSX
+- Controlled input: value lấy từ state, onChange cập nhật state
+- Form nhiều ô: một object state và [name]: value
+- onSubmit cần e.preventDefault()
+@@quiz 70
+? Đoạn nào gây vòng lặp vô hạn khi vẽ?
+- <button onClick={() => setCount(count + 1)}>
++ <button onClick={setCount(count + 1)}>
+- <button onClick={handleClick}>
+? Ô input có value={text} nhưng không có onChange. Điều gì xảy ra?
+- Ô nhập hoạt động bình thường
++ Người dùng không gõ được vì React luôn ép ô về giá trị của state
+- React tự thêm onChange giúp bạn
+? Với checkbox controlled, giá trị lấy từ event là gì?
+- e.target.value
++ e.target.checked
+- e.target.text
+? Trong handleChange dùng [name]: value để làm gì?
++ Dùng giá trị của biến name làm tên trường cần cập nhật
+- Tạo một mảng có một phần tử
+- Sao chép toàn bộ object
+
+@@lesson useEffect: đồng bộ với thế giới bên ngoài
+@@slides
+# Khi nào cần effect?
+- Render phải thuần: không gọi API, không sửa biến ngoài
+- Effect: đồng bộ component với thứ ở ngoài React
+- Ví dụ: tiêu đề tab, bộ đếm giờ, kết nối, lắng nghe sự kiện
+> Phần lớn code trong component chỉ tính ra giao diện từ state và props, không cần effect. Nhưng đôi khi, component phải đồng bộ với một thứ nằm ngoài React. Ví dụ đổi tiêu đề của tab trình duyệt, đặt bộ đếm giờ, hay mở kết nối tới máy chủ. Đó là việc của useEffect. Đây là hook dễ dùng sai nhất, nên bài này sẽ đi chậm.
+
+# Cú pháp
+```jsx
+import { useEffect, useState } from 'react';
+
+function Title({ count }) {
+  useEffect(() => {
+    document.title = `Có ${count} thông báo`;
+  }, [count]);
+
+  return <p>{count}</p>;
+}
+```
+> Effect nhận hai thứ. Thứ nhất là một hàm, chạy sau khi giao diện đã được vẽ lên màn hình. Thứ hai là mảng phụ thuộc, hay còn gọi là deps. Effect chỉ chạy lại khi có giá trị trong mảng đổi so với lần trước. Ở đây, tiêu đề tab được cập nhật mỗi khi count thay đổi, và chỉ khi đó.
+
+# Ba dạng mảng deps
+```jsx
+useEffect(() => { ... });          // mỗi lần vẽ
+
+useEffect(() => { ... }, []);      // chỉ một lần sau lần vẽ đầu
+
+useEffect(() => { ... }, [a, b]);  // khi a hoặc b đổi
+```
+> Có ba dạng. Không có mảng, effect chạy sau mọi lần vẽ, ít khi cần. Mảng rỗng nghĩa là chỉ chạy một lần sau lần vẽ đầu tiên. Mảng có giá trị thì chạy khi một trong số đó đổi. Quy tắc vàng là, mọi biến từ props hoặc state mà effect dùng bên trong, đều phải có mặt trong mảng. Đừng bỏ bớt để cho hết cảnh báo của linter.
+
+# Cleanup
+```jsx
+useEffect(() => {
+  const id = setInterval(() => {
+    setSeconds((s) => s + 1);
+  }, 1000);
+
+  return () => clearInterval(id);
+}, []);
+```
+> Nếu effect tạo ra thứ gì đó cần dọn, như bộ đếm giờ hay lắng nghe sự kiện, hãy trả về một hàm dọn dẹp. React gọi nó trước khi chạy effect lần sau, và khi component bị gỡ khỏi màn hình. Ở ví dụ này, ta xóa bộ đếm giờ, nếu không nó vẫn chạy mãi và gây rò rỉ bộ nhớ.
+
+# Strict Mode và những điều không cần effect
+- Ở chế độ phát triển, Strict Mode chạy effect hai lần để lộ lỗi thiếu cleanup
+- Tính toán từ state: làm ngay lúc render
+- Phản ứng với thao tác của người dùng: làm trong event handler
+> Có hai điều cần biết thêm. Thứ nhất, khi phát triển với Strict Mode, React cố ý chạy effect, dọn dẹp, rồi chạy lại. Đây không phải lỗi, mà là cách để lộ những effect thiếu cleanup. Thứ hai, đừng dùng effect để tính dữ liệu từ state, hay để phản ứng khi người dùng bấm nút. Việc đầu cứ tính lúc render, việc sau làm trong event handler. Giờ hãy làm bài tập về cách React so sánh mảng deps.
+@@content
+`useEffect` cho phép component **đồng bộ** với một hệ thống nằm ngoài React: tiêu đề tab, bộ đếm giờ, kết nối WebSocket, thư viện bản đồ, request mạng.
+
+## Cú pháp
+
+```jsx
+useEffect(() => {
+  // chạy sau khi giao diện đã được vẽ
+  return () => {
+    // (tùy chọn) dọn dẹp trước lần chạy tiếp theo hoặc khi component bị gỡ
+  };
+}, [dep1, dep2]);
+```
+
+| Mảng deps | Effect chạy |
+|---|---|
+| Không có mảng | Sau mọi lần vẽ |
+| `[]` | Một lần sau lần vẽ đầu tiên |
+| `[a, b]` | Sau lần vẽ đầu, rồi mỗi khi `a` hoặc `b` đổi |
+
+React so sánh từng phần tử của deps với lần trước bằng `Object.is`. Điều này quan trọng với object và mảng: `{ id: 1 }` mới tạo **luôn khác** `{ id: 1 }` của lần vẽ trước, dù nội dung giống hệt.
+
+```js
+console.log(Object.is(1, 1));                 // true
+console.log(Object.is('a', 'a'));             // true
+console.log(Object.is({ id: 1 }, { id: 1 })); // false: hai object khác nhau
+console.log(Object.is(NaN, NaN));             // true (khác với ===)
+```
+
+> Dễ sai: đặt object hay hàm tạo ngay trong component vào deps khiến effect chạy lại sau mọi lần vẽ. Hãy dùng giá trị nguyên thủy (như `user.id`), hoặc đưa object ra ngoài component.
+
+## Cleanup
+
+```jsx
+function Clock() {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id); // dọn khi effect chạy lại hoặc component biến mất
+  }, []);
+
+  return <p>{now.toLocaleTimeString('vi-VN')}</p>;
+}
+```
+
+Ví dụ khác: lắng nghe cửa sổ.
+
+```jsx
+useEffect(() => {
+  function handleResize() {
+    setWidth(window.innerWidth);
+  }
+  window.addEventListener('resize', handleResize);
+  return () => window.removeEventListener('resize', handleResize);
+}, []);
+```
+
+## Strict Mode chạy effect hai lần
+
+Khi phát triển, `<StrictMode>` cố ý chạy effect, cleanup rồi chạy lại để kiểm tra bạn có dọn dẹp đầy đủ không. Production không như vậy. Nếu thấy hành vi lạ ở lần chạy thứ hai, thường là effect thiếu cleanup.
+
+## Khi KHÔNG cần effect
+
+- **Giá trị tính ra từ state hoặc props**: tính ngay trong lúc render, đừng `setState` trong effect.
+- **Phản ứng với thao tác của người dùng** (bấm nút, gửi form): làm trong event handler.
+- **Reset state khi một prop đổi**: đặt `key` cho component, React sẽ tạo state mới.
+
+> Mẹo: tự hỏi "mình đang đồng bộ với thứ gì bên ngoài React?". Nếu không có câu trả lời, nhiều khả năng bạn không cần effect.
+
+### Ý chính
+- Effect đồng bộ component với hệ thống bên ngoài React
+- deps được so sánh bằng Object.is: object mới luôn khác object cũ
+- Có gì cần dọn thì trả về hàm cleanup
+- Dữ liệu tính được từ state thì tính lúc render, không dùng effect
+@@exercise depsChanged | React có chạy lại effect không?
+Viết hàm `depsChanged(prevDeps, nextDeps)` mô phỏng cách React quyết định chạy lại effect. Trả về `true` khi effect cần chạy lại:
+
+- `prevDeps` là `null` (lần vẽ đầu tiên): `true`.
+- Hai mảng có độ dài khác nhau: `true`.
+- Có ít nhất một vị trí mà hai giá trị **không** bằng nhau theo `Object.is`: `true`.
+- Ngược lại: `false`.
+
+Chú ý: object và mảng là tham chiếu, nên hai object giống nội dung nhưng khác tham chiếu là khác nhau.
+
+```js
+depsChanged([1, 'a'], [1, 'a']) // false
+depsChanged([1, 'a'], [2, 'a']) // true
+depsChanged(null, [])           // true
+```
+@@starter
+function depsChanged(prevDeps, nextDeps) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function depsChanged(prevDeps, nextDeps) {
+  if (prevDeps === null) return true;
+  if (prevDeps.length !== nextDeps.length) return true;
+  return nextDeps.some((value, i) => !Object.is(value, prevDeps[i]));
+}
+@@tests
+[[null, [1]], true]
+[[[1, "a"], [1, "a"]], false]
+[[[1, "a"], [2, "a"]], true]
+~[[[], []], false]
+~[[[1], [1, 2]], true]
+~[[["x", true, null], ["x", true, null]], false]
+~[[["x", true, null], ["x", false, null]], true]
+~[[[{"id": 1}], [{"id": 1}]], true]
+~[[null, []], true]
+@@quiz 70
+? Mảng deps là [] nghĩa là gì?
+- Effect chạy sau mọi lần vẽ
++ Effect chỉ chạy một lần sau lần vẽ đầu tiên
+- Effect không bao giờ chạy
+? Effect dùng biến userId từ props bên trong nhưng deps lại là []. Vấn đề là gì?
+- Không có vấn đề, vì userId hiếm khi đổi
++ Effect không chạy lại khi userId đổi, dữ liệu sẽ cũ so với giao diện
+- React báo lỗi và dừng ứng dụng
+? Hàm cleanup của effect được gọi khi nào?
++ Trước khi effect chạy lại, và khi component bị gỡ khỏi màn hình
+- Chỉ khi trình duyệt đóng
+- Ngay sau khi effect chạy xong
+? Cần hiển thị fullName bằng firstName và lastName trong state. Cách đúng là gì?
+- Dùng useEffect để setFullName mỗi khi hai giá trị kia đổi
++ Tính fullName ngay trong lúc render từ hai giá trị đó
+- Lưu fullName thành state và cập nhật thủ công ở mọi nơi
+
+@@lesson Lấy dữ liệu từ API và xử lý race condition
+@@slides
+# Ba trạng thái của một request
+- Đang tải
+- Thành công: có dữ liệu
+- Thất bại: có lỗi
+> Gọi API là việc gần như dự án nào cũng làm. Mỗi request có ba trạng thái mà giao diện phải xử lý. Đang tải thì hiện chỉ báo chờ. Thành công thì hiện dữ liệu. Thất bại thì hiện thông báo lỗi, kèm nút thử lại. Rất nhiều ứng dụng chỉ lo trường hợp thành công, và bỏ trắng hai trường hợp còn lại.
+
+# Fetch trong useEffect
+```jsx
+function CourseList() {
+  const [state, setState] = useState({ status: 'loading' });
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch('/api/courses', { signal: ctrl.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
+      })
+      .then((data) => setState({ status: 'success', data }))
+      .catch((e) => e.name !== 'AbortError' && setState({ status: 'error' }));
+    return () => ctrl.abort();
+  }, []);
+}
+```
+> Đây là mẫu đầy đủ. Ta gom ba trạng thái vào một object. Với fetch, nhớ kiểm tra res.ok, vì fetch không tự ném lỗi khi máy chủ trả về mã lỗi như 404 hay 500. Ta còn dùng AbortController, và trong cleanup gọi abort để hủy request khi component bị gỡ hoặc effect chạy lại. Lỗi do hủy thì bỏ qua, không hiện cho người dùng.
+
+# Race condition
+- Người dùng chọn danh mục A rồi nhanh tay chọn B
+- Request A trả về sau request B
+- Giao diện hiện dữ liệu của A, dù đang chọn B
+> Còn một lỗi tinh vi hơn gọi là race condition, tức là chạy đua. Người dùng chọn danh mục A, rồi vội chọn danh mục B. Hai request cùng bay đi. Nếu request A xong sau request B, giao diện sẽ hiện dữ liệu của A, trong khi tiêu đề lại là B. Cleanup của effect chính là cách chữa. Mỗi lần chạy lại, ta hủy hoặc bỏ qua kết quả của lần trước.
+
+# Cờ ignore
+```jsx
+useEffect(() => {
+  let ignore = false;
+
+  getCourses(category).then((data) => {
+    if (!ignore) setCourses(data);
+  });
+
+  return () => { ignore = true; };
+}, [category]);
+```
+> Nếu không dùng được AbortController, bạn có thể dùng một biến cờ. Mỗi lần effect chạy có một biến ignore riêng nhờ closure. Khi category đổi, cleanup của lần chạy cũ đặt ignore thành true, nên kết quả muộn của request cũ bị bỏ qua. Trong dự án lớn, người ta thường dùng thư viện như TanStack Query, để lo sẵn bộ nhớ đệm, thử lại và cả vấn đề này.
+@@content
+Lấy dữ liệu là trường hợp điển hình cần `useEffect`: component đồng bộ với một máy chủ bên ngoài. Giao diện phải xử lý đủ ba trạng thái: **đang tải**, **thành công**, **lỗi**.
+
+## Mẫu cơ bản
+
+```jsx
+function useCourses(category) {
+  const [state, setState] = useState({ status: 'loading', data: [], error: null });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState((s) => ({ ...s, status: 'loading' }));
+
+    fetch(`/api/courses?category=${encodeURIComponent(category)}`, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error(`Máy chủ trả về lỗi ${res.status}`);
+        return res.json();
+      })
+      .then((data) => setState({ status: 'success', data, error: null }))
+      .catch((err) => {
+        if (err.name === 'AbortError') return; // bị hủy có chủ ý, không phải lỗi
+        setState({ status: 'error', data: [], error: err.message });
+      });
+
+    return () => controller.abort();
+  }, [category]);
+
+  return state;
+}
+```
+
+Và phần hiển thị:
+
+```jsx
+const { status, data, error } = useCourses(category);
+
+if (status === 'loading') return <p>Đang tải...</p>;
+if (status === 'error') return <p role="alert">Không tải được: {error}</p>;
+if (data.length === 0) return <p>Chưa có khóa học nào.</p>;
+return <CourseList courses={data} />;
+```
+
+> Dễ sai: `fetch` **không** ném lỗi khi máy chủ trả 404 hay 500; nó chỉ ném lỗi khi mất mạng. Luôn kiểm tra `res.ok`.
+
+> Cảnh báo: đừng hiện "Chưa có khóa học" khi thực ra request bị lỗi. Lỗi và rỗng là hai trạng thái khác nhau, người dùng cần biết để thử lại.
+
+## Race condition
+
+Khi `category` đổi nhanh, hai request chạy song song, và request cũ có thể trả về **sau** request mới. Mô phỏng bằng JavaScript thuần với cờ `ignore`:
+
+```js
+let latestId = 0;
+
+function search(query, delay) {
+  const myId = ++latestId; // mỗi lần gọi nhớ số thứ tự của mình
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      // chỉ lần gọi mới nhất được giữ kết quả
+      resolve(myId === latestId ? `kết quả của "${query}"` : null);
+    }, delay);
+  });
+}
+
+Promise.all([search('a', 30), search('ab', 5)]).then((r) => console.log(r));
+// [null, 'kết quả của "ab"']: kết quả muộn của "a" bị bỏ qua
+```
+
+Trong React, cleanup làm việc này: mỗi lần effect chạy lại, cleanup của lần trước đánh dấu `ignore = true` hoặc gọi `controller.abort()`.
+
+## Gợi ý khi làm dự án thật
+
+- Với `fetch` trong effect, bạn tự lo bộ nhớ đệm, thử lại, trùng request. Dự án lớn thường dùng thư viện như **TanStack Query** hoặc tính năng tải dữ liệu của framework.
+- Không `setState` sau khi component đã bị gỡ: cleanup và abort lo việc này.
+- Khóa học này giữ `useEffect` để bạn hiểu cơ chế bên dưới.
+
+### Ý chính
+- Luôn xử lý ba trạng thái: tải, thành công, lỗi
+- Kiểm tra res.ok vì fetch không tự ném lỗi với mã 404, 500
+- Cleanup (abort hoặc cờ ignore) ngăn kết quả cũ ghi đè kết quả mới
+- Lỗi và danh sách rỗng là hai trạng thái khác nhau
+@@quiz 70
+? Máy chủ trả mã 500. fetch(url) xử lý thế nào?
+- Promise bị reject với lỗi mạng
++ Promise vẫn resolve; cần kiểm tra res.ok để phát hiện lỗi
+- Trình duyệt tự gọi lại request
+? Race condition trong ví dụ chọn danh mục A rồi B là gì?
+- Hai component cùng cập nhật một state
++ Request cũ trả về muộn hơn request mới và ghi đè kết quả
+- Request bị gửi hai lần cùng lúc
+? Vai trò của return () => controller.abort() trong effect?
++ Hủy request đang chờ khi effect chạy lại hoặc component bị gỡ
+- Tải lại dữ liệu mỗi giây
+- Xóa dữ liệu khỏi cơ sở dữ liệu
+? Vì sao không nên hiện "Chưa có dữ liệu" khi request thất bại?
+- Vì chữ đó quá dài
++ Vì lỗi và rỗng là hai trạng thái khác nhau; người dùng cần biết để thử lại
+- Vì React cấm hiện hai thông báo
+
+@@lesson useRef và nâng state lên component cha
+@@slides
+# useRef: giữ giá trị không gây vẽ lại
+- Giống một chiếc hộp có thuộc tính current
+- Đổi current không làm component vẽ lại
+- Hai công dụng: tham chiếu DOM và lưu giá trị tạm
+> useRef trả về một chiếc hộp, một object có thuộc tính current. Điểm khác biệt với state là gì? Khi bạn đổi current, React không vẽ lại component. Và giá trị đó vẫn được giữ giữa các lần vẽ. Có hai công dụng chính. Một là lấy tham chiếu đến một phần tử DOM. Hai là lưu một giá trị tạm không liên quan đến giao diện, như mã của một bộ đếm giờ.
+
+# Tham chiếu đến DOM
+```jsx
+function SearchBar() {
+  const inputRef = useRef(null);
+
+  function handleClear() {
+    inputRef.current.value = '';
+    inputRef.current.focus();
+  }
+
+  return (
+    <>
+      <input ref={inputRef} />
+      <button type="button" onClick={handleClear}>Xóa</button>
+    </>
+  );
+}
+```
+> Gắn ref vào một thẻ, thì current sẽ trỏ đến phần tử DOM thật, sau khi React vẽ xong. Ví dụ này dùng ref để đưa con trỏ vào lại ô nhập. Những việc như focus, cuộn đến một phần tử, hay đo kích thước là chỗ dùng hợp lý của ref. Còn nếu dữ liệu cần hiện lên màn hình, hãy dùng state chứ không phải ref.
+
+# Lưu giá trị tạm
+```jsx
+const timerRef = useRef(null);
+
+function start() {
+  timerRef.current = setInterval(tick, 1000);
+}
+
+function stop() {
+  clearInterval(timerRef.current);
+}
+```
+> Đây là công dụng thứ hai. Mã của bộ đếm giờ không hiện lên giao diện, nên không cần state. Lưu vào ref thì vừa giữ được giữa các lần vẽ, vừa không gây vẽ lại thừa. Quy tắc đơn giản, thứ gì ảnh hưởng đến giao diện thì để trong state. Thứ gì chỉ phục vụ phía sau thì để trong ref. Và đừng đọc hay ghi ref.current trong lúc render.
+
+# Nâng state lên component cha
+```jsx
+function Shop() {
+  const [query, setQuery] = useState('');
+  return (
+    <>
+      <SearchBox value={query} onChange={setQuery} />
+      <ProductList query={query} />
+    </>
+  );
+}
+```
+> Khi hai component anh em cần dùng chung một dữ liệu, ô tìm kiếm và danh sách trong ví dụ này, hãy nâng state lên component cha gần nhất của cả hai. Cha giữ state, rồi truyền xuống con qua props, gồm giá trị và hàm để thay đổi. Mẫu này gọi là lifting state up, và là cách chia sẻ dữ liệu cơ bản nhất của React.
+@@content
+Bài này có hai công cụ: `useRef` để làm việc với thứ **không thuộc giao diện**, và **nâng state lên** để chia sẻ dữ liệu giữa các component.
+
+## useRef
+
+```jsx
+const ref = useRef(initialValue); // { current: initialValue }
+```
+
+| | `useState` | `useRef` |
+|---|---|---|
+| Giữ giá trị giữa các lần vẽ | Có | Có |
+| Đổi giá trị làm vẽ lại | Có | **Không** |
+| Đọc, ghi khi nào | Đọc lúc render, ghi qua `set` | Đọc và ghi trong handler hoặc effect |
+| Dùng cho | Dữ liệu hiện trên giao diện | DOM node, mã timer, giá trị phụ trợ |
+
+### Tham chiếu đến phần tử DOM
+
+```jsx
+function SearchBar({ onSearch }) {
+  const inputRef = useRef(null);
+
+  function handleClear() {
+    inputRef.current.value = '';
+    inputRef.current.focus();
+  }
+
+  return (
+    <>
+      <input ref={inputRef} placeholder="Tìm kiếm" />
+      <button type="button" onClick={handleClear}>Xóa</button>
+    </>
+  );
+}
+```
+
+Cũng dùng được để tự động focus khi mở form: `useEffect(() => { inputRef.current?.focus(); }, []);`
+
+> Lưu ý: từ React 19, function component nhận `ref` như một prop thông thường, không cần `forwardRef` nữa. Ở React 18, bạn vẫn bọc component bằng `forwardRef` nếu muốn truyền ref xuống.
+
+### Lưu giá trị phụ
+
+```jsx
+function Stopwatch() {
+  const [seconds, setSeconds] = useState(0);
+  const timerRef = useRef(null);
+
+  function start() {
+    if (timerRef.current !== null) return;
+    timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
+  }
+  function stop() {
+    clearInterval(timerRef.current);
+    timerRef.current = null;
+  }
+
+  useEffect(() => stop, []); // dọn khi component bị gỡ
+  ...
+}
+```
+
+> Dễ sai: đừng đọc hoặc ghi `ref.current` ngay trong thân component khi render. Render phải thuần; hãy làm trong event handler hoặc effect.
+
+## Nâng state lên (lifting state up)
+
+Khi hai component cần phản ánh **cùng một dữ liệu**, đưa state lên component cha chung gần nhất, rồi truyền xuống bằng props:
+
+```jsx
+function Shop() {
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState('price-asc');
+
+  return (
+    <>
+      <Toolbar query={query} onQueryChange={setQuery} sort={sort} onSortChange={setSort} />
+      <ProductList query={query} sort={sort} />
+    </>
+  );
+}
+```
+
+- Dữ liệu đi **xuống** qua props, thay đổi đi **lên** qua callback (`onQueryChange`).
+- `Toolbar` trở thành component được điều khiển (controlled): nó không giữ state riêng của `query`.
+
+### Khi nào KHÔNG nâng lên?
+
+State chỉ một component dùng thì để ngay tại đó. Nâng quá cao khiến cha vẽ lại không cần thiết và props phải truyền qua nhiều tầng. Khi truyền qua quá nhiều tầng, hãy cân nhắc Context (bài sau).
+
+> Mẹo: tự hỏi "ai cần biết giá trị này?". Component chung gần nhất của họ chính là nơi đặt state.
+
+### Ý chính
+- useRef giữ giá trị qua các lần vẽ nhưng không gây vẽ lại
+- Dùng ref cho DOM (focus, đo, cuộn) và giá trị phụ như mã timer
+- Dữ liệu hiện lên giao diện thì dùng state, không dùng ref
+- Hai component chung dữ liệu: nâng state lên cha gần nhất
+@@quiz 70
+? Khi gán lại ref.current = 5, điều gì xảy ra với component?
+- Component vẽ lại ngay lập tức
++ Không có lần vẽ lại nào; giá trị chỉ được ghi nhớ
+- React báo lỗi vì ref là chỉ đọc
+? Dữ liệu nào phù hợp nhất để lưu bằng useRef?
+- Danh sách sản phẩm đang hiển thị
+- Nội dung ô tìm kiếm
++ Mã trả về của setInterval cần để clearInterval sau này
+? Hai component anh em cần chia sẻ cùng một giá trị lọc. Cách làm đúng?
+- Mỗi component giữ một state riêng rồi đồng bộ bằng effect
++ Đặt state ở component cha chung và truyền xuống bằng props
+- Dùng biến toàn cục
+? ref gắn vào thẻ input trỏ tới gì sau khi React vẽ xong?
+- Một chuỗi chứa giá trị của ô nhập
++ Phần tử DOM của thẻ input
+- Component cha
+
+@@section Phần 3: Mô hình dữ liệu, tối ưu và dự án
+
+@@lesson useReducer và Context
+@@slides
+# Khi useState trở nên rối
+- Nhiều trường liên quan nhau
+- Nhiều nơi cùng cập nhật theo những cách khác nhau
+- Logic cập nhật rải khắp các handler
+> Với state đơn giản, useState là quá đủ. Nhưng hãy tưởng tượng giỏ hàng. Có thêm sản phẩm, đổi số lượng, xóa, và xóa sạch. Nếu mỗi handler tự viết một cách cập nhật riêng, logic bị rải rác và rất khó kiểm tra. useReducer ra đời để gom toàn bộ cách cập nhật vào một chỗ duy nhất.
+
+# Reducer
+```js
+function cartReducer(state, action) {
+  switch (action.type) {
+    case 'add':
+      return [...state, { ...action.item, qty: 1 }];
+    case 'remove':
+      return state.filter((i) => i.id !== action.id);
+    case 'clear':
+      return [];
+    default:
+      return state;
+  }
+}
+```
+> Reducer là một hàm thuần. Nó nhận state hiện tại và một action, tức là mô tả việc vừa xảy ra, rồi trả về state mới. Không sửa state cũ, không gọi API, không dùng số ngẫu nhiên hay thời gian. Vì là hàm thuần, bạn kiểm thử nó chỉ bằng vài dòng, không cần dựng giao diện. Đó cũng là bài tập của bạn.
+
+# useReducer trong component
+```jsx
+const [cart, dispatch] = useReducer(cartReducer, []);
+
+<button onClick={() => dispatch({ type: 'add', item: product })}>
+  Thêm vào giỏ
+</button>
+
+<button onClick={() => dispatch({ type: 'clear' })}>
+  Xóa hết
+</button>
+```
+> Trong component, useReducer trả về state hiện tại và hàm dispatch. Handler không cần biết state được cập nhật thế nào. Nó chỉ gửi đi một action mô tả điều đã xảy ra. Cách nghĩ này giúp component gọn, và mọi quy tắc nghiệp vụ nằm gọn trong reducer.
+
+# Context: tránh truyền props qua nhiều tầng
+```jsx
+const CartContext = createContext(null);
+
+function CartProvider({ children }) {
+  const [cart, dispatch] = useReducer(cartReducer, []);
+  const value = { cart, dispatch };
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+function useCart() {
+  const ctx = useContext(CartContext);
+  if (!ctx) throw new Error('Thiếu CartProvider');
+  return ctx;
+}
+```
+> Nếu giỏ hàng cần ở tận những component nằm sâu, truyền props qua từng tầng rất mệt. Context giải quyết việc đó. Bạn tạo một context, bọc ứng dụng bằng Provider để cung cấp giá trị, rồi bất kỳ component con nào cũng gọi useContext để đọc. Ta gói lại thành hook tên là useCart, kèm kiểm tra, để dùng cho gọn và báo lỗi rõ ràng khi quên bọc Provider.
+
+# Lưu ý về Context
+- Mọi component dùng context đều vẽ lại khi giá trị đổi
+- Không dùng cho state đổi liên tục, như tọa độ chuột
+- Context chỉ là cách truyền, state vẫn nằm ở Provider
+> Có hai lưu ý. Khi giá trị của Provider đổi, mọi component đang dùng context đó đều vẽ lại. Vì vậy đừng nhét dữ liệu thay đổi từng khoảnh khắc vào đó. Và nhớ rằng Context chỉ là đường ống để truyền, còn dữ liệu thật vẫn nằm ở useState hoặc useReducer của Provider. Hãy làm bài tập reducer giỏ hàng để chốt lại bài này.
+@@content
+`useReducer` gom mọi cách cập nhật state vào một hàm thuần; **Context** giúp component ở sâu đọc state mà không phải truyền props qua từng tầng.
+
+## Reducer
+
+```js
+function cartReducer(state, action) {
+  switch (action.type) {
+    case 'add': {
+      const exists = state.some((i) => i.id === action.item.id);
+      return exists
+        ? state.map((i) => (i.id === action.item.id ? { ...i, qty: i.qty + 1 } : i))
+        : [...state, { ...action.item, qty: 1 }];
+    }
+    case 'remove':
+      return state.filter((i) => i.id !== action.id);
+    case 'clear':
+      return [];
+    default:
+      return state;
+  }
+}
+```
+
+Reducer là hàm **thuần**: cùng `state` và `action` luôn cho cùng kết quả, không sửa `state`, không gọi API. Vì vậy chạy thử ngay không cần React:
+
+```js
+let cart = [];
+const apple = { id: 1, name: 'Táo', price: 20000 };
+
+cart = cartReducer(cart, { type: 'add', item: apple });
+cart = cartReducer(cart, { type: 'add', item: apple });
+console.log(cart); // [{ id: 1, name: 'Táo', price: 20000, qty: 2 }]
+
+cart = cartReducer(cart, { type: 'clear' });
+console.log(cart); // []
+
+function cartReducer(state, action) {
+  switch (action.type) {
+    case 'add': {
+      const exists = state.some((i) => i.id === action.item.id);
+      return exists
+        ? state.map((i) => (i.id === action.item.id ? { ...i, qty: i.qty + 1 } : i))
+        : [...state, { ...action.item, qty: 1 }];
+    }
+    case 'clear':
+      return [];
+    default:
+      return state;
+  }
+}
+```
+
+## useReducer
+
+```jsx
+const [cart, dispatch] = useReducer(cartReducer, []);
+
+dispatch({ type: 'add', item: product });
+dispatch({ type: 'setQty', id: 3, qty: 2 });
+```
+
+| | `useState` | `useReducer` |
+|---|---|---|
+| Phù hợp | State đơn giản, ít cách cập nhật | Nhiều trường liên quan, nhiều loại thao tác |
+| Logic cập nhật | Rải ở các handler | Tập trung ở một hàm thuần |
+| Kiểm thử | Phải dựng component | Gọi hàm là đủ |
+
+> Mẹo: đặt `type` theo ý nghĩa nghiệp vụ ("item_added") thay vì theo thao tác kỹ thuật ("set_array"). Đọc log action là hiểu chuyện gì đã xảy ra.
+
+## Context
+
+```jsx
+import { createContext, useContext, useReducer } from 'react';
+
+const CartContext = createContext(null);
+
+export function CartProvider({ children }) {
+  const [cart, dispatch] = useReducer(cartReducer, []);
+  return <CartContext.Provider value={{ cart, dispatch }}>{children}</CartContext.Provider>;
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (ctx === null) throw new Error('useCart phải nằm trong CartProvider');
+  return ctx;
+}
+```
+
+Bọc ở gốc ứng dụng: `<CartProvider><App /></CartProvider>`. Từ React 19, bạn có thể viết thẳng `<CartContext value={...}>` thay cho `<CartContext.Provider>`; cách cũ vẫn chạy.
+
+> Lưu ý: mọi component gọi `useContext(CartContext)` sẽ vẽ lại khi `value` đổi. Context hợp với dữ liệu thay đổi không dày đặc: người dùng đăng nhập, giao diện sáng tối, giỏ hàng. Không hợp với dữ liệu đổi từng khoảnh khắc như vị trí chuột.
+
+> Dễ sai: `value={{ cart, dispatch }}` tạo object mới mỗi lần Provider vẽ, nên mọi consumer vẽ lại theo. Với ứng dụng nhỏ thì ổn; khi cần tối ưu, bọc bằng `useMemo`.
+
+### Ý chính
+- Reducer: hàm thuần (state, action) trả về state mới
+- dispatch gửi action mô tả điều đã xảy ra
+- Context chỉ truyền dữ liệu xuống sâu; state vẫn nằm ở Provider
+- Gói useContext vào custom hook để dùng gọn và báo lỗi rõ
+@@exercise cartReducer | Viết reducer cho giỏ hàng
+Viết hàm `cartReducer(state, action)` với `state` là mảng `{ id, name, price, qty }`. Trả về **mảng mới** theo `action.type`:
+
+- `add`: `action.item` là `{ id, name, price }`. Đã có trong giỏ thì tăng `qty` thêm 1; chưa có thì thêm vào cuối với `qty: 1`.
+- `setQty`: đặt `qty` của sản phẩm có `id` bằng `action.qty`. Nếu `action.qty <= 0` thì bỏ sản phẩm khỏi giỏ.
+- `remove`: bỏ sản phẩm có `id` bằng `action.id`.
+- `clear`: giỏ rỗng.
+- Loại khác: trả về state như cũ.
+
+```js
+cartReducer([], { type: 'add', item: { id: 1, name: 'Táo', price: 100 } })
+// [{ id: 1, name: 'Táo', price: 100, qty: 1 }]
+```
+@@starter
+function cartReducer(state, action) {
+  switch (action.type) {
+    case 'add':
+      // Viết tiếp từ đây
+      return state;
+    default:
+      return state;
+  }
+}
+@@solution
+function cartReducer(state, action) {
+  switch (action.type) {
+    case 'add': {
+      const exists = state.some((i) => i.id === action.item.id);
+      return exists
+        ? state.map((i) => (i.id === action.item.id ? { ...i, qty: i.qty + 1 } : i))
+        : [...state, { ...action.item, qty: 1 }];
+    }
+    case 'setQty':
+      return action.qty <= 0
+        ? state.filter((i) => i.id !== action.id)
+        : state.map((i) => (i.id === action.id ? { ...i, qty: action.qty } : i));
+    case 'remove':
+      return state.filter((i) => i.id !== action.id);
+    case 'clear':
+      return [];
+    default:
+      return state;
+  }
+}
+@@tests
+[[[], {"type": "add", "item": {"id": 1, "name": "Táo", "price": 100}}], [{"id": 1, "name": "Táo", "price": 100, "qty": 1}]]
+[[[{"id": 1, "name": "Táo", "price": 100, "qty": 1}], {"type": "add", "item": {"id": 1, "name": "Táo", "price": 100}}], [{"id": 1, "name": "Táo", "price": 100, "qty": 2}]]
+[[[{"id": 1, "name": "Táo", "price": 100, "qty": 2}], {"type": "setQty", "id": 1, "qty": 5}], [{"id": 1, "name": "Táo", "price": 100, "qty": 5}]]
+~[[[{"id": 1, "name": "Táo", "price": 100, "qty": 2}, {"id": 2, "name": "Lê", "price": 50, "qty": 1}], {"type": "setQty", "id": 1, "qty": 0}], [{"id": 2, "name": "Lê", "price": 50, "qty": 1}]]
+~[[[{"id": 1, "name": "Táo", "price": 100, "qty": 2}, {"id": 2, "name": "Lê", "price": 50, "qty": 1}], {"type": "remove", "id": 2}], [{"id": 1, "name": "Táo", "price": 100, "qty": 2}]]
+~[[[{"id": 1, "name": "Táo", "price": 100, "qty": 2}], {"type": "clear"}], []]
+~[[[{"id": 1, "name": "Táo", "price": 100, "qty": 2}], {"type": "khong-biet"}], [{"id": 1, "name": "Táo", "price": 100, "qty": 2}]]
+~[[[{"id": 1, "name": "Táo", "price": 100, "qty": 2}], {"type": "setQty", "id": 9, "qty": 3}], [{"id": 1, "name": "Táo", "price": 100, "qty": 2}]]
+~[[[{"id": 1, "name": "Táo", "price": 100, "qty": 1}], {"type": "add", "item": {"id": 2, "name": "Lê", "price": 50}}], [{"id": 1, "name": "Táo", "price": 100, "qty": 1}, {"id": 2, "name": "Lê", "price": 50, "qty": 1}]]
+
+@@lesson Tự viết custom hook
+@@slides
+# Custom hook là gì?
+- Một hàm có tên bắt đầu bằng use
+- Bên trong gọi các hook khác
+- Dùng để chia sẻ logic, không chia sẻ state
+> Khi hai component có cùng một đoạn logic, ví dụ cùng đọc và ghi localStorage, bạn không muốn chép đoạn code đó hai lần. Custom hook là giải pháp. Nó chỉ là một hàm JavaScript bình thường, có tên bắt đầu bằng chữ use, và bên trong gọi các hook khác như useState hay useEffect. Điều quan trọng cần nhớ, custom hook chia sẻ logic, chứ không chia sẻ state. Mỗi nơi gọi hook có state riêng.
+
+# Hai quy tắc của hooks
+- Chỉ gọi ở cấp cao nhất, không trong if, vòng lặp, hàm lồng
+- Chỉ gọi trong component hoặc custom hook
+- Linter eslint-plugin-react-hooks kiểm tra giúp
+> Mọi hook, kể cả hook bạn tự viết, đều tuân theo hai quy tắc. Một, chỉ gọi ở cấp cao nhất của hàm, không đặt trong điều kiện hay vòng lặp. Hai, chỉ gọi bên trong component hoặc bên trong custom hook khác. React nhận ra từng state nhờ thứ tự gọi, nên thứ tự đó phải giống nhau ở mọi lần vẽ. Plugin ESLint chính thức sẽ nhắc bạn khi vi phạm.
+
+# useLocalStorage
+```jsx
+function useLocalStorage(key, initial) {
+  const [value, setValue] = useState(() => {
+    const raw = localStorage.getItem(key);
+    return raw === null ? initial : JSON.parse(raw);
+  });
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+  return [value, setValue];
+}
+```
+> Đây là một custom hook rất hay dùng. Nó trả về cặp giá trị và hàm cập nhật, giống hệt useState, nhưng tự đọc từ localStorage lúc đầu, và tự ghi mỗi khi giá trị đổi. Để ý ta truyền một hàm vào useState để chỉ đọc localStorage đúng một lần. Khi dùng, bạn chỉ cần đổi useState thành useLocalStorage, mọi thứ còn lại giữ nguyên.
+
+# useDebounce
+```jsx
+function useDebounce(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+
+  return debounced;
+}
+```
+> Một ví dụ nữa là useDebounce. Nó nhận một giá trị, ví dụ nội dung ô tìm kiếm, và chỉ cập nhật giá trị trả về khi người dùng đã ngừng gõ một khoảng thời gian. Cleanup hủy bộ hẹn giờ cũ mỗi khi giá trị đổi. Ta dùng giá trị đã debounce để gọi API, thay vì gọi mỗi lần gõ.
+
+# Tách logic thuần khỏi hook
+- Hook lo phần React: state, effect
+- Hàm thuần lo phần tính toán
+- Hàm thuần dễ kiểm thử hơn
+> Một lời khuyên cuối. Hãy tách phần tính toán ra thành hàm thuần, và để hook chỉ lo phần React. Ví dụ hook usePagination chỉ giữ số trang hiện tại, còn việc cắt mảng và tính tổng số trang là hàm thuần. Bạn sẽ viết chính hàm thuần đó trong bài tập.
+@@content
+**Custom hook** là hàm có tên bắt đầu bằng `use` và gọi các hook khác bên trong. Nó cho phép dùng lại **logic** giữa nhiều component, còn **state** thì mỗi nơi gọi có bản riêng.
+
+## Hai quy tắc của hooks
+
+1. Chỉ gọi hook ở **cấp cao nhất** của component hoặc custom hook, không trong `if`, vòng lặp, hàm lồng hay sau lệnh `return` sớm.
+2. Chỉ gọi hook trong **component** hoặc **custom hook**, không gọi trong hàm thường.
+
+React xác định state nào là của lệnh `useState` nào nhờ **thứ tự gọi**, nên thứ tự đó phải giống hệt nhau ở mọi lần vẽ. Cài `eslint-plugin-react-hooks` để được nhắc tự động.
+
+## useLocalStorage
+
+```jsx
+function useLocalStorage(key, initial) {
+  const [value, setValue] = useState(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw === null ? initial : JSON.parse(raw);
+    } catch {
+      return initial; // JSON hỏng: bắt đầu lại
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+
+  return [value, setValue];
+}
+
+// Dùng như useState
+const [theme, setTheme] = useLocalStorage('theme', 'light');
+```
+
+`useState(() => ...)` là **khởi tạo lười** (lazy initializer): hàm chỉ chạy ở lần vẽ đầu, tránh đọc `localStorage` sau mỗi lần vẽ.
+
+## useDebounce
+
+```jsx
+function useDebounce(value, delay = 300) {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(id);
+  }, [value, delay]);
+
+  return debounced;
+}
+
+function Search() {
+  const [query, setQuery] = useState('');
+  const debouncedQuery = useDebounce(query, 400);
+  const { data } = useCourses(debouncedQuery); // chỉ gọi API khi ngừng gõ
+  ...
+}
+```
+
+## Chia sẻ logic, không chia sẻ state
+
+Hai component cùng gọi `useLocalStorage('theme', ...)` có **hai state độc lập** (dù cùng ghi vào một khóa trong `localStorage`). Muốn dùng chung một state, hãy nâng state lên hoặc dùng Context.
+
+## Tách phần thuần ra khỏi hook
+
+```js
+// Hàm thuần: dễ kiểm thử, không phụ thuộc React
+function paginate(items, page, pageSize) {
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const current = Math.min(Math.max(1, page), totalPages);
+  const start = (current - 1) * pageSize;
+  return { items: items.slice(start, start + pageSize), page: current, totalPages };
+}
+
+console.log(paginate([1, 2, 3, 4, 5], 2, 2)); // { items: [3, 4], page: 2, totalPages: 3 }
+```
+
+```jsx
+// Hook chỉ giữ phần của React
+function usePagination(items, pageSize) {
+  const [page, setPage] = useState(1);
+  const result = paginate(items, page, pageSize);
+  return { ...result, next: () => setPage(result.page + 1), prev: () => setPage(result.page - 1) };
+}
+```
+
+> Mẹo: đặt tên custom hook theo việc nó làm (`useOnlineStatus`, `useCart`), không theo hook bên trong (`useStateAndEffect`). Hook nào chỉ bọc đúng một lần gọi hook khác thì thường không cần tồn tại.
+
+### Ý chính
+- Custom hook = hàm bắt đầu bằng use, gọi hook khác bên trong
+- Hook chia sẻ logic, không chia sẻ state
+- Hooks chỉ gọi ở cấp cao nhất, trong component hoặc custom hook
+- Tách phần tính toán thành hàm thuần để dễ kiểm thử
+@@exercise paginate | Phân trang cho danh sách
+Viết hàm `paginate(items, page, pageSize)` (phần logic của hook `usePagination`) trả về object `{ items, page, totalPages }`:
+
+- `totalPages = Math.ceil(items.length / pageSize)`, nhưng tối thiểu là 1 (danh sách rỗng vẫn có 1 trang).
+- `page` được **kẹp** vào khoảng từ 1 đến `totalPages` (số trang bé hơn 1 thành 1, lớn hơn tổng số trang thành trang cuối).
+- `items` là các phần tử thuộc trang `page` sau khi kẹp.
+
+```js
+paginate([1, 2, 3, 4, 5], 2, 2) // { items: [3, 4], page: 2, totalPages: 3 }
+paginate([1, 2, 3], 9, 2)       // { items: [3], page: 2, totalPages: 2 }
+```
+@@starter
+function paginate(items, page, pageSize) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function paginate(items, page, pageSize) {
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const current = Math.min(Math.max(1, page), totalPages);
+  const start = (current - 1) * pageSize;
+  return { items: items.slice(start, start + pageSize), page: current, totalPages };
+}
+@@tests
+[[[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 2, 3], {"items": [4, 5, 6], "page": 2, "totalPages": 4}]
+[[[1, 2, 3], 5, 2], {"items": [3], "page": 2, "totalPages": 2}]
+[[[], 1, 5], {"items": [], "page": 1, "totalPages": 1}]
+~[[[1, 2, 3], 0, 2], {"items": [1, 2], "page": 1, "totalPages": 2}]
+~[[[1, 2, 3, 4], -3, 2], {"items": [1, 2], "page": 1, "totalPages": 2}]
+~[[[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 1, 10], {"items": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "page": 1, "totalPages": 1}]
+~[[["a", "b", "c", "d", "e"], 3, 2], {"items": ["e"], "page": 3, "totalPages": 3}]
+@@quiz 70
+? Vì sao custom hook phải bắt đầu bằng "use"?
+- Chỉ là quy ước đặt tên cho đẹp, không ảnh hưởng gì
++ Để React và linter nhận ra đó là hook và kiểm tra các quy tắc của hooks
+- Vì JavaScript yêu cầu tên hàm bắt đầu bằng use
+? Hai component cùng gọi một custom hook có chung state không?
+- Có, hook luôn chia sẻ state giữa các component
++ Không, mỗi lần gọi hook tạo ra state riêng; hook chỉ chia sẻ logic
+- Chỉ có khi cả hai nằm cạnh nhau trong cây component
+? Đoạn nào vi phạm quy tắc của hooks?
+- Gọi useState ở đầu component
+- Gọi useEffect ở đầu một custom hook
++ Gọi useState bên trong câu lệnh if
+? useState(() => readFromStorage()) khác useState(readFromStorage()) ở điểm nào?
++ Dạng hàm chỉ chạy ở lần vẽ đầu tiên, dạng gọi trực tiếp chạy lại mỗi lần vẽ
+- Hai dạng hoàn toàn giống nhau
+- Dạng hàm chạy mỗi lần vẽ, dạng kia chỉ chạy một lần
+
+@@lesson Tối ưu cơ bản: memo, useMemo, useCallback
+@@slides
+# Hiểu rõ trước khi tối ưu
+- Component vẽ lại khi state, props hoặc context của nó đổi
+- Cha vẽ lại thì con vẽ lại theo, kể cả khi props không đổi
+- Vẽ lại không có nghĩa là DOM thay đổi
+> Trước khi tối ưu, hãy hiểu khi nào component vẽ lại. Một component vẽ lại khi state của nó đổi, khi props đổi, hoặc khi context nó đọc đổi. Ngoài ra, khi cha vẽ lại, mặc định các con cũng vẽ lại theo, dù props giống hệt. Nhưng đừng hoảng. Vẽ lại chỉ là chạy hàm component để so sánh. Nếu kết quả không đổi, React không đụng đến DOM. Phần lớn ứng dụng chạy rất nhanh mà không cần tối ưu gì.
+
+# Đo trước, tối ưu sau
+- React DevTools Profiler cho biết ai vẽ lại và tốn bao lâu
+- Chỉ tối ưu chỗ thật sự chậm
+- Tối ưu sớm làm code khó đọc hơn
+> Hãy đo trước. Công cụ Profiler trong React DevTools cho bạn biết component nào vẽ lại, và mất bao lâu. Nếu thao tác của người dùng vẫn mượt, bạn không cần làm gì thêm. Mỗi lần thêm memo là thêm một chỗ phải nhớ cập nhật mảng phụ thuộc, và thêm một khả năng sai. Tối ưu sớm thường tốn công hơn là lợi ích mang lại.
+
+# React.memo
+```jsx
+const ProductRow = memo(function ProductRow({ product, onAdd }) {
+  return (
+    <li>
+      {product.name}
+      <button onClick={() => onAdd(product.id)}>Thêm</button>
+    </li>
+  );
+});
+```
+> React.memo bọc một component, để nó bỏ qua việc vẽ lại nếu props giống hệt lần trước. Giống ở đây nghĩa là so sánh từng prop bằng Object.is. Điều này rất hữu ích khi component nặng, hoặc có hàng nghìn dòng. Nhưng có một cái bẫy. Nếu cha truyền xuống một hàm hay object tạo mới ở mỗi lần vẽ, memo hoàn toàn vô tác dụng, vì prop nào cũng luôn khác.
+
+# useCallback và useMemo
+```jsx
+const handleAdd = useCallback((id) => {
+  dispatch({ type: 'add', id });
+}, []);
+
+const total = useMemo(
+  () => items.reduce((sum, i) => sum + i.price * i.qty, 0),
+  [items]
+);
+```
+> Để giữ nguyên tham chiếu, ta có hai hook. useCallback ghi nhớ một hàm, và chỉ tạo hàm mới khi mảng phụ thuộc đổi. useMemo ghi nhớ kết quả của một phép tính nặng. Nhưng hãy nhớ, hai hook này tự thân không làm gì nhanh hơn. Chúng chỉ có ích khi đi kèm với memo, hoặc khi phép tính thật sự tốn kém. Dùng bừa bãi chỉ thêm gánh nặng.
+
+# Những cách nhẹ nhàng hơn
+- Giữ state ở gần nơi dùng nó
+- Truyền children để phần tĩnh không vẽ lại
+- Dùng key để reset state
+- React Compiler có thể tự ghi nhớ giúp bạn
+> Trước khi dùng memo, hãy thử những cách nhẹ hơn. Đặt state sát nơi dùng, thì ít component bị kéo theo. Dùng children để phần tĩnh nằm ngoài vùng bị vẽ lại. Ngoài ra, React Compiler là công cụ mới có thể tự động ghi nhớ giúp bạn ở bước build, nên về lâu dài bạn sẽ phải tự viết memo ít đi. Giờ hãy làm quiz cuối bài nhé.
+@@content
+Quy tắc vàng: **đo trước, tối ưu sau**. Phần lớn ứng dụng không cần `memo`, `useMemo` hay `useCallback`; dùng sai còn làm code khó đọc mà không nhanh hơn.
+
+## Khi nào component vẽ lại?
+
+- State của chính nó đổi.
+- Props của nó đổi.
+- Context mà nó đọc đổi.
+- Component cha vẽ lại (kể cả khi props của con không đổi).
+
+"Vẽ lại" nghĩa là React gọi lại hàm component và so sánh kết quả với lần trước; chỉ phần khác biệt mới được ghi vào DOM. Bước này thường rất nhanh.
+
+## Đo bằng Profiler
+
+Mở **React DevTools**, tab **Profiler**, bấm ghi, thao tác chậm, dừng lại. Bạn sẽ thấy component nào vẽ lại và mất bao lâu. Chỉ tối ưu những chỗ thật sự tốn thời gian.
+
+## React.memo
+
+```jsx
+import { memo } from 'react';
+
+const ProductRow = memo(function ProductRow({ product, onAdd }) {
+  return (
+    <li>
+      {product.name}
+      <button type="button" onClick={() => onAdd(product.id)}>Thêm</button>
+    </li>
+  );
+});
+```
+
+`memo` bỏ qua lần vẽ lại nếu **mọi prop** bằng lần trước theo `Object.is`. Minh họa vì sao hàm tạo mới phá memo:
+
+```js
+const makeHandler = () => () => console.log('thêm');
+
+const a = makeHandler();
+const b = makeHandler();
+console.log(a === b); // false: mỗi lần vẽ là một hàm mới → memo thấy "prop đã đổi"
+
+const stable = a;
+console.log(stable === a); // true: giữ nguyên tham chiếu thì memo mới có tác dụng
+```
+
+## useCallback và useMemo
+
+```jsx
+// Giữ nguyên tham chiếu của hàm
+const handleAdd = useCallback((id) => {
+  dispatch({ type: 'add', id });
+}, []); // dispatch ổn định nên không cần đưa vào deps
+
+// Giữ nguyên kết quả của phép tính tốn kém
+const visible = useMemo(
+  () => filterAndSort(products, query, sortBy),
+  [products, query, sortBy],
+);
+```
+
+| Hook | Ghi nhớ | Khi nào đáng dùng |
+|---|---|---|
+| `memo` | Kết quả vẽ của component | Component nặng, nhận props ổn định |
+| `useCallback` | Một hàm | Hàm đó truyền cho component bọc `memo`, hoặc nằm trong deps của effect |
+| `useMemo` | Một giá trị | Phép tính thật sự tốn kém, hoặc object cần tham chiếu ổn định |
+
+> Dễ sai: bọc `memo` cho con nhưng cha vẫn truyền `onAdd={() => ...}` mới mỗi lần vẽ. Khi đó `memo` không bao giờ bỏ qua được lần vẽ nào. Hoặc là bỏ cả hai, hoặc là làm đủ cả hai.
+
+> Lưu ý: `useMemo` là gợi ý về hiệu năng, không phải bảo đảm ngữ nghĩa. Code của bạn phải đúng ngay cả khi không có `useMemo`.
+
+## Các cách nhẹ hơn
+
+1. **Đặt state sát nơi dùng**: state của ô tìm kiếm đặt trong `SearchBox` thì các component khác không bị vẽ lại khi gõ.
+2. **Truyền `children`**: phần tử truyền qua `children` được tạo ở cha ngoài, nên khi component trung gian đổi state, phần đó không bị vẽ lại.
+3. **Dùng `key`** để reset state thay vì viết effect đồng bộ.
+4. **Danh sách rất dài**: dùng kỹ thuật windowing (chỉ vẽ phần nhìn thấy) bằng thư viện chuyên dụng.
+5. **React Compiler**: công cụ ở bước build có thể tự thêm ghi nhớ, nên về sau bạn sẽ ít phải viết `memo` và `useMemo` bằng tay. Hãy kiểm tra tài liệu chính thức để biết cách bật cho dự án của bạn.
+
+### Ý chính
+- Vẽ lại không đồng nghĩa DOM đổi; chỉ tối ưu sau khi đo bằng Profiler
+- memo bỏ qua lần vẽ lại khi mọi prop bằng nhau theo Object.is
+- useCallback, useMemo giữ nguyên tham chiếu; chỉ có ích khi đi kèm memo hoặc phép tính nặng
+- Đặt state sát nơi dùng thường hiệu quả hơn mọi thủ thuật
+@@quiz 70
+? Khi component cha vẽ lại, component con (không bọc memo) có vẽ lại không?
++ Có, mặc định con vẽ lại theo cha dù props không đổi
+- Không, con chỉ vẽ lại khi props đổi
+- Chỉ khi con dùng useState
+? Con bọc memo, nhưng cha truyền onAdd={() => add(id)} viết trực tiếp trong JSX. Kết quả?
+- memo vẫn bỏ qua được mọi lần vẽ lại
++ memo hầu như vô tác dụng vì onAdd là hàm mới ở mỗi lần vẽ
+- React báo lỗi
+? Bước nên làm đầu tiên khi ứng dụng có vẻ chậm?
+- Bọc mọi component bằng memo
++ Đo bằng React DevTools Profiler để tìm đúng chỗ chậm
+- Chuyển hết state sang Context
+? Cách nào thường giảm vẽ lại mà không cần memo?
+- Đặt mọi state ở component gốc
++ Đặt state sát component dùng nó
+- Dùng Math.random() làm key
+
+@@lesson Dự án giỏ hàng: ghép mọi thứ lại
+@@slides
+# Mục tiêu của dự án
+- Danh sách sản phẩm có tìm kiếm và sắp xếp
+- Giỏ hàng: thêm, đổi số lượng, xóa
+- Mã giảm giá và phí vận chuyển
+- Giỏ hàng được lưu lại khi tải lại trang
+> Đây là bài cuối của khóa học. Ta sẽ ghép mọi thứ đã học thành một ứng dụng giỏ hàng nhỏ. Có danh sách sản phẩm với tìm kiếm và sắp xếp. Có giỏ hàng để thêm, đổi số lượng và xóa. Có mã giảm giá cùng phí vận chuyển. Và giỏ hàng được lưu lại, tải lại trang vẫn còn. Mỗi phần đều là kiến thức bạn đã gặp ở các bài trước.
+
+# Cấu trúc thư mục
+```text
+src/
+  main.jsx
+  App.jsx
+  data/products.js
+  lib/cart.js          // hàm thuần: cartReducer, cartSummary
+  lib/products.js      // hàm thuần: filterAndSort
+  hooks/useLocalStorage.js
+  hooks/useDebounce.js
+  context/CartContext.jsx
+  components/
+    ProductList.jsx
+    CartPanel.jsx
+```
+> Trước tiên là cách tổ chức. Phần logic thuần như reducer giỏ hàng, hàm tính tổng, hàm lọc sắp xếp, ta đặt trong thư mục lib, không phụ thuộc React. Hook dùng lại được đặt trong hooks. Context nằm riêng, còn thư mục components chứa giao diện. Cách chia này giúp bạn tìm code nhanh, và kiểm thử phần quan trọng nhất mà không cần dựng giao diện.
+
+# CartContext
+```jsx
+export function CartProvider({ children }) {
+  const [saved, setSaved] = useLocalStorage('cart.v1', []);
+  const [cart, dispatch] = useReducer(cartReducer, saved);
+
+  useEffect(() => {
+    setSaved(cart);
+  }, [cart, setSaved]);
+
+  const value = useMemo(() => ({ cart, dispatch }), [cart]);
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+```
+> Đây là trái tim của ứng dụng. Giỏ hàng khởi tạo từ dữ liệu đã lưu. Mỗi lần giỏ hàng đổi, một effect ghi lại vào localStorage, đó chính là đồng bộ với hệ thống bên ngoài. Giá trị của Provider được bọc trong useMemo, để các component dùng context không bị vẽ lại khi không cần.
+
+# Tính tiền
+```js
+function cartSummary(items, coupon) {
+  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+  const discount = coupon === 'GIAM10'
+    ? Math.floor(subtotal * 0.1) : 0;
+  const shipping = subtotal === 0 || subtotal >= 500000
+    || coupon === 'FREESHIP' ? 0 : 30000;
+  return { subtotal, discount, shipping,
+    total: subtotal - discount + shipping };
+}
+```
+> Phần tính tiền là hàm thuần, và được tính ngay lúc vẽ, không lưu thành state. Tạm tính, giảm giá, phí vận chuyển và tổng đều suy ra từ danh sách hàng và mã giảm giá. Nhờ vậy chúng không bao giờ lệch nhau. Hàm này cũng chính là bài tập cuối khóa của bạn.
+
+# Việc nên làm tiếp theo
+- Thêm trang chi tiết sản phẩm với React Router
+- Gọi API thật bằng TanStack Query
+- Viết test cho reducer và cartSummary
+- Thử TypeScript để bắt lỗi sớm
+> Chúc mừng bạn đã đến cuối khóa. Ứng dụng này mới chỉ là khởi đầu. Bạn có thể thêm điều hướng bằng React Router, gọi API thật bằng TanStack Query, viết test cho những hàm thuần đã tách, và thử chuyển sang TypeScript để bắt lỗi sớm hơn. Điều quan trọng nhất bạn mang theo là cách nghĩ: giao diện là kết quả của state, và state luôn được cập nhật theo cách bất biến. Hẹn gặp lại bạn ở khóa học tiếp theo.
+@@content
+Bài này ghép các kỹ thuật của khóa học thành một ứng dụng giỏ hàng. Tạo dự án mới bằng `npm create vite@latest gio-hang -- --template react`, rồi thêm các file dưới đây.
+
+## Cấu trúc
+
+```text
+src/
+  main.jsx
+  App.jsx
+  data/products.js        // danh sách sản phẩm mẫu
+  lib/cart.js             // cartReducer, cartSummary (hàm thuần)
+  lib/products.js         // filterAndSort (hàm thuần)
+  hooks/useLocalStorage.js
+  hooks/useDebounce.js
+  context/CartContext.jsx
+  components/ProductList.jsx
+  components/CartPanel.jsx
+```
+
+Nguyên tắc chia: **logic thuần** ở `lib/` (không import React, dễ kiểm thử), **dùng lại logic có state** ở `hooks/`, **chia sẻ dữ liệu** ở `context/`, **giao diện** ở `components/`.
+
+## Hàm tính tiền (lib/cart.js)
+
+```js
+const SHIPPING_FEE = 30000;
+const FREE_SHIPPING_FROM = 500000;
+
+export function cartSummary(items, couponCode) {
+  const coupon = couponCode.trim().toUpperCase();
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = coupon === 'GIAM10' ? Math.floor((subtotal * 10) / 100) : 0;
+  const freeShip = subtotal === 0 || subtotal >= FREE_SHIPPING_FROM || coupon === 'FREESHIP';
+  const shipping = freeShip ? 0 : SHIPPING_FEE;
+  return { subtotal, discount, shipping, total: subtotal - discount + shipping };
+}
+```
+
+Bấm **Chạy** để thử hàm này (phiên bản không có `export`):
+
+```js
+function cartSummary(items, couponCode) {
+  const coupon = couponCode.trim().toUpperCase();
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = coupon === 'GIAM10' ? Math.floor((subtotal * 10) / 100) : 0;
+  const freeShip = subtotal === 0 || subtotal >= 500000 || coupon === 'FREESHIP';
+  const shipping = freeShip ? 0 : 30000;
+  return { subtotal, discount, shipping, total: subtotal - discount + shipping };
+}
+
+console.log(cartSummary([{ price: 120000, qty: 2 }], 'giam10'));
+```
+
+## CartContext (context/CartContext.jsx)
+
+```jsx
+import { createContext, useContext, useEffect, useMemo, useReducer } from 'react';
+import { cartReducer } from '../lib/cart';
+
+const CartContext = createContext(null);
+const KEY = 'cart.v1';
+
+function loadCart() {
+  try {
+    const data = JSON.parse(localStorage.getItem(KEY));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export function CartProvider({ children }) {
+  const [cart, dispatch] = useReducer(cartReducer, undefined, loadCart);
+
+  useEffect(() => {
+    localStorage.setItem(KEY, JSON.stringify(cart));
+  }, [cart]);
+
+  const value = useMemo(() => ({ cart, dispatch }), [cart]);
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (ctx === null) throw new Error('useCart phải nằm trong CartProvider');
+  return ctx;
+}
+```
+
+`useReducer(reducer, undefined, loadCart)`: tham số thứ ba là hàm khởi tạo lười, chỉ chạy một lần. Effect ghi giỏ hàng vào `localStorage` mỗi khi `cart` đổi: đó là đồng bộ với hệ thống bên ngoài.
+
+## Danh sách sản phẩm (components/ProductList.jsx)
+
+```jsx
+import { useMemo, useState } from 'react';
+import { filterAndSort } from '../lib/products';
+import { useDebounce } from '../hooks/useDebounce';
+import { useCart } from '../context/CartContext';
+
+export function ProductList({ products }) {
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState('price-asc');
+  const debounced = useDebounce(query, 250);
+  const { dispatch } = useCart();
+
+  const visible = useMemo(
+    () => filterAndSort(products, debounced, sortBy),
+    [products, debounced, sortBy],
+  );
+
+  return (
+    <section>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm sản phẩm" />
+      <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+        <option value="price-asc">Giá tăng dần</option>
+        <option value="price-desc">Giá giảm dần</option>
+        <option value="name">Theo tên</option>
+      </select>
+
+      {visible.length === 0 ? (
+        <p>Không có sản phẩm phù hợp</p>
+      ) : (
+        <ul>
+          {visible.map((p) => (
+            <li key={p.id}>
+              {p.name} - {p.price.toLocaleString('vi-VN')}đ
+              <button type="button" onClick={() => dispatch({ type: 'add', item: p })}>
+                Thêm vào giỏ
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+```
+
+## Giỏ hàng (components/CartPanel.jsx)
+
+```jsx
+import { useState } from 'react';
+import { cartSummary } from '../lib/cart';
+import { useCart } from '../context/CartContext';
+
+export function CartPanel() {
+  const { cart, dispatch } = useCart();
+  const [coupon, setCoupon] = useState('');
+  const { subtotal, discount, shipping, total } = cartSummary(cart, coupon);
+  const money = (n) => `${n.toLocaleString('vi-VN')}đ`;
+
+  if (cart.length === 0) return <p>Giỏ hàng đang trống.</p>;
+
+  return (
+    <aside>
+      <ul>
+        {cart.map((i) => (
+          <li key={i.id}>
+            {i.name}
+            <input
+              type="number"
+              min="0"
+              value={i.qty}
+              onChange={(e) => dispatch({ type: 'setQty', id: i.id, qty: Number(e.target.value) })}
+            />
+            <button type="button" onClick={() => dispatch({ type: 'remove', id: i.id })}>Xóa</button>
+          </li>
+        ))}
+      </ul>
+      <input value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="Mã giảm giá" />
+      <p>Tạm tính: {money(subtotal)}</p>
+      <p>Giảm giá: {money(discount)}</p>
+      <p>Vận chuyển: {money(shipping)}</p>
+      <strong>Tổng: {money(total)}</strong>
+      <button type="button" onClick={() => dispatch({ type: 'clear' })}>Xóa giỏ hàng</button>
+    </aside>
+  );
+}
+```
+
+> Lưu ý: tạm tính, giảm giá, vận chuyển và tổng đều **tính ra** từ `cart` và `coupon` ngay lúc vẽ, không lưu thành state. Nhờ vậy chúng không bao giờ lệch nhau.
+
+## Tự kiểm tra
+
+1. Thêm cùng một sản phẩm hai lần: số lượng là 2, không có dòng thứ hai.
+2. Đặt số lượng về 0: sản phẩm biến khỏi giỏ.
+3. Tải lại trang: giỏ hàng còn nguyên.
+4. Nhập `GIAM10` rồi `FREESHIP`, mỗi mã chỉ áp một ưu đãi.
+5. Gõ nhanh vào ô tìm kiếm: danh sách lọc sau khi bạn ngừng gõ một chút.
+
+## Thử thách mở rộng
+
+- Thêm trang chi tiết bằng React Router.
+- Lấy sản phẩm từ API bằng TanStack Query, có trạng thái tải và lỗi.
+- Viết test cho `cartReducer` và `cartSummary` (chúng là hàm thuần).
+- Chuyển dự án sang TypeScript để bắt lỗi sai kiểu của `action`.
+
+### Ý chính
+- Tách logic thuần khỏi giao diện để dễ kiểm thử
+- Reducer + Context + custom hook là bộ ba chia sẻ state gọn gàng
+- Giá trị tính được thì tính lúc render, đừng lưu thành state
+- Effect chỉ dùng để đồng bộ với bên ngoài, như localStorage
+@@exercise cartSummary | Tính tiền giỏ hàng
+Viết hàm `cartSummary(items, couponCode)` với `items` là mảng `{ price, qty }`, trả về `{ subtotal, discount, shipping, total }`:
+
+- `subtotal`: tổng `price * qty`.
+- Mã giảm giá được bỏ khoảng trắng hai đầu và không phân biệt hoa thường.
+  - `GIAM10`: `discount` = 10% của `subtotal`, làm tròn **xuống** (`Math.floor`).
+  - Mã khác (hoặc rỗng): `discount` = 0.
+- `shipping` = 30000, trừ các trường hợp bằng 0: giỏ rỗng (`subtotal` = 0), `subtotal` từ 500000 trở lên, hoặc mã là `FREESHIP`.
+- `total = subtotal - discount + shipping`.
+
+```js
+cartSummary([{ price: 100000, qty: 2 }], '')
+// { subtotal: 200000, discount: 0, shipping: 30000, total: 230000 }
+```
+@@starter
+function cartSummary(items, couponCode) {
+  // Viết code của bạn ở đây
+}
+@@solution
+function cartSummary(items, couponCode) {
+  const coupon = couponCode.trim().toUpperCase();
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+  const discount = coupon === 'GIAM10' ? Math.floor((subtotal * 10) / 100) : 0;
+  const freeShip = subtotal === 0 || subtotal >= 500000 || coupon === 'FREESHIP';
+  const shipping = freeShip ? 0 : 30000;
+  return { subtotal, discount, shipping, total: subtotal - discount + shipping };
+}
+@@tests
+[[[{"price": 100000, "qty": 2}], ""], {"subtotal": 200000, "discount": 0, "shipping": 30000, "total": 230000}]
+[[[{"price": 300000, "qty": 2}], "giam10"], {"subtotal": 600000, "discount": 60000, "shipping": 0, "total": 540000}]
+[[[{"price": 100000, "qty": 1}], "FREESHIP"], {"subtotal": 100000, "discount": 0, "shipping": 0, "total": 100000}]
+~[[[], "GIAM10"], {"subtotal": 0, "discount": 0, "shipping": 0, "total": 0}]
+~[[[{"price": 150000, "qty": 3}], " GIAM10 "], {"subtotal": 450000, "discount": 45000, "shipping": 30000, "total": 435000}]
+~[[[{"price": 99999, "qty": 1}], "GIAM10"], {"subtotal": 99999, "discount": 9999, "shipping": 30000, "total": 120000}]
+~[[[{"price": 100, "qty": 1}], "KHONG-CO"], {"subtotal": 100, "discount": 0, "shipping": 30000, "total": 30100}]
+~[[[{"price": 250000, "qty": 2}, {"price": 1000, "qty": 3}], ""], {"subtotal": 503000, "discount": 0, "shipping": 0, "total": 503000}]
+@@quiz 80
+? Vì sao tổng tiền trong giỏ hàng nên được tính lúc render thay vì lưu thành state?
+- Vì state không lưu được số
++ Vì nó suy ra được từ giỏ hàng và mã giảm giá; lưu riêng dễ làm hai nơi lệch nhau
+- Vì render luôn nhanh hơn setState
+? Trong CartProvider, effect ghi giỏ hàng vào localStorage thuộc loại việc nào?
+- Tính giá trị dẫn xuất từ state
++ Đồng bộ với một hệ thống bên ngoài React
+- Phản ứng với thao tác bấm nút
+? Vì sao đặt cartReducer và cartSummary trong thư mục lib, không import React?
+- Vì React không cho phép hàm thuần nằm trong component
++ Vì chúng là hàm thuần, dễ kiểm thử và dùng lại mà không cần dựng giao diện
+- Để chúng chạy nhanh hơn
+? Hook useCart ném lỗi khi ctx là null nhằm mục đích gì?
++ Báo rõ ràng khi component được dùng ngoài CartProvider
+- Ngăn người dùng thêm sản phẩm trùng
+- Tự động tạo CartProvider
+?? Chọn các việc cartReducer nên làm khi nhận action thêm sản phẩm đã có trong giỏ?
+- Gọi API để kiểm tra tồn kho
++ Tăng số lượng của sản phẩm đó thêm 1
++ Trả về mảng mới, không sửa mảng cũ
+- Thêm một dòng thứ hai cho cùng sản phẩm
