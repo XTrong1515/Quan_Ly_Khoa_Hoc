@@ -236,4 +236,4 @@ async function rejectApplication(req, res) {
   }
 }
 
-module.exports = { CV_MAX_BYTES, myCv, adminCv, myApplication, submitApplication, listApplications, approveApplication, rejectApplication };
+module.exports = { CV_MAX_BYTES, isPdf, cleanFileName, myCv, adminCv, myApplication, submitApplication, listApplications, approveApplication, rejectApplication };

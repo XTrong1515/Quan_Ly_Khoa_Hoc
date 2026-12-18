@@ -58,6 +58,7 @@ export const ASSISTANTS = {
     id: 'instructor',
     api: '/api/instructor/ai',
     page: '/instructor/assistant',
+    courseFromPdf: true, // nút "Tạo khóa từ PDF" trên ô nhập
     name: 'Trợ lý giảng dạy',
     emptyTitle: 'Trợ lý giảng dạy LearningJS',
     intro: 'Lên dàn ý khóa học, soạn bài, nghĩ câu hỏi quiz, bài tập code — hoặc hỏi về quy trình duyệt và doanh thu trên LearningJS.',

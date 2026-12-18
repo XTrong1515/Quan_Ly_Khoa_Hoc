@@ -25,7 +25,8 @@ export function ChatWidget({ assistant: signedIn = ASSISTANTS.learner }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
+      // Có hộp thoại đang mở (vd: tạo khóa từ PDF) thì Esc là của hộp thoại; đóng khung chat sẽ gỡ luôn hộp thoại và mất bản nháp
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;
       setOpen(false);
       requestAnimationFrame(() => fabRef.current?.focus());
     };

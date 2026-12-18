@@ -299,6 +299,9 @@ function _courseFieldsError(body) {
   return null;
 }
 
+/** Lỗi dữ liệu khóa học gửi lên (giá, độ dài, slug…) — dùng chung với tạo khóa từ PDF. null = hợp lệ. */
+const courseInputError = (body) => _priceError(body) || _courseFieldsError(body);
+
 async function adminCreateCourse(req, res) {
   const priceError = _priceError(req.body) || _courseFieldsError(req.body);
   if (priceError) return res.status(400).json({ message: priceError });
@@ -1484,7 +1487,7 @@ async function adminUpdateReviewStatus(req, res) {
 }
 
 module.exports = {
-  dashboard,
+  dashboard, courseInputError,
   adminListCourses, adminExportCourses, adminGetCourse, adminCreateCourse, adminUpdateCourse, adminDeleteCourse, adminReorderCourses,
   adminApproveCourse, adminRejectCourse, adminListInstructors,
   adminListLessons, adminCreateLesson, adminUpdateLesson, adminReorderLessons, adminDeleteLesson, adminSetLessonVisibility,

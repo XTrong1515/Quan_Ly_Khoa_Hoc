@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowUp, ArrowDown, Square, Sparkles, Copy, Check, RotateCcw, AlertCircle, ThumbsUp, ThumbsDown, BookOpen } from 'lucide-react';
+import { ArrowUp, ArrowDown, Square, Sparkles, Copy, Check, RotateCcw, AlertCircle, ThumbsUp, ThumbsDown, BookOpen, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
 import { streamSSE } from '@/lib/stream';
@@ -13,6 +13,9 @@ import { cn } from '@/lib/utils';
 import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
 import { ASSISTANTS } from './assistants.js';
 import { highlightJs } from './highlight.jsx';
+
+// Chỉ trợ lý giảng viên cần → không tải kèm khung chat của học viên
+const CourseFromPdfDialog = lazy(() => import('@/components/instructor/course-from-pdf.jsx').then((m) => ({ default: m.CourseFromPdfDialog })));
 
 const MAX_LEN = 1000;
 const TOKEN_RE = /\[\[course:([a-z0-9-]+)\]\]/g;
@@ -301,6 +304,7 @@ export function ChatPanel({
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
+  const [pdfOpen, setPdfOpen] = useState(false);
   const abortRef = useRef(null);
   const listRef = useRef(null);
   const inputRef = useRef(null);
@@ -490,6 +494,12 @@ export function ChatPanel({
           </button>
         )}
         <div className="mx-auto max-w-[720px]">
+          {assistant.courseFromPdf && (
+            <button type="button" onClick={() => setPdfOpen(true)}
+              className="mb-2 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge bg-bg-1 text-[13px] font-medium text-ink press hover:bg-bg-2">
+              <FileText className="w-3.5 h-3.5 text-accent" aria-hidden="true" /> Tạo khóa từ PDF
+            </button>
+          )}
           <div className={cn('flex items-end gap-2 rounded border bg-bg-3 pl-3.5 pr-2 py-2 shadow-md transition-colors',
             'border-edge focus-within:border-accent')}>
             <label htmlFor={`chat-input-${assistant.id}`} className="sr-only">Câu hỏi cho {assistant.name.toLowerCase()}</label>
@@ -524,6 +534,7 @@ export function ChatPanel({
           </div>
         </div>
       </form>
+      {pdfOpen && <Suspense fallback={null}><CourseFromPdfDialog onClose={() => setPdfOpen(false)} /></Suspense>}
     </div>
   );
 }

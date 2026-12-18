@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const multer = require('multer');
 const { authMiddleware, requireRole } = require('../middleware/auth');
 const { requireOwnership, requireLessonsOwnership, requireEditableContent: editable } = require('../middleware/ownership');
 const { notifyPublishedChange: changed } = require('../middleware/published-change');
@@ -14,6 +15,10 @@ const review = require('../controllers/reviewController');
 const announcement = require('../controllers/announcementController');
 const { codeRunLimiter, aiGenerateLimiter, aiChatLimiter } = require('../middleware/rateLimit');
 const ai = require('../controllers/aiController');
+const coursePdf = require('../controllers/coursePdfController');
+
+// PDF giữ trong RAM để đọc chữ rồi bỏ, không lưu lại
+const pdfUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: coursePdf.PDF_MAX_BYTES, files: 1 } });
 
 // Khu vực giảng viên — đường dẫn giống /api/admin để FE dùng chung component (apiBase)
 router.use(authMiddleware, requireRole('INSTRUCTOR'));
@@ -44,6 +49,7 @@ router.delete('/reviews/:id/reply', review.deleteReply);
 // Khóa học
 router.get('/courses',             ctrl.listMyCourses);
 router.post('/courses',            ctrl.createMyCourse);
+router.post('/courses/import',     coursePdf.importCourse); // khóa Nháp từ bản nháp PDF đã duyệt
 router.get('/courses/:id',         ownCourse, admin.adminGetCourse);
 router.put('/courses/:id',         ownCourse, ctrl.updateMyCourse);
 router.delete('/courses/:id',      ownCourse, ctrl.deleteMyCourse);
@@ -88,6 +94,9 @@ router.get('/ai/conversations/:id',    ai.studioGetConversation);
 router.delete('/ai/conversations/:id', ai.studioDeleteConversation);
 router.patch('/ai/conversations/:id',  ai.studioRenameConversation);
 router.put('/ai/messages/:id/feedback', ai.studioMessageFeedback);
+
+// Đọc PDF, AI chia chương / bài → bản nháp khóa học (không lưu; giảng viên duyệt rồi gọi /courses/import)
+router.post('/ai/course-draft', aiGenerateLimiter, pdfUpload.single('pdf'), coursePdf.draftFromPdf);
 
 // AI sinh bản nháp câu hỏi quiz (giảng viên duyệt trước khi lưu)
 router.post('/lessons/:id/ai/quiz', ownLesson, aiGenerateLimiter, ai.generateQuizDraft);

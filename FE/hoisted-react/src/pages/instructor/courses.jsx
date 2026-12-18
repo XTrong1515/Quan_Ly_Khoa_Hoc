@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, Send, ExternalLink, AlertTriangle, Clock, Archive, RotateCcw, BarChart3, Megaphone,
+  Plus, Search, Edit2, Trash2, ChevronDown, ChevronUp, Send, ExternalLink, AlertTriangle, Clock, Archive, RotateCcw, BarChart3, Megaphone, FileText,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
@@ -14,6 +14,8 @@ import { api, apiMessage } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
+
+const CourseFromPdfDialog = lazy(() => import('@/components/instructor/course-from-pdf.jsx').then((m) => ({ default: m.CourseFromPdfDialog })));
 
 const API = '/api/instructor';
 const FILTERS = [
@@ -40,6 +42,17 @@ export default function InstructorCoursesPage() {
   const [announceTo, setAnnounceTo] = useState(null); // khóa đang soạn thông báo
   const [confirm, setConfirm]       = useState(null); // { kind: 'delete' | 'archive' | 'withdraw', course }
   const [justCreated, setJustCreated] = useState(null); // id khóa vừa tạo → mở mục lục kèm form thêm bài
+
+  const [pdfOpen, setPdfOpen]       = useState(false);
+
+  // ?open=<id>: vừa tạo khóa từ PDF (ở đây hoặc trong khung chat) → mở sẵn mục lục của khóa đó
+  const [params, setParams] = useSearchParams();
+  const openId = Number(params.get('open')) || null;
+  useEffect(() => {
+    if (!openId) return;
+    setSearch(''); setStatus(''); setExpandedId(openId);
+    setParams({}, { replace: true });
+  }, [openId, setParams]);
 
   const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['instructor-courses', { search, status }],
@@ -92,11 +105,18 @@ export default function InstructorCoursesPage() {
         <div>
           <h1 className="display text-[32px]">Khóa học của tôi</h1>
         </div>
-        <button
-          onClick={() => setModal({ mode: 'create' })}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
-          <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tạo khóa học
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setPdfOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-bg-1 text-ink press border border-edge text-[13px] font-semibold hover:bg-bg-2">
+            <FileText className="w-3.5 h-3.5" aria-hidden="true" /> Tạo khóa từ PDF
+          </button>
+          <button
+            onClick={() => setModal({ mode: 'create' })}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" /> Tạo khóa học
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -247,6 +267,7 @@ export default function InstructorCoursesPage() {
         ))}
       </div>
 
+      {pdfOpen && <Suspense fallback={null}><CourseFromPdfDialog onClose={() => setPdfOpen(false)} /></Suspense>}
       {announceTo && <AnnouncementDialog course={announceTo} onClose={() => setAnnounceTo(null)} />}
 
       {confirm?.kind === 'delete' && (
