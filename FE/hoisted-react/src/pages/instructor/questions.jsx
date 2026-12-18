@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/page-header.jsx';
-import { DiscussionThread, useThreadActions } from '@/components/lesson/discussion-thread.jsx';
+import { DiscussionThread, THREAD_REFRESH_MS, useThreadActions } from '@/components/lesson/discussion-thread.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
@@ -30,7 +30,7 @@ export default function InstructorQuestionsPage() {
     queryKey: ['instructor-questions', query],
     queryFn: () => api.get('/api/instructor/questions', { params: query }).then((r) => r.data),
     placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
+    refetchInterval: THREAD_REFRESH_MS,
   });
   const { data: coursesData } = useQuery({
     queryKey: ['instructor-courses', { search: '', status: '' }],

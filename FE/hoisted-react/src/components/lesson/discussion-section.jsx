@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button.jsx';
-import { CommentForm, DiscussionThread, useThreadActions } from '@/components/lesson/discussion-thread.jsx';
+import { CommentForm, DiscussionThread, THREAD_REFRESH_MS, useThreadActions } from '@/components/lesson/discussion-thread.jsx';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
@@ -25,7 +25,7 @@ export function DiscussionSection({ lessonId, canModerate, className }) {
       .then((r) => r.data),
     initialPageParam: 1,
     getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
-    staleTime: 30_000,
+    refetchInterval: THREAD_REFRESH_MS,
   });
   const actions = useThreadActions(() => qc.invalidateQueries({ queryKey: ['discussions', lessonId] }));
 

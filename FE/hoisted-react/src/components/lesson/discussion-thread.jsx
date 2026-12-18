@@ -11,6 +11,9 @@ import { cn } from '@/lib/utils';
  * Một chuỗi hỏi đáp (câu hỏi + câu trả lời). Dùng chung cho trang học và hộp thư câu hỏi của giảng viên.
  */
 
+/** Nhịp tự tải lại khi đang mở hỏi đáp: tin của bên kia tự hiện, không cần tải lại trang. Tab ẩn thì tạm dừng. */
+export const THREAD_REFRESH_MS = 5_000;
+
 /** Gọi API cho chuỗi hỏi đáp; onChanged() chạy sau mỗi thay đổi thành công để nơi dùng tải lại dữ liệu. */
 export function useThreadActions(onChanged) {
   const options = (fallback) => ({
