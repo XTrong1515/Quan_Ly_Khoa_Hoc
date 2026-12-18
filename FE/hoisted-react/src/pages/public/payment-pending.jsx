@@ -96,11 +96,11 @@ export default function PaymentPendingPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['order', orderId],
     queryFn: () => api.get(`/api/orders/${orderId}`).then((r) => r.data.order),
-    staleTime: 0,
-    refetchOnWindowFocus: false,
+    // Cổng thanh toán báo về máy chủ, hoặc học viên trả ở tab / điện thoại khác → trang tự chuyển sang đã thanh toán
+    refetchInterval: (q) => (q.state.data?.status === 'PENDING' ? 5_000 : false),
   });
 
   // Đơn có thể được chốt bởi callback / job chứ không qua trang kết quả → bỏ khóa đã mua khỏi giỏ ở đây nữa
@@ -162,7 +162,7 @@ export default function PaymentPendingPage() {
     );
   }
 
-  if (isError || !data) {
+  if (!data) {
     const status = error?.response?.status;
     const missing = !isError || status === 404 || status === 403;
     return (
@@ -170,11 +170,16 @@ export default function PaymentPendingPage() {
         tone="danger"
         icon={AlertTriangle}
         title={missing ? 'Không tìm thấy đơn hàng' : 'Không tải được đơn hàng'}
-        actions={<Link to="/me/orders"><Button variant="ghost">← Đơn hàng của tôi</Button></Link>}
+        actions={
+          <>
+            {!missing && <Button onClick={() => refetch()}>Thử lại</Button>}
+            <Link to="/me/orders"><Button variant="ghost">← Đơn hàng của tôi</Button></Link>
+          </>
+        }
       >
         {missing
           ? 'Đơn hàng không tồn tại hoặc thuộc tài khoản khác. Kiểm tra lại trong "Đơn hàng của tôi".'
-          : 'Có thể do mất kết nối hoặc máy chủ đang bận. Tải lại trang sau giây lát — đơn hàng của bạn không bị ảnh hưởng.'}
+          : 'Có thể do mất kết nối hoặc máy chủ đang bận. Thử lại sau giây lát, đơn hàng của bạn không bị ảnh hưởng.'}
       </StatusScreen>
     );
   }

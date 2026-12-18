@@ -73,3 +73,12 @@ registerLogout(() => {
     duration: 10_000,
   });
 });
+
+// Đăng nhập / đăng xuất ở tab khác → tab này theo ngay, không đợi tải lại trang (và không lẫn dữ liệu của hai tài khoản)
+window.addEventListener('storage', (e) => {
+  if (e.key !== 'hoisted.auth' || !e.newValue) return;
+  const next = JSON.parse(e.newValue).state;
+  setToken(next?.token ?? null);
+  if (next?.user?.id !== useAuth.getState().user?.id) queryClient.clear();
+  useAuth.persist.rehydrate();
+});

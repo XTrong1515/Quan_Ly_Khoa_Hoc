@@ -4,6 +4,7 @@ import { BookOpen, Users, Star, Layers, ArrowRight, Wallet, Hourglass, BadgeChec
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatVND } from '@/lib/format';
 import { useAuth } from '@/store/auth';
 
@@ -13,20 +14,21 @@ const fmtNum = (n) => Number(n ?? 0).toLocaleString('vi-VN');
 
 export default function InstructorDashboardPage() {
   const { user } = useAuth();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['instructor-dashboard'],
     queryFn: () => api.get('/api/instructor/dashboard').then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
   const { data: coursesData } = useQuery({
     queryKey: ['instructor-courses', { search: '', status: '' }],
     queryFn: () => api.get('/api/instructor/courses').then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
 
   const { data: questions } = useQuery({
     queryKey: ['instructor-question-summary'], // cùng số với nhãn ở menu bên trái
     queryFn: () => api.get('/api/instructor/questions/summary').then(r => r.data),
+    ...LIVE,
   });
   const waiting = questions?.open ?? 0;
 

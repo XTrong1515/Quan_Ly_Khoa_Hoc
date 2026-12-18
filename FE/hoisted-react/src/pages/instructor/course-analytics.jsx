@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Users, Activity, TrendingUp, GraduationCap, TrendingDown, HelpCircle, PauseCircle } from 'lucide-react';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { Button } from '@/components/ui/button.jsx';
 import { cn } from '@/lib/utils';
 
@@ -13,9 +14,11 @@ const pct = (r) => (r === null || r === undefined ? '—' : `${Math.round(r * 10
  */
 export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backTo = '/instructor/courses' }) {
   const { id } = useParams();
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['course-analytics', apiBase, id],
     queryFn: () => api.get(`${apiBase}/courses/${id}/analytics`).then((r) => r.data),
+    ...LIVE,
+    refetchInterval: 60_000, // nhiều phép đếm, số liệu đổi chậm
   });
 
   const ov = data?.overview;

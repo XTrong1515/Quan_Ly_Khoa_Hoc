@@ -3,6 +3,7 @@ import { Heart, Trash2, ShoppingCart, Check, Play } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { api, apiMessage } from '@/lib/api';
+import { BROWSE, LIVE } from '@/lib/live';
 import { AccountShell } from '@/components/layout/account-shell.jsx';
 import { Reveal } from '@/components/reveal.jsx';
 import { Seo } from '@/components/seo.jsx';
@@ -16,10 +17,10 @@ export default function WishlistPage() {
   const qc = useQueryClient();
   const { items, add } = useCart();
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['wishlist'],
     queryFn: () => api.get('/api/wishlists/me').then(r => r.data),
-    staleTime: 30_000,
+    ...BROWSE,
   });
 
   const removeMutation = useMutation({
@@ -36,7 +37,7 @@ export default function WishlistPage() {
   const { data: enrolled } = useQuery({
     queryKey: ['enrollments', 'all'],
     queryFn: () => api.get('/api/enrollments/me').then(r => r.data),
-    staleTime: 60_000,
+    ...LIVE,
   });
   const learnHrefOf = new Map((enrolled?.enrollments ?? []).map((e) => {
     const lessonId = e.nextLessonId ?? e.firstLessonId;

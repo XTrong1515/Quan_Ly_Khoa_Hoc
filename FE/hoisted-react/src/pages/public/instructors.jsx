@@ -5,6 +5,7 @@ import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { PageFallback } from '@/components/page-fallback.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { api } from '@/lib/api';
+import { BROWSE } from '@/lib/live';
 import { compactCount } from '@/lib/format';
 
 /** Danh sách giảng viên đang có khóa học xuất bản. */
@@ -12,7 +13,7 @@ export default function InstructorsPage() {
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['instructors'],
     queryFn: () => api.get('/api/instructors').then((r) => r.data.instructors),
-    staleTime: 5 * 60 * 1000,
+    ...BROWSE,
   });
 
   if (isLoading) return <PageFallback />;

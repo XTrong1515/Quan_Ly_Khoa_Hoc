@@ -6,6 +6,7 @@ import {
   ShoppingCart, Star, LogOut, ArrowLeft, Menu, X, GraduationCap, Wallet, UserCircle, Banknote, UserPlus, Sparkles, MessageCircleQuestion,
 } from 'lucide-react';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 import { NotificationsBell } from './notifications-bell.jsx';
@@ -218,7 +219,7 @@ export function InstructorLayout() {
   const { data } = useQuery({
     queryKey: ['instructor-question-summary'],
     queryFn: () => api.get('/api/instructor/questions/summary').then((r) => r.data),
-    refetchInterval: 15_000,
+    ...LIVE,
   });
   return <ConsoleLayout badges={{ '/instructor/questions': data?.open }} navGroups={INSTRUCTOR_NAV} home="/instructor" consoleLabel="Giảng viên" roleLabel="giảng viên" assistant={ASSISTANTS.instructor} />;
 }

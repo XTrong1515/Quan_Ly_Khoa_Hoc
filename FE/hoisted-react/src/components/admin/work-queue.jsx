@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpenCheck, CheckCircle2, CircleDollarSign, Send, UserPlus, Wallet } from 'lucide-react';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 
 /** Việc đang chờ admin — cùng một nguồn cho huy hiệu ở menu và đầu trang tổng quan. */
 export function useWorkQueue() {
   return useQuery({
     queryKey: ['admin-work-queue'],
     queryFn: () => api.get('/api/admin/work-queue').then((r) => r.data),
-    refetchInterval: 60_000,
+    ...LIVE,
   });
 }
 

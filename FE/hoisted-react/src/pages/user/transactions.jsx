@@ -7,6 +7,7 @@ import { Seo } from '@/components/seo.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { formatVND, paymentLabel } from '@/lib/format';
 
@@ -14,12 +15,12 @@ function useTransactions() {
   return useQuery({
     queryKey: ['transactions'],
     queryFn: () => api.get('/api/transactions/me').then((r) => r.data.transactions),
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 
 export default function TransactionsPage() {
-  const { data: transactions = [], isLoading, isError, refetch } = useTransactions();
+  const { data: transactions = [], isLoading, isLoadingError: isError, refetch } = useTransactions();
 
   const total = transactions.reduce((sum, t) => (t.status === 'PAID' ? sum + Number(t.amount) : sum), 0);
 

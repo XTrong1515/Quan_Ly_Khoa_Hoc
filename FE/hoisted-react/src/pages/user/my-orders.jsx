@@ -8,6 +8,7 @@ import { Seo } from '@/components/seo.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatVND, paymentLabel } from '@/lib/format';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { cn } from '@/lib/utils';
@@ -25,7 +26,7 @@ function useOrders(status, page) {
     queryKey: ['my-orders', status, page],
     queryFn: () =>
       api.get('/api/orders/me', { params: { status, page, limit: 10 } }).then((r) => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 
@@ -35,7 +36,7 @@ export default function MyOrdersPage() {
   const [expanded, setExpanded] = useState(null);
   const navigate = useNavigate();
 
-  const { data, isLoading, isError, refetch } = useOrders(status, page);
+  const { data, isLoading, isLoadingError: isError, refetch } = useOrders(status, page);
   const orders     = data?.orders     ?? [];
   const totalPages = data?.totalPages ?? 1;
   const total      = data?.total      ?? 0;

@@ -10,6 +10,7 @@ import { Chip } from '@/components/ui/chip.jsx';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
 import { api, apiMessage } from '@/lib/api';
+import { BROWSE } from '@/lib/live';
 import { formatVND, formatPrice } from '@/lib/format';
 import { returnState } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
@@ -24,7 +25,7 @@ function useCartCourses(ids) {
           .then((r) => r.data.courses.map((c) => ({ ...c, price: Number(c.price), originalPrice: Number(c.originalPrice) || 0 })))
         : Promise.resolve([]),
     enabled: ids.length > 0,
-    staleTime: 60_000,
+    ...BROWSE,
   });
 }
 
@@ -33,7 +34,7 @@ function useEnrolledCourseIds(enabled) {
     queryKey: ['enrolled-course-ids'],
     queryFn: () => api.get('/api/enrollments/me/course-ids').then((r) => r.data.courseIds),
     enabled,
-    staleTime: 60_000,
+    ...BROWSE,
   });
 }
 
@@ -44,7 +45,7 @@ export default function CartPage() {
   const location  = useLocation();
 
   const courseIds = items.map((i) => i.courseId);
-  const { data: courses = [], isLoading, isError, refetch } = useCartCourses(courseIds);
+  const { data: courses = [], isLoading, isLoadingError: isError, refetch } = useCartCourses(courseIds);
   const { data: enrolledIds = [] } = useEnrolledCourseIds(role !== 'guest');
 
   const enrolledSet = new Set(enrolledIds);

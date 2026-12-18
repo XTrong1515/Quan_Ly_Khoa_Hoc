@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { IconButton } from '@/components/ui/icon-button.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { timeAgo } from '@/lib/format';
 import { returnState } from '@/lib/return-to';
 import { cn } from '@/lib/utils';
@@ -42,8 +43,7 @@ export function NotificationsBell({ align = 'right' }) {
     queryKey: ['notifications'],
     queryFn: () => api.get('/api/notifications').then(r => r.data),
     enabled: role !== 'guest',
-    refetchInterval: 30_000,
-    staleTime: 15_000,
+    ...LIVE,
   });
 
   const notifications = data?.notifications ?? [];

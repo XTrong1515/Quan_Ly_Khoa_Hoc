@@ -9,6 +9,7 @@ import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { PageFallback } from '@/components/page-fallback.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { api } from '@/lib/api';
+import { BROWSE } from '@/lib/live';
 import { compactCount, formatPrice, hasRating, levelLabel, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +19,7 @@ export default function InstructorProfilePage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['instructor', id],
     queryFn: () => api.get(`/api/instructors/${id}`).then((r) => r.data),
-    staleTime: 5 * 60 * 1000,
+    ...BROWSE,
     retry: (count, err) => err?.response?.status !== 404 && count < 2,
   });
 

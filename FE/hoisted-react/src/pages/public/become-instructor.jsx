@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { api, setToken } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { useAuth } from '@/store/auth';
 import { ApplicationForm } from '@/components/application-form.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
@@ -21,10 +22,11 @@ export default function BecomeInstructorPage() {
   const navigate = useNavigate();
   const { role, user, refreshToken } = useAuth();
   const [switching, setSwitching] = useState(false);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['my-instructor-application'],
     queryFn: () => api.get('/api/instructor-applications/me').then((r) => r.data),
     enabled: role !== 'guest',
+    ...LIVE,
   });
   const application = data?.application;
   // Vai trò THẬT do máy chủ trả: vai trò lưu ở trình duyệt có thể đã cũ (vừa được duyệt, admin vừa đổi quyền)

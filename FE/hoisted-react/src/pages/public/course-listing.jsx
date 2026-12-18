@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
+import { BROWSE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { levelLabel } from '@/lib/format';
 
@@ -29,7 +30,7 @@ function useCourses(params) {
   return useQuery({
     queryKey: ['courses', params],
     queryFn: () => api.get('/api/courses', { params }).then((r) => r.data),
-    staleTime: 2 * 60 * 1000,
+    ...BROWSE,
     placeholderData: keepPreviousData,
   });
 }
@@ -38,7 +39,7 @@ function useCategories() {
   return useQuery({
     queryKey: ['home'],
     queryFn: () => api.get('/api/home').then((r) => r.data),
-    staleTime: 5 * 60 * 1000,
+    ...BROWSE,
     select: (d) => d.categories ?? [],
   });
 }
@@ -65,7 +66,7 @@ export default function CourseListingPage() {
     ...(minRating       ? { minRating }                    : {}),
   };
 
-  const { data, isLoading, isFetching, isError, refetch } = useCourses(queryParams);
+  const { data, isLoading, isFetching, isLoadingError: isError, refetch } = useCourses(queryParams);
   const { data: categories = [], isPending: categoriesPending, isError: categoriesError, refetch: refetchCategories } = useCategories();
 
   const stateParams = () => {

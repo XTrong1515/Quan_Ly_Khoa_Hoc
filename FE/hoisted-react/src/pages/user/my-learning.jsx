@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Play, CheckCircle, BookOpen } from 'lucide-react';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { AccountShell } from '@/components/layout/account-shell.jsx';
 import { Reveal } from '@/components/reveal.jsx';
 import { Seo } from '@/components/seo.jsx';
@@ -18,7 +19,7 @@ function useEnrollments(status) {
     queryKey: ['enrollments', status ?? 'all'],
     queryFn: () =>
       api.get('/api/enrollments/me', { params: status ? { status } : {} }).then(r => r.data),
-    staleTime: 60_000,
+    ...LIVE,
   });
 }
 
@@ -31,7 +32,7 @@ const TABS = [
 export default function MyLearningPage() {
   const [tab, setTab] = useState('all');
   const apiStatus = tab === 'all' ? undefined : tab;
-  const { data, isLoading, isError, refetch } = useEnrollments(apiStatus);
+  const { data, isLoading, isLoadingError: isError, refetch } = useEnrollments(apiStatus);
   const enrollments = data?.enrollments ?? [];
 
   const inProgress = tab === 'all'

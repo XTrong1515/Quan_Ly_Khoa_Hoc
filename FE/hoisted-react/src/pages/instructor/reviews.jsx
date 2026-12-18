@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AdminPageHeader } from '@/components/admin/page-header.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ export default function InstructorReviewsPage() {
     queryKey: ['instructor-reviews', query],
     queryFn: () => api.get('/api/instructor/reviews', { params: query }).then((r) => r.data),
     placeholderData: keepPreviousData,
+    ...LIVE,
   });
   const { data: coursesData } = useQuery({
     queryKey: ['instructor-courses', { search: '', status: '' }],

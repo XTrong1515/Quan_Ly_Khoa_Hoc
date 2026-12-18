@@ -13,6 +13,7 @@ import { CourseThumb } from '@/components/course-thumb.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { InstructorAvatar } from '@/components/instructor-avatar.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { BROWSE } from '@/lib/live';
 import { returnState } from '@/lib/return-to';
 import { useCart } from '@/store/cart';
 import { useAuth } from '@/store/auth';
@@ -28,7 +29,7 @@ function useCourseDetail(slug) {
   return useQuery({
     queryKey: ['course', slug],
     queryFn: () => api.get(`/api/courses/${slug}`).then((r) => r.data),
-    staleTime: 5 * 60 * 1000,
+    ...BROWSE,
     enabled: !!slug,
     // 404 là câu trả lời dứt khoát — không thử lại 3 lần rồi mới báo "không tìm thấy"
     retry: (count, err) => err?.response?.status !== 404 && count < 2,
@@ -112,7 +113,8 @@ export default function CourseDetailPage() {
   if (isLoading) return <CourseDetailSkeleton />;
   // Chỉ báo 404 khi máy chủ thật sự trả 404 — lỗi mạng / 5xx thì cho thử lại
   const notFound = !isError || error?.response?.status === 404;
-  if (isError || !data?.course) {
+  // Đã có dữ liệu mà lần tự cập nhật lỗi mạng: giữ trang; chỉ 404 (khóa vừa bị gỡ) mới thay trang
+  if (!data?.course || (isError && notFound)) {
     return (
       <div className="py-24 text-center relative overflow-hidden">
         <div className="relative px-5">
@@ -681,7 +683,7 @@ function WriteReviewSection({ courseId, instructorName }) {
   const { data: myData } = useQuery({
     queryKey: ['my-review', courseId],
     queryFn: () => api.get(`/api/courses/${courseId}/reviews/me`).then(r => r.data),
-    staleTime: 60_000,
+    ...BROWSE,
   });
   const existing = myData?.review ?? null;
   // Bị quản trị viên ẩn: chỉ người viết còn thấy; sửa nội dung cũng không tự hiện lại

@@ -16,6 +16,7 @@ import {
   LEVELS, LEVEL_LABELS, STATUSES,
 } from '@/components/course-editor.jsx';
 import { api, apiMessage, downloadCsv } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +34,7 @@ function useCourses(params) {
   return useQuery({
     queryKey: ['admin-courses', params],
     queryFn: () => api.get('/api/admin/courses', { params }).then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 function useCategories() {
@@ -74,7 +75,7 @@ export default function AdminCoursesPage() {
   useEffect(() => { if (courseFilter) setExpandedId(Number(courseFilter)); }, [courseFilter]);
 
   const params   = { search, category: catFilter, level, status, sort, page, limit: 15, courseId: courseFilter || undefined };
-  const { data, isLoading, isError, refetch } = useCourses(params);
+  const { data, isLoading, isLoadingError: isError, refetch } = useCourses(params);
   const { data: catData }   = useCategories();
   const courses     = data?.courses ?? [];
   const totalPages  = data?.totalPages ?? 1;
@@ -108,7 +109,7 @@ export default function AdminCoursesPage() {
   const reorderMutation = useMutation({
     mutationFn: (items) => api.put('/api/admin/courses/reorder', items),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin-courses'] }),
-    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự khóa học. Tải lại trang để xem thứ tự hiện tại.')),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự khóa học. Danh sách vẫn theo thứ tự cũ, thử kéo lại.')),
   });
 
   const handleCourseDrop = (dstIdx) => {

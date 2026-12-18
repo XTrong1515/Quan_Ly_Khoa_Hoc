@@ -12,6 +12,7 @@ import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
+import { BROWSE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { levelLabel } from '@/lib/format';
 import { returnState } from '@/lib/return-to';
@@ -21,7 +22,7 @@ function useHomeData() {
   return useQuery({
     queryKey: ['home'],
     queryFn: () => api.get('/api/home').then((r) => r.data),
-    staleTime: 5 * 60 * 1000,
+    ...BROWSE,
   });
 }
 
@@ -29,7 +30,7 @@ function usePlatformStats() {
   return useQuery({
     queryKey: ['platform-stats'],
     queryFn: () => api.get('/api/stats').then((r) => r.data),
-    staleTime: 10 * 60 * 1000,
+    ...BROWSE,
   });
 }
 

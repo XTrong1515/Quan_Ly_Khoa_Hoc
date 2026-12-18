@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -14,7 +15,6 @@ const inputCls = 'field';
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '—');
 const fmtTime = (d) => (d ? new Date(d).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '—');
 const th = 'px-4 py-2.5 text-left font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] whitespace-nowrap';
-const LIVE = { refetchInterval: 30_000 }; // đơn mới thanh toán tự hiện, không cần tải lại trang
 
 const useSales = (params) => useQuery({
   queryKey: ['admin-payout-sales', params],
@@ -37,7 +37,7 @@ export default function AdminPayoutsPage() {
   const [rating, setRating] = useState(null);
   const [recovering, setRecovering] = useState(null);
 
-  const { data: summary, isError, refetch } = useQuery({
+  const { data: summary, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['admin-payout-summary'],
     queryFn: () => api.get('/api/admin/payouts/summary').then((r) => r.data),
     ...LIVE,
@@ -171,7 +171,7 @@ export default function AdminPayoutsPage() {
 
 /** Các khóa đã bán mà phần giảng viên còn nằm ở nền tảng — đơn mới thanh toán hiện ngay ở đây. */
 function UnpaidSales() {
-  const { data, isLoading, isError, refetch } = useSales({ unpaid: 1 });
+  const { data, isLoading, isLoadingError: isError, refetch } = useSales({ unpaid: 1 });
   return (
     <div className="card overflow-x-auto">
       <table className="w-full text-[13px] min-w-[980px]">
@@ -211,9 +211,10 @@ function UnpaidSales() {
 
 function PayoutList({ status, onPay, onCancel }) {
   const [open, setOpen] = useState(null);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['admin-payouts', status],
     queryFn: () => api.get('/api/admin/payouts', { params: { status } }).then((r) => r.data.payouts),
+    ...LIVE,
   });
   return (
     <div className="card overflow-x-auto">
@@ -276,7 +277,7 @@ function PayoutList({ status, onPay, onCancel }) {
 }
 
 function PayoutItems({ payout }) {
-  const { data, isLoading, isError } = useSales({ payoutId: payout.id });
+  const { data, isLoading, isLoadingError: isError } = useSales({ payoutId: payout.id });
   if (isLoading) return <p className="text-[12px] text-ink-3">Đang tải…</p>;
   if (isError) return <p className="text-[12px] text-ink-2">Không tải được các đơn trong khoản này.</p>;
   const diff = data.reduce((t, x) => t + x.earning, 0) - payout.amount;
@@ -311,7 +312,7 @@ function Modal({ title, onClose, children, wide }) {
 
 function CreatePayoutModal({ instructor, onClose, onDone }) {
   const qc = useQueryClient();
-  const { data: sales, isLoading, isError, refetch } = useSales({ unpaid: 1, instructorId: instructor.id });
+  const { data: sales, isLoading, isLoadingError: isError, refetch } = useSales({ unpaid: 1, instructorId: instructor.id });
   const [skipped, setSkipped] = useState(() => new Set()); // mặc định trả hết; admin bỏ chọn đơn muốn để lại
   const [note, setNote] = useState('');
   const chosen = (sales ?? []).filter((x) => !skipped.has(x.id));

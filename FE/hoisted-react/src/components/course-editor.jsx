@@ -15,6 +15,7 @@ import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 import { RichContent } from '@/components/rich-content.jsx';
 import { ExerciseEditorModal } from '@/components/exercise/exercise-editor-modal.jsx';
@@ -103,10 +104,10 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle, courseStatus, 
   const dragSrc = useRef(null);
 
   const queryKey = ['course-lessons', apiBase, courseId];
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey,
     queryFn: () => api.get(`${apiBase}/courses/${courseId}/lessons`).then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
   const lessons  = data?.lessons  ?? [];
   const sections = data?.sections ?? [];
@@ -161,7 +162,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle, courseStatus, 
   const reorderMutation = useMutation({
     mutationFn: (items) => api.put(`${apiBase}/lessons/reorder`, items),
     onSuccess: () => lessonsChanged(),
-    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự bài học. Tải lại trang để xem thứ tự hiện tại.')),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự bài học. Danh sách vẫn theo thứ tự cũ, thử lại sau giây lát.')),
   });
 
   const sectionMutation = useMutation({
@@ -174,7 +175,7 @@ export function CurriculumPanel({ apiBase, courseId, courseTitle, courseStatus, 
   const sectionOrderMutation = useMutation({
     mutationFn: (ids) => api.put(`${apiBase}/courses/${courseId}/sections/reorder`, { ids }),
     onSuccess: () => lessonsChanged(),
-    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự phần. Tải lại trang để xem thứ tự hiện tại.')),
+    onError: (err) => toast.error(apiMessage(err, 'Chưa lưu được thứ tự phần. Các phần vẫn theo thứ tự cũ, thử lại sau giây lát.')),
   });
   const deleteSectionMutation = useMutation({
     mutationFn: (section) => api.delete(`${apiBase}/sections/${section.id}`),

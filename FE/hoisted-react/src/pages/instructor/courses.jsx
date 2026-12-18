@@ -11,6 +11,7 @@ import { QueryError } from '@/components/ui/query-error.jsx';
 import { AnnouncementDialog } from '@/components/instructor/announcement-dialog.jsx';
 import { CourseBadge, CurriculumPanel, CourseModal, LEVEL_LABELS } from '@/components/course-editor.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -40,10 +41,10 @@ export default function InstructorCoursesPage() {
   const [confirm, setConfirm]       = useState(null); // { kind: 'delete' | 'archive' | 'withdraw', course }
   const [justCreated, setJustCreated] = useState(null); // id khóa vừa tạo → mở mục lục kèm form thêm bài
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['instructor-courses', { search, status }],
     queryFn: () => api.get(`${API}/courses`, { params: { search, status } }).then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
   const { data: catData } = useQuery({
     queryKey: ['instructor-categories'],

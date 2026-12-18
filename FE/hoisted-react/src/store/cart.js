@@ -21,3 +21,6 @@ export const useCart = create(
     { name: 'hoisted.cart', partialize: (s) => ({ items: s.items }) },
   ),
 );
+
+// Thêm / bỏ khóa học ở tab khác → giỏ ở tab này đổi theo
+window.addEventListener('storage', (e) => { if (e.key === 'hoisted.cart') useCart.persist.rehydrate(); });

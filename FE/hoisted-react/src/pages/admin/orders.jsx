@@ -11,6 +11,7 @@ import { CancelOrderDialog, PaymentIssues, invalidateOrders } from '@/components
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage, downloadCsv } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
 import { formatVND, paymentLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -31,8 +32,7 @@ function useOrders(params) {
   return useQuery({
     queryKey: ['admin-orders', params],
     queryFn: () => api.get('/api/admin/orders', { params }).then(r => r.data),
-    staleTime: 30_000,
-    refetchInterval: 30_000,
+    ...LIVE,
   });
 }
 
@@ -61,7 +61,7 @@ export default function AdminOrdersPage() {
   const [cancelling, setCancelling] = useState(null);
 
   const params = { search, status: showIssues ? '' : activeTab, page, limit: 15 };
-  const { data, isLoading, isError, refetch } = useOrders(params);
+  const { data, isLoading, isLoadingError: isError, refetch } = useOrders(params);
   const stats      = data?.todayStats;
   const orders     = data?.orders ?? [];
   const totalPages = data?.totalPages ?? 1;
@@ -87,7 +87,7 @@ export default function AdminOrdersPage() {
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 font-mono text-[11px] text-ink-3">
             <RefreshCw className="w-3 h-3" aria-hidden="true" />
-            Tự làm mới mỗi 30 giây
+            Tự làm mới mỗi 15 giây
           </div>
           <button
             onClick={() => downloadCsv('/api/admin/orders/export', { search, status: activeTab }, `orders_${Date.now()}.csv`)
@@ -294,10 +294,10 @@ const ATTEMPT = {
 };
 
 function OrderDetailModal({ orderId, onClose, onCancel }) {
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['admin-order', orderId],
     queryFn: () => api.get(`/api/admin/orders/${orderId}`).then(r => r.data),
-    staleTime: 0,
+    ...LIVE,
   });
 
   return (

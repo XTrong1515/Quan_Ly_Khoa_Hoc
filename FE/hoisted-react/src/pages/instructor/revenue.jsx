@@ -6,6 +6,7 @@ import { RevenueAreaChart, useChartColors } from '@/components/charts/revenue-ar
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -28,6 +29,7 @@ export default function InstructorRevenuePage() {
     queryKey: ['instructor-revenue', days],
     queryFn: () => api.get('/api/instructor/revenue', { params: rangeParams(days) }).then((r) => r.data),
     placeholderData: keepPreviousData,
+    ...LIVE,
   });
 
   const s = data?.summary;

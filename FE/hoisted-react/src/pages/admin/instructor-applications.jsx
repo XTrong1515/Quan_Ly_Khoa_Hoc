@@ -7,6 +7,7 @@ import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 
 const TABS = [['PENDING', 'Chờ duyệt'], ['APPROVED', 'Đã duyệt'], ['REJECTED', 'Từ chối'], ['', 'Tất cả']];
@@ -17,9 +18,10 @@ export default function AdminInstructorApplicationsPage() {
   const qc = useQueryClient();
   const [status, setStatus] = useState('PENDING');
   const [rejecting, setRejecting] = useState(null);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['admin-applications', status],
     queryFn: () => api.get('/api/admin/instructor-applications', { params: status ? { status } : {} }).then((r) => r.data),
+    ...LIVE,
   });
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin-applications'] });
 

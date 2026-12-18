@@ -6,6 +6,7 @@ import { AccountShell } from '@/components/layout/account-shell.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -22,6 +23,7 @@ export default function AnnouncementsPage() {
     queryKey: ['announcements', query],
     queryFn: () => api.get('/api/announcements', { params: query }).then((r) => r.data),
     placeholderData: keepPreviousData,
+    ...LIVE,
   });
   const announcements = data?.announcements ?? [];
   const totalPages = data?.totalPages ?? 1;

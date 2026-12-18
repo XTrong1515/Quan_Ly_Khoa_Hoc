@@ -27,6 +27,7 @@ import { readingMinutes } from '@/lib/lesson-text';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 
+const LESSON_REFRESH_MS = 30_000;
 const DESKTOP_MIN_WIDTH = 1024;
 // Chiều cao ngoài video: thanh trên + thanh việc tiếp theo + tên bài → video không chiếm trọn màn hình,
 // người học luôn thấy tên bài và lối sang tài liệu bên dưới
@@ -187,7 +188,7 @@ export default function LessonPlayerPage() {
   }
   function onResizeUp() { resizeDrag.current.active = false; }
 
-  const { data, isLoading, isError, error, refetch: refetchLesson } = useQuery({
+  const { data, isLoading, error, refetch: refetchLesson } = useQuery({
     queryKey: ['lesson', lessonId],
     queryFn: () => api.get(`/api/lessons/${lessonId}`).then(r => r.data),
     staleTime: 0,
@@ -197,6 +198,17 @@ export default function LessonPlayerPage() {
     // 403 (chưa đăng ký) / 404 (bài đã bị gỡ hoặc ẩn) thử lại cũng vậy → báo ngay, không treo khung tải ~3 s
     retry: (failCount, err) => ![403, 404].includes(err?.response?.status) && failCount < 2,
   });
+  // Đang học mà lần tự cập nhật rớt mạng thì học tiếp; chỉ dừng khi mất quyền / bài bị gỡ hoặc chưa tải được gì
+  const isError = !!error && (!data || [403, 404].includes(error.response?.status));
+
+  // Không có link MP4 (video HLS hoặc bài chỉ có chữ) thì tải lại không đụng tới trình phát → mục lục, nội dung tự cập nhật.
+  // Không dùng refetchInterval: đang xem video thì mỗi 10 s cache được ghi tiến độ, bộ đếm bị đặt lại và không bao giờ chạy.
+  const canRefresh = !!data && !data.lesson?.videoUrl;
+  useEffect(() => {
+    if (!canRefresh) return undefined;
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') refetchLesson(); }, LESSON_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [canRefresh, refetchLesson]);
 
   // Cùng query key với ExerciseWorkspace → dùng chung cache
   const { data: exerciseData, isFetched: exerciseFetched, failureCount: exerciseFailures } = useQuery({
@@ -365,15 +377,18 @@ export default function LessonPlayerPage() {
   };
 
   // Link presigned hết hạn → lỗi khi tải tiếp → xin link mới và phát tiếp tại chỗ cũ (tối đa 1 lần / 10s)
-  const handleVideoError = () => {
-    if (data?.lesson?.videoSource !== 'storage') return;
-    if (Date.now() - lastRefreshRef.current < 10_000) {
-      toast.error('Video bị gián đoạn. Tải lại trang để phát tiếp gần chỗ bạn đang xem.');
-      return;
-    }
+  const renewVideoLink = () => {
     lastRefreshRef.current = Date.now();
     resumeAtRef.current = secondsRef.current;
     refetchLesson();
+  };
+  const handleVideoError = () => {
+    if (data?.lesson?.videoSource !== 'storage') return;
+    if (Date.now() - lastRefreshRef.current < 10_000) {
+      toast.error('Video bị gián đoạn.', { id: 'video-interrupted', duration: 30_000, action: { label: 'Phát tiếp', onClick: renewVideoLink } });
+      return;
+    }
+    renewVideoLink();
   };
 
   // Xem hết video KHÔNG còn tự tính hoàn thành khi bài còn tài liệu / bài tập / quiz — đó là lý do người học bỏ sót.

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { ThumbsDown, RotateCcw } from 'lucide-react';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 
 const ASSISTANT_ROWS = [
   { key: 'learner', label: 'Học viên' },
@@ -26,9 +27,10 @@ function Metric({ label, value, hint }) {
  * thời gian trả lời, và các câu trả lời bị chê gần nhất để chỉnh prompt. Chỉ hiện số liệu có thật.
  */
 export function AiStatsCard() {
-  const { data, isPending, isError, refetch } = useQuery({
+  const { data, isPending, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['admin-ai-stats'],
     queryFn: () => api.get('/api/admin/ai-stats').then((r) => r.data),
+    ...LIVE,
   });
 
   if (isPending) return <div className="card p-5 h-[220px] animate-pulse motion-reduce:animate-none" aria-label="Đang tải thống kê trợ lý AI" />;

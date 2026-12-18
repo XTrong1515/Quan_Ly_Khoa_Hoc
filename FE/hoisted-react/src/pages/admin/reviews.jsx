@@ -6,13 +6,14 @@ import { Button } from '@/components/ui/button.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 
 function useReviews(params) {
   return useQuery({
     queryKey: ['admin-reviews', params],
     queryFn: () => api.get('/api/admin/reviews', { params }).then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 
@@ -23,7 +24,7 @@ export default function AdminReviewsPage() {
   const [page, setPage]     = useState(1);
 
   const params = { type, status, page, limit: 15 };
-  const { data, isLoading, isError, refetch } = useReviews(params);
+  const { data, isLoading, isLoadingError: isError, refetch } = useReviews(params);
   const reviews    = data?.reviews ?? [];
   const totalPages = data?.totalPages ?? 1;
 

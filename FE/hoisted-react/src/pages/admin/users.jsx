@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
@@ -38,7 +39,7 @@ function useUsers(params) {
   return useQuery({
     queryKey: ['admin-users', params],
     queryFn: () => api.get('/api/admin/users', { params }).then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 function useUserEnrollments(userId) {
@@ -46,7 +47,7 @@ function useUserEnrollments(userId) {
     queryKey: ['admin-user-enrollments', userId],
     queryFn: () => api.get(`/api/admin/users/${userId}/enrollments`).then(r => r.data),
     enabled: !!userId,
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 
@@ -55,7 +56,7 @@ function useUserVideoAccess(userId) {
     queryKey: ['admin-user-video-access', userId],
     queryFn: () => api.get('/api/admin/video-access', { params: { userId } }).then(r => r.data),
     enabled: !!userId,
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 
@@ -75,7 +76,7 @@ export default function AdminUsersPage() {
   const meId = useAuth((s) => s.user?.id);
 
   const params = { search, role, status, sort, page, limit: 20 };
-  const { data, isLoading, isError, refetch } = useUsers(params);
+  const { data, isLoading, isLoadingError: isError, refetch } = useUsers(params);
   const users      = data?.users      ?? [];
   const totalPages = data?.totalPages ?? 1;
   const total      = data?.total      ?? 0;
@@ -623,7 +624,7 @@ function shortUa(ua) {
 }
 
 function UserVideoAccessPanel({ userId }) {
-  const { data, isLoading, isError } = useUserVideoAccess(userId);
+  const { data, isLoading, isLoadingError: isError } = useUserVideoAccess(userId);
   const logs = data?.logs ?? [];
   const manyIps = (data?.distinctIps ?? 0) >= 3;
 

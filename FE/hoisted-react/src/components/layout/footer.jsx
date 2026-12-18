@@ -35,7 +35,7 @@ export function Footer() {
   const { data } = useQuery({
     queryKey: ['home'],
     queryFn: () => api.get('/api/home').then((r) => r.data),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60_000,
   });
   const categories = (data?.categories ?? []).filter((c) => Number(c.count) > 0).slice(0, 6);
 

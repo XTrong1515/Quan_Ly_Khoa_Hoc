@@ -5,6 +5,7 @@ import { ResponsiveContainer, LineChart, Line } from 'recharts';
 import { Download, Plus, Wallet, Users as UsersIcon, GraduationCap, Hourglass } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { AdminPageHeader } from '@/components/admin/page-header.jsx';
 import { WorkQueue } from '@/components/admin/work-queue.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
@@ -64,7 +65,7 @@ function useDashboard(range) {
   return useQuery({
     queryKey: ['admin-dashboard', range],
     queryFn: () => api.get('/api/admin/dashboard', { params: { range } }).then(r => r.data),
-    staleTime: 60_000,
+    ...LIVE,
     placeholderData: keepPreviousData,
   });
 }

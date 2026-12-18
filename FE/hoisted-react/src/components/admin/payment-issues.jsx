@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { formatVND, paymentLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -26,9 +27,10 @@ export function invalidateOrders(qc) {
 export function PaymentIssues() {
   const [status, setStatus] = useState('open');
   const [resolving, setResolving] = useState(null);
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['payment-issues', status],
     queryFn: () => api.get('/api/admin/payment-issues', { params: { status } }).then((r) => r.data.issues),
+    ...LIVE,
   });
 
   return (

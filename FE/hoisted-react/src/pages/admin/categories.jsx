@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
 
 /* ── Config ─────────────────────────────────────────────────────── */
@@ -25,7 +26,7 @@ function useCategories() {
   return useQuery({
     queryKey: ['admin-categories'],
     queryFn: () => api.get('/api/admin/categories').then(r => r.data),
-    staleTime: 30_000,
+    ...LIVE,
   });
 }
 
@@ -50,7 +51,7 @@ export default function AdminCategoriesPage() {
   const [errors, setErrors]       = useState({});
   const [saving, setSaving]       = useState(false);
 
-  const { data, isLoading, isError, refetch } = useCategories();
+  const { data, isLoading, isLoadingError: isError, refetch } = useCategories();
   const categories  = data?.categories ?? [];
   const totalCourses = categories.reduce((s, c) => s + (c.courseCount ?? 0), 0);
 
