@@ -14,6 +14,18 @@ const VALID = {
   bio: 'Mình làm frontend 5 năm tại các công ty sản phẩm, từng đào tạo nội bộ cho 20+ bạn junior về JavaScript và React.',
   portfolioUrl: 'https://github.com/example',
   courseIdea: 'Khóa React Hooks từ cơ bản tới nâng cao, có dự án thực tế.',
+  profile: {
+    fullName: 'Nguyễn Văn An', phone: '0912 345 678', birthYear: 1995, location: 'Hà Nội',
+    education: [{ school: 'ĐH Bách khoa Hà Nội', degree: 'Kỹ sư', major: 'Công nghệ thông tin', from: 2013, to: 2018 }],
+    experience: [
+      { company: 'Công ty A', position: 'Frontend Developer', from: '2018-07', to: '2021-03', description: 'Làm React.' },
+      { company: 'Công ty B', position: 'Senior Frontend', from: '2021-04', to: null },
+    ],
+    skills: [{ name: 'JavaScript', level: 'expert' }, { name: 'React', level: 'good' }],
+    certificates: [{ name: 'AWS Cloud Practitioner', issuer: 'Amazon', year: 2023, url: 'https://aws.amazon.com/verify/x' }],
+    teaching: 'Mentor nội bộ 2 năm.',
+    links: { github: 'https://github.com/example', linkedin: '', website: '', video: '' },
+  },
 };
 const submit = (u, body = VALID) => request(app).post('/api/instructor-applications').set(authHeader(u)).send(body);
 const me = (u) => request(app).get('/api/instructor-applications/me').set(authHeader(u));
@@ -28,6 +40,13 @@ describe('Học viên nộp đơn làm giảng viên', () => {
     ['thiếu chuyên môn', { expertise: '' }],
     ['link không phải http(s)', { portfolioUrl: 'javascript:alert(1)' }],
     ['link sai định dạng', { portfolioUrl: 'không phải link' }],
+    ['thiếu hồ sơ năng lực', { profile: undefined }],
+    ['SĐT sai', { profile: { ...VALID.profile, phone: '12345' } }],
+    ['không có học vấn lẫn kinh nghiệm', { profile: { ...VALID.profile, education: [], experience: [] } }],
+    ['chưa có kỹ năng', { profile: { ...VALID.profile, skills: [] } }],
+    ['kinh nghiệm kết thúc trước khi bắt đầu', { profile: { ...VALID.profile, experience: [{ company: 'Cty C', position: 'Dev', from: '2020-05', to: '2019-01' }] } }],
+    ['link chứng chỉ không phải http', { profile: { ...VALID.profile, certificates: [{ name: 'Cert X', url: 'javascript:alert(1)' }] } }],
+    ['kỹ năng trùng', { profile: { ...VALID.profile, skills: [{ name: 'React', level: 'good' }, { name: 'react', level: 'basic' }] } }],
   ])('%s → 400', async (_l, patch) => {
     expect((await submit(await createUser(), { ...VALID, ...patch })).status).toBe(400);
   });
@@ -60,8 +79,14 @@ describe('Admin duyệt đơn', () => {
     const id = await appIdOf(user);
     expect((await request(app).put(`/api/admin/instructor-applications/${id}/approve`).set(authHeader(admin))).status).toBe(200);
 
-    const [[u]] = await pool.query('SELECT role, headline, bio FROM users WHERE id = ?', [user.id]);
-    expect(u).toEqual({ role: 'INSTRUCTOR', headline: VALID.headline, bio: VALID.bio });
+    const [[u]] = await pool.query('SELECT role, headline, bio, phone, public_profile AS cv FROM users WHERE id = ?', [user.id]);
+    expect(u).toMatchObject({ role: 'INSTRUCTOR', headline: VALID.headline, bio: VALID.bio, phone: '0912345678' });
+    // CV công khai: không có SĐT, năm sinh, nơi ở; kinh nghiệm mới nhất (đang làm) lên đầu
+    expect(Object.keys(u.cv).sort()).toEqual(['certificates', 'education', 'experience', 'links', 'skills']);
+    expect(u.cv.experience.map((e) => e.company)).toEqual(['Công ty B', 'Công ty A']);
+    const pub = await request(app).get(`/api/instructors/${user.id}`);
+    expect(pub.body.instructor.cv.skills).toEqual(VALID.profile.skills);
+    expect(JSON.stringify(pub.body)).not.toMatch(/0912|1995|"location"|"phone"|"birthYear"/);
     const [[n]] = await pool.query("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND type = 'application_approved'", [user.id]);
     expect(n.n).toBe(1);
 
@@ -114,7 +139,7 @@ describe('CV đính kèm (PDF)', () => {
   const PDF = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF');
   const submitCv = (u, buffer, filename, extra = {}) => {
     const r = request(app).post('/api/instructor-applications').set(authHeader(u));
-    for (const [k, v] of Object.entries({ ...VALID, ...extra })) r.field(k, v);
+    for (const [k, v] of Object.entries({ ...VALID, ...extra })) r.field(k, typeof v === 'object' ? JSON.stringify(v) : v);
     return buffer ? r.attach('cv', buffer, { filename, contentType: 'application/pdf' }) : r;
   };
   let admin;

@@ -42,7 +42,7 @@ async function profile(req, res) {
 
   try {
     const [[user]] = await pool.query(
-      `SELECT id, full_name AS name, avatar_url AS avatar, headline, bio, role, created_at AS joinedAt
+      `SELECT id, full_name AS name, avatar_url AS avatar, headline, bio, public_profile AS cv, role, created_at AS joinedAt
        FROM users WHERE id = ? AND status = 'ACTIVE' AND role IN ('INSTRUCTOR', 'ADMIN')`,
       [id],
     );

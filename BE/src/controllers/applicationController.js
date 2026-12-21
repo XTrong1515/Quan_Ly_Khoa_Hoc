@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const pool = require('../config/db');
 const storage = require('../utils/storage');
 const { createNotification } = require('./notificationController');
+const { parseProfile, publicPart } = require('../services/instructor-profile');
 
 /*
  * Đơn đăng ký làm giảng viên: USER nộp đơn → admin duyệt (role → INSTRUCTOR) hoặc từ chối kèm lý do.
@@ -48,10 +49,13 @@ function parseApplication(body = {}) {
   const idea = typeof body.courseIdea === 'string' ? body.courseIdea.trim() : '';
   if (idea.length > 2000) return { error: 'Ý tưởng khóa học tối đa 2000 ký tự' };
   data.courseIdea = idea || null;
+  const { profile, error } = parseProfile(body.profile);
+  if (error) return { error };
+  data.profile = profile;
   return { data };
 }
 
-const COLUMNS = `a.id, a.headline, a.expertise, a.bio, a.portfolio_url AS portfolioUrl, a.course_idea AS courseIdea, a.cv_name AS cvName,
+const COLUMNS = `a.id, a.headline, a.expertise, a.bio, a.portfolio_url AS portfolioUrl, a.course_idea AS courseIdea, a.profile, a.cv_name AS cvName,
   a.status, a.admin_note AS adminNote, a.reviewed_at AS reviewedAt, a.created_at AS createdAt`;
 
 /* ══════════════════════ Người dùng ══════════════════════ */
@@ -111,16 +115,16 @@ async function submitApplication(req, res) {
     }
 
     const [r] = await pool.query(
-      `INSERT INTO instructor_applications (user_id, headline, expertise, bio, portfolio_url, course_idea, cv_key, cv_name)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [req.user.id, data.headline, data.expertise, data.bio, data.portfolioUrl, data.courseIdea, cv.cv_key, cv.cv_name],
+      `INSERT INTO instructor_applications (user_id, headline, expertise, bio, portfolio_url, course_idea, profile, cv_key, cv_name)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [req.user.id, data.headline, data.expertise, data.bio, data.portfolioUrl, data.courseIdea, JSON.stringify(data.profile), cv.cv_key, cv.cv_name],
     );
     uploadedKey = null;
     const [admins] = await pool.query("SELECT id FROM users WHERE role = 'ADMIN' AND status = 'ACTIVE'");
     await Promise.all(admins.map(({ id }) => createNotification(id, {
       type: 'instructor_application',
       title: 'Đơn đăng ký giảng viên mới',
-      body: `${user.full_name} — ${data.expertise}`,
+      body: `${data.profile.fullName} — ${data.expertise}`,
       link: '/admin/instructor-applications',
     })));
     return res.status(201).json({ id: r.insertId });
@@ -185,13 +189,16 @@ async function approveApplication(req, res) {
     );
     if (!upd.affectedRows) { await conn.rollback(); return res.status(409).json({ message: 'Đơn không ở trạng thái chờ duyệt' }); }
 
-    const [[app]] = await conn.query('SELECT user_id, headline, bio FROM instructor_applications WHERE id = ?', [id]);
-    // Chỉ nâng USER → INSTRUCTOR (không hạ quyền ADMIN); giữ headline / bio đã có nếu người dùng tự điền trước
+    const [[app]] = await conn.query('SELECT user_id, headline, bio, profile FROM instructor_applications WHERE id = ?', [id]);
+    // Chỉ nâng USER → INSTRUCTOR (không hạ quyền ADMIN); giữ headline / bio / SĐT đã có nếu người dùng tự điền trước.
+    // Phần CV công khai (không SĐT, năm sinh, nơi ở) lấy theo đơn vừa duyệt; đơn cũ không có CV có cấu trúc thì giữ nguyên.
+    const pub = publicPart(app.profile);
     await conn.query(
       `UPDATE users SET role = IF(role = 'USER', 'INSTRUCTOR', role),
-              headline = COALESCE(headline, ?), bio = COALESCE(NULLIF(bio, ''), ?)
+              headline = COALESCE(headline, ?), bio = COALESCE(NULLIF(bio, ''), ?),
+              phone = COALESCE(NULLIF(phone, ''), ?), public_profile = COALESCE(?, public_profile)
        WHERE id = ?`,
-      [app.headline, app.bio, app.user_id],
+      [app.headline, app.bio, app.profile?.phone ?? null, pub ? JSON.stringify(pub) : null, app.user_id],
     );
     await conn.commit();
 

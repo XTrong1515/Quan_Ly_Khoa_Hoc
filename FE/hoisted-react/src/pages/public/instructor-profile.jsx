@@ -12,6 +12,7 @@ import { api } from '@/lib/api';
 import { BROWSE } from '@/lib/live';
 import { compactCount, formatPrice, hasRating, levelLabel, timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { InstructorCv } from '@/components/instructor-cv.jsx';
 
 /** Trang công khai của giảng viên: giới thiệu, các khóa đã xuất bản kèm danh sách bài, đánh giá của học viên. */
 export default function InstructorProfilePage() {
@@ -80,6 +81,13 @@ export default function InstructorProfilePage() {
           {instructor.bio?.trim() || 'Giảng viên chưa viết phần giới thiệu.'}
         </p>
       </section>
+
+      {instructor.cv && (
+        <section aria-labelledby="cv" className="mt-12">
+          <h2 id="cv" className="font-display text-[20px] font-semibold text-ink">Kinh nghiệm và chuyên môn</h2>
+          <InstructorCv cv={instructor.cv} className="mt-5 max-w-[80ch]" />
+        </section>
+      )}
 
       <section aria-labelledby="courses" className="mt-12">
         <h2 id="courses" className="font-display text-[20px] font-semibold text-ink">Khóa học đã xuất bản</h2>

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
+import { InstructorCv } from '@/components/instructor-cv.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
@@ -69,7 +70,21 @@ export default function AdminInstructorApplicationsPage() {
             </div>
             <p className="mt-3 text-[14px] text-ink font-medium">{a.headline}</p>
             <p className="text-[13px] text-accent mt-0.5">{a.expertise}</p>
+            {a.profile && (
+              <p className="mt-2 text-[13px] text-ink-2">
+                <b className="text-ink">{a.profile.fullName}</b>
+                {[a.profile.phone, a.profile.birthYear && `sinh ${a.profile.birthYear}`, a.profile.location].filter(Boolean).map((x) => ` · ${x}`).join('')}
+              </p>
+            )}
             <p className="mt-2 text-[13px] text-ink-2 whitespace-pre-line leading-relaxed">{a.bio}</p>
+            {a.profile && (
+              <details className="mt-3 rounded-sm border border-edge bg-bg px-4 py-3" open={a.status === 'PENDING'}>
+                <summary className="cursor-pointer text-[13px] font-semibold text-ink">
+                  Hồ sơ năng lực · {a.profile.experience.length} công việc, {a.profile.education.length} học vấn, {a.profile.skills.length} kỹ năng, {a.profile.certificates.length} chứng chỉ
+                </summary>
+                <InstructorCv cv={a.profile} className="mt-4" />
+              </details>
+            )}
             {a.courseIdea && <p className="mt-2 text-[13px] text-ink-3"><b className="text-ink-2">Ý tưởng khóa học:</b> {a.courseIdea}</p>}
             {a.cvName && (
               <p className="mt-3">
