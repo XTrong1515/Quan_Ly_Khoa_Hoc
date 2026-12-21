@@ -2,7 +2,7 @@
  * Runner tùy chọn: chấm qua Judge0 (tự host hoặc RapidAPI) — bật bằng CODE_RUNNER=judge0 + JUDGE0_URL.
  * Code học viên + harness đọc tham số từ stdin, in kết quả JSON sau marker; mỗi test = 1 submission (gửi theo lô).
  */
-const { UNDEFINED, parseActual, deepEqual, summarize } = require('./compare');
+const { UNDEFINED, parseActual, matches, summarize } = require('./compare');
 
 const MARKER = '__HOISTED_RESULT__';
 const POLL_MS = 500;
@@ -43,7 +43,7 @@ const harness = (code, functionName) => `${code}
 })().catch((e) => { process.stderr.write(String(e && e.message || e)); process.exit(1); });
 `;
 
-function toResult(sub, test) {
+function toResult(sub, test, compareMode) {
   const stdout = unb64(sub.stdout);
   const idx = stdout.lastIndexOf(MARKER);
   const logs = (idx >= 0 ? stdout.slice(0, idx) : stdout).split('\n').filter(Boolean).slice(0, 50);
@@ -52,7 +52,8 @@ function toResult(sub, test) {
 
   if (statusId === 3 && idx >= 0) {
     const actual = parseActual(stdout.slice(idx + MARKER.length));
-    const passed = deepEqual(actual, test.expected);
+    if (test.noCheck) return { passed: true, status: 'RAN', actual, error: null, timeMs, logs };
+    const passed = matches(actual, test.expected, compareMode);
     return { passed, status: passed ? 'PASSED' : 'WRONG_ANSWER', actual, error: null, timeMs, logs };
   }
   if (statusId === 5) return { passed: false, status: 'TIME_LIMIT', actual: undefined, error: 'Quá thời gian cho phép', timeMs, logs };
@@ -61,7 +62,7 @@ function toResult(sub, test) {
   return { passed: false, status: 'RUNTIME_ERROR', actual: undefined, error, timeMs, logs };
 }
 
-async function runTests({ code, functionName, tests, timeLimitMs = 1000 }) {
+async function runTests({ code, functionName, tests, timeLimitMs = 1000, compareMode = 'exact' }) {
   const cfg = config();
   const started = Date.now();
   const language_id = await getLanguageId(cfg);
@@ -88,7 +89,7 @@ async function runTests({ code, functionName, tests, timeLimitMs = 1000 }) {
     if (!res.ok) throw new Error(`Judge0 poll HTTP ${res.status}`);
     const { submissions } = await res.json();
     if (submissions.every((s) => s.status?.id > 2)) { // 1 = In Queue, 2 = Processing
-      const results = submissions.map((s, idx) => toResult(s, tests[idx]));
+      const results = submissions.map((s, idx) => toResult(s, tests[idx], compareMode));
       const compile = results.find((r) => r.status === 'COMPILE_ERROR');
       if (compile) return { status: 'COMPILE_ERROR', passed: 0, total: tests.length, timeMs: Date.now() - started, error: compile.error, results: [] };
       return summarize(results, Date.now() - started);

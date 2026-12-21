@@ -64,7 +64,11 @@ async function courseAnalytics(req, res) {
     const [exRows] = await pool.query(
       `SELECT e.lesson_id AS lessonId, COUNT(s.id) AS submissions,
               COUNT(DISTINCT s.user_id) AS tried,
-              COUNT(DISTINCT CASE WHEN s.status = 'ACCEPTED' THEN s.user_id END) AS solved
+              COUNT(DISTINCT CASE WHEN s.status = 'ACCEPTED' THEN s.user_id END) AS solved,
+              (SELECT AVG(b.best) FROM (
+                 SELECT MAX(s2.passed / NULLIF(s2.total, 0)) AS best FROM code_submissions s2
+                 WHERE s2.exercise_id = e.id AND s2.user_id IN (SELECT user_id FROM enrollments WHERE course_id = l.course_id)
+                 GROUP BY s2.user_id) b) AS avgBest
        FROM coding_exercises e
        JOIN lessons l ON l.id = e.lesson_id
        LEFT JOIN code_submissions s ON s.exercise_id = e.id
@@ -99,6 +103,8 @@ async function courseAnalytics(req, res) {
           submissions: Number(x.submissions),
           tried: Number(x.tried),
           solveRate: rate(Number(x.solved), Number(x.tried)),
+          // Điểm trung bình (theo số test đúng) — lấy bài tốt nhất của mỗi người
+          avgScore: x.avgBest === null ? null : Math.round(Number(x.avgBest) * 100),
         } : null,
       };
     });

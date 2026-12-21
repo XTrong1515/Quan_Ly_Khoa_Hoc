@@ -24,6 +24,7 @@ function workerMain() {
     skipLibCheck: true,
     types: [],
     newLine: ts.NewLineKind.LineFeed,
+    sourceMap: true, // để đổi số dòng lỗi lúc chạy (trong JS đã biên dịch) về dòng trong code TypeScript của học viên
   };
   const libDir = path.normalize(path.dirname(require.resolve('typescript/lib/lib.d.ts')));
   // TS đưa đường dẫn dạng "D:/…/lib.es5.d.ts" — chuẩn hóa rồi chỉ cho đọc file trong thư mục lib của TypeScript
@@ -42,6 +43,7 @@ function workerMain() {
 
   function compile(code) {
     let js = '';
+    let mappings = '';
     const host = {
       getSourceFile(fileName, languageVersion) {
         if (fileName === FILE) return ts.createSourceFile(fileName, code, languageVersion, true);
@@ -56,7 +58,10 @@ function workerMain() {
       },
       getDefaultLibFileName: () => path.join(libDir, 'lib.es2022.d.ts'),
       getDefaultLibLocation: () => libDir,
-      writeFile: (name, text) => { if (name.endsWith('.js')) js = text; },
+      writeFile: (name, text) => {
+        if (name.endsWith('.js')) js = text;
+        else if (name.endsWith('.js.map')) mappings = JSON.parse(text).mappings;
+      },
       getCurrentDirectory: () => '/',
       getDirectories: () => [],
       fileExists: (f) => f === FILE || f === SANDBOX || Boolean(inLib(f) && ts.sys.fileExists(inLib(f))),
@@ -81,7 +86,7 @@ function workerMain() {
         };
       });
     if (!errors.length) program.emit(file);
-    return { js, errors };
+    return { js, errors, mappings };
   }
 
   parentPort.on('message', ({ id, code }) => {
@@ -137,6 +142,43 @@ function compileTypeScript(code) {
   });
 }
 
+/* ── Source map: dòng JS → dòng TS ─────────────────────────── */
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Giải một đoạn VLQ base64 ("AAAA") → mảng số. */
+function decodeVlq(segment) {
+  const out = [];
+  let value = 0; let shift = 0;
+  for (const ch of segment) {
+    const digit = B64.indexOf(ch);
+    if (digit < 0) return out;
+    value += (digit & 31) << shift;
+    if (digit & 32) { shift += 5; continue; }
+    out.push(value & 1 ? -(value >> 1) : value >> 1);
+    value = 0; shift = 0;
+  }
+  return out;
+}
+
+/**
+ * Trường "mappings" của source map → lineMap[dòng JS (từ 1)] = dòng TS (từ 1).
+ * Dòng nguồn trong mappings là số tương đối cộng dồn qua cả file; lấy đoạn đầu tiên có nguồn của mỗi dòng JS.
+ */
+function lineMapOf(mappings) {
+  const map = [];
+  let srcLine = 0;
+  String(mappings ?? '').split(';').forEach((line, i) => {
+    for (const seg of line.split(',')) {
+      if (!seg) continue;
+      const f = decodeVlq(seg);
+      if (f.length < 4) continue;
+      srcLine += f[2];
+      if (map[i + 1] === undefined) map[i + 1] = srcLine + 1;
+    }
+  });
+  return map;
+}
+
 /** Lỗi biên dịch → 1 dòng cho học viên: "Dòng 3: Type 'string' is not assignable… (TS2322)". */
 const formatTsErrors = (errors) => errors
   .map((e) => `${e.line ? `Dòng ${e.line}: ` : ''}${e.message} (TS${e.code})`)
@@ -147,4 +189,4 @@ async function closeCompiler() {
   if (worker) { const w = worker; worker = null; await w.terminate(); }
 }
 
-module.exports = { compileTypeScript, formatTsErrors, closeCompiler };
+module.exports = { compileTypeScript, formatTsErrors, closeCompiler, lineMapOf };

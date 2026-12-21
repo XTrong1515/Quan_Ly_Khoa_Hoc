@@ -119,7 +119,7 @@ export default function CourseAnalyticsPage({ apiBase = '/api/instructor', backT
                           {l.quiz ? (l.quiz.takers ? `${pct(l.quiz.passRate)} người đạt · điểm TB ${l.quiz.avgScore} (đạt ≥ ${l.quiz.passScore})` : 'chưa ai làm') : '—'}
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[12px] text-ink-2 tabular-nums">
-                          {l.exercise ? (l.exercise.tried ? `${pct(l.exercise.solveRate)} của ${l.exercise.tried} người` : 'chưa ai làm') : '—'}
+                          {l.exercise ? (l.exercise.tried ? `${pct(l.exercise.solveRate)} của ${l.exercise.tried} người giải được${l.exercise.avgScore !== null ? ` · điểm TB ${l.exercise.avgScore}` : ''}` : 'chưa ai làm') : '—'}
                         </td>
                       </tr>
                     ))}

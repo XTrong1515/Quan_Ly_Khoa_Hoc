@@ -230,7 +230,7 @@ describe('API bài tập', () => {
       const res = await request(app).post(`/api/lessons/${lesson.id}/exercise/submit`).set(H(student)).send({ code });
       expect(res.body.status).toBe('WRONG_ANSWER');
       const hidden = res.body.results.find((r) => r.hidden);
-      expect(hidden).toEqual({ index: 3, hidden: true, passed: false, status: 'WRONG_ANSWER', timeMs: expect.any(Number) });
+      expect(hidden).toEqual({ index: 3, name: null, hidden: true, passed: false, status: 'WRONG_ANSWER', line: null, timeMs: expect.any(Number) });
       expect(res.body.lessonCompleted).toBe(false);
     });
 

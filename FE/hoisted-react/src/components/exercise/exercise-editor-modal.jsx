@@ -14,12 +14,19 @@ const inputCls = 'field';
 const labelCls = 'field-label';
 
 const EMPTY = {
-  title: '', functionName: 'solve', timeLimitMs: 1000, language: 'javascript',
+  title: '', functionName: 'solve', timeLimitMs: 1000, language: 'javascript', compareMode: 'exact', hints: [],
   descriptionMd: '## Đề bài\n\nViết hàm `solve(...)` …\n\n## Ví dụ\n\n',
   starterCode: 'function solve() {\n  // Viết code của bạn ở đây\n}\n',
   solutionCode: '',
-  tests: [{ input: '[]', expected: 'null', hidden: false }],
+  tests: [{ input: '[]', expected: 'null', hidden: false, name: '' }],
 };
+
+const COMPARE_OPTIONS = [
+  ['exact', 'Chính xác', 'Kết quả phải bằng đúng expected (mặc định)'],
+  ['float', 'Số thực (sai số 1e-6)', 'Cho phép lệch nhỏ khi làm tròn số thực: 0.1 + 0.2 vẫn bằng 0.3'],
+  ['unordered', 'Mảng không cần thứ tự', 'Đề "trả về theo thứ tự bất kỳ": [2, 1] cũng đúng khi expected là [1, 2]'],
+];
+const MAX_HINTS = 5;
 
 /** Soạn bài tập lập trình cho 1 bài học (admin / giảng viên — cùng API qua apiBase). */
 export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
@@ -36,7 +43,9 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
 
   useEffect(() => {
     if (isLoading || form) return;
-    setForm(data?.exercise ? { ...data.exercise } : { ...EMPTY, title: lesson.title });
+    setForm(data?.exercise
+      ? { ...data.exercise, compareMode: data.exercise.compareMode ?? 'exact', hints: data.exercise.hints ?? [] }
+      : { ...EMPTY, title: lesson.title });
   }, [data, isLoading, form, lesson.title]);
 
   const [dirty, setDirty]       = useState(false);
@@ -45,8 +54,9 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
 
   const payload = () => ({
     title: form.title, functionName: form.functionName, timeLimitMs: Number(form.timeLimitMs), language: form.language ?? 'javascript',
+    compareMode: form.compareMode ?? 'exact', hints: (form.hints ?? []).map((h) => h.trim()).filter(Boolean),
     descriptionMd: form.descriptionMd, starterCode: form.starterCode, solutionCode: form.solutionCode,
-    testCases: form.tests.map((t) => ({ input: t.input, expected: t.expected, hidden: !!t.hidden })),
+    testCases: form.tests.map((t) => ({ input: t.input, expected: t.expected, hidden: !!t.hidden, name: t.name ?? '' })),
   });
 
   const validate = async () => {
@@ -115,6 +125,14 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
                 <input id="exercise-limit" type="number" min="100" max="5000" value={form.timeLimitMs} onChange={(e) => set('timeLimitMs')(e.target.value)} className={inputCls} /></div>
             </div>
 
+            <div className="grid sm:grid-cols-[220px_1fr] gap-3 items-start">
+              <div><label htmlFor="exercise-compare" className={labelCls}>Cách so kết quả</label>
+                <select id="exercise-compare" value={form.compareMode ?? 'exact'} onChange={(e) => set('compareMode')(e.target.value)} className={inputCls}>
+                  {COMPARE_OPTIONS.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+                </select></div>
+              <p className="text-[12px] text-ink-3 sm:pt-6">{COMPARE_OPTIONS.find(([v]) => v === (form.compareMode ?? 'exact'))?.[2]}</p>
+            </div>
+
             <div><label htmlFor="exercise-desc" className={labelCls}>Đề bài (Markdown) *</label>
               <textarea id="exercise-desc" value={form.descriptionMd} onChange={(e) => set('descriptionMd')(e.target.value)} rows={6}
                 className={cn(inputCls, 'font-mono text-[13px] resize-y')} /></div>
@@ -126,7 +144,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
                   <div className="border border-edge rounded-lg overflow-hidden"><CodeEditor ariaLabel="Code mẫu cho học viên" value={form.starterCode} onChange={set('starterCode')} height="160px" language={form.language} /></div>
                 </div>
                 <div>
-                  <p className={labelCls} aria-hidden="true">Lời giải (ẩn — dùng để kiểm tra đề)</p>
+                  <p className={labelCls} aria-hidden="true">Lời giải mẫu (kiểm tra đề · mở cho học viên sau khi họ giải đúng)</p>
                   <div className="border border-edge rounded-lg overflow-hidden"><CodeEditor ariaLabel="Lời giải (ẩn — dùng để kiểm tra đề)" value={form.solutionCode} onChange={set('solutionCode')} height="160px" language={form.language} /></div>
                 </div>
               </div>
@@ -134,16 +152,17 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
 
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <p className={labelCls}>Test case — input là mảng tham số JSON, expected là JSON</p>
-                <button type="button" onClick={() => set('tests')([...form.tests, { input: '[]', expected: 'null', hidden: true }])}
+                <p className={labelCls}>Test case — input là mảng tham số JSON, expected là JSON, tên trường hợp hiện cho học viên cả khi test ẩn</p>
+                <button type="button" onClick={() => set('tests')([...form.tests, { input: '[]', expected: 'null', hidden: true, name: '' }])}
                   className="flex items-center gap-1 font-mono text-[11px] text-accent hover:underline"><Plus className="w-3 h-3" /> Thêm test</button>
               </div>
               <div className="space-y-2">
                 {form.tests.map((t, i) => (
-                  <div key={i} className="grid grid-cols-[28px_1fr_1fr_auto_auto] gap-2 items-center">
+                  <div key={i} className="grid grid-cols-[28px_1fr_1fr_1fr_auto_auto] gap-2 items-center">
                     <span className="font-mono text-[11px] text-ink-3 text-right">#{i + 1}</span>
                     <input aria-label={`Test ${i + 1}: input (mảng tham số JSON)`} value={t.input} onChange={(e) => setTest(i, 'input', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="[1, 2]" />
                     <input aria-label={`Test ${i + 1}: expected (JSON)`} value={t.expected} onChange={(e) => setTest(i, 'expected', e.target.value)} className={cn(inputCls, 'font-mono text-[12px]')} placeholder="3" />
+                    <input aria-label={`Test ${i + 1}: tên trường hợp (vd mảng rỗng)`} value={t.name ?? ''} maxLength={100} onChange={(e) => setTest(i, 'name', e.target.value)} className={cn(inputCls, 'text-[12px]')} placeholder="Tên: mảng rỗng, số âm…" />
                     <label className="flex items-center gap-1 text-[12px] text-ink-2 cursor-pointer whitespace-nowrap">
                       <input type="checkbox" checked={!!t.hidden} onChange={(e) => setTest(i, 'hidden', e.target.checked)} className="accent-accent" /> Ẩn
                     </label>
@@ -152,6 +171,29 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
                       className="p-1 rounded text-ink-3 hover:text-danger hover:bg-danger/10 disabled:opacity-30"><Trash2 className="w-3.5 h-3.5" /></button>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <p className={labelCls}>Gợi ý theo bậc (không bắt buộc) — học viên mở lần lượt, gợi ý sau cụ thể hơn gợi ý trước</p>
+                {(form.hints?.length ?? 0) < MAX_HINTS && (
+                  <button type="button" onClick={() => set('hints')([...(form.hints ?? []), ''])}
+                    className="flex items-center gap-1 font-mono text-[11px] text-accent hover:underline"><Plus className="w-3 h-3" /> Thêm gợi ý</button>
+                )}
+              </div>
+              <div className="space-y-2">
+                {(form.hints ?? []).map((h, i) => (
+                  <div key={i} className="grid grid-cols-[28px_1fr_auto] gap-2 items-start">
+                    <span className="font-mono text-[11px] text-ink-3 text-right pt-2">{i + 1}</span>
+                    <textarea aria-label={`Gợi ý ${i + 1}`} value={h} maxLength={500} rows={2}
+                      onChange={(e) => set('hints')(form.hints.map((x, j) => (j === i ? e.target.value : x)))}
+                      className={cn(inputCls, 'text-[13px] resize-y')} placeholder={i === 0 ? 'Vd: Nghĩ xem cần duyệt mảng mấy lần?' : 'Gợi ý cụ thể hơn…'} />
+                    <button type="button" aria-label={`Xóa gợi ý ${i + 1}`} onClick={() => set('hints')(form.hints.filter((_, j) => j !== i))}
+                      className="p-1 mt-1.5 rounded text-ink-3 hover:text-danger hover:bg-danger/10"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                ))}
+                {!form.hints?.length && <p className="text-[12px] text-ink-3">Chưa có gợi ý. Học viên vẫn có "AI nhận xét" — gợi ý của bạn dùng được cả khi AI không khả dụng.</p>}
               </div>
             </div>
 

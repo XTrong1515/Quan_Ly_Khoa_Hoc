@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-21T05:22:02.713Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-21T05:59:10.307Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -138,6 +138,8 @@ CREATE TABLE `coding_exercises` (
   `function_name` varchar(100) NOT NULL,
   `language` enum('javascript','typescript') NOT NULL DEFAULT 'javascript' COMMENT 'typescript = kiểm tra kiểu + biên dịch trước khi chạy',
   `time_limit_ms` int NOT NULL DEFAULT '1000',
+  `compare_mode` enum('exact','float','unordered') NOT NULL DEFAULT 'exact' COMMENT 'cách so kết quả với expected',
+  `hints` json DEFAULT NULL COMMENT 'gợi ý theo bậc (mảng chuỗi)',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -253,6 +255,7 @@ CREATE TABLE `exercise_test_cases` (
   `exercise_id` int NOT NULL,
   `input_json` text NOT NULL,
   `expected_json` text NOT NULL,
+  `name` varchar(100) DEFAULT NULL COMMENT 'tên trường hợp, hiện cả với test ẩn',
   `is_hidden` tinyint(1) NOT NULL DEFAULT '0',
   `order_index` int NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`),

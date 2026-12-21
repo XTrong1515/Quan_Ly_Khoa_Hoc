@@ -9,7 +9,7 @@
  * Yêu cầu Node chạy với --no-node-snapshot (Node >= 20).
  */
 const ivm = require('isolated-vm');
-const { UNDEFINED, parseActual, deepEqual, summarize } = require('./compare');
+const { UNDEFINED, parseActual, matches, summarize } = require('./compare');
 
 const MEMORY_MB      = Number(process.env.CODE_RUNNER_MEMORY_MB) || 64;
 const MAX_CONCURRENT = Number(process.env.CODE_RUNNER_CONCURRENCY) || 4;
@@ -47,6 +47,12 @@ const CONSOLE_SHIM = `
   console.error = console.warn = console.info = console.debug = console.log;
 `;
 
+/** Dòng lỗi trong code học viên: khung đầu tiên của solution.js trong stack (null nếu lỗi nằm ngoài code học viên). */
+const errorLine = (err) => {
+  const m = /solution\.js:(\d+):\d+/.exec(String(err?.stack ?? err?.message ?? ''));
+  return m ? Number(m[1]) : null;
+};
+
 function classifyError(err, isolate) {
   const message = String(err?.message ?? err);
   if (isolate.isDisposed && /memory/i.test(message)) return { status: 'MEMORY_LIMIT', error: 'Vượt giới hạn bộ nhớ' };
@@ -56,7 +62,7 @@ function classifyError(err, isolate) {
 }
 
 /** Chạy 1 test trong context mới của isolate. */
-async function runOne(isolate, script, functionName, test, timeLimitMs) {
+async function runOne(isolate, script, functionName, test, timeLimitMs, compareMode) {
   const logs = [];
   const t0 = Date.now();
   let context;
@@ -90,13 +96,15 @@ async function runOne(isolate, script, functionName, test, timeLimitMs) {
     }
 
     const actual = parseActual(raw);
-    const passed = deepEqual(actual, test.expected);
-    return { passed, status: passed ? 'PASSED' : 'WRONG_ANSWER', actual, error: null, timeMs: Date.now() - t0, logs };
+    // noCheck: input học viên tự nhập mà không có lời giải mẫu để biết kết quả đúng → chỉ chạy, không chấm
+    if (test.noCheck) return { passed: true, status: 'RAN', actual, error: null, line: null, timeMs: Date.now() - t0, logs };
+    const passed = matches(actual, test.expected, compareMode);
+    return { passed, status: passed ? 'PASSED' : 'WRONG_ANSWER', actual, error: null, line: null, timeMs: Date.now() - t0, logs };
   } catch (err) {
     const { status, error } = classifyError(err, isolate);
     // Promise treo / vượt RAM: bỏ isolate này, test sau tạo isolate mới
     if (status !== 'RUNTIME_ERROR' && !isolate.isDisposed) isolate.dispose();
-    return { passed: false, status, actual: undefined, error, timeMs: Date.now() - t0, logs };
+    return { passed: false, status, actual: undefined, error, line: status === 'RUNTIME_ERROR' ? errorLine(err) : null, timeMs: Date.now() - t0, logs };
   } finally {
     if (context && !isolate.isDisposed) context.release();
   }
@@ -106,7 +114,7 @@ async function runOne(isolate, script, functionName, test, timeLimitMs) {
  * @param {{ code: string, functionName: string, tests: {input: any[], expected: any}[], timeLimitMs?: number }} job
  * @returns {Promise<{status, passed, total, timeMs, results, error?}>}
  */
-async function runTests({ code, functionName, tests, timeLimitMs = 1000 }) {
+async function runTests({ code, functionName, tests, timeLimitMs = 1000, compareMode = 'exact' }) {
   return withSlot(async () => {
     const started = Date.now();
     let isolate = null;
@@ -123,9 +131,12 @@ async function runTests({ code, functionName, tests, timeLimitMs = 1000 }) {
       try {
         await ensureIsolate();
       } catch (err) {
+        // "Unexpected token ';' [solution.js:2:13]" → tách số dòng ra trường riêng
+        const first = String(err.message).split('\n')[0];
+        const at = /\s*\[solution\.js:(\d+):\d+\]\s*$/.exec(first);
         return {
           status: 'COMPILE_ERROR', passed: 0, total: tests.length, timeMs: Date.now() - started,
-          error: String(err.message).split('\n')[0].slice(0, 300), results: [],
+          error: (at ? first.slice(0, at.index) : first).slice(0, 300), errorLine: at ? Number(at[1]) : null, results: [],
         };
       }
       for (const test of tests) {
@@ -140,7 +151,7 @@ async function runTests({ code, functionName, tests, timeLimitMs = 1000 }) {
           continue;
         }
         await ensureIsolate();
-        results.push(await runOne(isolate, script, functionName, test, timeLimitMs));
+        results.push(await runOne(isolate, script, functionName, test, timeLimitMs, compareMode));
       }
       return summarize(results, Date.now() - started);
     } finally {

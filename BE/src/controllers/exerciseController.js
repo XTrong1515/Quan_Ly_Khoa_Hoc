@@ -1,6 +1,6 @@
 const pool = require('../config/db');
 const { getRunner, LANGUAGES } = require('../services/code-runner');
-const { FUNCTION_NAME_RE, display } = require('../services/code-runner/compare');
+const { FUNCTION_NAME_RE, COMPARE_MODES, display } = require('../services/code-runner/compare');
 const { completeLesson, unmetRequirement } = require('./lessonProgressController');
 const llm = require('../services/llm');
 const { reviewCode } = require('../services/ai/code-review');
@@ -9,26 +9,31 @@ const { reviewCode } = require('../services/ai/code-review');
  * Bài tập lập trình JS (1 bài tập / bài học).
  * Học viên: route /api/lessons/:id/exercise* đã qua requireEnrollment → req.enrollmentId, req.staffView.
  * Soạn bài: route {apiBase}/lessons/:id/exercise* đã qua requireOwnership('lesson').
- * Test ẩn và lời giải KHÔNG BAO GIỜ gửi xuống phía học viên.
+ * Test ẩn KHÔNG BAO GIỜ gửi xuống phía học viên (chỉ tên trường hợp, nếu người soạn đặt).
+ * Lời giải mẫu chỉ gửi cho học viên ĐÃ giải đúng bài (để so cách làm, như Editorial của LeetCode).
  */
 const MAX_CODE = 20_000;
 const MAX_TESTS = 50;
+const MAX_HINTS = 5;
+const MAX_CUSTOM = 5;
 
 async function loadExercise(lessonId) {
   const [[exercise]] = await pool.query(
     `SELECT id, lesson_id AS lessonId, title, description_md AS descriptionMd, starter_code AS starterCode,
-            solution_code AS solutionCode, function_name AS functionName, language, time_limit_ms AS timeLimitMs
+            solution_code AS solutionCode, function_name AS functionName, language, time_limit_ms AS timeLimitMs,
+            compare_mode AS compareMode, hints
      FROM coding_exercises WHERE lesson_id = ?`,
     [lessonId],
   );
   if (!exercise) return null;
+  exercise.hints = Array.isArray(exercise.hints) ? exercise.hints : [];
   const [rows] = await pool.query(
-    `SELECT id, input_json, expected_json, is_hidden FROM exercise_test_cases
+    `SELECT id, input_json, expected_json, name, is_hidden FROM exercise_test_cases
      WHERE exercise_id = ? ORDER BY order_index ASC, id ASC`,
     [exercise.id],
   );
   exercise.tests = rows.map((r) => ({
-    id: r.id, input: JSON.parse(r.input_json), expected: JSON.parse(r.expected_json), hidden: !!r.is_hidden,
+    id: r.id, input: JSON.parse(r.input_json), expected: JSON.parse(r.expected_json), hidden: !!r.is_hidden, name: r.name || null,
   }));
   return exercise;
 }
@@ -39,18 +44,29 @@ function checkCode(code) {
   return null;
 }
 
-/** Kết quả gửi cho học viên: test ẩn chỉ cho biết đạt / không. */
+/** Điểm theo số test đúng (0–100) — như HackerRank: làm đúng 7/10 trường hợp vẫn thấy mình tiến tới đâu. */
+const scoreOf = (passed, total) => (total ? Math.round((Number(passed) * 100) / Number(total)) : 0);
+
+/**
+ * Kết quả gửi cho học viên: test ẩn chỉ cho biết đạt / không và TÊN trường hợp (vd "mảng rỗng") — không lộ input / expected.
+ * Test học viên tự nhập (custom) có expected lấy từ lời giải mẫu, hoặc không có (noCheck) khi bài chưa có lời giải.
+ */
 function shapeForLearner(run, tests) {
   return {
-    status: run.status, passed: run.passed, total: run.total, timeMs: run.timeMs, error: run.error ?? null,
-    results: run.results.map((r, i) => (tests[i].hidden
-      ? { index: i + 1, hidden: true, passed: r.passed, status: r.status, timeMs: r.timeMs }
-      : {
-          index: i + 1, hidden: false, passed: r.passed, status: r.status, timeMs: r.timeMs,
-          input: tests[i].input.map(display).join(', '), expected: display(tests[i].expected),
-          actual: r.status === 'WRONG_ANSWER' || r.status === 'PASSED' ? display(r.actual) : null,
-          error: r.error, logs: r.logs,
-        })),
+    status: run.status, passed: run.passed, total: run.total, score: scoreOf(run.passed, run.total),
+    timeMs: run.timeMs, error: run.error ?? null, errorLine: run.errorLine ?? null,
+    results: run.results.map((r, i) => {
+      const t = tests[i];
+      const base = { index: i + 1, name: t.name ?? null, passed: r.passed, status: r.status, timeMs: r.timeMs };
+      // Test ẩn: số dòng lỗi trong code CỦA HỌC VIÊN là an toàn (không lộ input / expected)
+      if (t.hidden) return { ...base, hidden: true, line: r.line ?? null };
+      return {
+        ...base, hidden: false, custom: !!t.custom,
+        input: t.input.map(display).join(', '), expected: t.noCheck ? null : display(t.expected),
+        actual: ['WRONG_ANSWER', 'PASSED', 'RAN'].includes(r.status) ? display(r.actual) : null,
+        error: r.error, line: r.line ?? null, logs: r.logs,
+      };
+    }),
   };
 }
 
@@ -59,7 +75,7 @@ function shapeForAuthor(run, tests) {
   return {
     status: run.status, passed: run.passed, total: run.total, timeMs: run.timeMs, error: run.error ?? null,
     results: run.results.map((r, i) => ({
-      index: i + 1, hidden: tests[i].hidden, passed: r.passed, status: r.status, timeMs: r.timeMs,
+      index: i + 1, hidden: tests[i].hidden, name: tests[i].name ?? null, passed: r.passed, status: r.status, timeMs: r.timeMs,
       input: tests[i].input.map(display).join(', '), expected: display(tests[i].expected),
       actual: r.actual === undefined && r.status !== 'PASSED' && r.status !== 'WRONG_ANSWER' ? null : display(r.actual),
       error: r.error, logs: r.logs,
@@ -76,6 +92,7 @@ function runnerFailure(res, err, tag, fallback) {
 
 const runJob = (exercise, code, tests) => getRunner().runTests({
   code, functionName: exercise.functionName, tests, timeLimitMs: exercise.timeLimitMs, language: exercise.language,
+  compareMode: exercise.compareMode ?? 'exact',
 });
 
 /* ══════════════════════ Phía học viên ══════════════════════ */
@@ -87,9 +104,11 @@ async function getForLearner(req, res) {
     if (!exercise) return res.json({ exercise: null });
 
     const [[best]] = await pool.query(
-      "SELECT COUNT(*) AS attempts, MAX(status = 'ACCEPTED') AS solved FROM code_submissions WHERE user_id = ? AND exercise_id = ?",
+      `SELECT COUNT(*) AS attempts, MAX(status = 'ACCEPTED') AS solved, MAX(passed / NULLIF(total, 0)) AS best
+       FROM code_submissions WHERE user_id = ? AND exercise_id = ?`,
       [req.user.id, exercise.id],
     );
+    const solved = !!Number(best.solved);
     const [[last]] = await pool.query(
       'SELECT source_code AS code, status, created_at AS createdAt FROM code_submissions WHERE user_id = ? AND exercise_id = ? ORDER BY id DESC LIMIT 1',
       [req.user.id, exercise.id],
@@ -100,11 +119,17 @@ async function getForLearner(req, res) {
         id: exercise.id, title: exercise.title, descriptionMd: exercise.descriptionMd,
         starterCode: exercise.starterCode, functionName: exercise.functionName, timeLimitMs: exercise.timeLimitMs,
         language: exercise.language,
+        compareMode: exercise.compareMode,
         publicTests: exercise.tests.filter((t) => !t.hidden).map((t, i) => ({
-          index: i + 1, input: t.input.map(display).join(', '), expected: display(t.expected),
+          index: i + 1, name: t.name, input: t.input.map(display).join(', '), expected: display(t.expected),
         })),
         hiddenCount: exercise.tests.filter((t) => t.hidden).length,
-        attempts: Number(best.attempts), solved: !!Number(best.solved),
+        hiddenNames: exercise.tests.filter((t) => t.hidden && t.name).map((t) => t.name),
+        hints: exercise.hints,
+        attempts: Number(best.attempts), solved,
+        bestScore: best.best === null ? null : Math.round(Number(best.best) * 100),
+        // Lời giải mẫu: chỉ sau khi đã giải đúng (hoặc người soạn / admin xem thử)
+        solutionCode: (solved || req.staffView) && exercise.solutionCode?.trim() ? exercise.solutionCode : null,
         lastSubmission: last ?? null,
       },
     });
@@ -114,14 +139,57 @@ async function getForLearner(req, res) {
   }
 }
 
-/* POST /api/lessons/:id/exercise/run  { code } — chỉ chạy test công khai, không lưu */
+/** "[1, 2], 3" (cách ví dụ hiển thị) hoặc "[[1, 2], 3]" → mảng tham số; null nếu không phải JSON. */
+function parseArgs(text, arity) {
+  const raw = String(text ?? '').trim();
+  if (!raw || raw.length > 2000) return null;
+  for (const candidate of [`[${raw}]`, raw]) {
+    try {
+      const v = JSON.parse(candidate);
+      if (Array.isArray(v) && (!arity || v.length === arity)) return v;
+    } catch { /* thử cách viết còn lại */ }
+  }
+  return null;
+}
+
+/**
+ * Input học viên tự nhập (như "Custom testcase" của LeetCode): kết quả đúng lấy bằng cách chạy lời giải mẫu
+ * trên server — học viên chỉ thấy output, không thấy code lời giải. Bài chưa có lời giải → chỉ chạy, không chấm.
+ * Trả { tests } hoặc { error }.
+ */
+async function customTests(exercise, inputs) {
+  if (inputs === undefined) return { tests: [] };
+  if (!Array.isArray(inputs) || inputs.length > MAX_CUSTOM) return { error: `Tối đa ${MAX_CUSTOM} input tự nhập` };
+  const arity = exercise.tests[0]?.input.length;
+  const parsed = [];
+  for (const [i, text] of inputs.entries()) {
+    const input = parseArgs(text, arity);
+    if (!input) {
+      return { error: `Input tự nhập #${i + 1} chưa đúng: ghi các tham số cách nhau bằng dấu phẩy, dạng JSON như ví dụ${arity ? ` (${arity} tham số)` : ''}` };
+    }
+    parsed.push(input);
+  }
+  if (!parsed.length) return { tests: [] };
+  if (!exercise.solutionCode?.trim()) return { tests: parsed.map((input) => ({ input, noCheck: true, custom: true })) };
+
+  const reference = await runJob(exercise, exercise.solutionCode, parsed.map((input) => ({ input, noCheck: true })));
+  const bad = reference.results.findIndex((r) => r.status !== 'RAN');
+  if (bad >= 0) {
+    return { error: `Input tự nhập #${bad + 1} không hợp lệ với đề này (lời giải mẫu cũng không chạy được với input đó)` };
+  }
+  return { tests: parsed.map((input, i) => ({ input, expected: reference.results[i].actual, custom: true })) };
+}
+
+/* POST /api/lessons/:id/exercise/run  { code, customInputs?: string[] } — chạy test công khai (+ input tự nhập), không lưu */
 async function runForLearner(req, res) {
   const codeError = checkCode(req.body?.code);
   if (codeError) return res.status(400).json({ message: codeError });
   try {
     const exercise = await loadExercise(parseInt(req.params.id, 10));
     if (!exercise) return res.status(404).json({ message: 'Bài học không có bài tập' });
-    const tests = exercise.tests.filter((t) => !t.hidden);
+    const custom = await customTests(exercise, req.body.customInputs);
+    if (custom.error) return res.status(400).json({ message: custom.error });
+    const tests = [...exercise.tests.filter((t) => !t.hidden), ...custom.tests];
     if (!tests.length) return res.status(400).json({ message: 'Bài tập không có test công khai — hãy nộp bài' });
     const run = await runJob(exercise, req.body.code, tests);
     return res.json(shapeForLearner(run, tests));
@@ -155,6 +223,7 @@ async function submitForLearner(req, res) {
     return res.json({
       ...shapeForLearner(run, exercise.tests),
       lessonCompleted: !!progress, progressPercent: progress?.progressPercent ?? null,
+      solutionCode: run.status === 'ACCEPTED' && exercise.solutionCode?.trim() ? exercise.solutionCode : null,
     });
   } catch (err) {
     return runnerFailure(res, err, '[exercise/submit]', 'Không chấm được bài lúc này');
@@ -222,7 +291,7 @@ async function mySubmissions(req, res) {
        ORDER BY s.id DESC LIMIT 20`,
       [parseInt(req.params.id, 10), req.user.id],
     );
-    return res.json({ submissions: rows });
+    return res.json({ submissions: rows.map((r) => ({ ...r, score: scoreOf(r.passed, r.total) })) });
   } catch (err) {
     console.error('[exercise/submissions]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -240,6 +309,8 @@ function parseExercisePayload(body = {}) {
   const starterCode = body.starterCode ?? '';
   const solutionCode = body.solutionCode ?? '';
   const language = body.language ?? 'javascript';
+  const compareMode = body.compareMode ?? 'exact';
+  const hints = Array.isArray(body.hints) ? body.hints.map((h) => String(h ?? '').trim()).filter(Boolean) : [];
 
   if (!title || title.length > 255) return { error: 'Tiêu đề bắt buộc (tối đa 255 ký tự)' };
   if (!descriptionMd) return { error: 'Đề bài bắt buộc' };
@@ -247,6 +318,8 @@ function parseExercisePayload(body = {}) {
   if (!LANGUAGES.includes(language)) return { error: 'Ngôn ngữ không hợp lệ (javascript hoặc typescript)' };
   if (!Number.isInteger(timeLimitMs) || timeLimitMs < 100 || timeLimitMs > 5000) return { error: 'Giới hạn thời gian 100–5000 ms' };
   if (String(starterCode).length > MAX_CODE || String(solutionCode).length > MAX_CODE) return { error: 'Code mẫu / lời giải quá dài' };
+  if (!COMPARE_MODES.includes(compareMode)) return { error: 'Cách so kết quả không hợp lệ' };
+  if (hints.length > MAX_HINTS || hints.some((h) => h.length > 500)) return { error: `Tối đa ${MAX_HINTS} gợi ý, mỗi gợi ý tối đa 500 ký tự` };
 
   const raw = Array.isArray(body.testCases) ? body.testCases : [];
   if (!raw.length || raw.length > MAX_TESTS) return { error: `Cần 1–${MAX_TESTS} test case` };
@@ -262,11 +335,13 @@ function parseExercisePayload(body = {}) {
     }
     if (!Array.isArray(input)) return { error: `Test #${i + 1}: input phải là mảng tham số, vd [1, 2]` };
     if (expected === undefined) return { error: `Test #${i + 1}: thiếu expected` };
-    tests.push({ input, expected, hidden: !!t.hidden });
+    const name = String(t.name ?? '').trim();
+    if (name.length > 100) return { error: `Test #${i + 1}: tên trường hợp tối đa 100 ký tự` };
+    tests.push({ input, expected, hidden: !!t.hidden, name: name || null });
   }
   if (!tests.some((t) => !t.hidden)) return { error: 'Cần ít nhất 1 test công khai để học viên chạy thử' };
 
-  return { data: { title, descriptionMd, functionName, language, timeLimitMs, starterCode: String(starterCode), solutionCode: String(solutionCode), tests } };
+  return { data: { title, descriptionMd, functionName, language, timeLimitMs, compareMode, hints, starterCode: String(starterCode), solutionCode: String(solutionCode), tests } };
 }
 
 /* GET {apiBase}/lessons/:id/exercise */
@@ -276,7 +351,7 @@ async function getForAuthor(req, res) {
     return res.json({
       exercise: exercise && {
         ...exercise,
-        tests: exercise.tests.map((t) => ({ input: JSON.stringify(t.input), expected: JSON.stringify(t.expected), hidden: t.hidden })),
+        tests: exercise.tests.map((t) => ({ input: JSON.stringify(t.input), expected: JSON.stringify(t.expected), hidden: t.hidden, name: t.name ?? '' })),
       },
     });
   } catch (err) {
@@ -318,18 +393,20 @@ async function saveForAuthor(req, res) {
   try {
     await conn.beginTransaction();
     await conn.query(
-      `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, language, time_limit_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO coding_exercises (lesson_id, title, description_md, starter_code, solution_code, function_name, language, time_limit_ms, compare_mode, hints)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE title = VALUES(title), description_md = VALUES(description_md),
          starter_code = VALUES(starter_code), solution_code = VALUES(solution_code),
-         function_name = VALUES(function_name), language = VALUES(language), time_limit_ms = VALUES(time_limit_ms)`,
-      [lessonId, data.title, data.descriptionMd, data.starterCode, data.solutionCode, data.functionName, data.language, data.timeLimitMs],
+         function_name = VALUES(function_name), language = VALUES(language), time_limit_ms = VALUES(time_limit_ms),
+         compare_mode = VALUES(compare_mode), hints = VALUES(hints)`,
+      [lessonId, data.title, data.descriptionMd, data.starterCode, data.solutionCode, data.functionName, data.language, data.timeLimitMs,
+        data.compareMode, data.hints.length ? JSON.stringify(data.hints) : null],
     );
     const [[{ id }]] = await conn.query('SELECT id FROM coding_exercises WHERE lesson_id = ?', [lessonId]);
     await conn.query('DELETE FROM exercise_test_cases WHERE exercise_id = ?', [id]);
     await conn.query(
-      'INSERT INTO exercise_test_cases (exercise_id, input_json, expected_json, is_hidden, order_index) VALUES ?',
-      [data.tests.map((t, i) => [id, JSON.stringify(t.input), JSON.stringify(t.expected), t.hidden, i])],
+      'INSERT INTO exercise_test_cases (exercise_id, input_json, expected_json, name, is_hidden, order_index) VALUES ?',
+      [data.tests.map((t, i) => [id, JSON.stringify(t.input), JSON.stringify(t.expected), t.name, t.hidden, i])],
     );
     await conn.commit();
     return res.json({ ok: true, id });
