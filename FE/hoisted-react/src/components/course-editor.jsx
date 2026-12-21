@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { RichContent } from '@/components/rich-content.jsx';
 import { ExerciseEditorModal } from '@/components/exercise/exercise-editor-modal.jsx';
 import { AiQuizGenerator } from '@/components/ai/ai-quiz-generator.jsx';
+import { QuizImportPanel } from '@/components/quiz-import.jsx';
 import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
 import { LessonContentEditor } from '@/components/ai/lesson-content-editor.jsx';
 
@@ -1231,7 +1232,10 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
           {isLoading && <p className="font-mono text-[12px] text-ink-3">Đang tải…</p>}
 
           {!isLoading && (
-            <AiQuizGenerator apiBase={apiBase} lesson={lesson} quizId={quiz?.id ?? null} onAdded={refresh} />
+            <div className="grid gap-2">
+              <QuizImportPanel apiBase={apiBase} lesson={lesson} existing={quiz?.questions.length ?? 0} onImported={refresh} />
+              <AiQuizGenerator apiBase={apiBase} lesson={lesson} quizId={quiz?.id ?? null} onAdded={refresh} />
+            </div>
           )}
 
           {!isLoading && !quiz && (

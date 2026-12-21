@@ -120,6 +120,7 @@ router.put('/reviews/:id/status', ctrl.adminUpdateReviewStatus);
 const quiz = require('../controllers/quizController');
 router.get('/lessons/:lessonId/quiz',     quiz.getQuizAdmin);
 router.post('/lessons/:lessonId/quiz',    quiz.createQuiz);
+router.post('/lessons/:lessonId/quiz/import', quiz.importQuestions);
 router.put('/quizzes/:id',               quiz.updateQuiz);
 router.delete('/quizzes/:id',            quiz.deleteQuiz);
 router.post('/quizzes/:id/questions',    quiz.addQuestion);

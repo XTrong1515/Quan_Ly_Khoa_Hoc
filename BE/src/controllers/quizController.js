@@ -217,6 +217,96 @@ async function updateQuestion(req, res) {
   } finally { conn.release(); }
 }
 
+/* ── ADMIN: POST /api/admin/lessons/:lessonId/quiz/import ───────── */
+// body: { questions: [{ question, type, options: [{text, isCorrect}] }], mode: 'append' | 'replace', passScore? }
+// Nhập cả bộ câu hỏi từ file (FE đọc Word / Excel / CSV / văn bản và cho giảng viên xem trước).
+// Một câu sai là không lưu câu nào; bài chưa có quiz thì tạo quiz trong cùng giao dịch.
+const QUIZ_MAX_QUESTIONS = 100; // quiz_questions.position là TINYINT
+const OPTION_MAX = 10;
+
+function importError(questions) {
+  if (!Array.isArray(questions) || !questions.length) return { message: 'Không có câu hỏi nào để nhập' };
+  for (const [i, q] of questions.entries()) {
+    const at = `Câu ${i + 1}: `;
+    if (typeof q?.question !== 'string' || !q.question.trim()) return { index: i, message: `${at}chưa có nội dung câu hỏi` };
+    if (!['single', 'multiple'].includes(q.type)) return { index: i, message: `${at}loại câu hỏi không hợp lệ` };
+    if (Array.isArray(q.options) && q.options.length > OPTION_MAX) return { index: i, message: `${at}tối đa ${OPTION_MAX} đáp án` };
+    if (Array.isArray(q.options) && q.options.some((o) => typeof o?.text !== 'string' || !o.text.trim())) {
+      return { index: i, message: `${at}có đáp án để trống` };
+    }
+    const bad = optionsError(q.type, q.options);
+    if (bad) return { index: i, message: `${at}${bad.charAt(0).toLowerCase()}${bad.slice(1)}` };
+  }
+  return null;
+}
+
+async function importQuestions(req, res) {
+  const lessonId = parseInt(req.params.lessonId, 10);
+  const { questions, mode = 'append', passScore = 70 } = req.body;
+  if (!['append', 'replace'].includes(mode)) return res.status(400).json({ message: 'Chế độ nhập không hợp lệ' });
+  const invalid = importError(questions);
+  if (invalid) return res.status(400).json({ code: 'QUIZ_IMPORT_INVALID', ...invalid });
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [[lesson]] = await conn.query('SELECT id FROM lessons WHERE id = ? FOR UPDATE', [lessonId]);
+    if (!lesson) { await conn.rollback(); return res.status(404).json({ message: 'Không tìm thấy bài học' }); }
+
+    let [[quiz]] = await conn.query('SELECT id FROM quizzes WHERE lesson_id = ? LIMIT 1', [lessonId]);
+    let created = false;
+    if (!quiz) {
+      if (!validPassScore(passScore)) { await conn.rollback(); return res.status(400).json({ message: PASS_SCORE_ERROR }); }
+      const [r] = await conn.query('INSERT INTO quizzes (lesson_id, title, pass_score) VALUES (?, NULL, ?)', [lessonId, passScore]);
+      quiz = { id: r.insertId };
+      created = true;
+    }
+
+    if (mode === 'replace') {
+      // Xóa câu cũ thì lịch sử làm bài của học viên trỏ vào câu không còn nữa
+      const [[attempt]] = await conn.query('SELECT id FROM quiz_attempts WHERE quiz_id = ? LIMIT 1', [quiz.id]);
+      if (attempt) {
+        await conn.rollback();
+        return res.status(409).json({
+          code: 'QUIZ_HAS_ATTEMPTS',
+          message: 'Đã có học viên làm quiz này nên không thay toàn bộ được. Hãy chọn "Thêm vào cuối", rồi xóa từng câu cũ nếu cần.',
+        });
+      }
+      await conn.query('DELETE FROM quiz_questions WHERE quiz_id = ?', [quiz.id]);
+    }
+
+    const [[{ total, maxPos }]] = await conn.query(
+      'SELECT COUNT(*) AS total, COALESCE(MAX(position), -1) AS maxPos FROM quiz_questions WHERE quiz_id = ?', [quiz.id],
+    );
+    if (Number(total) + questions.length > QUIZ_MAX_QUESTIONS) {
+      await conn.rollback();
+      return res.status(400).json({
+        code: 'QUIZ_TOO_MANY',
+        message: `Một quiz có tối đa ${QUIZ_MAX_QUESTIONS} câu. Quiz đang có ${total} câu, file có ${questions.length} câu.`,
+      });
+    }
+
+    let pos = Number(maxPos);
+    for (const q of questions) {
+      pos += 1;
+      const [qRes] = await conn.query(
+        'INSERT INTO quiz_questions (quiz_id, question, type, position) VALUES (?, ?, ?, ?)',
+        [quiz.id, q.question.trim(), q.type, pos],
+      );
+      await conn.query(
+        'INSERT INTO quiz_options (question_id, option_text, is_correct) VALUES ?',
+        [q.options.map((o) => [qRes.insertId, o.text.trim(), o.isCorrect ? 1 : 0])],
+      );
+    }
+    await conn.commit();
+    return res.status(201).json({ quizId: quiz.id, created, added: questions.length });
+  } catch (err) {
+    await conn.rollback();
+    console.error('[quiz/import]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  } finally { conn.release(); }
+}
+
 /* ── ADMIN: DELETE /api/admin/quiz-questions/:id ────────────────── */
 async function deleteQuestion(req, res) {
   const questionId = parseInt(req.params.id, 10);
@@ -399,6 +489,6 @@ async function submitAttempt(req, res) {
 
 module.exports = {
   getQuizAdmin, createQuiz, updateQuiz, deleteQuiz,
-  addQuestion, updateQuestion, deleteQuestion,
+  addQuestion, updateQuestion, deleteQuestion, importQuestions, importError, QUIZ_MAX_QUESTIONS,
   getQuizForUser, submitAttempt,
 };

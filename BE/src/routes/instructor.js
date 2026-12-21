@@ -111,6 +111,7 @@ router.post('/lessons/:id/hls',           ownLesson, editable, media.reencodeHls
 // Quiz
 router.get('/lessons/:lessonId/quiz',  requireOwnership('lesson', 'lessonId'), quiz.getQuizAdmin);
 router.post('/lessons/:lessonId/quiz', requireOwnership('lesson', 'lessonId'), editable, changed('thêm quiz vào'), quiz.createQuiz);
+router.post('/lessons/:lessonId/quiz/import', requireOwnership('lesson', 'lessonId'), editable, changed('nhập câu hỏi quiz vào'), quiz.importQuestions);
 router.put('/quizzes/:id',             ownQuiz, editable, changed('sửa quiz của'), quiz.updateQuiz);
 router.delete('/quizzes/:id',          ownQuiz, editable, changed('xóa quiz của'), quiz.deleteQuiz);
 router.post('/quizzes/:id/questions',  ownQuiz, editable, changed('sửa quiz của'), quiz.addQuestion);
