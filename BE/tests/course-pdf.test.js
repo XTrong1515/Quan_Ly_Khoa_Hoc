@@ -191,6 +191,40 @@ describe('POST /api/instructor/courses/import', () => {
     expect(again.body.id).not.toBe(res.body.id);
   });
 
+  it('bài có quiz (file mẫu khóa học) → tạo quiz cùng câu hỏi trong cùng giao dịch', async () => {
+    const data = body();
+    data.sections[0].lessons[0].quiz = {
+      passScore: 80,
+      questions: [
+        { question: 'let khác var?', type: 'single', options: [{ text: 'Không', isCorrect: false }, { text: 'Block scope', isCorrect: true }] },
+        { question: 'Falsy?', type: 'multiple', options: [{ text: '0', isCorrect: true }, { text: '""', isCorrect: true }, { text: '"0"', isCorrect: false }] },
+      ],
+    };
+    const res = await send(data);
+    expect(res.status).toBe(201);
+    expect(res.body.quizzes).toBe(1);
+    const [rows] = await pool.query(
+      `SELECT l.title, z.pass_score, q.question, q.type, q.position, SUM(o.is_correct) AS correct
+       FROM quizzes z JOIN lessons l ON l.id = z.lesson_id JOIN quiz_questions q ON q.quiz_id = z.id JOIN quiz_options o ON o.question_id = q.id
+       WHERE l.course_id = ? GROUP BY q.id ORDER BY q.position`, [res.body.id],
+    );
+    expect(rows.map((r) => ({ ...r, correct: Number(r.correct) }))).toEqual([
+      { title: 'Bài 1', pass_score: 80, question: 'let khác var?', type: 'single', position: 0, correct: 1 },
+      { title: 'Bài 1', pass_score: 80, question: 'Falsy?', type: 'multiple', position: 1, correct: 2 },
+    ]);
+  });
+
+  it('quiz sai trong file mẫu → 400 nêu tên bài và số câu, không tạo khóa', async () => {
+    const [[before]] = await pool.query('SELECT COUNT(*) AS n FROM courses');
+    const data = body();
+    data.sections[1].lessons[0].quiz = { questions: [{ question: 'Q', type: 'single', options: [{ text: 'a', isCorrect: false }, { text: 'b', isCorrect: false }] }] };
+    const res = await send(data);
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/Bài 3.*Câu 1/);
+    const [[after]] = await pool.query('SELECT COUNT(*) AS n FROM courses');
+    expect(after.n).toBe(before.n);
+  });
+
   it('dữ liệu sai → 400 và không để lại khóa dở dang', async () => {
     const [[before]] = await pool.query('SELECT COUNT(*) AS n FROM courses');
     const bad = [

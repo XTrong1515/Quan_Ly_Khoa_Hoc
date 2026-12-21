@@ -497,7 +497,7 @@ export function ChatPanel({
           {assistant.courseFromPdf && (
             <button type="button" onClick={() => setPdfOpen(true)}
               className="mb-2 inline-flex items-center gap-1.5 h-[30px] px-3 rounded-md border border-edge bg-bg-1 text-[13px] font-medium text-ink press hover:bg-bg-2">
-              <FileText className="w-3.5 h-3.5 text-accent" aria-hidden="true" /> Tạo khóa từ PDF
+              <FileText className="w-3.5 h-3.5 text-accent" aria-hidden="true" /> Tạo khóa từ file
             </button>
           )}
           <div className={cn('flex items-end gap-2 rounded border bg-bg-3 pl-3.5 pr-2 py-2 shadow-md transition-colors',

@@ -92,7 +92,7 @@ function codeOf(pre) {
     .replace(/^\n+|\s+$/g, '');
 }
 
-async function htmlToMarkdown(html) {
+export async function htmlToMarkdown(html) {
   const { default: TurndownService } = await import('turndown');
   // Tài liệu dựng bằng DOMParser không chạy script, không tải ảnh
   const { body } = new DOMParser().parseFromString(html, 'text/html');
@@ -142,7 +142,8 @@ async function htmlToMarkdown(html) {
 
 const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-async function readDocx(file) {
+/** .docx → HTML (đã đánh dấu code, bỏ ảnh) + ghi chú. Dùng chung cho bài học và mẫu khóa học. */
+export async function docxToHtml(file) {
   if (file.size > MAX_DOCX) throw new ImportError(`File Word quá lớn, tối đa ${MAX_DOCX / MB} MB. Hãy xóa bớt ảnh trong file rồi thử lại.`);
   const arrayBuffer = await file.arrayBuffer();
   const head = new Uint8Array(arrayBuffer.slice(0, 4));
@@ -164,7 +165,12 @@ async function readDocx(file) {
   const notices = [];
   if (images) notices.push(`Đã bỏ ${images} ảnh: trang học chỉ hiển thị ảnh có link https. Bạn có thể đưa ảnh vào file PDF đính kèm.`);
   if (result.messages.some((m) => /oMath/i.test(m.message))) notices.push('File có công thức toán, phần đó không nhập được. Hãy gõ lại bằng chữ hoặc code.');
-  return { markdown: await htmlToMarkdown(result.value), notices };
+  return { html: result.value, notices };
+}
+
+async function readDocx(file) {
+  const { html, notices } = await docxToHtml(file);
+  return { markdown: await htmlToMarkdown(html), notices };
 }
 
 /* ── Markdown ───────────────────────────────────────────────────── */
@@ -192,8 +198,8 @@ function mapProse(md, fn) {
   }).join('\n');
 }
 
-async function readMarkdown(file) {
-  if (file.size > MAX_RESULT) throw new ImportError('File Markdown quá lớn, tối đa 1 MB.');
+async function readMarkdown(file, max = MAX_RESULT) {
+  if (file.size > max) throw new ImportError(`File Markdown quá lớn, tối đa ${max / MB} MB.`);
   let markdown = (await readText(file)).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const notices = [];
 
@@ -253,4 +259,21 @@ export async function importLessonFile(file) {
   const { title, body } = splitTitle(markdown);
   if (!body) return { markdown, body: markdown, title: null, notices: result.notices }; // file chỉ có một dòng tiêu đề
   return { markdown, body, title: (title ?? result.title)?.slice(0, 255) || null, notices: result.notices };
+}
+
+/**
+ * Cả file → Markdown, không tách tiêu đề, giới hạn lớn hơn một bài học. Dùng cho file mẫu khóa học (lib/course-template.js).
+ * @returns {Promise<{ markdown: string, notices: string[] }>}
+ */
+export async function fileToMarkdown(file, { maxBytes = 5 * MB } = {}) {
+  const ext = /\.([^.]+)$/.exec(file.name)?.[1].toLowerCase();
+  let result;
+  if (ext === 'docx') result = await readDocx(file);
+  else if (ext === 'md' || ext === 'markdown' || ext === 'txt') result = await readMarkdown(file, maxBytes);
+  else if (ext === 'doc') throw new ImportError('Chưa đọc được file .doc. Mở bằng Word, chọn "Lưu thành" .docx rồi thử lại.');
+  else throw new ImportError('Chỉ đọc được file .docx, .md hoặc .txt.');
+  const markdown = result.markdown.trim();
+  if (!markdown) throw new ImportError('File không có nội dung chữ nào.');
+  if (new Blob([markdown]).size > maxBytes) throw new ImportError(`Nội dung quá dài, tối đa ${maxBytes / MB} MB chữ.`);
+  return { markdown, notices: result.notices };
 }

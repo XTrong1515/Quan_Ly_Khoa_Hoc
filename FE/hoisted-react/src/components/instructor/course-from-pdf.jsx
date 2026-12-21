@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { ChevronDown, ChevronUp, FileText, Info, Loader2, Upload, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Download, FileText, Info, ListChecks, Loader2, Upload, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
@@ -10,6 +10,7 @@ import { AI_GENERATE_TIMEOUT_MS } from '@/components/ai/assistants.js';
 import { api, apiMessage } from '@/lib/api';
 import { levelLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { checkCourse, draftToTemplate, COURSE_TEMPLATES } from '@/lib/course-template';
 
 const API = '/api/instructor';
 const MAX_MB = 20;
@@ -19,8 +20,10 @@ const EXTRA_SECTION = 'Phần bổ sung'; // phần ban đầu bị bỏ mà gi�
 /** Khớp coursePdfController.readingMinutes. */
 const readingMinutes = (content) => Math.max(1, Math.round(content.split(/\s+/).length / 180));
 
+const isPdfName = (name) => /\.pdf$/i.test(name);
+const isTemplateName = (name) => /\.(docx|md|markdown|txt)$/i.test(name);
 const fileProblem = (file) => {
-  if (!/\.pdf$/i.test(file.name)) return 'Chỉ nhận file PDF. Nếu là Word hoặc PowerPoint, hãy xuất sang PDF trước.';
+  if (!isPdfName(file.name) && !isTemplateName(file.name)) return 'Chỉ nhận file mẫu Word (.docx), Markdown (.md) hoặc PDF. PowerPoint hãy xuất sang PDF trước.';
   if (file.size > MAX_MB * 1024 * 1024) return `File nặng ${(file.size / 1024 / 1024).toFixed(1)} MB, tối đa ${MAX_MB} MB.`;
   return null;
 };
@@ -30,7 +33,7 @@ function toForm(draft) {
   let key = 0;
   const lesson = (l, include) => ({ ...l, key: (key += 1), include });
   return {
-    title: draft.title, shortDescription: draft.shortDescription, description: draft.description, level: draft.level, price: 0, categoryId: '',
+    title: draft.title, shortDescription: draft.shortDescription, description: draft.description, level: draft.level, price: draft.price ?? 0, categoryId: '',
     sections: draft.sections.map((s) => ({ key: (key += 1), title: s.title, lessons: s.lessons.map((l) => lesson(l, true)) })),
     skipped: draft.skipped.map((l) => lesson(l, false)),
   };
@@ -50,24 +53,40 @@ function PickFile({ onPick, error }) {
         className={cn('flex flex-col items-center gap-3 rounded border border-dashed border-edge px-4 py-10 text-center transition-colors focus-within:border-accent',
           over && 'border-accent bg-accent/5', error && 'border-danger')}>
         <FileText className="h-6 w-6 text-accent" aria-hidden="true" />
-        <p className="text-[14px] text-ink">Kéo file PDF vào đây, hoặc chọn từ máy</p>
+        <p className="text-[14px] text-ink">Kéo file vào đây, hoặc chọn từ máy</p>
         {/* Đặt lại value để chọn lại cùng một file vẫn có sự kiện change */}
-        <input ref={input} id={id} type="file" accept="application/pdf,.pdf" className="sr-only" aria-label="File PDF" aria-describedby={`${id}-note`}
+        <input ref={input} id={id} type="file" accept="application/pdf,.pdf,.docx,.md,.markdown,.txt" className="sr-only" aria-label="File khóa học" aria-describedby={`${id}-note`}
           onChange={(e) => { take(e.target.files[0]); e.target.value = ''; }} />
-        <Button type="button" onClick={() => input.current.click()}><Upload className="h-4 w-4" aria-hidden="true" /> Chọn file PDF</Button>
-        <p id={`${id}-note`} className="text-[12px] text-ink-3">Tối đa {MAX_MB} MB, 400 trang. Cần PDF có chữ, bản scan không đọc được.</p>
+        <Button type="button" onClick={() => input.current.click()}><Upload className="h-4 w-4" aria-hidden="true" /> Chọn file</Button>
+        <p id={`${id}-note`} className="text-[12px] text-ink-3">File mẫu Word / Markdown, hoặc PDF tối đa {MAX_MB} MB, 400 trang (cần PDF có chữ).</p>
       </div>
       {error && <p role="alert" className="mt-3 text-[13px] text-danger">{error}</p>}
-      <ul className="mt-4 space-y-1.5 text-[13px] leading-relaxed text-ink-2">
-        <li>AI đặt tên bài, viết mô tả và chia chương nếu tài liệu chưa có chương. Nội dung bài lấy nguyên từ file.</li>
-        <li>Bạn xem và sửa trước, sau đó mới tạo khóa học ở trạng thái Nháp.</li>
-        <li>Ảnh trong file không được nhập. File chỉ dùng để đọc, không lưu lại.</li>
-      </ul>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="rounded border border-edge p-3">
+          <p className="text-[13px] font-semibold text-ink">Soạn theo file mẫu (khuyên dùng)</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-ink-2">Tên khóa, chương, bài và quiz đặt theo mẫu. Hệ thống đọc chính xác, không cần AI.</p>
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px]">
+            {COURSE_TEMPLATES.map((t) => (
+              <a key={t.href} href={t.href} download className="inline-flex items-center gap-1 text-accent hover:underline">
+                <Download className="h-3.5 w-3.5" aria-hidden="true" /> {t.label}
+              </a>
+            ))}
+          </div>
+        </div>
+        <div className="rounded border border-edge p-3">
+          <p className="text-[13px] font-semibold text-ink">PDF có sẵn (giáo trình, slide)</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-ink-2">AI đặt tên bài, viết mô tả và chia chương. Nội dung bài lấy nguyên từ file.</p>
+        </div>
+      </div>
+      <p className="mt-3 text-[12px] leading-relaxed text-ink-3">
+        Dù đọc theo mẫu hay do AI chia, bản nháp đều được kiểm tra theo cùng một bộ luật trước khi tạo. Bạn xem và sửa trước, khóa được tạo ở trạng thái Nháp.
+        Ảnh trong file không được nhập. File chỉ dùng để đọc, không lưu lại.
+      </p>
     </div>
   );
 }
 
-function Reading({ fileName, onCancel }) {
+function Reading({ fileName, ai, onCancel }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -77,9 +96,9 @@ function Reading({ fileName, onCancel }) {
     <div className="flex flex-col items-center gap-3 px-5 py-14 text-center">
       <Loader2 className="h-6 w-6 animate-spin text-accent motion-reduce:animate-none" aria-hidden="true" />
       <p role="status" className="text-[14px] font-medium text-ink">Đang đọc “{fileName}” và chia bài</p>
-      <p className="text-[13px] text-ink-3">
+      {ai && <p className="text-[13px] text-ink-3">
         {seconds < 75 ? 'Thường mất khoảng 1 phút.' : 'AI đang bận nên lâu hơn bình thường, tối đa khoảng 2 phút.'} <span className="tabular-nums">{seconds}s</span>
-      </p>
+      </p>}
       <Button type="button" variant="ghost" size="sm" onClick={onCancel}>Hủy</Button>
     </div>
   );
@@ -94,6 +113,7 @@ function LessonRow({ lesson, onChange }) {
           aria-label={`Đưa bài "${lesson.title}" vào khóa học`} className="h-4 w-4 shrink-0 accent-[rgb(var(--accent))]" />
         <input value={lesson.title} onChange={(e) => onChange({ title: e.target.value })} maxLength={255} disabled={!lesson.include} aria-label="Tên bài học"
           className={cn('field min-w-0 flex-1 py-1.5', lesson.include && !lesson.title.trim() && 'border-danger')} />
+        {lesson.quiz && <span className="shrink-0 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-medium text-accent">Quiz {lesson.quiz.questions.length} câu</span>}
         <span className="hidden shrink-0 text-[12px] tabular-nums text-ink-3 sm:block">{readingMinutes(lesson.content)} phút đọc</span>
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}
           className="flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-[12px] text-ink-2 hover:bg-bg-2 hover:text-ink">
@@ -102,6 +122,55 @@ function LessonRow({ lesson, onChange }) {
       </div>
       {open && <div className="max-h-96 overflow-y-auto border-t border-line bg-bg px-5 py-4"><LessonProse content={lesson.content} /></div>}
     </li>
+  );
+}
+
+const CHECK_ICON = {
+  ok: <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success-ink" aria-label="Đạt" />,
+  warn: <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-label="Nên bổ sung" />,
+  error: <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="Chưa đạt" />,
+};
+
+/** Bảng "Kiểm tra theo mẫu": chấm bản nháp (theo mẫu hay do AI chia) bằng cùng một bộ luật, cập nhật khi giảng viên sửa. */
+function TemplateCheck({ checks, draft }) {
+  const id = useId();
+  const errors = checks.filter((c) => c.status === 'error').length;
+  const warns = checks.filter((c) => c.status === 'warn').length;
+  const [open, setOpen] = useState(true);
+  const source = draft.source === 'template'
+    ? 'Đọc theo file mẫu, không dùng AI: tên khóa, chương, bài và quiz lấy đúng như bạn soạn.'
+    : draft.ai
+      ? 'AI đặt tên bài, viết mô tả và chia chương; nội dung bài lấy nguyên văn từ PDF. Hãy đối chiếu các mục dưới đây.'
+      : 'Chia theo tiêu đề có sẵn trong PDF.';
+  return (
+    <section aria-labelledby={id} className={cn('rounded border p-3', errors ? 'border-danger/50' : warns ? 'border-warn/50' : 'border-success/50')}>
+      <div className="flex items-center gap-2">
+        <ListChecks className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+        <h3 id={id} className="flex-1 text-[14px] font-semibold text-ink">
+          Kiểm tra theo mẫu chuẩn{' '}
+          <span className={cn('font-normal', errors ? 'text-danger' : warns ? 'text-ink-2' : 'text-success-ink')}>
+            {errors ? `— ${errors} mục chưa đạt` : warns ? `— đạt, ${warns} mục nên bổ sung` : '— đạt tất cả'}
+          </span>
+        </h3>
+        <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="text-[12px] text-ink-3 hover:text-ink">{open ? 'Thu gọn' : 'Xem'}</button>
+      </div>
+      {open && (
+        <>
+          <p className="mt-1.5 text-[12px] text-ink-3">{source}</p>
+          <ul className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+            {checks.map((c) => (
+              <li key={c.id} className="flex items-start gap-2 text-[13px]">
+                {CHECK_ICON[c.status]}
+                <span className="min-w-0">
+                  <span className={cn(c.status === 'error' ? 'text-danger' : 'text-ink')}>{c.label}</span>
+                  {c.detail && <span className="block text-[12px] text-ink-3">{c.detail}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -118,17 +187,33 @@ function Review({ draft, form, setForm, onCreated, onRestart }) {
     staleTime: 300_000,
   });
 
-  const picked = (lessons) => lessons.filter((l) => l.include).map(({ title, content }) => ({ title, content }));
+  const picked = (lessons) => lessons.filter((l) => l.include).map(({ title, content, quiz }) => ({
+    title, content,
+    ...(quiz ? { quiz: { passScore: quiz.passScore, questions: quiz.questions.map(({ question, type, options }) => ({ question, type, options })) } } : {}),
+  }));
   const sections = [
     ...form.sections.map((s) => ({ title: s.title, lessons: picked(s.lessons) })),
     { title: EXTRA_SECTION, lessons: picked(form.skipped) },
   ].filter((s) => s.lessons.length);
   const lessons = sections.flatMap((s) => s.lessons);
+  // Cùng bộ luật cho bản nháp đọc theo mẫu và bản nháp AI chia (lib/course-template.js)
+  const checks = checkCourse({ ...form, sections: [...form.sections.map((s) => ({ title: s.title, lessons: picked(s.lessons) })), ...(picked(form.skipped).length ? [{ title: EXTRA_SECTION, lessons: picked(form.skipped) }] : [])] });
+  const failed = checks.find((c) => c.status === 'error');
   const problem = (!form.title.trim() && 'Nhập tên khóa học')
     || (!form.categoryId && 'Chọn danh mục cho khóa học')
     || (!lessons.length && 'Chọn ít nhất 1 bài học')
     || (sections.some((s) => !s.title.trim()) && 'Có chương chưa có tên')
-    || (lessons.some((l) => !l.title.trim()) && 'Có bài học chưa có tên') || null;
+    || (lessons.some((l) => !l.title.trim()) && 'Có bài học chưa có tên')
+    || (failed && `Chưa đạt mẫu: ${failed.label}${failed.detail ? ` — ${failed.detail}` : ''}`) || null;
+
+  const download = () => {
+    const blob = new Blob([draftToTemplate({ ...form, sections })], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${(form.title || 'khoa-hoc').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80)}.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 
   const [tried, setTried] = useState(false);
   const create = useMutation({
@@ -154,6 +239,8 @@ function Review({ draft, form, setForm, onCreated, onRestart }) {
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" /> {draft.notice}
           </p>
         )}
+
+        <TemplateCheck checks={checks} draft={draft} />
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-3">
@@ -221,9 +308,12 @@ function Review({ draft, form, setForm, onCreated, onRestart }) {
 
       <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-bg-1 px-5 py-3.5">
         <div className="mr-auto text-[13px]">
-          <p className="tabular-nums text-ink-2">{sections.length} chương, {lessons.length} bài học từ {draft.pages} trang</p>
+          <p className="tabular-nums text-ink-2">{sections.length} chương, {lessons.length} bài học {draft.pages ? `từ ${draft.pages} trang` : 'từ file mẫu'}</p>
           {message && <p role="alert" className="text-danger">{message}</p>}
         </div>
+        <Button type="button" variant="ghost" onClick={download} disabled={!lessons.length} title="Tải bản nháp về dạng file mẫu để sửa bằng Word / trình soạn thảo rồi nhập lại">
+          <Download className="h-4 w-4" aria-hidden="true" /> Tải về dạng file mẫu
+        </Button>
         <Button type="button" variant="ghost" onClick={onRestart} disabled={create.isPending}>Chọn file khác</Button>
         <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Đang tạo…' : 'Tạo khóa nháp'}</Button>
       </div>
@@ -231,7 +321,7 @@ function Review({ draft, form, setForm, onCreated, onRestart }) {
   );
 }
 
-/** Tạo khóa học từ file PDF: chọn file → AI chia bài → giảng viên duyệt → khóa Nháp. Dùng ở trang khóa học và khung chat trợ lý. */
+/** Tạo khóa học từ file: file mẫu (đọc thẳng) hoặc PDF (AI chia bài) → kiểm tra theo mẫu → giảng viên duyệt → khóa Nháp. Dùng ở trang khóa học và khung chat trợ lý. */
 export function CourseFromPdfDialog({ onClose }) {
   const ids = useId();
   const navigate = useNavigate();
@@ -249,6 +339,27 @@ export function CourseFromPdfDialog({ onClose }) {
     const ctl = new AbortController();
     abort.current = ctl;
     setFile(picked);
+    if (!isPdfName(picked.name)) {
+      let mod = null;
+      try {
+        mod = await import('@/lib/course-template-file');
+        const result = await mod.readCourseTemplate(picked);
+        if (ctl.signal.aborted) return;
+        if (!result.isTemplate) {
+          setError(`File chưa đúng mẫu: thiếu ${result.missing.join('; ')}. Hãy tải file mẫu, hoặc xuất tài liệu sang PDF để AI chia bài.`);
+          return;
+        }
+        const notes = [...result.problems, ...result.notices];
+        const data = { ...result.draft, pages: null, ai: false, notice: notes.length ? notes.join(' ') : null };
+        setForm(toForm(data));
+        setDraft(data);
+      } catch (err) {
+        if (!ctl.signal.aborted) setError(mod && err instanceof mod.ImportError ? err.message : 'Không đọc được file này. Hãy lưu lại theo file mẫu rồi thử lại.');
+      } finally {
+        if (abort.current === ctl) setFile(null);
+      }
+      return;
+    }
     try {
       const body = new FormData();
       body.append('pdf', picked);
@@ -273,7 +384,7 @@ export function CourseFromPdfDialog({ onClose }) {
     <Dialog onClose={onClose} dismiss={draft || file ? 'none' : 'closerequest'} onCancel={confirmDiscard(Boolean(draft))} aria-labelledby={`${ids}-title`}
       className={draft ? 'max-w-[920px]' : 'max-w-[560px]'}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-bg-1 px-5 py-4">
-        <h2 id={`${ids}-title`} className="font-display text-[18px] font-semibold text-ink">{draft ? 'Xem lại khóa học từ PDF' : 'Tạo khóa học từ PDF'}</h2>
+        <h2 id={`${ids}-title`} className="font-display text-[18px] font-semibold text-ink">{draft ? (draft.source === 'template' ? 'Xem lại khóa học từ file mẫu' : 'Xem lại khóa học từ PDF') : 'Tạo khóa học từ file'}</h2>
         <button type="button" onClick={() => { if (confirmLoss()) onClose(); }} aria-label="Đóng"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-bg-2 hover:text-ink">
           <X className="h-4 w-4" aria-hidden="true" />
@@ -282,7 +393,7 @@ export function CourseFromPdfDialog({ onClose }) {
       {draft
         ? <Review draft={draft} form={form} setForm={setForm} onCreated={created} onRestart={() => { if (confirmLoss()) { setDraft(null); setForm(null); } }} />
         : file
-          ? <Reading fileName={file.name} onCancel={() => abort.current?.abort()} />
+          ? <Reading fileName={file.name} ai={isPdfName(file.name)} onCancel={() => abort.current?.abort()} />
           : <PickFile onPick={read} error={error} />}
     </Dialog>
   );

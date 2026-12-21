@@ -10,6 +10,7 @@ const { planCourse, MAX_SECTIONS, MAX_LESSONS } = require('../services/ai/course
 const lessonIndex = require('../services/ai/lesson-index');
 const { isPdf, cleanFileName } = require('./applicationController');
 const { courseInputError } = require('./adminController');
+const { importError: quizImportError, QUIZ_MAX_QUESTIONS } = require('./quizController');
 
 const PDF_MAX_BYTES = 20 * 1024 * 1024;
 
@@ -51,7 +52,17 @@ function parseSections(raw) {
       const content = typeof l?.content === 'string' ? l.content.trim() : '';
       if (!name || name.length > 255) return { error: `Tên bài học trong chương "${title}": 1–255 ký tự` };
       if (!content) return { error: `Bài "${name}" chưa có nội dung` };
-      lessons.push({ title: name, content });
+      // Quiz đọc từ file mẫu khóa học (tùy chọn): cùng luật với nhập quiz từ file
+      let quiz = null;
+      if (l.quiz) {
+        const passScore = l.quiz.passScore ?? 70;
+        if (!Number.isInteger(passScore) || passScore < 1 || passScore > 100) return { error: `Bài "${name}": điểm đạt quiz phải từ 1 đến 100` };
+        if (Array.isArray(l.quiz.questions) && l.quiz.questions.length > QUIZ_MAX_QUESTIONS) return { error: `Bài "${name}": quiz tối đa ${QUIZ_MAX_QUESTIONS} câu` };
+        const bad = quizImportError(l.quiz.questions);
+        if (bad) return { error: `Quiz của bài "${name}" — ${bad.message}` };
+        quiz = { passScore, questions: l.quiz.questions };
+      }
+      lessons.push({ title: name, content, quiz });
     }
     if (lessons.length) sections.push({ title, lessons });
     total += lessons.length;
@@ -59,6 +70,14 @@ function parseSections(raw) {
   if (!total) return { error: 'Khóa học cần ít nhất 1 bài học' };
   if (sections.length > MAX_SECTIONS || total > MAX_LESSONS) return { error: `Tối đa ${MAX_SECTIONS} chương và ${MAX_LESSONS} bài học` };
   return { sections, total };
+}
+
+async function insertQuiz(conn, lessonId, { passScore, questions }) {
+  const [quiz] = await conn.query('INSERT INTO quizzes (lesson_id, title, pass_score) VALUES (?, NULL, ?)', [lessonId, passScore]);
+  for (const [i, q] of questions.entries()) {
+    const [row] = await conn.query('INSERT INTO quiz_questions (quiz_id, question, type, position) VALUES (?, ?, ?, ?)', [quiz.insertId, q.question.trim(), q.type, i]);
+    await conn.query('INSERT INTO quiz_options (question_id, option_text, is_correct) VALUES ?', [q.options.map((o) => [row.insertId, o.text.trim(), o.isCorrect ? 1 : 0])]);
+  }
 }
 
 async function importCourse(req, res) {
@@ -100,11 +119,12 @@ async function importCourse(req, res) {
           [course.insertId, section.insertId, l.title, l.content, readingMinutes(l.content), lessonIds.length + 1],
         );
         lessonIds.push(lesson.insertId);
+        if (l.quiz) await insertQuiz(conn, lesson.insertId, l.quiz);
       }
     }
     await conn.commit();
     lessonIds.forEach((id) => lessonIndex.scheduleIndex(id));
-    return res.status(201).json({ id: course.insertId, lessons: lessonIds.length });
+    return res.status(201).json({ id: course.insertId, lessons: lessonIds.length, quizzes: sections.flatMap((s) => s.lessons).filter((l) => l.quiz).length });
   } catch (err) {
     await conn.rollback().catch(() => {});
     console.error('[instructor/courses/import]', err);
