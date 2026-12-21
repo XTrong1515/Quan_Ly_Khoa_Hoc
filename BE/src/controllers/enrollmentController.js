@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { LESSON_ORDER, SECTION_JOIN } = require('../services/lesson-access');
+const { issueCertificates } = require('../services/certificates');
 
 /* ── GET /api/enrollments/me ─────────────────────────────────── */
 async function myEnrollments(req, res) {
@@ -11,9 +12,12 @@ async function myEnrollments(req, res) {
   else if (status === 'in_progress') condition = 'AND e.progress_percent < 100';
 
   try {
+    // Khóa vừa học xong → cấp chứng nhận ngay khi học viên mở danh sách (lỗi cấp không chặn danh sách)
+    await issueCertificates(userId).catch((err) => console.error('[enrollments/me:certificates]', err));
     const [rows] = await pool.query(
       `SELECT
          e.id, e.progress_percent, e.enrolled_at, e.completed_at,
+         (SELECT ce.code FROM certificates ce WHERE ce.user_id = e.user_id AND ce.course_id = e.course_id) AS certificateCode,
          c.id AS courseId, c.title, c.slug, c.status, c.thumbnail_url, c.glyph, c.thumb,
          c.instructor_name, c.total_lessons, c.total_duration_minutes,
          (SELECT l.id

@@ -23,6 +23,7 @@ const BecomeInstructorPage = lazy(() => import('./pages/public/become-instructor
 const InstructorsPage = lazy(() => import('./pages/public/instructors.jsx'));
 const InstructorPublicPage = lazy(() => import('./pages/public/instructor-profile.jsx'));
 const NotFoundPage = lazy(() => import('./pages/public/not-found.jsx'));
+const CertificatePage = lazy(() => import('./pages/public/certificate.jsx'));
 
 // User
 const LessonPlayerPage = lazy(() => import('./pages/user/lesson-player.jsx'));
@@ -195,6 +196,7 @@ export function Router() {
         <Route path="/register"           element={<RegisterPage />} />
         <Route path="/forgot-password"    element={<ForgotPasswordPage />} />
         <Route path="/reset-password"     element={<ResetPasswordPage />} />
+        <Route path="/certificates/:code" element={<CertificatePage />} />
         <Route path="/learn/:courseId/:lessonId"
                                           element={<RequireAuth><LessonPlayerPage /></RequireAuth>} />
 

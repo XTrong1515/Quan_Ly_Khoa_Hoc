@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft, ArrowRight, Check, Paperclip,
-  PanelRightClose, PanelRightOpen, AlertTriangle, Lock, X, Maximize2, Minimize2, RefreshCw, FileText, Trophy,
+  PanelRightClose, PanelRightOpen, AlertTriangle, Lock, X, Maximize2, Minimize2, RefreshCw, FileText, Trophy, Award,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -356,6 +356,13 @@ export default function LessonPlayerPage() {
   const courseDone = !isStaffView && allLessons.length > 0 && allLessons.every((l) => l.isCompleted);
   const awaitingFinishRef = useRef(null);
   const [finishedOpen, setFinishedOpen] = useState(false);
+  // Chứng nhận được cấp khi server thấy khóa đã hoàn thành → chỉ hỏi khi bảng hoàn thành mở
+  const { data: myCertificates } = useQuery({
+    queryKey: ['certificates', 'me'],
+    queryFn: () => api.get('/api/certificates/me').then((r) => r.data.certificates),
+    enabled: finishedOpen,
+  });
+  const certificate = myCertificates?.find((c) => String(c.courseId) === String(courseId));
   useEffect(() => {
     if (courseDone && awaitingFinishRef.current === courseId) {
       awaitingFinishRef.current = null;
@@ -772,13 +779,16 @@ export default function LessonPlayerPage() {
           onClose={() => setFinishedOpen(false)}
           actions={(
             <>
-              <Link to="/me"><Button variant={reviewHref ? 'ghost' : 'primary'}>Về khóa học của tôi</Button></Link>
-              {reviewHref && <Link to={reviewHref}><Button>Đánh giá khóa học</Button></Link>}
+              {reviewHref
+                ? <Link to={reviewHref}><Button variant="ghost">Đánh giá khóa học</Button></Link>
+                : <Link to="/me"><Button variant="ghost">Về khóa học của tôi</Button></Link>}
+              {certificate && <Link to={`/certificates/${certificate.code}`}><Button><Award className="w-4 h-4" aria-hidden="true" /> Xem chứng nhận</Button></Link>}
             </>
           )}
         >
           <p className="text-sm text-ink-2 leading-[1.65]">
             Bạn đã hoàn thành mọi bài của <strong className="text-ink">“{lesson.courseTitle}”</strong>. Các bài vẫn mở để bạn xem lại bất cứ lúc nào.
+            {certificate && <> Chứng nhận hoàn thành của bạn đã sẵn sàng — có mã xác minh để chia sẻ.</>}
           </p>
           {reviewHref && (
             <p className="mt-2 text-sm text-ink-2 leading-[1.65]">Vài dòng nhận xét của bạn giúp người học sau chọn được khóa phù hợp.</p>

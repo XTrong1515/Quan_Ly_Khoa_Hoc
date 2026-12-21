@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Play, CheckCircle, BookOpen } from 'lucide-react';
+import { Play, CheckCircle, BookOpen, Award } from 'lucide-react';
 import { api } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { AccountShell } from '@/components/layout/account-shell.jsx';
@@ -187,8 +187,15 @@ function EnrollmentCard({ enrollment: e, isCompleted }) {
           <Progress value={e.progress_percent} />
         </div>
 
+        {isCompleted && e.certificateCode && (
+          <Link to={`/certificates/${e.certificateCode}`} className="mt-auto mb-2">
+            <Button size="sm" className="w-full justify-center">
+              <Award className="w-3.5 h-3.5" aria-hidden="true" /> Xem chứng nhận
+            </Button>
+          </Link>
+        )}
         {href ? (
-          <Link to={href} className="mt-auto">
+          <Link to={href} className={isCompleted && e.certificateCode ? '' : 'mt-auto'}>
             <Button size="sm" className="w-full justify-center" variant="ghost">
               {isCompleted
                 ? <><CheckCircle className="w-3.5 h-3.5" aria-hidden="true" /> Xem lại</>
