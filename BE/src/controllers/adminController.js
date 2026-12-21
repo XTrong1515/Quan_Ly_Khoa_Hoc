@@ -890,8 +890,13 @@ async function adminListUsers(req, res) {
 
 async function adminCreateUser(req, res) {
   const { full_name, email, password, role = 'USER' } = req.body;
-  if (!full_name || !email || !password) return res.status(400).json({ message: 'Thiếu: full_name, email, password' });
-  if (!['USER', 'INSTRUCTOR', 'ADMIN'].includes(role.toUpperCase())) return res.status(400).json({ message: 'Role không hợp lệ' });
+  if (typeof full_name !== 'string' || typeof email !== 'string' || typeof password !== 'string' || !full_name.trim() || !email.trim()) {
+    return res.status(400).json({ message: 'Thiếu: full_name, email, password' });
+  }
+  if (typeof role !== 'string' || !['USER', 'INSTRUCTOR', 'ADMIN'].includes(role.toUpperCase())) return res.status(400).json({ message: 'Role không hợp lệ' });
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 150) return res.status(400).json({ message: 'Email không hợp lệ' });
+  if (full_name.trim().length > 100) return res.status(400).json({ message: 'Họ tên tối đa 100 ký tự' });
   const pwError = passwordError(password);
   if (pwError) return res.status(400).json({ message: pwError });
 
@@ -899,7 +904,7 @@ async function adminCreateUser(req, res) {
     const hash = await bcrypt.hash(password, 10);
     const [result] = await pool.query(
       'INSERT INTO users (full_name, email, password_hash, role, status) VALUES (?,?,?,?,?)',
-      [full_name.trim(), email.trim().toLowerCase(), hash, role.toUpperCase(), 'ACTIVE'],
+      [full_name.trim(), normalizedEmail, hash, role.toUpperCase(), 'ACTIVE'],
     );
     return res.status(201).json({ id: result.insertId });
   } catch (err) {

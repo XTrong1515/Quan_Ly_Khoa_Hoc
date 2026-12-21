@@ -15,6 +15,10 @@ async function upsertCourseReview(req, res) {
   if (!validRating(rating)) {
     return res.status(400).json({ message: 'Rating phải từ 1 đến 5 sao' });
   }
+  // Chỉ nhận chuỗi: object gửi lên sẽ bị mysql2 diễn giải thành "cột = giá trị" thay vì nội dung nhận xét
+  if (comment !== undefined && comment !== null && typeof comment !== 'string') {
+    return res.status(400).json({ message: 'Nhận xét phải là văn bản' });
+  }
   if (comment && comment.length > 1000) {
     return res.status(400).json({ message: 'Nhận xét tối đa 1000 ký tự' });
   }

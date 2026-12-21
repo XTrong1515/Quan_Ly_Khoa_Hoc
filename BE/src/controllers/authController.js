@@ -26,8 +26,12 @@ async function register(req, res) {
 
   // Luôn lưu một dạng: nếu giữ khoảng trắng thì lúc đăng nhập (đã trim) sẽ không tìm thấy tài khoản
   const normalizedEmail = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) || normalizedEmail.length > 150) {
     return res.status(400).json({ message: 'Email không hợp lệ' });
+  }
+  // users.full_name là VARCHAR(100): dài hơn thì MySQL báo lỗi → 500
+  if (name.trim().length > 100) {
+    return res.status(400).json({ message: 'Họ tên tối đa 100 ký tự' });
   }
 
   try {
