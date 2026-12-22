@@ -52,6 +52,14 @@ describe('Báo cáo Excel', () => {
     expect(book.worksheets.map((w) => w.name)).toEqual(['Đơn hàng', 'Khóa học trong đơn', 'Theo trạng thái']);
     const { rows, intro } = table(book.worksheets[0]);
     expect(intro).toContain('Báo cáo đơn hàng');
+    for (const ws of book.worksheets) {
+      expect(ws.getCell('A1').value).toBe('Trường Đại học Tài Nguyên và Môi Trường Thành phố Hồ Chí Minh');
+      expect(ws.getCell('A2').value).toBe('Khoa Công Nghệ Thông Tin');
+      for (const at of ['A1', 'A2']) {
+        expect(ws.getCell(at).alignment.horizontal).toBe('center');
+        expect(ws.getCell(at).isMerged).toBe(true);
+      }
+    }
     expect(intro).toContain('Bộ lọc: Tất cả');
     const paid = rows.find((r) => r['Mã đơn'].value === 'ORD-PAID');
     const wait = rows.find((r) => r['Mã đơn'].value === 'ORD-WAIT');
@@ -105,13 +113,13 @@ describe('Bộ lọc và CSV', () => {
     expect(await ids({ category: course.categoryId })).toEqual([course.id]);
   });
 
-  it('CSV: dữ liệu thô, ngày ISO, nháy kép đúng chuẩn, không lẫn dòng trang trí', async () => {
+  it('CSV: dữ liệu thô, ngày dd/mm/yyyy giữ ở dạng chữ, nháy kép đúng chuẩn, không lẫn dòng trang trí', async () => {
     const res = await get('orders', { format: 'csv', search: 'ORD-PAID' });
     expect(res.headers['content-type']).toContain('text/csv');
     const lines = res.text.replace(/^\uFEFF/, '').split('\r\n');
-    expect(lines[0]).toMatch(/^"Mã đơn","Ngày tạo"/);
+    expect(lines[0]).toMatch(/^"Mã đơn","Ngày tạo","Ngày tạo \(giờ\)"/);
     expect(lines).toHaveLength(3); // tiêu đề, một đơn, dòng trống cuối
-    expect(lines[1]).toMatch(/^"ORD-PAID",\d{4}-\d\d-\d\d \d\d:\d\d:\d\d,/);
+    expect(lines[1]).toMatch(/^"ORD-PAID","\d\d\/\d\d\/\d{4}\u00A0","\d\d:\d\d\u00A0",/);
     expect(lines[1]).toContain('"Khóa ""A"", phần 1"');
     expect(lines[1]).toContain('"\'=1+1"');
   });

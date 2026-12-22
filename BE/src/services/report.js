@@ -4,11 +4,17 @@
  *   column = { header, key, type, total, width, tone }  — type: text | id | int | money | percent | rating | date | datetime | mixed
  *
  * - toXlsx: file Excel để đọc và in — tiêu đề, bộ lọc, dòng tổng (SUBTOTAL: lọc trong Excel thì tổng đổi theo).
- * - toCsv: bảng đầu tiên ở dạng dữ liệu thô để nhập vào phần mềm khác — RFC 4180, ngày ISO, không dòng trang trí.
+ * - toCsv: bảng đầu tiên ở dạng dữ liệu thô — RFC 4180, không dòng trang trí; ngày dd/mm/yyyy, giờ ở cột riêng.
  */
 const ExcelJS = require('exceljs');
 
 const BRAND = 'LearningJS';
+/** Hai hàng đầu của mọi trang tính: chữ to, căn giữa cả bảng. */
+const LETTERHEAD = [
+  { text: 'Trường Đại học Tài Nguyên và Môi Trường Thành phố Hồ Chí Minh', size: 18, height: 34 },
+  { text: 'Khoa Công Nghệ Thông Tin', size: 16, height: 30 },
+];
+const MIN_TABLE_WIDTH = 112; // đủ chỗ cho tên trường trên một dòng
 const FONT = 'Calibri';
 const INK = 'FF14171F'; const MUTED = 'FF5B6270'; const LINE = 'FFD9DCE3';
 const HEAD = 'FF1D4ED8'; const ZEBRA = 'FFF6F8FC'; const TOTAL = 'FFE8EEFC';
@@ -24,7 +30,8 @@ const isNumber = (type) => ['id', 'int', 'money', 'percent', 'rating'].includes(
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const vnDateTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+const vnDay = (d) => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+const vnDateTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())} ${vnDay(d)}`;
 
 /** Excel không có múi giờ và exceljs ghi theo UTC → dời để ô hiện đúng giờ của máy chủ. */
 const excelDate = (v) => { const d = new Date(v); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000); };
@@ -50,7 +57,8 @@ function addSheet(book, report, sheet) {
   const columns = [{ header: 'STT', key: '__no', type: 'id', width: 6 }, ...sheet.columns];
   const rows = sheet.rows;
   const intro = [...report.meta, ...(sheet.note ? [['Ghi chú', sheet.note]] : [])];
-  const headRow = intro.length + 3; // tiêu đề, các dòng thông tin, một dòng trống
+  const titleRow = LETTERHEAD.length + 2; // sau tên trường, khoa và một dòng trống
+  const headRow = titleRow + intro.length + 2; // tiêu đề, các dòng thông tin, một dòng trống
   const ws = book.addWorksheet(sheet.name, {
     views: [{ state: 'frozen', ySplit: headRow, showGridLines: false }],
     pageSetup: {
@@ -59,13 +67,27 @@ function addSheet(book, report, sheet) {
     },
     headerFooter: { oddFooter: `&L${BRAND}&C${report.title}&RTrang &P / &N` },
   });
-  ws.columns = columns.map((c) => ({ width: columnWidth(c, rows) }));
+  // Bảng ít cột thì nới đều các cột (trừ STT) cho đủ chỗ
+  const natural = columns.map((c) => columnWidth(c, rows));
+  const [noWidth, ...others] = natural;
+  const sum = others.reduce((a, b) => a + b, 0);
+  const stretch = Math.max(1, (MIN_TABLE_WIDTH - noWidth) / sum);
+  ws.columns = [noWidth, ...others.map((w) => w * stretch)].map((width) => ({ width }));
 
-  ws.getCell(1, 1).value = `${report.title}${report.sheets.length > 1 ? ` · ${sheet.name}` : ''}`;
-  ws.getCell(1, 1).font = { name: FONT, size: 16, bold: true, color: { argb: INK } };
-  ws.getRow(1).height = 26;
+  LETTERHEAD.forEach(({ text, size, height }, i) => {
+    ws.mergeCells(i + 1, 1, i + 1, columns.length);
+    const cell = ws.getCell(i + 1, 1);
+    cell.value = text;
+    cell.font = { name: FONT, size, bold: true, color: { argb: INK } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(i + 1).height = height;
+  });
+
+  ws.getCell(titleRow, 1).value = `${report.title}${report.sheets.length > 1 ? ` · ${sheet.name}` : ''}`;
+  ws.getCell(titleRow, 1).font = { name: FONT, size: 14, bold: true, color: { argb: INK } };
+  ws.getRow(titleRow).height = 24;
   intro.forEach(([label, value], i) => {
-    const cell = ws.getCell(i + 2, 1);
+    const cell = ws.getCell(titleRow + 1 + i, 1);
     cell.value = { richText: [
       { text: `${label}: `, font: { name: FONT, size: 10, color: { argb: MUTED } } },
       { text: String(value), font: { name: FONT, size: 10, color: { argb: INK } } },
@@ -153,18 +175,25 @@ function csvCell(value) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+/**
+ * Excel tự "hiểu" ngày và số dài khi mở CSV: 08/12/2026 thành 12 tháng 8 trên máy kiểu Mỹ, ngày kèm giờ hiện #######,
+ * mã giao dịch thành 2.6E+14. Dấu cách cứng ở cuối giữ ô ở dạng chữ, hiện y nguyên trên mọi máy và mất đi khi trim.
+ */
+const asText = (s) => `"${s}\u00A0"`;
+
 function csvValue(value, type) {
   if (value == null || value === '') return '';
   if (isNumber(type)) return String(Number(value));
-  if (isDate(type)) {
-    const d = new Date(value);
-    return type === 'date' ? isoDay(d) : `${isoDay(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-  }
-  return csvCell(value);
+  if (type === 'date') return asText(vnDay(new Date(value)));
+  if (type === 'time') { const d = new Date(value); return asText(`${pad(d.getHours())}:${pad(d.getMinutes())}`); }
+  return /^\d{12,}$/.test(value) ? asText(value) : csvCell(value);
 }
 
 function toCsv(report) {
-  const { columns, rows } = report.sheets.find((s) => s.csv) ?? report.sheets[0];
+  const { columns: shown, rows } = report.sheets.find((s) => s.csv) ?? report.sheets[0];
+  // CSV không đặt được độ rộng cột → tách ngày và giờ để cột hẹp mặc định vẫn đọc được
+  const columns = shown.flatMap((c) => (c.type === 'datetime'
+    ? [{ ...c, type: 'date' }, { ...c, type: 'time', header: `${c.header} (giờ)` }] : [c]));
   const lines = [columns.map((c) => csvCell(c.header)), ...rows.map((r) => columns.map((c) => csvValue(r[c.key], c.type)))];
   return `\uFEFF${lines.map((l) => l.join(',')).join('\r\n')}\r\n`; // BOM: Excel nhận đúng tiếng Việt
 }
