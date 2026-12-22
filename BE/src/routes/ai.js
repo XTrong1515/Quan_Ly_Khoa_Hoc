@@ -1,4 +1,5 @@
-const router = require('express').Router();
+const { numericParams } = require('../middleware/numeric-params');
+const router = numericParams(require('express').Router());
 const { authMiddleware } = require('../middleware/auth');
 const { aiChatLimiter, aiGuestLimiter, aiSearchLimiter, aiGenerateLimiter } = require('../middleware/rateLimit');
 const ai = require('../controllers/aiController');

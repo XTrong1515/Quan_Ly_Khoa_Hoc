@@ -32,3 +32,6 @@ process.env.AI_INDEX_AUTO = 'false'; // không gọi embedding nền trong test 
 process.env.AI_SEARCH_RATE_LIMIT = '1000';
 process.env.AI_REVIEW_RATE_LIMIT = '1000';
 process.env.DISCUSSION_RATE_LIMIT = '1000'; // discussion.test.js tự hạ để kiểm tra chặn spam
+for (const name of ['SEARCH_MIN_SCORE', 'RAG_MIN_SCORE', 'OLLAMA_SEARCH_MIN_SCORE', 'OLLAMA_RAG_MIN_SCORE']) {
+  process.env[name] = ''; // .env dev có thể chỉnh ngưỡng; test kiểm tra giá trị mặc định trong code
+}

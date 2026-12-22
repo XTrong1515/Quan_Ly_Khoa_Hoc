@@ -1,5 +1,6 @@
 const express = require('express');
-const router = express.Router();
+const { numericParams } = require('../middleware/numeric-params');
+const router = numericParams(express.Router());
 const { authMiddleware } = require('../middleware/auth');
 const {
   createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder, cancelMyOrder,

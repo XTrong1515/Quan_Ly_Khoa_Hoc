@@ -1,4 +1,5 @@
-const router = require('express').Router();
+const { numericParams } = require('../middleware/numeric-params');
+const router = numericParams(require('express').Router());
 const multer = require('multer');
 const { authMiddleware, requireRole } = require('../middleware/auth');
 const { requireOwnership, requireLessonsOwnership, requireEditableContent: editable } = require('../middleware/ownership');
