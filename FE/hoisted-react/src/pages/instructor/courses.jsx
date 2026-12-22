@@ -172,7 +172,7 @@ export default function InstructorCoursesPage() {
             )}
 
             <div className="flex flex-wrap items-center gap-4 px-4 py-3">
-              <CourseBadge glyph={c.glyph} thumb={c.thumb} tag={c.tag} />
+              <CourseBadge glyph={c.glyph} thumb={c.thumb} thumbnailUrl={c.thumbnail_url} tag={c.tag} />
               <div className="flex-1 min-w-[180px]">
                 <p className="font-medium text-ink line-clamp-1">{c.title}</p>
                 <p className="font-mono text-[11px] text-ink-3 mt-0.5">

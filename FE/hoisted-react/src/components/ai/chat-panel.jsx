@@ -117,10 +117,14 @@ function CourseCard({ course }) {
   return (
     <Link to={`/courses/${course.slug}`}
       className="group flex min-w-0 items-center gap-3 p-2.5 rounded border border-edge bg-bg-1 hover:border-accent hover:bg-bg-2 transition-colors">
+      {course.thumbnail_url ? (
+        <img src={course.thumbnail_url} alt="" width="40" height="40" loading="lazy" className="w-10 h-10 rounded-lg object-cover shrink-0" />
+      ) : (
       <span className="w-10 h-10 rounded-lg grid place-items-center font-mono font-semibold text-[11px] shrink-0"
         style={{ background: (THUMB_SWATCHES[course.thumb] ?? THUMB_SWATCHES.indigo).bg, color: (THUMB_SWATCHES[course.thumb] ?? THUMB_SWATCHES.indigo).ink }} aria-hidden="true">
         {course.glyph || 'JS'}
       </span>
+      )}
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-semibold text-ink truncate group-hover:text-accent transition-colors">{course.title}</span>
         <span className="block font-mono text-[11px] text-ink-3 tabular-nums truncate">

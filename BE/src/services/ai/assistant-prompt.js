@@ -20,7 +20,7 @@ async function loadCatalog({ fresh = false } = {}) {
   if (!fresh && Date.now() - catalogCache.at < CATALOG_TTL_MS) return catalogCache.items;
   const [rows] = await pool.query(
     `SELECT co.id, co.slug, co.title, co.short_description, co.level, co.price, co.total_lessons,
-            co.total_duration_minutes, co.rating, co.student_count, co.glyph, co.thumb, co.instructor_name,
+            co.total_duration_minutes, co.rating, co.student_count, co.glyph, co.thumb, co.thumbnail_url, co.instructor_name,
             cat.name AS category
      FROM courses co LEFT JOIN categories cat ON cat.id = co.category_id
      WHERE co.status = 'PUBLISHED'
@@ -253,7 +253,7 @@ function resolveCourses(slugs, catalog) {
     const c = bySlug.get(s);
     return {
       id: c.id, slug: c.slug, title: c.title, price: Number(c.price), level: c.level,
-      rating: Number(c.rating) || null, glyph: c.glyph, thumb: c.thumb, instructor: c.instructor_name,
+      rating: Number(c.rating) || null, glyph: c.glyph, thumb: c.thumb, thumbnail_url: c.thumbnail_url, instructor: c.instructor_name,
     };
   });
 }

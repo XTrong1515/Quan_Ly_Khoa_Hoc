@@ -135,6 +135,8 @@ export default function MyLearningPage() {
 /* ── Enrollment card ──────────────────────────────────────────── */
 function EnrollmentCard({ enrollment: e, isCompleted }) {
   const course = {
+    title: e.title,
+    thumbnail_url: e.thumbnail_url,
     glyph: e.glyph,
     thumb: e.thumb,
     tag: null,

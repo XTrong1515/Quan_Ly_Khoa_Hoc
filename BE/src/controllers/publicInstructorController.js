@@ -47,7 +47,7 @@ async function profile(req, res) {
       [id],
     );
     const [courses] = user ? await pool.query(
-      `SELECT co.id, co.title, co.slug, co.short_description, co.glyph, co.thumb, co.price, co.level,
+      `SELECT co.id, co.title, co.slug, co.short_description, co.glyph, co.thumb, co.thumbnail_url, co.price, co.level,
               ROUND(co.total_duration_minutes / 60.0, 1) AS hours, co.total_lessons AS lessons,
               co.rating, co.review_count, co.student_count AS students, co.instructor_name AS instructor, co.created_at,
               cat.name AS category

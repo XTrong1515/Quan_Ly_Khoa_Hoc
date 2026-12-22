@@ -3,7 +3,7 @@ const { LESSON_ORDER, SECTION_JOIN, isEnabled: sequentialLessons } = require('..
 
 const COURSE_COLS = `
   co.id, co.title, co.slug, co.short_description,
-  co.glyph, co.thumb, co.price, co.original_price AS originalPrice,
+  co.glyph, co.thumb, co.thumbnail_url, co.price, co.original_price AS originalPrice,
   co.level, ROUND(co.total_duration_minutes / 60.0, 1) AS hours, co.total_lessons AS lessons,
   co.rating, co.review_count, co.student_count AS students,
   co.tag, co.instructor_name AS instructor, co.created_at,
@@ -99,7 +99,7 @@ async function cartItems(req, res) {
 
   try {
     const [rows] = await pool.query(
-      `SELECT co.id, co.title, co.slug, co.glyph, co.thumb,
+      `SELECT co.id, co.title, co.slug, co.glyph, co.thumb, co.thumbnail_url,
               co.price, co.original_price AS originalPrice,
               ROUND(co.total_duration_minutes / 60.0, 1) AS hours,
               co.total_lessons AS lessons,
@@ -165,7 +165,7 @@ async function detail(req, res) {
 
   try {
     const [courseRows] = await pool.query(
-      `SELECT ${COURSE_COLS}, co.description, co.thumbnail_url, co.instructor_id
+      `SELECT ${COURSE_COLS}, co.description, co.instructor_id
        FROM courses co
        LEFT JOIN categories cat ON cat.id = co.category_id
        WHERE co.slug = ? AND co.status = 'PUBLISHED'`,

@@ -258,7 +258,7 @@ export default function AdminCoursesPage() {
                   {/* Course thumb + title — cột này nhận phần rộng dư của bảng */}
                   <td className="px-4 py-3 w-full">
                     <div className="flex items-center gap-3 min-w-[220px]">
-                      <CourseBadge glyph={c.glyph} thumb={c.thumb} tag={c.tag} />
+                      <CourseBadge glyph={c.glyph} thumb={c.thumb} thumbnailUrl={c.thumbnail_url} tag={c.tag} />
                       <div className="min-w-0">
                         <p className="font-medium text-ink line-clamp-2" title={c.title}>{c.title}</p>
                         <p className="text-[12px] text-ink-3 mt-0.5 whitespace-nowrap">{c.instructor_name}</p>

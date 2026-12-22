@@ -57,16 +57,20 @@ const courseSchema = z.object({
 /* ── Course thumb badge ─────────────────────────────────────────── */
 export const thumbInk = (thumb) => (THUMB_SWATCHES[thumb] ?? THUMB_SWATCHES.indigo).ink;
 
-export function CourseBadge({ glyph, thumb, tag }) {
+export function CourseBadge({ glyph, thumb, thumbnailUrl, tag }) {
   const bg = THUMB_COLORS[thumb] ?? THUMB_COLORS.indigo;
   const text = glyph || 'JS';
   return (
     <div className="relative shrink-0">
+      {thumbnailUrl ? (
+        <img src={thumbnailUrl} alt="" width="48" height="48" loading="lazy" className="w-12 h-12 rounded-sm border border-edge object-cover bg-bg-2" />
+      ) : (
       <div className={cn('w-12 h-12 rounded-sm border border-edge grid place-items-center font-mono font-semibold tracking-tight select-none overflow-hidden',
         text.length > 3 ? 'text-[11px]' : 'text-[14px]')}
         style={{ background: bg, color: thumbInk(thumb) }}>
         {text}
       </div>
+      )}
       {tag && (
         <span className="absolute -top-1.5 -right-1.5 font-mono text-[11px] font-medium px-1 py-0.5 rounded-sm bg-danger text-danger-ink border border-edge uppercase">
           {tag}
