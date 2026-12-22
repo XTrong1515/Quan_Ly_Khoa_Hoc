@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -36,10 +36,19 @@ const REQS = [
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
-  // Vé một lần do trang quên mật khẩu chuyển sang sau khi nhập đúng mã — không để trên URL (lịch sử, Referer)
-  const token = useLocation().state?.resetToken;
+  const { state, hash } = useLocation();
+  // Hai đường vào: vé một lần từ trang quên mật khẩu (nhập đúng mã), hoặc link trong email (#token=…)
+  const linkToken = new URLSearchParams(hash.slice(1)).get('token');
+  const token = linkToken ?? state?.resetToken;
   const [showPw, setShowPw] = useState(false);
   const [done, setDone] = useState(false);
+
+  // Chuyển token khỏi thanh địa chỉ: không nằm lại trong lịch sử, không lộ khi chụp / chia sẻ màn hình
+  useEffect(() => {
+    if (!linkToken) return;
+    setDone(false); // mở link mới ngay trong tab vừa đặt lại xong
+    navigate('/reset-password', { replace: true, state: { resetToken: linkToken } });
+  }, [linkToken, navigate]);
 
   const {
     register,
@@ -63,16 +72,16 @@ export default function ResetPasswordPage() {
   if (!token) {
     return (
       <AuthScreen>
-        <Seo title="Cần mã xác nhận — LearningJS" />
+        <Seo title="Cần xác nhận email — LearningJS" />
         <div className="mb-8"><Logo size={18} onDark /></div>
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
           <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-danger" aria-hidden="true" />
-          <h1 className="display text-[28px] mb-2">Cần mã xác nhận</h1>
+          <h1 className="display text-[28px] mb-2">Cần xác nhận email</h1>
           <p className="text-ink-2 text-[14px] leading-relaxed mb-6">
-            Để đặt mật khẩu mới, bạn cần nhập mã 6 số gửi về email trước.
+            Để đặt mật khẩu mới, hãy lấy mã 6 số hoặc đường link gửi về email trước.
           </p>
           <Link to="/forgot-password">
-            <Button size="lg" className="w-full justify-center">Lấy mã xác nhận →</Button>
+            <Button size="lg" className="w-full justify-center">Tới trang quên mật khẩu →</Button>
           </Link>
         </div>
       </AuthScreen>
@@ -180,6 +189,9 @@ export default function ResetPasswordPage() {
               {isSubmitting ? 'Đang lưu mật khẩu…' : 'Đặt mật khẩu mới →'}
             </Button>
           </form>
+          <Link to="/forgot-password" className="mt-6 inline-block text-[13px] text-ink-3 hover:text-ink transition-colors">
+            Đã hết hạn? Yêu cầu mã hoặc link mới
+          </Link>
         </div>
       )}
     </AuthScreen>

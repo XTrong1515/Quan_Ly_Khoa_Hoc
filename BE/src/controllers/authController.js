@@ -3,7 +3,7 @@ const pool = require('../config/db');
 const { signAccess, verifyRefresh } = require('../utils/jwt');
 const sessions = require('../services/sessions');
 const otp = require('../services/password-otp');
-const { sendResetOtpEmail } = require('../utils/mailer');
+const { sendResetOtpEmail, sendResetLinkEmail } = require('../utils/mailer');
 const { passwordError } = require('../utils/password');
 
 const SALT_ROUNDS = 12;
@@ -11,7 +11,7 @@ const SALT_ROUNDS = 12;
 /* ── Helpers ──────────────────────────────────────────────────── */
 const isText = (value) => typeof value === 'string' && value.trim().length > 0;
 // Token phải là chuỗi đúng dạng trước khi vào SQL: gửi [0] thì MySQL so cột chuỗi với SỐ 0 → khớp token của người khác
-const isResetToken = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+const isResetToken = (value) => typeof value === 'string' && /^(link-)?[0-9a-f]{64}$/.test(value);
 
 
 /* ── POST /api/auth/register ──────────────────────────────────── */
@@ -170,22 +170,32 @@ async function me(req, res) {
 }
 
 /* ── POST /api/auth/forgot-password ───────────────────────────── */
-// Gửi mã OTP về email. Luôn trả cùng một thông báo: không tiết lộ email có tài khoản hay không
+// body: { email, method: 'otp' | 'link' }. Luôn trả cùng một thông báo: không tiết lộ email có tài khoản hay không
 async function forgotPassword(req, res) {
-  const { email } = req.body;
+  const { email, method = 'otp' } = req.body;
   if (!isText(email)) return res.status(400).json({ message: 'Thiếu email' });
+  if (method !== 'otp' && method !== 'link') return res.status(400).json({ message: 'Cách xác nhận không hợp lệ' });
   const normalizedEmail = email.trim().toLowerCase();
 
   try {
-    const code = await otp.issueOtp(normalizedEmail);
-    if (code) {
-      // Dev: in mã ra console để thử với email không có thật. Production thì không — ai đọc log cũng đổi được mật khẩu
-      if (process.env.NODE_ENV !== 'production') console.log(`\n[forgot-password] OTP ${normalizedEmail}: ${code}\n`);
-      // Không chờ SMTP: chờ thì email có tài khoản trả lời chậm hơn hẳn, dò ra được
-      sendResetOtpEmail(normalizedEmail, code, otp.OTP_MINUTES)
-        .catch((mailErr) => console.error('[forgotPassword] Gửi email thất bại:', mailErr.message));
+    let secret; // mã 6 số hoặc đường link
+    let send;
+    if (method === 'link') {
+      const token = await otp.issueLink(normalizedEmail);
+      // Token nằm sau dấu #: trình duyệt không gửi phần này lên máy chủ nên không lọt vào log hay Referer
+      secret = token && `${process.env.FE_ORIGIN || 'http://localhost:5173'}/reset-password#token=${token}`;
+      send = () => sendResetLinkEmail(normalizedEmail, secret, otp.LINK_MINUTES);
+    } else {
+      secret = await otp.issueOtp(normalizedEmail);
+      send = () => sendResetOtpEmail(normalizedEmail, secret, otp.OTP_MINUTES);
     }
-    return res.json({ message: 'Nếu email có tài khoản, mã xác nhận sẽ được gửi tới hộp thư.' });
+    if (secret) {
+      // Dev: in ra console để thử với email không có thật. Production thì không — ai đọc log cũng đổi được mật khẩu
+      if (process.env.NODE_ENV !== 'production') console.log(`\n[forgot-password] ${method.toUpperCase()} ${normalizedEmail}: ${secret}\n`);
+      // Không chờ SMTP: chờ thì email có tài khoản trả lời chậm hơn hẳn, dò ra được
+      send().catch((mailErr) => console.error('[forgotPassword] Gửi email thất bại:', mailErr.message));
+    }
+    return res.json({ message: 'Nếu email có tài khoản, hướng dẫn đặt lại mật khẩu sẽ được gửi tới hộp thư.' });
   } catch (err) {
     console.error('[forgotPassword]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
@@ -218,7 +228,7 @@ async function resetPassword(req, res) {
   const { token, password } = req.body;
   if (!token || !password) return res.status(400).json({ message: 'Thiếu token hoặc mật khẩu mới' });
   if (!isResetToken(token)) {
-    return res.status(400).json({ message: 'Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng lấy mã mới.' });
+    return res.status(400).json({ message: 'Yêu cầu đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu lại.' });
   }
   const pwError = passwordError(password);
   if (pwError) return res.status(400).json({ message: pwError });
@@ -231,7 +241,7 @@ async function resetPassword(req, res) {
     );
 
     if (rows.length === 0) {
-      return res.status(400).json({ message: 'Phiên đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng lấy mã mới.' });
+      return res.status(400).json({ message: 'Yêu cầu đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng yêu cầu lại.' });
     }
 
     const { user_id: userId } = rows[0];

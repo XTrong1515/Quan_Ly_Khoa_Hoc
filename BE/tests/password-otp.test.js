@@ -1,12 +1,16 @@
-/** Quên mật khẩu bằng mã OTP 6 số gửi qua email. */
+/** Quên mật khẩu: mã OTP 6 số hoặc đường link, đều gửi qua email. */
 const mockSend = jest.fn().mockResolvedValue();
-jest.mock('../src/utils/mailer', () => ({ sendResetOtpEmail: (...args) => mockSend(...args) }));
+const mockLink = jest.fn().mockResolvedValue();
+jest.mock('../src/utils/mailer', () => ({
+  sendResetOtpEmail: (...args) => mockSend(...args),
+  sendResetLinkEmail: (...args) => mockLink(...args),
+}));
 
 const request = require('supertest');
 const app = require('../src/app');
 const { pool, resetDb, createUser } = require('./helpers');
 
-beforeEach(async () => { await resetDb(); mockSend.mockClear(); });
+beforeEach(async () => { await resetDb(); mockSend.mockClear(); mockLink.mockClear(); });
 afterAll(() => pool.end());
 
 const post = (path, body) => request(app).post(`/api/auth/${path}`).send(body);
@@ -105,4 +109,54 @@ test('gửi email lỗi không làm hỏng yêu cầu', async () => {
   const user = await createUser();
   mockSend.mockRejectedValueOnce(new Error('smtp'));
   expect((await forgot(user.email)).status).toBe(200);
+});
+
+describe('Đường link', () => {
+  const link = (email) => post('forgot-password', { email, method: 'link' });
+  const lastToken = () => mockLink.mock.calls.at(-1)[1].split('#token=')[1];
+  const reset = (token, password = 'MatKhauMoi#2026') => post('reset-password', { token, password });
+
+  test('mở link → đặt được mật khẩu mới, dùng một lần; không gửi mã OTP', async () => {
+    const user = await createUser();
+    const res = await link(user.email);
+    expect(res.body).toEqual((await link('khong-co@test.local')).body);
+    expect(JSON.stringify(res.body)).not.toContain(lastToken());
+    expect(mockLink).toHaveBeenCalledTimes(1);
+    expect(mockLink).toHaveBeenCalledWith(user.email, expect.stringMatching(/\/reset-password#token=link-[0-9a-f]{64}$/), 60);
+    expect(mockSend).not.toHaveBeenCalled();
+    expect((await reset(lastToken())).status).toBe(200);
+    expect((await reset(lastToken())).status).toBe(400);
+    expect((await post('login', { email: user.email, password: 'MatKhauMoi#2026' })).status).toBe(200);
+  });
+
+  test('link hết hạn → 400; link mới thay link cũ', async () => {
+    const user = await createUser();
+    await link(user.email);
+    const old = lastToken();
+    await age(61);
+    await link(user.email);
+    expect((await reset(old)).status).toBe(400);
+    await pool.query('UPDATE password_resets SET expires_at = NOW() - INTERVAL 1 SECOND');
+    expect((await reset(lastToken())).status).toBe(400);
+  });
+
+  test('đổi từ mã sang link không phải chờ, nhưng cùng cách thì chờ 60 giây; đặt lại xong thì mã cũng hỏng', async () => {
+    const user = await createUser();
+    await forgot(user.email);
+    await link(user.email);
+    await link(user.email);
+    expect(mockLink).toHaveBeenCalledTimes(1);
+    expect((await reset(lastToken())).status).toBe(200);
+    expect((await verify(user.email, lastCode())).status).toBe(400);
+  });
+
+  test('hai cách tính chung 5 email mỗi giờ', async () => {
+    const user = await createUser();
+    for (let i = 0; i < 4; i += 1) { await forgot(user.email); await link(user.email); await age(61); }
+    expect(mockSend.mock.calls.length + mockLink.mock.calls.length).toBe(5);
+  });
+
+  test.each([['sms'], [['link']], [null]])('cách xác nhận %p → 400', async (method) => {
+    expect((await post('forgot-password', { email: 'a@test.local', method })).status).toBe(400);
+  });
 });

@@ -83,22 +83,22 @@ const registerLimiter = rateLimit({
   message: authMessage('Tạo tài khoản quá nhiều lần — vui lòng thử lại sau'),
 });
 
-/** Quên / đặt lại mật khẩu — chống spam email và dò token. */
+/** Xin email đặt lại mật khẩu — theo IP; mỗi tài khoản còn bị giới hạn riêng trong services/password-otp.js. */
 const passwordResetLimiter = rateLimit({
   windowMs: 15 * 60_000,
-  limit: authLimit('AUTH_RESET_RATE_LIMIT', 5),
+  limit: authLimit('AUTH_RESET_RATE_LIMIT', 10),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: authMessage('Yêu cầu quá nhiều lần — vui lòng thử lại sau 15 phút'),
 });
 
-/** Nhập mã OTP — mỗi mã đã tự khóa sau 5 lần sai (services/password-otp.js); đây là chặn thêm theo IP. */
+/** Nhập mã OTP / đặt mật khẩu mới — mỗi mã đã tự khóa sau 5 lần sai (services/password-otp.js); đây là chặn thêm theo IP. */
 const otpLimiter = rateLimit({
   windowMs: 15 * 60_000,
   limit: authLimit('AUTH_OTP_RATE_LIMIT', 20),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  message: authMessage('Nhập mã quá nhiều lần — vui lòng thử lại sau 15 phút'),
+  message: authMessage('Thử quá nhiều lần — vui lòng thử lại sau 15 phút'),
 });
 
 const refreshLimiter = rateLimit({

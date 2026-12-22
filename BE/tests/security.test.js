@@ -1,5 +1,5 @@
 // Không bao giờ gửi email thật khi test (controller chờ SMTP trước khi trả response)
-jest.mock('../src/utils/mailer', () => ({ sendResetOtpEmail: jest.fn().mockResolvedValue() }));
+jest.mock('../src/utils/mailer', () => ({ sendResetOtpEmail: jest.fn().mockResolvedValue(), sendResetLinkEmail: jest.fn().mockResolvedValue() }));
 
 const crypto  = require('crypto');
 const jwt     = require('jsonwebtoken');

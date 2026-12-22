@@ -12,6 +12,6 @@ router.post('/logout',          logout);
 router.get('/me',               authMiddleware, me);
 router.post('/forgot-password', passwordResetLimiter, forgotPassword);
 router.post('/verify-reset-otp', otpLimiter, verifyResetOtp);
-router.post('/reset-password',  passwordResetLimiter, resetPassword);
+router.post('/reset-password',  otpLimiter, resetPassword);
 
 module.exports = router;
