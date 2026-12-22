@@ -248,6 +248,15 @@
         ],
         "createdAt": "2026-12-17T10:04:41.930Z",
         "reason": "Claude: 0.08em is on the one-line eyebrow label above each diagram title (diagram-design plugin skin), not body text; identical in the previous version of the files"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "BE/src/utils/mailer.js"
+        ],
+        "createdAt": "2026-12-22T12:29:17.068Z",
+        "reason": "Claude decided: transactional email template; Gmail and Outlook do not load web fonts reliably, so a system font is required"
       }
     ]
   }
