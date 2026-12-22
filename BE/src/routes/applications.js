@@ -9,7 +9,10 @@ const cvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: c
 // Đơn đăng ký làm giảng viên (người dùng đã đăng nhập). POST nhận JSON, hoặc multipart khi kèm file `cv`
 router.use(authMiddleware);
 router.get('/me',    ctrl.myApplication);
-router.get('/me/cv', ctrl.myCv);
+router.put('/me/withdraw', ctrl.withdrawApplication);
+router.get('/me/cv',    ctrl.myCv);
+router.put('/me/cv',    cvUpload.single('cv'), ctrl.replaceMyCv);
+router.delete('/me/cv', ctrl.removeMyCv);
 router.post('/', cvUpload.single('cv'), ctrl.submitApplication);
 
 module.exports = router;

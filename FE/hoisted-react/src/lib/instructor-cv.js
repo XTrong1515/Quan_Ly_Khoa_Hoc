@@ -4,6 +4,15 @@
  */
 
 export const CV_MAX = { education: 5, experience: 10, skills: 20, certificates: 10 };
+export const CV_MAX_MB = 5;
+
+/** Lỗi của file CV người dùng chọn, null = dùng được. Máy chủ kiểm tra lại theo nội dung file. */
+export const cvProblem = (file) => {
+  if (!/\.pdf$/i.test(file.name)) return 'Chỉ nhận file PDF. Nếu CV là Word, hãy xuất sang PDF trước.';
+  if (file.size > CV_MAX_MB * 1024 * 1024) return `File nặng ${(file.size / 1024 / 1024).toFixed(1)} MB, tối đa ${CV_MAX_MB} MB.`;
+  return null;
+};
+
 export const SKILL_LEVELS = [['basic', 'Cơ bản'], ['good', 'Thành thạo'], ['expert', 'Chuyên sâu']];
 export const skillLevelLabel = (v) => SKILL_LEVELS.find(([k]) => k === v)?.[1] ?? v;
 export const LINKS = [
@@ -107,4 +116,12 @@ export function validateStep(step, form) {
 
 /** "2021-04" → "04/2021" */
 export const formatMonth = (m) => (m ? `${m.slice(5, 7)}/${m.slice(0, 4)}` : '');
+
+/** Thời gian làm việc, tính cả tháng đầu và tháng cuối: "2021-04" → "2023-01" = "1 năm 10 tháng". to = null: tới nay. */
+export function formatDuration(from, to) {
+  const index = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  const now = new Date();
+  const months = Math.max(1, (to ? index(to) : now.getFullYear() * 12 + now.getMonth() + 1) - index(from) + 1);
+  return [Math.floor(months / 12) && `${Math.floor(months / 12)} năm`, months % 12 && `${months % 12} tháng`].filter(Boolean).join(' ');
+}
 export const period = (from, to) => `${from || '?'} – ${to ?? 'nay'}`;

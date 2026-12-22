@@ -1,18 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Check, FileText, Plus, Trash2, Upload, X } from 'lucide-react';
+import { Check, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
-import { InstructorCv } from '@/components/instructor-cv.jsx';
+import { ApplicationSheet } from '@/components/application-sheet.jsx';
+import { CvPicker } from '@/components/cv-picker.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 import { askConfirm } from '@/lib/confirm';
 import {
-  BIO_MIN, CV_MAX, LINKS, SKILL_LEVELS, emptyCertificate, emptyEducation, emptyExperience, formToProfile, profileToForm, validateStep,
+  BIO_MIN, CV_MAX, LINKS, SKILL_LEVELS, cvProblem, emptyCertificate, emptyEducation, emptyExperience, formToProfile, profileToForm, validateStep,
 } from '@/lib/instructor-cv';
 
-const CV_MAX_MB = 5;
 const STEPS = [
   ['personal', 'Thông tin cá nhân'],
   ['background', 'Kinh nghiệm & học vấn'],
@@ -21,12 +21,6 @@ const STEPS = [
   ['review', 'Khóa học & gửi đơn'],
 ];
 const draftKey = (userId) => `hoisted.application.draft.${userId}`;
-
-const cvProblem = (file) => {
-  if (!/\.pdf$/i.test(file.name)) return 'Chỉ nhận file PDF. Nếu CV là Word, hãy xuất sang PDF trước.';
-  if (file.size > CV_MAX_MB * 1024 * 1024) return `File nặng ${(file.size / 1024 / 1024).toFixed(1)} MB, tối đa ${CV_MAX_MB} MB.`;
-  return null;
-};
 
 /** Đặt giá trị theo đường dẫn "profile.experience.0.company" (không sửa object cũ). */
 function setPath(obj, path, value) {
@@ -83,53 +77,6 @@ function AddButton({ onClick, disabled, children }) {
   );
 }
 
-/** Ô chọn CV: bấm hoặc kéo thả. `saved` = tên CV của đơn trước, gửi lại được mà không cần chọn lại. */
-function CvPicker({ file, saved, error, onPick, onClear }) {
-  const input = useRef(null);
-  const id = useId();
-  const [over, setOver] = useState(false);
-  const name = file?.name ?? saved;
-  const take = (f) => { if (f) onPick(f); };
-
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-[14px] font-medium text-ink">File CV <span className="font-normal text-ink-3">(không bắt buộc)</span></label>
-      <div
-        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}
-        className={cn('flex flex-wrap items-center gap-3 rounded-sm border border-dashed border-edge p-4 transition-colors focus-within:border-accent',
-          over && 'border-accent bg-accent/5', error && 'border-danger')}
-      >
-        {/* Đặt lại value để chọn lại cùng một file vẫn có sự kiện change */}
-        <input ref={input} id={id} type="file" accept="application/pdf,.pdf" className="sr-only" aria-describedby={`${id}-note`}
-          onChange={(e) => { take(e.target.files[0]); e.target.value = ''; }} />
-        {name ? (
-          <>
-            <FileText className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-medium text-ink">{name}</p>
-              <p className="text-[12px] text-ink-3">{file ? `${Math.max(1, Math.round(file.size / 1024))} KB` : 'CV từ đơn trước'}</p>
-            </div>
-            <Button type="button" size="sm" variant="ghost" onClick={() => input.current.click()}>Đổi file</Button>
-            <button type="button" onClick={onClear} aria-label="Bỏ CV" className="grid h-8 w-8 cursor-pointer place-items-center rounded-sm text-ink-3 hover:bg-bg-2 hover:text-ink">
-              <X className="h-4 w-4" />
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="min-w-[180px] flex-1 text-[13px] text-ink-2">Đã có CV thiết kế sẵn? Kéo file PDF vào đây để người duyệt xem thêm.</p>
-            <Button type="button" size="sm" variant="ghost" onClick={() => input.current.click()}><Upload className="h-3.5 w-3.5" aria-hidden="true" /> Chọn file PDF</Button>
-          </>
-        )}
-      </div>
-      <p id={`${id}-note`} role={error ? 'alert' : undefined} className={cn('mt-1.5 text-[12px]', error ? 'text-danger' : 'text-ink-3')}>
-        {error || `PDF, tối đa ${CV_MAX_MB} MB. Chỉ bạn và quản trị viên duyệt đơn xem được.`}
-      </p>
-    </div>
-  );
-}
-
 function Stepper({ step, done, onGo }) {
   return (
     <ol className="grid grid-cols-5 gap-1.5" aria-label="Các bước điền đơn">
@@ -166,18 +113,23 @@ const initialForm = (previous) => ({
 });
 
 /**
- * Đơn đăng ký làm giảng viên dạng CV nhiều bước. `previous` = đơn bị từ chối gần nhất, điền sẵn để chỉ phải sửa chỗ thiếu.
+ * Đơn đăng ký làm giảng viên dạng CV nhiều bước. `previous` = đơn bị từ chối / đã thu hồi gần nhất, điền sẵn để chỉ phải sửa chỗ thiếu.
  * Bản đang điền dở được lưu trên máy (localStorage) — tải lại trang không mất. File CV thì phải chọn lại.
  */
 export function ApplicationForm({ previous, onSubmitted }) {
-  const userId = useAuth((s) => s.user?.id);
+  const user = useAuth((s) => s.user);
+  const userId = user?.id;
   const [draft] = useState(() => {
     try { return JSON.parse(localStorage.getItem(draftKey(userId)) ?? 'null')?.form ?? null; } catch { return null; } // bản nháp hỏng → bắt đầu lại
   });
   const [restored, setRestored] = useState(Boolean(draft));
   const [form, setForm] = useState(() => draft ?? initialForm(previous));
   const [step, setStep] = useState(0);
-  const [done, setDone] = useState(-1);
+  // Đã điền đủ từ trước thì nhảy thẳng được tới bước cần sửa hoặc bước gửi
+  const [done, setDone] = useState(() => {
+    const missing = STEPS.findIndex(([name]) => Object.keys(validateStep(name, form)).length);
+    return missing === -1 ? STEPS.length - 2 : missing - 1;
+  });
   const [errors, setErrors] = useState({});
   const [cv, setCv] = useState(null);
   const [savedCv, setSavedCv] = useState(previous?.cvName ?? null);
@@ -431,16 +383,16 @@ export function ApplicationForm({ previous, onSubmitted }) {
           <Field label="Khóa học đầu tiên bạn muốn dạy" optional hint="Học viên là ai, học xong làm được gì. Phác ý chính là đủ.">
             {(a) => <textarea {...a} {...bind('courseIdea')} rows={4} maxLength={2000} className={cn(a.className, 'resize-y')} />}
           </Field>
+          <section>
+            <h3 className="text-[15px] font-semibold text-ink">Hồ sơ người duyệt sẽ thấy</h3>
+            <p className="mb-3 mt-1 text-[13px] text-ink-3">Cần sửa chỗ nào, bấm vào bước tương ứng ở đầu form.</p>
+            <ApplicationSheet name={user?.name} email={user?.email} avatar={user?.avatar}
+              application={{ headline: form.headline, expertise: form.expertise, bio: form.bio, courseIdea: form.courseIdea, profile: preview }} />
+            <p className="mt-3 text-[12px] text-ink-3">Khi đơn được duyệt, kinh nghiệm, học vấn, kỹ năng, chứng chỉ và liên kết hiện trên trang giảng viên của bạn. Số điện thoại, năm sinh và nơi ở thì không.</p>
+          </section>
           <CvPicker file={cv} saved={savedCv} error={cvError}
             onPick={(f) => { const problem = cvProblem(f); setCvError(problem); if (!problem) setCv(f); }}
             onClear={() => { setCvError(null); if (cv) setCv(null); else setSavedCv(null); }} />
-          <section className="rounded-sm border border-edge bg-bg p-4 sm:p-5">
-            <h3 className="text-[15px] font-semibold text-ink">Xem lại hồ sơ</h3>
-            <p className="mt-1 text-[14px] text-ink"><b>{preview.fullName}</b> · {form.headline}</p>
-            <p className="text-[13px] text-ink-3">{[preview.phone, preview.birthYear, preview.location].filter(Boolean).join(' · ')} · Dạy được: {form.expertise}</p>
-            <InstructorCv cv={preview} className="mt-4" />
-            <p className="mt-4 text-[12px] text-ink-3">Khi đơn được duyệt, kinh nghiệm, học vấn, kỹ năng, chứng chỉ và liên kết hiện trên trang giảng viên của bạn. Số điện thoại, năm sinh và nơi ở thì không.</p>
-          </section>
           {submit.isError && <p role="alert" className="text-[13px] text-danger">{apiMessage(submit.error, 'Chưa gửi được đơn đăng ký. Thử lại sau giây lát.')}</p>}
         </div>
       )}

@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-22T12:25:08.746Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-22T12:57:54.245Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -295,10 +295,11 @@ CREATE TABLE `instructor_applications` (
   `profile` json DEFAULT NULL COMMENT 'CV có cấu trúc (services/instructor-profile.js)',
   `cv_key` varchar(255) DEFAULT NULL COMMENT 'object key trong bucket riêng tư — không trả ra API',
   `cv_name` varchar(255) DEFAULT NULL,
-  `status` enum('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  `status` enum('PENDING','APPROVED','REJECTED','WITHDRAWN') NOT NULL DEFAULT 'PENDING',
   `admin_note` varchar(500) DEFAULT NULL,
   `reviewed_by` int DEFAULT NULL,
   `reviewed_at` timestamp NULL DEFAULT NULL,
+  `withdrawn_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_status` (`status`,`created_at`),

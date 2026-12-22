@@ -191,4 +191,71 @@ describe('CV đính kèm (PDF)', () => {
     expect((await submit(user)).status).toBe(201);
     expect((await me(user)).body.application.cvName).toBeNull();
   });
+
+  const putCv = (u, buffer, filename = 'cv.pdf') => request(app).put('/api/instructor-applications/me/cv').set(authHeader(u))
+    .attach('cv', buffer, { filename, contentType: 'application/pdf' });
+  const dropCv = (u) => request(app).delete('/api/instructor-applications/me/cv').set(authHeader(u));
+
+  it('đơn đang chờ: thêm, đổi, gỡ CV; file cũ bị xóa', async () => {
+    const user = await createUser();
+    await submit(user);
+    expect((await putCv(user, PDF, 'CV mới.pdf')).body.cvName).toBe('CV mới.pdf');
+    const first = storage.putObject.mock.calls[0][0];
+    expect((await putCv(user, PDF, 'lan-2.pdf')).status).toBe(200);
+    expect(storage.deleteObject.mock.calls).toEqual([[first]]);
+    expect((await putCv(user, Buffer.from('<html>'))).status).toBe(400);
+    expect((await me(user)).body.application.cvName).toBe('lan-2.pdf');
+    expect((await dropCv(user)).status).toBe(200);
+    expect((await me(user)).body.application.cvName).toBeNull();
+    expect(storage.deleteObject).toHaveBeenCalledTimes(2);
+  });
+
+  it('CV dùng chung với đơn trước thì không xóa file; đơn đã xử lý thì không đổi được CV', async () => {
+    const user = await createUser();
+    await submitCv(user, PDF, 'chung.pdf');
+    const id = (await me(user)).body.application.id;
+    await request(app).put(`/api/admin/instructor-applications/${id}/reject`).set(authHeader(admin)).send({ note: 'Bổ sung' });
+    expect((await putCv(user, PDF)).status).toBe(409);
+    expect((await dropCv(user)).status).toBe(409);
+    await submitCv(user, null, null, { keepCv: 'true' });
+    expect((await dropCv(user)).status).toBe(200);
+    expect(storage.deleteObject).not.toHaveBeenCalled();
+    // Đơn hiện tại không có CV → không mở nhầm CV của đơn trước
+    expect((await request(app).get('/api/instructor-applications/me/cv').set(authHeader(user))).status).toBe(404);
+  });
+
+  it('thu hồi: admin không xem được đơn lẫn CV, thông báo chưa đọc được gỡ; người nộp giữ nội dung và gửi lại được', async () => {
+    const user = await createUser();
+    const profile = { ...VALID.profile, fullName: 'Người Thu Hồi' };
+    await submitCv(user, PDF, 'cv.pdf', { profile });
+    const { id } = (await me(user)).body.application;
+    const notices = async () => (await pool.query("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND body LIKE 'Người Thu Hồi%'", [admin.id]))[0][0].n;
+    expect(await notices()).toBe(1);
+
+    const withdraw = (u) => request(app).put('/api/instructor-applications/me/withdraw').set(authHeader(u));
+    expect((await withdraw(await createUser())).status).toBe(409); // không có đơn; đơn của người khác không bị ảnh hưởng
+    expect((await withdraw(user)).status).toBe(200);
+    expect((await withdraw(user)).status).toBe(409);
+    expect((await me(user)).body).toMatchObject({ canApply: true, application: { status: 'WITHDRAWN', headline: VALID.headline, cvName: 'cv.pdf' } });
+    expect(await notices()).toBe(0);
+
+    const asAdmin = (method, path) => request(app)[method](`/api/admin/instructor-applications${path}`).set(authHeader(admin));
+    expect((await asAdmin('get', '')).body.applications.some((a) => a.id === id)).toBe(false);
+    expect((await asAdmin('get', `/${id}/cv`)).status).toBe(404);
+    expect((await asAdmin('put', `/${id}/approve`)).status).toBe(409);
+    expect((await submitCv(user, null, null, { keepCv: 'true' })).status).toBe(201);
+    expect((await me(user)).body.application).toMatchObject({ status: 'PENDING', cvName: 'cv.pdf' });
+  });
+
+  it('đơn đã duyệt không thu hồi được; gửi rồi thu hồi quá 5 lần / 24 giờ → 429', async () => {
+    const approved = await createUser();
+    await submit(approved);
+    await request(app).put(`/api/admin/instructor-applications/${(await me(approved)).body.application.id}/approve`).set(authHeader(admin));
+    const withdraw = (u) => request(app).put('/api/instructor-applications/me/withdraw').set(authHeader(u));
+    expect((await withdraw(approved)).status).toBe(409);
+
+    const user = await createUser();
+    for (let i = 0; i < 5; i += 1) { expect((await submit(user)).status).toBe(201); await withdraw(user); }
+    expect((await submit(user)).status).toBe(429);
+  });
 });

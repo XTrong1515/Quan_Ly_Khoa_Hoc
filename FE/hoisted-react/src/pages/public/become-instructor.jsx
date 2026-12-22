@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { GraduationCap, Wallet, Sparkles, Clock, CheckCircle2, XCircle } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { GraduationCap, Wallet, Sparkles, Clock, CheckCircle2, FileText, Undo2, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Seo } from '@/components/seo.jsx';
-import { api, setToken } from '@/lib/api';
+import { api, apiMessage, setToken } from '@/lib/api';
+import { askConfirm } from '@/lib/confirm';
+import { cvProblem } from '@/lib/instructor-cv';
 import { LIVE } from '@/lib/live';
 import { useAuth } from '@/store/auth';
+import { ApplicationDialog } from '@/components/application-dialog.jsx';
 import { ApplicationForm } from '@/components/application-form.jsx';
+import { CvFileRow, CvPicker } from '@/components/cv-picker.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 
 const BENEFITS = [
@@ -22,6 +26,7 @@ export default function BecomeInstructorPage() {
   const navigate = useNavigate();
   const { role, user, refreshToken } = useAuth();
   const [switching, setSwitching] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const { data, isLoading, isLoadingError: isError, refetch } = useQuery({
     queryKey: ['my-instructor-application'],
     queryFn: () => api.get('/api/instructor-applications/me').then((r) => r.data),
@@ -32,6 +37,26 @@ export default function BecomeInstructorPage() {
   // Vai trò THẬT do máy chủ trả: vai trò lưu ở trình duyệt có thể đã cũ (vừa được duyệt, admin vừa đổi quyền)
   const serverRole = data?.role;
   const staff = serverRole === 'INSTRUCTOR' || serverRole === 'ADMIN';
+
+  const reload = () => qc.invalidateQueries({ queryKey: ['my-instructor-application'] });
+
+  const withdraw = useMutation({
+    mutationFn: () => api.put('/api/instructor-applications/me/withdraw'),
+    onSuccess: () => { setViewing(false); toast.success('Đã thu hồi đơn. Sửa lại rồi gửi khi bạn sẵn sàng.'); },
+    onError: (err) => { setViewing(false); toast.error(apiMessage(err, 'Chưa thu hồi được đơn. Thử lại sau giây lát.')); },
+    onSettled: reload, // lỗi thường vì đơn vừa được duyệt / từ chối → hiện trạng thái mới
+  });
+  const askWithdraw = async () => {
+    const ok = await askConfirm({
+      title: 'Thu hồi đơn đăng ký?',
+      body: 'Quản trị viên sẽ không xem được đơn này nữa. Nội dung bạn đã điền vẫn được giữ lại để sửa và gửi lại.',
+      confirmLabel: 'Thu hồi đơn', cancelLabel: 'Giữ đơn',
+    });
+    if (ok) withdraw.mutate();
+  };
+  const viewButton = application && (
+    <Button variant="ghost" onClick={() => setViewing(true)}><FileText className="h-4 w-4" aria-hidden="true" /> Xem đơn đã gửi</Button>
+  );
 
   // Quyền vừa đổi: xin access token mới rồi cập nhật vai trò theo máy chủ — không bắt đăng nhập lại
   const enterInstructorArea = async () => {
@@ -73,6 +98,7 @@ export default function BecomeInstructorPage() {
             ? 'Đơn của bạn đã được duyệt — chào mừng giảng viên mới!'
             : 'Tài khoản của bạn đã có quyền giảng viên.'}
         </p>
+        {viewButton}
         {fresh
           ? <Link to={area}><Button>Vào khu vực quản lý</Button></Link>
           : <Button onClick={enterInstructorArea} disabled={switching}>{switching ? 'Đang chuyển…' : 'Vào khu vực quản lý'}</Button>}
@@ -80,13 +106,19 @@ export default function BecomeInstructorPage() {
     );
   } else if (!data?.canApply && application?.status === 'PENDING') {
     body = (
-      <div className="card p-6 flex items-start gap-3">
-        <Clock className="w-5 h-5 text-accent shrink-0 mt-0.5" />
-        <div>
+      <div className="card p-6 flex flex-wrap items-start gap-3">
+        <Clock className="w-5 h-5 text-accent shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="min-w-[220px] flex-1">
           <p className="text-[14px] text-ink font-medium">Đơn đang chờ duyệt</p>
           <p className="text-[13px] text-ink-3 mt-1">Gửi lúc {new Date(application.createdAt).toLocaleString('vi-VN')} · {application.expertise}</p>
           {application.cvName && <p className="text-[13px] text-ink-3 mt-1">Đã kèm CV: {application.cvName}</p>}
-          <p className="text-[13px] text-ink-3 mt-1">Bạn sẽ nhận thông báo khi có kết quả.</p>
+          <p className="text-[13px] text-ink-3 mt-1">Bạn sẽ nhận thông báo khi có kết quả. Muốn sửa nội dung thì thu hồi đơn rồi gửi lại.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {viewButton}
+            <Button variant="quiet" onClick={askWithdraw} disabled={withdraw.isPending}>
+              <Undo2 className="h-4 w-4" aria-hidden="true" /> {withdraw.isPending ? 'Đang thu hồi…' : 'Thu hồi đơn'}
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -98,13 +130,21 @@ export default function BecomeInstructorPage() {
             Tài khoản của bạn hiện không còn quyền giảng viên. Muốn dạy lại, hãy gửi đơn mới bên dưới.
           </p>
         )}
-        {application?.status === 'REJECTED' && (
-          <div className="flex items-start gap-3 px-4 py-3 rounded-sm border border-danger bg-bg-1 text-danger font-medium shadow-sm text-[13px]">
-            <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <p><b>Đơn trước chưa được duyệt.</b> Lý do: {application.adminNote || 'không ghi lý do'} — thông tin cũ đã điền sẵn bên dưới, bổ sung rồi gửi lại.</p>
+        {application?.status === 'WITHDRAWN' && (
+          <div className="flex flex-wrap items-center gap-3 rounded border border-edge bg-bg-1 px-4 py-3 text-[13px] text-ink-2">
+            <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <p className="min-w-[220px] flex-1">Bạn đã thu hồi đơn lúc {new Date(application.withdrawnAt).toLocaleString('vi-VN')}. Thông tin cũ đã điền sẵn bên dưới, sửa rồi gửi lại khi sẵn sàng.</p>
+            {viewButton}
           </div>
         )}
-        <ApplicationForm key={application?.id} previous={application} onSubmitted={() => qc.invalidateQueries({ queryKey: ['my-instructor-application'] })} />
+        {application?.status === 'REJECTED' && (
+          <div className="flex flex-wrap items-start gap-3 px-4 py-3 rounded-sm border border-danger bg-bg-1 text-danger font-medium shadow-sm text-[13px]">
+            <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <p className="min-w-[220px] flex-1"><b>Đơn trước chưa được duyệt.</b> Lý do: {application.adminNote || 'không ghi lý do'}. Thông tin cũ đã điền sẵn bên dưới, bổ sung rồi gửi lại.</p>
+            {viewButton}
+          </div>
+        )}
+        <ApplicationForm key={application?.id} previous={application} onSubmitted={reload} />
       </div>
     );
   }
@@ -128,6 +168,58 @@ export default function BecomeInstructorPage() {
 
         {body}
       </div>
+
+      {viewing && application && (
+        <ApplicationDialog application={application} onClose={() => setViewing(false)}
+          person={{ name: user?.name, email: user?.email, avatar: user?.avatar }}
+          attachment={<MyCvFile application={application} onChanged={reload} />}
+          actions={application.status === 'PENDING' && (
+            <>
+              <p className="min-w-[200px] flex-1 text-[13px] text-ink-3">Đơn đang chờ duyệt, bạn vẫn thu hồi được.</p>
+              <Button variant="ghost" onClick={askWithdraw} disabled={withdraw.isPending}>
+                <Undo2 className="h-4 w-4" aria-hidden="true" /> {withdraw.isPending ? 'Đang thu hồi…' : 'Thu hồi đơn'}
+              </Button>
+            </>
+          )} />
+      )}
     </>
+  );
+}
+
+/** File CV riêng của người nộp: đơn còn chờ thì thêm / đổi / gỡ được, đơn đã xử lý thì chỉ tải xuống. */
+function MyCvFile({ application, onChanged }) {
+  const [error, setError] = useState(null);
+  const url = '/api/instructor-applications/me/cv';
+  const save = useMutation({
+    mutationFn: (file) => {
+      if (!file) return api.delete(url);
+      const body = new FormData();
+      body.append('cv', file);
+      return api.put(url, body, { timeout: 60_000 }); // 5 MB trên mạng chậm lâu hơn 10 giây mặc định
+    },
+    onSuccess: onChanged,
+    onError: (err) => { setError(apiMessage(err, 'Chưa cập nhật được CV. Thử lại sau giây lát.')); onChanged(); },
+  });
+  const download = async () => {
+    setError(null);
+    try { window.location.assign((await api.get(url)).data.url); } catch (err) { setError(apiMessage(err, 'Chưa mở được CV. Thử lại sau giây lát.')); }
+  };
+  const pick = (file) => {
+    const problem = cvProblem(file);
+    setError(problem);
+    if (!problem) save.mutate(file);
+  };
+  const remove = async () => {
+    const ok = await askConfirm({ title: 'Gỡ file CV?', body: `"${application.cvName}" sẽ không còn kèm theo đơn. Bản hồ sơ đã điền vẫn giữ nguyên.`, confirmLabel: 'Gỡ file' });
+    if (ok) { setError(null); save.mutate(null); }
+  };
+
+  if (application.status !== 'PENDING') {
+    if (!application.cvName) return null;
+    return <CvFileRow name={application.cvName} onDownload={download} error={error} />;
+  }
+  return (
+    <CvPicker saved={application.cvName} savedNote="Đã kèm theo đơn" error={error} onPick={pick} onClear={remove} onDownload={download}
+      busy={save.isPending ? (save.variables ? 'Đang tải lên…' : 'Đang gỡ…') : null} />
   );
 }

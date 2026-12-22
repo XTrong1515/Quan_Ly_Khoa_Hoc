@@ -8,9 +8,13 @@ const { parseProfile, publicPart } = require('../services/instructor-profile');
  * Đơn đăng ký làm giảng viên: USER nộp đơn → admin duyệt (role → INSTRUCTOR) hoặc từ chối kèm lý do.
  * Mỗi người chỉ có tối đa 1 đơn đang chờ. CV (PDF, không bắt buộc) nằm trong bucket riêng tư,
  * chỉ người nộp và admin mở được qua link ngắn hạn; API không bao giờ trả object key.
+ * Khi đơn còn chờ, người nộp đổi được file CV và thu hồi được đơn. Đơn đã thu hồi: admin không xem được nữa (có SĐT, CV),
+ * người nộp vẫn giữ nội dung để sửa rồi gửi lại.
  */
 
 const CV_MAX_BYTES = 5 * 1024 * 1024;
+// Thu hồi rồi gửi lại không cần admin → chặn việc gửi đi gửi lại liên tục (mỗi lần báo cho admin và có thể kèm 5 MB)
+const MAX_PER_DAY = 5;
 
 /** multer đọc tên file theo latin1 → tên tiếng Việt bị vỡ dấu. Bỏ đường dẫn và ký tự điều khiển. */
 function cleanFileName(raw) {
@@ -55,8 +59,25 @@ function parseApplication(body = {}) {
   return { data };
 }
 
+/** Nội dung thông báo gửi admin — thu hồi đơn dựa vào đây để gỡ đúng thông báo chưa đọc. */
+const adminNoticeBody = ({ profile, expertise }) => `${profile?.fullName} — ${expertise}`;
+
 const COLUMNS = `a.id, a.headline, a.expertise, a.bio, a.portfolio_url AS portfolioUrl, a.course_idea AS courseIdea, a.profile, a.cv_name AS cvName,
-  a.status, a.admin_note AS adminNote, a.reviewed_at AS reviewedAt, a.created_at AS createdAt`;
+  a.status, a.admin_note AS adminNote, a.reviewed_at AS reviewedAt, a.withdrawn_at AS withdrawnAt, a.created_at AS createdAt`;
+
+/** Đưa CV lên bucket riêng tư → { cv_key, cv_name }. */
+async function storeCv(userId, file) {
+  const key = `applications/${userId}/${crypto.randomUUID()}.pdf`;
+  await storage.putObject(key, file.buffer, 'application/pdf');
+  return { cv_key: key, cv_name: cleanFileName(file.originalname) };
+}
+
+/** Xóa file CV không còn đơn nào dùng (đơn gửi lại có thể dùng chung file với đơn trước). */
+async function dropUnusedCv(key) {
+  if (!key) return;
+  const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM instructor_applications WHERE cv_key = ?', [key]);
+  if (!n) await storage.deleteObject(key);
+}
 
 /* ══════════════════════ Người dùng ══════════════════════ */
 
@@ -94,20 +115,22 @@ async function submitApplication(req, res) {
       "SELECT id FROM instructor_applications WHERE user_id = ? AND status = 'PENDING' LIMIT 1", [req.user.id],
     );
     if (pending) return res.status(409).json({ message: 'Bạn đã có đơn đang chờ duyệt' });
+    const [[{ sent }]] = await pool.query(
+      'SELECT COUNT(*) AS sent FROM instructor_applications WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 DAY', [req.user.id],
+    );
+    if (sent >= MAX_PER_DAY) return res.status(429).json({ message: `Bạn đã gửi ${MAX_PER_DAY} đơn trong 24 giờ qua. Vui lòng thử lại vào ngày mai.` });
 
     let cv = { cv_key: null, cv_name: null };
     if (req.file) {
-      const key = `applications/${req.user.id}/${crypto.randomUUID()}.pdf`;
       try {
-        await storage.putObject(key, req.file.buffer, 'application/pdf');
+        cv = await storeCv(req.user.id, req.file);
       } catch (err) {
         console.error('[applications/cv]', err.message);
         return res.status(503).json({ message: 'Chưa tải được CV lên. Thử lại sau giây lát, hoặc gửi đơn không kèm CV.' });
       }
-      uploadedKey = key;
-      cv = { cv_key: key, cv_name: cleanFileName(req.file.originalname) };
+      uploadedKey = cv.cv_key;
     } else if (String(req.body?.keepCv) === 'true') {
-      // Nộp lại sau khi bị từ chối: dùng CV của đơn trước
+      // Nộp lại sau khi bị từ chối / thu hồi: dùng CV của đơn trước
       const [[prev]] = await pool.query(
         'SELECT cv_key, cv_name FROM instructor_applications WHERE user_id = ? AND cv_key IS NOT NULL ORDER BY id DESC LIMIT 1', [req.user.id],
       );
@@ -124,7 +147,7 @@ async function submitApplication(req, res) {
     await Promise.all(admins.map(({ id }) => createNotification(id, {
       type: 'instructor_application',
       title: 'Đơn đăng ký giảng viên mới',
-      body: `${data.profile.fullName} — ${data.expertise}`,
+      body: adminNoticeBody(data),
       link: '/admin/instructor-applications',
     })));
     return res.status(201).json({ id: r.insertId });
@@ -134,6 +157,74 @@ async function submitApplication(req, res) {
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
+
+/* PUT /api/instructor-applications/me/withdraw — chỉ khi đơn còn chờ duyệt */
+async function withdrawApplication(req, res) {
+  try {
+    const [[app]] = await pool.query(
+      "SELECT id, expertise, profile FROM instructor_applications WHERE user_id = ? AND status = 'PENDING' ORDER BY id DESC LIMIT 1", [req.user.id],
+    );
+    // Điều kiện trạng thái nằm trong UPDATE: admin có thể duyệt đúng lúc này
+    const [upd] = app ? await pool.query(
+      "UPDATE instructor_applications SET status = 'WITHDRAWN', withdrawn_at = NOW() WHERE id = ? AND status = 'PENDING'", [app.id],
+    ) : [{ affectedRows: 0 }];
+    if (!upd.affectedRows) return res.status(409).json({ message: 'Đơn đã được xử lý hoặc đã thu hồi, không thu hồi được nữa' });
+    // Admin chưa đọc thì gỡ thông báo: bấm vào cũng không còn đơn để xem
+    await pool.query(
+      "DELETE FROM notifications WHERE type = 'instructor_application' AND is_read = 0 AND body = ?", [adminNoticeBody(app)],
+    );
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('[applications/withdraw]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/** Đổi (file) hoặc gỡ (null) CV của đơn đang chờ. */
+async function changeCv(req, res, file) {
+  let uploadedKey = null;
+  try {
+    const [[app]] = await pool.query(
+      "SELECT id, cv_key FROM instructor_applications WHERE user_id = ? AND status = 'PENDING' ORDER BY id DESC LIMIT 1", [req.user.id],
+    );
+    if (!app) return res.status(409).json({ message: CV_LOCKED });
+    let cv = { cv_key: null, cv_name: null };
+    if (file) {
+      try {
+        cv = await storeCv(req.user.id, file);
+      } catch (err) {
+        console.error('[applications/cv]', err.message);
+        return res.status(503).json({ message: 'Chưa tải được CV lên. Thử lại sau giây lát.' });
+      }
+      uploadedKey = cv.cv_key;
+    }
+    const [upd] = await pool.query(
+      "UPDATE instructor_applications SET cv_key = ?, cv_name = ? WHERE id = ? AND status = 'PENDING'", [cv.cv_key, cv.cv_name, app.id],
+    );
+    if (!upd.affectedRows) {
+      await storage.deleteObject(uploadedKey);
+      return res.status(409).json({ message: CV_LOCKED });
+    }
+    uploadedKey = null;
+    await dropUnusedCv(app.cv_key);
+    return res.json({ cvName: cv.cv_name });
+  } catch (err) {
+    if (uploadedKey) await storage.deleteObject(uploadedKey);
+    console.error('[applications/cv]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+const CV_LOCKED = 'Chỉ đổi được CV khi đơn đang chờ duyệt';
+
+/* PUT /api/instructor-applications/me/cv  (multipart `cv`) */
+async function replaceMyCv(req, res) {
+  if (!req.file) return res.status(400).json({ message: 'Chưa chọn file CV' });
+  if (!isPdf(req.file.buffer)) return res.status(400).json({ message: 'CV phải là file PDF' });
+  return changeCv(req, res, req.file);
+}
+
+/* DELETE /api/instructor-applications/me/cv */
+const removeMyCv = (req, res) => changeCv(req, res, null);
 
 /** Link mở CV ngắn hạn cho một đơn (404 khi đơn không có CV). */
 async function sendCvLink(res, where, params) {
@@ -150,13 +241,13 @@ async function sendCvLink(res, where, params) {
   }
 }
 
-/* GET /api/instructor-applications/me/cv */
-const myCv = (req, res) => sendCvLink(res, 'user_id = ?', [req.user.id]);
+/* GET /api/instructor-applications/me/cv — CV của đúng đơn gần nhất, không lấy nhầm CV của đơn cũ hơn */
+const myCv = (req, res) => sendCvLink(res, 'id = (SELECT MAX(id) FROM instructor_applications WHERE user_id = ?)', [req.user.id]);
 
 /* ══════════════════════ Admin ══════════════════════ */
 
 /* GET /api/admin/instructor-applications/:id/cv */
-const adminCv = (req, res) => sendCvLink(res, 'id = ?', [parseInt(req.params.id, 10) || 0]);
+const adminCv = (req, res) => sendCvLink(res, "id = ? AND status <> 'WITHDRAWN'", [parseInt(req.params.id, 10) || 0]);
 
 /* GET /api/admin/instructor-applications?status=PENDING|APPROVED|REJECTED */
 async function listApplications(req, res) {
@@ -165,7 +256,7 @@ async function listApplications(req, res) {
     const [rows] = await pool.query(
       `SELECT ${COLUMNS}, u.id AS userId, u.full_name AS name, u.email, u.avatar_url AS avatar, u.role
        FROM instructor_applications a JOIN users u ON u.id = a.user_id
-       ${status ? 'WHERE a.status = ?' : ''}
+       WHERE a.status <> 'WITHDRAWN' ${status ? 'AND a.status = ?' : ''}
        ORDER BY a.status = 'PENDING' DESC, a.id DESC LIMIT 200`,
       status ? [status] : [],
     );
@@ -187,7 +278,7 @@ async function approveApplication(req, res) {
       "UPDATE instructor_applications SET status = 'APPROVED', reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND status = 'PENDING'",
       [req.user.id, id],
     );
-    if (!upd.affectedRows) { await conn.rollback(); return res.status(409).json({ message: 'Đơn không ở trạng thái chờ duyệt' }); }
+    if (!upd.affectedRows) { await conn.rollback(); return res.status(409).json({ message: 'Đơn không còn chờ duyệt: đã được xử lý hoặc người nộp vừa thu hồi' }); }
 
     const [[app]] = await conn.query('SELECT user_id, headline, bio, profile FROM instructor_applications WHERE id = ?', [id]);
     // Chỉ nâng USER → INSTRUCTOR (không hạ quyền ADMIN); giữ headline / bio / SĐT đã có nếu người dùng tự điền trước.
@@ -228,7 +319,7 @@ async function rejectApplication(req, res) {
       "UPDATE instructor_applications SET status = 'REJECTED', admin_note = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND status = 'PENDING'",
       [note, req.user.id, id],
     );
-    if (!upd.affectedRows) return res.status(409).json({ message: 'Đơn không ở trạng thái chờ duyệt' });
+    if (!upd.affectedRows) return res.status(409).json({ message: 'Đơn không còn chờ duyệt: đã được xử lý hoặc người nộp vừa thu hồi' });
     const [[app]] = await pool.query('SELECT user_id FROM instructor_applications WHERE id = ?', [id]);
     await createNotification(app.user_id, {
       type: 'application_rejected',
@@ -243,4 +334,8 @@ async function rejectApplication(req, res) {
   }
 }
 
-module.exports = { CV_MAX_BYTES, isPdf, cleanFileName, myCv, adminCv, myApplication, submitApplication, listApplications, approveApplication, rejectApplication };
+module.exports = {
+  CV_MAX_BYTES, isPdf, cleanFileName,
+  myApplication, submitApplication, withdrawApplication, myCv, replaceMyCv, removeMyCv,
+  adminCv, listApplications, approveApplication, rejectApplication,
+};

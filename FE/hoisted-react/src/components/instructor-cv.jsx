@@ -14,8 +14,8 @@ function Block({ icon: Icon, title, children }) {
 }
 
 /**
- * Hiển thị CV có cấu trúc: trang duyệt đơn của admin, bước "Xem lại" khi nộp đơn, trang giảng viên công khai.
- * `cv` có thể là CV đầy đủ (đơn) hoặc phần công khai (users.public_profile — không có SĐT, năm sinh, nơi ở).
+ * CV trên trang giảng viên công khai (users.public_profile — không có SĐT, năm sinh, nơi ở).
+ * Đơn ứng tuyển đầy đủ thì dùng components/application-sheet.jsx.
  */
 export function InstructorCv({ cv, className }) {
   if (!cv) return null;
