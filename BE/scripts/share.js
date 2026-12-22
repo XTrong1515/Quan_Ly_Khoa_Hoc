@@ -47,6 +47,25 @@ function openFunnel(httpsPort, target) {
   if (res.status !== 0) throw new Error(`Không mở được Funnel cổng ${httpsPort} (xem thông báo của Tailscale ở trên)`);
 }
 
+/** Nạp sẵn model AI local: lần gọi đầu mất 30–40 s, người hỏi đầu tiên khi Gemini quá tải sẽ phải chờ. */
+async function warmLocalAi() {
+  const { LLM_PROVIDER, OLLAMA_URL = 'http://127.0.0.1:11434', OLLAMA_MODEL, OLLAMA_NUM_CTX, OLLAMA_KEEP_ALIVE } = process.env;
+  if (!OLLAMA_MODEL || !['auto', 'ollama'].includes(LLM_PROVIDER)) return;
+  try {
+    const res = await fetch(`${OLLAMA_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      // Cùng num_ctx với services/llm.js, khác là Ollama nạp lại model
+      body: JSON.stringify({ model: OLLAMA_MODEL, messages: [], keep_alive: OLLAMA_KEEP_ALIVE, options: { num_ctx: Number(OLLAMA_NUM_CTX) || 8192 } }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    await res.text();
+    console.log('✔ AI trên máy đã sẵn sàng (dự phòng khi Gemini quá tải)');
+  } catch (err) {
+    console.warn(`! AI trên máy chưa chạy (${err.message}) — khi Gemini quá tải, trợ lý sẽ báo lỗi. Mở Ollama hoặc chạy: npm run ai:local`);
+  }
+}
+
 /* ── Object storage ────────────────────────────────────────────── */
 const storageUp = () => fetch(`${LOCAL_S3}/minio/health/live`).then((r) => r.ok, () => false);
 
@@ -121,6 +140,7 @@ async function main() {
     NODE_ENV: 'production',
     TRUST_PROXY: '1',
     HLS_WORKER: 'inline',
+    OLLAMA_KEEP_ALIVE: '24h', // giữ model trong bộ nhớ suốt buổi demo
     FE_ORIGIN: origin,
     S3_PUBLIC_ENDPOINT: `${origin}:8443`,
     ZALOPAY_REDIRECT_URL: `${origin}/payment/result`,
@@ -142,17 +162,20 @@ async function main() {
   try {
     const server = createServer(origin);
     await new Promise((resolve, reject) => server.once('error', reject).listen(PORT, '127.0.0.1', resolve));
+    // Mở Funnel trước các job nền: lệnh này chặn tiến trình (lần đầu còn chờ người dùng đồng ý) → kết nối MySQL đang mở bị quá giờ
+    if (!localHost) {
+      tailscale('funnel', 'reset'); // bỏ cấu hình của tên máy cũ (nếu vừa đổi tên)
+      openFunnel(443, `http://127.0.0.1:${PORT}`);
+      openFunnel(8443, LOCAL_S3.replace('localhost', '127.0.0.1'));
+    }
     require('../src/jobs/expireOrders').startExpireOrdersJob();
     require('../src/jobs/announceLessons').startAnnounceLessonsJob();
     require('../src/services/ai/lesson-index').startIndexer();
     require('../src/services/video/hls').resumePending().catch((err) => console.error('[hls] resume', err.message));
 
-    if (!localHost) {
-      openFunnel(443, `http://127.0.0.1:${PORT}`);
-      openFunnel(8443, LOCAL_S3.replace('localhost', '127.0.0.1'));
-    }
     console.log(`\n✔ ${localHost ? `Chạy thử: http://127.0.0.1:${PORT}` : `Link công khai: ${origin}`}`);
     console.log('  Giữ cửa sổ này mở và đừng để máy ngủ. Ctrl+C để đóng link.\n');
+    warmLocalAi();
   } catch (err) {
     console.error('✘', err.message);
     close(1);
