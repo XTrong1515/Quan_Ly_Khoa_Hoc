@@ -1,0 +1,9 @@
+# Context là thư mục gốc repo: chỉ gửi đúng phần FE và Caddyfile
+*
+!FE/hoisted-react
+!deploy/Caddyfile
+FE/hoisted-react/node_modules
+FE/hoisted-react/dist
+FE/hoisted-react/.env
+FE/hoisted-react/.env.*
+FE/hoisted-react/.impeccable

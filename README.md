@@ -105,6 +105,18 @@ Kiểm tra kết nối dịch vụ: `npm run check:services` (storage, sandbox, 
 - Nội dung do giảng viên soạn hiển thị qua Markdown / DOMPurify (chống XSS lưu trữ)
 - `helmet`, CORS theo origin FE, prepared statement 100%, rate limit cho chạy code & AI
 
+## Triển khai
+
+Thư mục `deploy/` chạy toàn bộ hệ thống trên 1 máy chủ Linux (amd64 / arm64) bằng Docker Compose: Caddy (HTTPS tự động, FE), API, worker mã hóa video, MySQL 8, MinIO. Cần tên miền và subdomain `media.` cùng trỏ về máy chủ, mở cổng 80 và 443.
+
+```bash
+cd deploy
+./setup.sh <tên-miền>          # sinh .env với khóa ngẫu nhiên, rồi điền GEMINI_API_KEY, MAIL_*
+docker compose up -d --build
+./import.sh ~/learningjs-data.tar   # (tùy chọn) dữ liệu xuất từ máy dev bằng: cd BE && npm run deploy:export
+./backup.sh                    # sao lưu CSDL
+```
+
 ## Sao lưu dữ liệu
 
 ```bash

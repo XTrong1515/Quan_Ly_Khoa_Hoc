@@ -1,0 +1,4 @@
+# Script chạy trên máy chủ Linux — CRLF của Windows làm bash lỗi
+deploy/*.sh       text eol=lf
+deploy/Caddyfile  text eol=lf
+**/Dockerfile     text eol=lf

@@ -1,0 +1,48 @@
+# HTTPS: Caddy tự xin và gia hạn chứng chỉ Let's Encrypt (cần mở cổng 80 và 443).
+{$DOMAIN} {
+	@api path /api/* /uploads/* /sitemap.xml /health
+	handle @api {
+		reverse_proxy api:3001
+	}
+
+	# File build có hash trong tên → cache vĩnh viễn; thiếu file thì 404, không trả index.html
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		encode zstd gzip
+		file_server
+	}
+
+	handle {
+		root * /srv
+		header Cache-Control "no-cache"
+		header X-Content-Type-Options nosniff
+		header X-Frame-Options SAMEORIGIN
+		header Referrer-Policy strict-origin-when-cross-origin
+		encode zstd gzip
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# ZaloPay sandbox chỉ gọi callback qua http:// thường (có chữ ký key2 nên không giả được); còn lại chuyển sang https
+http://{$DOMAIN} {
+	handle /api/orders/zalopay-callback {
+		reverse_proxy api:3001
+	}
+	handle {
+		redir https://{host}{uri} permanent
+	}
+}
+
+# Video / PDF: tên miền riêng để file người dùng tải lên không cùng origin với trang (token nằm trong localStorage).
+# Bucket private, chỉ mở được bằng presigned URL. Giữ nguyên Host vì chữ ký S3 tính cả Host.
+media.{$DOMAIN} {
+	handle /minio/* {
+		respond 404
+	}
+	handle {
+		header X-Content-Type-Options nosniff
+		reverse_proxy minio:9000
+	}
+}

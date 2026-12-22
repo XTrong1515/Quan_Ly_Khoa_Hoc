@@ -1,0 +1,128 @@
+# LearningJS trên 1 máy chủ. Lần đầu: ./setup.sh <tên-miền> rồi docker compose up -d --build
+name: learningjs
+
+x-api: &api
+  build: ../BE
+  image: learningjs-api
+  env_file: .env
+  environment: &api-env
+    NODE_ENV: production
+    MYSQL_ROOT_PASSWORD: "" # API không cần quyền root CSDL
+    TZ: Asia/Ho_Chi_Minh
+    PORT: "3001"
+    TRUST_PROXY: "1"
+    DB_HOST: mysql
+    DB_PORT: "3306"
+    DB_USER: learningjs
+    DB_NAME: course_mng
+    FE_ORIGIN: https://${DOMAIN:?chạy ./setup.sh trước}
+    # Địa chỉ công khai: presigned URL phải mở được từ trình duyệt. Trong mạng Docker, tên này trỏ thẳng về web.
+    S3_ENDPOINT: https://media.${DOMAIN}
+    S3_REGION: us-east-1
+    S3_FORCE_PATH_STYLE: "true"
+    S3_BUCKET: hoisted-media
+    HLS_WORKER: external
+    ZALOPAY_REDIRECT_URL: https://${DOMAIN}/payment/result
+    ZALOPAY_CALLBACK_URL: http://${DOMAIN}/api/orders/zalopay-callback
+    VNPAY_RETURN_URL: https://${DOMAIN}/payment/result
+  init: true
+  restart: unless-stopped
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        DOMAIN: ${DOMAIN}
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports: ["80:80", "443:443"]
+    volumes: [caddy-data:/data, caddy-config:/config]
+    networks:
+      default:
+        aliases: ["media.${DOMAIN}"]
+    depends_on: [api, minio]
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    <<: *api
+    volumes: [uploads:/app/uploads]
+    depends_on:
+      mysql: { condition: service_healthy }
+      bucket: { condition: service_completed_successfully }
+
+  worker:
+    <<: *api
+    command: ["node", "scripts/video-worker.js"]
+    # Dừng êm: làm nốt video đang mã hóa. Quá giờ thì job được nhận lại sau
+    stop_grace_period: 2m
+    depends_on:
+      mysql: { condition: service_healthy }
+      bucket: { condition: service_completed_successfully }
+
+  # Tạo bucket private rồi thoát
+  bucket:
+    <<: *api
+    command: ["node", "scripts/deploy-data.js", "ensure-bucket"]
+    environment:
+      <<: *api-env
+      S3_ENDPOINT: http://minio:9000
+    restart: "no"
+    depends_on:
+      minio: { condition: service_healthy }
+
+  mysql:
+    image: mysql:8.0
+    # Giống máy dev (Windows): tên bảng không phân biệt hoa thường, giờ Việt Nam, cùng sql_mode
+    command:
+      - --lower-case-table-names=1
+      - --default-time-zone=+07:00
+      - --character-set-server=utf8mb4
+      - --sql-mode=IGNORE_SPACE,ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: course_mng
+      MYSQL_USER: learningjs
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ../BE/database/full_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      # Qua TCP: máy chủ tạm lúc khởi tạo không mở TCP nên không bị báo "sẵn sàng" sớm
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u learningjs -p\"$$MYSQL_PASSWORD\" -e 'SELECT 1' course_mng"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+    restart: unless-stopped
+    logging: *logging
+
+  minio:
+    build:
+      context: .
+      dockerfile: minio.Dockerfile
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY}
+      MINIO_API_CORS_ALLOW_ORIGIN: https://${DOMAIN}
+      MINIO_BROWSER: "off"
+    volumes: [minio-data:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  mysql-data:
+  minio-data:
+  uploads:
+  caddy-data:
+  caddy-config:
