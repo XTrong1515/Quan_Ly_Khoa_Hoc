@@ -1,7 +1,7 @@
 import { useState, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Search, Download, Plus, Lock, Unlock,
+  Search, Plus, Lock, Unlock,
   ChevronDown, ChevronUp, BookOpen, X, Eye, EyeOff, PlayCircle, AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -11,6 +11,7 @@ import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
+import { ExportButtons } from '@/components/admin/export-buttons.jsx';
 import { LIVE } from '@/lib/live';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -123,23 +124,6 @@ export default function AdminUsersPage() {
   const toggleSelect = (id) => setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const toggleAll    = () => setSelected(prev => prev.size === users.length ? new Set() : new Set(users.map(u => u.id)));
 
-  /* ── Export ── */
-  const handleExport = async () => {
-    try {
-      const res = await api.get('/api/admin/users/export', {
-        params: { search, role, status },
-        responseType: 'blob',
-      });
-      const url  = URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
-      const link = document.createElement('a');
-      link.href = url; link.download = `users_${Date.now()}.csv`; link.click();
-      URL.revokeObjectURL(url);
-      toast.success('Đã xuất file CSV');
-    } catch {
-      toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.');
-    }
-  };
-
   return (
     <div className="p-5 sm:p-8">
       {/* Header */}
@@ -148,11 +132,7 @@ export default function AdminUsersPage() {
           <h1 className="display text-[32px]">Quản lý người dùng</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
-            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
-          </button>
+          <ExportButtons path="/api/admin/users/export" name="Nguoi-dung" params={{ search, role, status }} />
           <button
             onClick={() => setShowCreate(true)}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge">

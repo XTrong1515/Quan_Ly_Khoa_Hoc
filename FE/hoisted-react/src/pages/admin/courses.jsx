@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Search, Edit2, X, ChevronDown, ChevronUp,
-  GripVertical, Download, Star, Check, Ban, Archive, BarChart3,
+  GripVertical, Star, Check, Ban, Archive, BarChart3,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
@@ -15,7 +15,8 @@ import {
   CourseBadge, CurriculumPanel, CourseModal, inputCls,
   LEVELS, LEVEL_LABELS, STATUSES,
 } from '@/components/course-editor.jsx';
-import { api, apiMessage, downloadCsv } from '@/lib/api';
+import { api, apiMessage } from '@/lib/api';
+import { ExportButtons } from '@/components/admin/export-buttons.jsx';
 import { LIVE } from '@/lib/live';
 import { formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -134,13 +135,8 @@ export default function AdminCoursesPage() {
           <h1 className="display text-[32px]">Quản lý khóa học</h1>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => downloadCsv('/api/admin/courses/export', { search, status }, `courses_${Date.now()}.csv`)
-              .then(() => toast.success('Đã xuất file CSV'))
-              .catch(() => toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
-            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
-          </button>
+          <ExportButtons path="/api/admin/courses/export" name="Khoa-hoc"
+            params={{ search, status, level, category: catFilter, courseId: courseFilter || undefined }} />
           <button
             onClick={() => setModal({ mode: 'create' })}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm bg-accent text-accent-ink press border border-edge text-[13px] font-semibold">

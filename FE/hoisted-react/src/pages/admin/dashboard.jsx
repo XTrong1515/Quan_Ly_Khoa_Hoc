@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ResponsiveContainer, LineChart, Line } from 'recharts';
-import { Download, Plus, Wallet, Users as UsersIcon, GraduationCap, Hourglass } from 'lucide-react';
-import { toast } from 'sonner';
+import { Plus, Wallet, Users as UsersIcon, GraduationCap, Hourglass } from 'lucide-react';
 import { api } from '@/lib/api';
+import { ExportButtons } from '@/components/admin/export-buttons.jsx';
 import { LIVE } from '@/lib/live';
 import { AdminPageHeader } from '@/components/admin/page-header.jsx';
 import { WorkQueue } from '@/components/admin/work-queue.jsx';
@@ -107,19 +107,6 @@ export default function AdminDashboardPage() {
   const rangeTotal = filledRevenue.reduce((s, r) => s + r.revenue, 0);
   const rangeLabel = RANGE_TABS.find((t) => t.value === range)?.label ?? `${range} ngày`;
 
-  const exportCsv = () => {
-    try {
-      const rows = filledRevenue;
-      if (!rows.length) { toast.error('Chưa có dữ liệu doanh thu trong khoảng này để xuất'); return; }
-      const csv = '﻿Ngày,Doanh thu (VND)\n' + rows.map(r => `${r.date},${r.revenue}`).join('\n');
-      const url  = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      const link = Object.assign(document.createElement('a'), { href: url, download: `revenue_${Date.now()}.csv` });
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      toast.success('Đã xuất file CSV');
-    } catch { toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'); }
-  };
-
   return (
     <div className="p-5 sm:p-8">
       <AdminPageHeader
@@ -127,12 +114,7 @@ export default function AdminDashboardPage() {
         desc="Toàn cảnh doanh thu, học viên và đơn hàng"
         actions={
           <>
-            <button
-              onClick={exportCsv}
-              className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 hover:border-accent transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
-            </button>
+            <ExportButtons path="/api/admin/dashboard/export" name="Doanh-thu" params={{ range }} />
             <Link
               to="/admin/courses"
               className="flex items-center gap-1.5 h-9 px-3.5 rounded-sm bg-accent text-accent-ink text-[13px] font-semibold press border border-edge"

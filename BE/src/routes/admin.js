@@ -2,16 +2,18 @@ const { numericParams } = require('../middleware/numeric-params');
 const router = numericParams(require('express').Router());
 const { authMiddleware, requireAdmin } = require('../middleware/auth');
 const ctrl = require('../controllers/adminController');
+const exporter = require('../controllers/exportController');
 
 // All admin routes require authentication + admin role
 router.use(authMiddleware, requireAdmin);
 
 // UC20 — Dashboard
 router.get('/dashboard', ctrl.dashboard);
+router.get('/dashboard/export', exporter.exportRevenue);
 
 // UC21 — Course CRUD
 router.get('/courses',          ctrl.adminListCourses);
-router.get('/courses/export',   ctrl.adminExportCourses);
+router.get('/courses/export',   exporter.exportCourses);
 router.get('/courses/:id',      ctrl.adminGetCourse);
 router.get('/courses/:id/analytics', require('../controllers/analyticsController').courseAnalytics);
 router.post('/courses',     ctrl.adminCreateCourse);
@@ -79,7 +81,7 @@ router.delete('/categories/:id', ctrl.adminDeleteCategory);
 // UC24 — User management
 router.get('/users',                  ctrl.adminListUsers);
 router.post('/users',                 ctrl.adminCreateUser);
-router.get('/users/export',           ctrl.adminExportUsers);
+router.get('/users/export',           exporter.exportUsers);
 router.get('/users/impact',           ctrl.adminUsersImpact);   // hệ quả khi khóa / đổi quyền
 router.get('/instructors',            ctrl.adminListInstructors);
 router.post('/users/bulk',            ctrl.adminBulkUsers);
@@ -108,7 +110,7 @@ router.put('/payment-issues/:id/resolve',  paymentIssue.resolveIssue);
 
 // UC25 — Order management
 router.get('/orders',            ctrl.adminListOrders);
-router.get('/orders/export',     ctrl.adminExportOrders);
+router.get('/orders/export',     exporter.exportOrders);
 router.get('/orders/:id',        ctrl.adminGetOrder);
 router.put('/orders/:id/cancel', ctrl.adminCancelOrder);
 router.put('/orders/:id/confirm', ctrl.adminConfirmOrder);

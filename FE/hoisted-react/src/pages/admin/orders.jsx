@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Download, X, RefreshCw } from 'lucide-react';
+import { Search, X, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
@@ -10,7 +10,8 @@ import { QueryError } from '@/components/ui/query-error.jsx';
 import { CancelOrderDialog, PaymentIssues, invalidateOrders } from '@/components/admin/payment-issues.jsx';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
-import { api, apiMessage, downloadCsv } from '@/lib/api';
+import { api, apiMessage } from '@/lib/api';
+import { ExportButtons } from '@/components/admin/export-buttons.jsx';
 import { LIVE } from '@/lib/live';
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
 import { formatVND, paymentLabel } from '@/lib/format';
@@ -89,13 +90,7 @@ export default function AdminOrdersPage() {
             <RefreshCw className="w-3 h-3" aria-hidden="true" />
             Tự làm mới mỗi 15 giây
           </div>
-          <button
-            onClick={() => downloadCsv('/api/admin/orders/export', { search, status: activeTab }, `orders_${Date.now()}.csv`)
-              .then(() => toast.success('Đã xuất file CSV'))
-              .catch(() => toast.error('Chưa xuất được file CSV. Thử lại sau giây lát.'))}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-edge text-[13px] text-ink-2 hover:bg-bg-2 transition-colors">
-            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Xuất CSV
-          </button>
+          <ExportButtons path="/api/admin/orders/export" name="Don-hang" params={{ search, status: params.status }} />
         </div>
       </div>
 

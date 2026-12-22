@@ -4,6 +4,7 @@ const storage = require('../utils/storage');
 const { markOrderPaid } = require('../services/orders');
 const { announcePaid, checkOpenAttempts, vnd, ORDER_COLS } = require('../services/payments/settlement');
 const revenue = require('../services/revenue');
+const { courseFilters, userFilters, orderFilters } = require('../services/admin-filters');
 const { passwordError } = require('../utils/password');
 const lessonIndex = require('../services/ai/lesson-index');
 const { HAS_CONTENT, VIDEO_NOT_READY, courseProblem, lessonProblem } = require('../services/lesson-content');
@@ -101,22 +102,12 @@ async function dashboard(req, res) {
    UC21 — Course CRUD
    ───────────────────────────────────────────────────────────────── */
 async function adminListCourses(req, res) {
-  const { search = '', status = '', category = '', level = '', sort = 'manual', page = 1, limit = 15 } = req.query;
+  const { sort = 'manual', page = 1, limit = 15 } = req.query;
   const p      = Math.max(1, parseInt(page, 10) || 1);
   const lim    = Math.min(50, Math.max(10, parseInt(limit, 10) || 0));
   const offset = (p - 1) * lim;
 
-  const wheres = []; const params = [];
-  if (search.trim()) {
-    wheres.push('(c.title LIKE ? OR c.instructor_name LIKE ?)');
-    params.push(`%${search.trim()}%`, `%${search.trim()}%`);
-  }
-  if (status) { wheres.push('c.status = ?'); params.push(status.toUpperCase()); }
-  if (category) { wheres.push('c.category_id = ?'); params.push(Number(category) || 0); }
-  if (level) { wheres.push('c.level = ?'); params.push(level.toUpperCase()); }
-  if (req.query.courseId) { wheres.push('c.id = ?'); params.push(Number(req.query.courseId) || 0); } // link từ thông báo
-
-  const where   = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
+  const { where, params } = courseFilters(req.query);
   const orderBy = {
     manual:    'c.display_order ASC, c.id ASC',
     newest:    'c.created_at DESC',
@@ -163,50 +154,6 @@ async function adminReorderCourses(req, res) {
     return res.json({ ok: true });
   } catch (err) {
     console.error('[admin/courses/reorder]', err);
-    return res.status(500).json({ message: 'Lỗi máy chủ' });
-  }
-}
-
-/**
- * Một ô CSV an toàn: bọc nháy kép, nhân đôi nháy kép bên trong, và chặn CSV/formula injection —
- * ô bắt đầu bằng = + - @ (hoặc tab / CR) bị Excel coi là công thức (tên khóa học, họ tên do người
- * dùng tự đặt) nên thêm dấu ' phía trước để hiện nguyên văn.
- */
-function csvCell(value) {
-  let s = value == null ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return `"${s.replace(/"/g, '""')}"`;
-}
-
-async function adminExportCourses(req, res) {
-  const { search = '', status = '' } = req.query;
-  const wheres = []; const params = [];
-  if (search.trim()) { wheres.push('(c.title LIKE ? OR c.instructor_name LIKE ?)'); params.push(`%${search.trim()}%`, `%${search.trim()}%`); }
-  if (status) { wheres.push('c.status = ?'); params.push(status.toUpperCase()); }
-  const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
-
-  try {
-    const [rows] = await pool.query(
-      `SELECT c.id, c.title, c.instructor_name, cat.name AS category,
-              c.price, c.level, c.status, c.student_count, c.total_lessons,
-              c.rating, c.created_at
-       FROM courses c LEFT JOIN categories cat ON cat.id = c.category_id
-       ${where} ORDER BY c.created_at DESC LIMIT 5000`,
-      params,
-    );
-
-    const header = 'ID,Tên khóa học,Giảng viên,Danh mục,Giá (VND),Cấp độ,Trạng thái,Học viên,Bài học,Điểm đánh giá,Ngày tạo\n';
-    const body   = rows.map(r =>
-      [r.id, csvCell(r.title), csvCell(r.instructor_name), csvCell(r.category),
-       r.price, r.level, r.status, r.student_count, r.total_lessons,
-       r.rating, new Date(r.created_at).toLocaleDateString('vi-VN')].join(','),
-    ).join('\n');
-
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="courses_${Date.now()}.csv"`);
-    return res.send('﻿' + header + body);
-  } catch (err) {
-    console.error('[admin/courses/export]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
   }
 }
@@ -842,17 +789,12 @@ async function adminDeleteCategory(req, res) {
 const bcrypt = require('../utils/hash');
 
 async function adminListUsers(req, res) {
-  const { search = '', role = '', status = '', page = 1, limit = 20, sort = 'newest' } = req.query;
+  const { page = 1, limit = 20, sort = 'newest' } = req.query;
   const p = Math.max(1, parseInt(page, 10) || 1);
   const lim = Math.min(50, Math.max(10, parseInt(limit, 10) || 0));
   const offset = (p - 1) * lim;
 
-  const wheres = []; const params = [];
-  if (search.trim()) { wheres.push('(u.email LIKE ? OR u.full_name LIKE ?)'); params.push(`%${search.trim()}%`, `%${search.trim()}%`); }
-  if (role)   { wheres.push('u.role = ?');   params.push(role.toUpperCase()); }
-  if (status) { wheres.push('u.status = ?'); params.push(status.toUpperCase()); }
-  const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
-
+  const { where, params } = userFilters(req.query);
   const orderBy = { newest: 'u.created_at DESC', oldest: 'u.created_at ASC', name: 'u.full_name ASC', spent: 'totalSpent DESC' }[sort] ?? 'u.created_at DESC';
 
   try {
@@ -1001,38 +943,6 @@ async function adminBulkUsers(req, res) {
   }
 }
 
-async function adminExportUsers(req, res) {
-  const { search = '', role = '', status = '' } = req.query;
-  const wheres = []; const params = [];
-  if (search.trim()) { wheres.push('(u.email LIKE ? OR u.full_name LIKE ?)'); params.push(`%${search.trim()}%`, `%${search.trim()}%`); }
-  if (role)   { wheres.push('u.role = ?');   params.push(role.toUpperCase()); }
-  if (status) { wheres.push('u.status = ?'); params.push(status.toUpperCase()); }
-  const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
-
-  try {
-    const [rows] = await pool.query(
-      `SELECT u.id, u.full_name, u.email, u.role, u.status, u.created_at,
-              (SELECT COUNT(*) FROM enrollments WHERE user_id = u.id) AS enrollments,
-              COALESCE((SELECT SUM(total_amount) FROM orders WHERE user_id = u.id AND status = 'PAID'), 0) AS totalSpent
-       FROM users u ${where} ORDER BY u.created_at DESC LIMIT 5000`,
-      params,
-    );
-
-    const header = 'ID,Họ tên,Email,Role,Status,Số khóa học,Tổng chi (VND),Ngày tham gia\n';
-    const body   = rows.map(r =>
-      [r.id, csvCell(r.full_name), csvCell(r.email), r.role, r.status, r.enrollments,
-       r.totalSpent, new Date(r.created_at).toLocaleDateString('vi-VN')].join(','),
-    ).join('\n');
-
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="users_${Date.now()}.csv"`);
-    return res.send('﻿' + header + body); // BOM for Excel UTF-8
-  } catch (err) {
-    console.error('[admin/users/export]', err);
-    return res.status(500).json({ message: 'Lỗi máy chủ' });
-  }
-}
-
 async function adminGetUserEnrollments(req, res) {
   const id = parseInt(req.params.id, 10);
   try {
@@ -1115,25 +1025,14 @@ async function adminUpdateUserStatus(req, res) {
    UC25 — Order management
    ───────────────────────────────────────────────────────────────── */
 async function adminListOrders(req, res) {
-  const { search = '', status = '', page = 1, limit = 15, dateFrom, dateTo } = req.query;
+  const { page = 1, limit = 15 } = req.query;
   const p = Math.max(1, parseInt(page, 10) || 1);
   const lim = Math.min(50, Math.max(10, parseInt(limit, 10) || 0));
   const offset = (p - 1) * lim;
 
-  const wheres = []; const params = [];
-  if (search.trim()) { wheres.push('(o.order_code LIKE ? OR u.email LIKE ?)'); params.push(`%${search.trim()}%`, `%${search.trim()}%`); }
-  if (status)   { wheres.push('o.status = ?'); params.push(status.toUpperCase()); }
-  if (dateFrom) { wheres.push('o.created_at >= ?'); params.push(dateFrom); }
-  if (dateTo)   { wheres.push('o.created_at <= ?'); params.push(`${dateTo} 23:59:59`); }
-  const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
-
-  // Same filters minus status — used to compute per-status tab badge counts
-  const countWheres = wheres.filter((w) => w !== 'o.status = ?');
-  const countParams  = [];
-  if (search.trim()) countParams.push(`%${search.trim()}%`, `%${search.trim()}%`);
-  if (dateFrom) countParams.push(dateFrom);
-  if (dateTo)   countParams.push(`${dateTo} 23:59:59`);
-  const countWhere = countWheres.length ? `WHERE ${countWheres.join(' AND ')}` : '';
+  const { where, params } = orderFilters(req.query);
+  // Cùng bộ lọc nhưng bỏ trạng thái — đếm số đơn cho từng tab
+  const { where: countWhere, params: countParams } = orderFilters(req.query, { withStatus: false });
 
   try {
     const [countRows] = await pool.query(
@@ -1352,49 +1251,6 @@ async function adminCancelOrder(req, res) {
   }
 }
 
-async function adminExportOrders(req, res) {
-  const { search = '', status = '', dateFrom, dateTo } = req.query;
-  const wheres = []; const params = [];
-  if (search.trim()) { wheres.push('(o.order_code LIKE ? OR u.email LIKE ?)'); params.push(`%${search.trim()}%`, `%${search.trim()}%`); }
-  if (status)   { wheres.push('o.status = ?'); params.push(status.toUpperCase()); }
-  if (dateFrom) { wheres.push('o.created_at >= ?'); params.push(dateFrom); }
-  if (dateTo)   { wheres.push('o.created_at <= ?'); params.push(`${dateTo} 23:59:59`); }
-  const where = wheres.length ? `WHERE ${wheres.join(' AND ')}` : '';
-
-  try {
-    const [rows] = await pool.query(
-      `SELECT o.order_code, u.full_name AS userName, u.email,
-              o.total_amount, o.status, o.payment_method, o.transaction_id,
-              o.created_at, o.paid_at,
-              (SELECT GROUP_CONCAT(CONCAT(oi.course_title, ' — ', COALESCE(i.full_name, c.instructor_name, 'Nền tảng')) ORDER BY oi.id SEPARATOR '; ')
-               FROM order_items oi LEFT JOIN courses c ON c.id = oi.course_id
-               LEFT JOIN users i ON i.id = COALESCE(oi.instructor_id, c.instructor_id)
-               WHERE oi.order_id = o.id) AS courses,
-              (SELECT SUM(oi.payment_fee) FROM order_items oi WHERE oi.order_id = o.id) AS fee,
-              (SELECT SUM(oi.instructor_earning) FROM order_items oi WHERE oi.order_id = o.id) AS earning
-       FROM orders o JOIN users u ON u.id = o.user_id
-       ${where} ORDER BY o.created_at DESC LIMIT 5000`,
-      params,
-    );
-
-    const header = 'Mã đơn,Khách hàng,Email,Số tiền (VND),Trạng thái,Phương thức,Mã GD,Ngày tạo,Ngày thanh toán,Khóa học — Giảng viên,Phí cổng,Giảng viên nhận\n';
-    const body   = rows.map(r =>
-      [r.order_code, csvCell(r.userName), csvCell(r.email), r.total_amount, r.status,
-       csvCell(r.payment_method), csvCell(r.transaction_id),
-       new Date(r.created_at).toLocaleString('vi-VN'),
-       r.paid_at ? new Date(r.paid_at).toLocaleString('vi-VN') : '',
-       csvCell(r.courses), r.status === 'PAID' ? r.fee : '', r.status === 'PAID' ? (r.earning ?? 0) : ''].join(','),
-    ).join('\n');
-
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="orders_${Date.now()}.csv"`);
-    return res.send('﻿' + header + body);
-  } catch (err) {
-    console.error('[admin/orders/export]', err);
-    return res.status(500).json({ message: 'Lỗi máy chủ' });
-  }
-}
-
 // Manual confirm — for pending orders paid through an out-of-band channel (e.g. bank transfer)
 async function adminConfirmOrder(req, res) {
   const id = parseInt(req.params.id, 10);
@@ -1493,12 +1349,12 @@ async function adminUpdateReviewStatus(req, res) {
 
 module.exports = {
   dashboard, courseInputError,
-  adminListCourses, adminExportCourses, adminGetCourse, adminCreateCourse, adminUpdateCourse, adminDeleteCourse, adminReorderCourses,
+  adminListCourses, adminGetCourse, adminCreateCourse, adminUpdateCourse, adminDeleteCourse, adminReorderCourses,
   adminApproveCourse, adminRejectCourse, adminListInstructors,
   adminListLessons, adminCreateLesson, adminUpdateLesson, adminReorderLessons, adminDeleteLesson, adminSetLessonVisibility,
   adminListCategories, adminCreateCategory, adminUpdateCategory, adminDeleteCategory,
   adminListUsers, adminCreateUser, adminUpdateUserStatus, adminUpdateUserRole, adminUsersImpact,
-  adminBulkUsers, adminExportUsers, adminGetUserEnrollments, adminListVideoAccess,
-  adminListOrders, adminExportOrders, adminGetOrder, adminCancelOrder, adminConfirmOrder,
+  adminBulkUsers, adminGetUserEnrollments, adminListVideoAccess,
+  adminListOrders, adminGetOrder, adminCancelOrder, adminConfirmOrder,
   adminListReviews, adminUpdateReviewStatus,
 };
