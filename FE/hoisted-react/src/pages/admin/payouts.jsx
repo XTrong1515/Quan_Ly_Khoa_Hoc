@@ -10,6 +10,7 @@ import { api, apiMessage } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { formatVND } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { askConfirm } from '@/lib/confirm';
 
 const inputCls = 'field';
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('vi-VN') : '—');
@@ -156,8 +157,12 @@ export default function AdminPayoutsPage() {
         ))}
       </div>
       {tab === 'UNPAID' ? <UnpaidSales /> : (
-        <PayoutList status={tab} onPay={setPaying} onCancel={(p) => {
-          if (window.confirm(`Hủy khoản chi trả ${formatVND(p.amount)} cho ${p.instructorName}?\n\nCác đơn trong khoản này quay lại danh sách chưa chi trả.`)) cancel.mutate(p.id);
+        <PayoutList status={tab} onPay={setPaying} onCancel={async (p) => {
+          if (await askConfirm({
+            title: 'Hủy khoản chi trả này?',
+            body: `${formatVND(p.amount)} cho ${p.instructorName}. Các đơn trong khoản này quay lại danh sách chưa chi trả.`,
+            confirmLabel: 'Hủy khoản chi trả', cancelLabel: 'Giữ lại',
+          })) cancel.mutate(p.id);
         }} />
       )}
 

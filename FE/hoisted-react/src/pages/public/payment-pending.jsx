@@ -11,6 +11,7 @@ import { formatVND } from '@/lib/format';
 import { useCart } from '@/store/cart';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { cn } from '@/lib/utils';
+import { askConfirm } from '@/lib/confirm';
 
 /* ── Real-time countdown (1s tick) ──────────────────────────────── */
 function useCountdown(expiresAt) {
@@ -384,8 +385,12 @@ export default function PaymentPendingPage() {
           variant="quiet"
           className="w-full justify-center mb-4"
           disabled={cancelMutation.isPending}
-          onClick={() => {
-            if (window.confirm(`Hủy đơn ${data.order_code}?\n\nĐơn này sẽ không thanh toán được nữa, bạn cần đặt đơn mới nếu vẫn muốn mua.`)) cancelMutation.mutate();
+          onClick={async () => {
+            if (await askConfirm({
+              title: 'Hủy đơn hàng này?',
+              body: `Đơn ${data.order_code} sẽ không thanh toán được nữa. Bạn cần đặt đơn mới nếu vẫn muốn mua.`,
+              confirmLabel: 'Hủy đơn hàng', cancelLabel: 'Giữ đơn',
+            })) cancelMutation.mutate();
           }}
         >
           {cancelMutation.isPending ? 'Đang hủy…' : 'Hủy đơn hàng'}

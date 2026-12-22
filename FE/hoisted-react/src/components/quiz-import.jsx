@@ -6,6 +6,7 @@ import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { importQuizFile, QuizImportError, QUIZ_IMPORT_ACCEPT, QUIZ_TEMPLATES } from '@/lib/quiz-import';
 import { questionErrors, MAX_OPTIONS } from '@/lib/quiz-text';
+import { askConfirm } from '@/lib/confirm';
 
 const inputCls = 'field px-2.5 py-1.5 text-[13px]';
 const QUIZ_MAX = 100; // khớp quizController.QUIZ_MAX_QUESTIONS
@@ -79,7 +80,9 @@ export function QuizImportPanel({ apiBase, lesson, existing, onImported }) {
   const save = async () => {
     if (broken.length) { setOnlyErrors(true); return; }
     if (total > QUIZ_MAX) return;
-    if (replacing && !window.confirm(`Thay toàn bộ: ${existing} câu đang có trong quiz sẽ bị xóa và thay bằng ${chosen.length} câu từ file. Tiếp tục?`)) return;
+    if (replacing && !(await askConfirm({
+      title: 'Thay toàn bộ câu hỏi?', body: `${existing} câu đang có trong quiz sẽ bị xóa và thay bằng ${chosen.length} câu từ file.`, confirmLabel: 'Thay toàn bộ',
+    }))) return;
     setSaving(true);
     try {
       const { data } = await api.post(`${apiBase}/lessons/${lesson.id}/quiz/import`, {
@@ -114,7 +117,10 @@ export function QuizImportPanel({ apiBase, lesson, existing, onImported }) {
       <div className="flex items-center gap-2">
         <FileUp className="w-4 h-4 text-accent" aria-hidden="true" />
         <h3 id={`${ids}-title`} className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] flex-1">Nhập câu hỏi từ file — xem trước rồi mới lưu</h3>
-        <button type="button" onClick={() => { if (!items.length || window.confirm('Bỏ danh sách câu hỏi vừa đọc từ file?')) { reset(); setOpen(false); } }}
+        <button type="button" onClick={async () => {
+          if (items.length && !(await askConfirm({ title: 'Bỏ các câu hỏi vừa đọc?', body: `${items.length} câu đọc từ file chưa được lưu vào quiz.`, confirmLabel: 'Bỏ danh sách', cancelLabel: 'Xem tiếp' }))) return;
+          reset(); setOpen(false);
+        }}
           className="text-[12px] text-ink-3 hover:text-ink">Đóng</button>
       </div>
 

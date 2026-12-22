@@ -8,14 +8,14 @@ import { cn } from '@/lib/utils';
  * Focus mặc định ở nút Hủy (autoFocus) để Enter vô tình không xóa mất dữ liệu.
  * destructive: nút xác nhận màu Fail Rose (trạng thái "mất dữ liệu", không phải trang trí).
  */
-export function ConfirmDialog({ title, children, confirmLabel, onConfirm, onClose, pending = false, destructive = false }) {
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = 'Hủy', onConfirm, onClose, pending = false, destructive = false }) {
   const titleId = useId();
   return (
     <Dialog onClose={onClose} aria-labelledby={titleId} className="max-w-[400px] p-5">
-      <h2 id={titleId} className="font-display font-semibold text-[24px] leading-none text-ink">{title}</h2>
+      <h2 id={titleId} className="font-display font-semibold text-[20px] leading-tight text-ink [overflow-wrap:anywhere]">{title}</h2>
       <div className="mt-2 text-[14px] leading-[1.6] text-ink-2">{children}</div>
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose} disabled={pending} autoFocus>Hủy</Button>
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" onClick={onClose} disabled={pending} autoFocus>{cancelLabel}</Button>
         <Button onClick={onConfirm} disabled={pending}
           className={cn(destructive && 'bg-danger text-danger-ink', pending && 'opacity-70')}>
           {pending ? 'Đang xử lý…' : confirmLabel}

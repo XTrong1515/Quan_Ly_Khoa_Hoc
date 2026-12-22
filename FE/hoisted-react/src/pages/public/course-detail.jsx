@@ -21,6 +21,7 @@ import { formatVND, formatPrice, formatHours, hasRating, levelLabel, timeAgo } f
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useWishlistIds, useWishlistToggle } from '@/hooks/useWishlist';
+import { askConfirm } from '@/lib/confirm';
 
 // react-markdown + DOMPurify chiếm ~1/3 chunk chính (trang này không lazy theo route) → chỉ tải khi hiển thị mô tả
 const RichContent = lazy(() => import('@/components/rich-content.jsx').then((m) => ({ default: m.RichContent })));
@@ -775,7 +776,9 @@ function WriteReviewSection({ courseId, instructorName }) {
             {existing && !isHidden && (
               <Button size="sm" variant="ghost"
                 disabled={deleteMutation.isPending}
-                onClick={() => window.confirm('Xóa đánh giá của bạn cho khóa học này?') && deleteMutation.mutate()}>
+                onClick={async () => {
+                  if (await askConfirm({ title: 'Xóa đánh giá của bạn?', body: 'Số sao và nhận xét của bạn cho khóa học này sẽ bị xóa.', confirmLabel: 'Xóa đánh giá' })) deleteMutation.mutate();
+                }}>
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Xóa đánh giá
               </Button>
             )}

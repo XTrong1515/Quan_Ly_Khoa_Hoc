@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { askConfirm } from '@/lib/confirm';
 
 /*
  * Một chuỗi hỏi đáp (câu hỏi + câu trả lời). Dùng chung cho trang học và hộp thư câu hỏi của giảng viên.
@@ -84,11 +85,11 @@ function Comment({ comment, small, currentUserId, canModerate, actions, children
   const isOwn = comment.author.id === currentUserId;
   const role = ROLE_LABEL[comment.author.role];
 
-  const handleDelete = () => {
-    const message = comment.replies?.length
-      ? `Xóa bình luận này cùng ${comment.replies.length} câu trả lời bên dưới?`
-      : 'Xóa bình luận này?';
-    if (window.confirm(message)) actions.remove.mutate(comment.id);
+  const handleDelete = async () => {
+    const body = comment.replies?.length
+      ? `${comment.replies.length} câu trả lời bên dưới cũng bị xóa theo.`
+      : 'Nội dung bình luận sẽ mất, không khôi phục được.';
+    if (await askConfirm({ title: 'Xóa bình luận này?', body, confirmLabel: 'Xóa bình luận' })) actions.remove.mutate(comment.id);
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { askDiscard } from '@/lib/confirm';
 import { cn } from '@/lib/utils';
 
 const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
@@ -25,7 +26,11 @@ const outside = (e, el) => {
  * khi không có thay đổi, hoặc khi người dùng xác nhận bỏ.
  */
 export const confirmDiscard = (dirty) => (e) => {
-  if (dirty && !window.confirm('Đóng mà không lưu? Các thay đổi chưa lưu sẽ mất.')) e.preventDefault();
+  // input[type=file] bên trong cũng phát sự kiện cancel (nổi lên đây) khi người dùng đóng hộp chọn file
+  if (!dirty || e.target !== e.currentTarget) return;
+  const dialog = e.currentTarget;
+  e.preventDefault(); // popup hỏi là bất đồng bộ: giữ hộp thoại mở, đồng ý rồi mới đóng
+  askDiscard().then((ok) => { if (ok) dialog.close(); });
 };
 
 export function Dialog({ onClose, dismiss = 'any', onCancel, className, children, ...rest }) {

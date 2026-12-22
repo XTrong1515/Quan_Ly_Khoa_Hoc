@@ -7,6 +7,7 @@ import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { cn } from '@/lib/utils';
+import { askConfirm } from '@/lib/confirm';
 
 /* ── Config ─────────────────────────────────────────────────────── */
 const PRESET_COLORS = ['#1D4ED8', '#047857', '#B45309', '#BE123C', '#6D28D9', '#0369A1'];
@@ -188,9 +189,13 @@ export default function AdminCategoriesPage() {
                     <Edit2 className="w-3.5 h-3.5" />
                   </button>
                   <button
-                    onClick={() => { if (window.confirm(`Xóa danh mục "${cat.name}"?
-
-Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu trữ) thuộc danh mục này.`)) deleteMutation.mutate(cat.id); }}
+                    onClick={async () => {
+                      if (await askConfirm({
+                        title: `Xóa danh mục "${cat.name}"?`,
+                        body: 'Chỉ xóa được khi không còn khóa học nào (ngoài khóa đã lưu trữ) thuộc danh mục này.',
+                        confirmLabel: 'Xóa danh mục',
+                      })) deleteMutation.mutate(cat.id);
+                    }}
                     className="p-1.5 rounded hover:bg-danger/10 text-ink-3 hover:text-danger transition-colors" title="Xóa" aria-label={`Xóa danh mục "${cat.name}"`}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

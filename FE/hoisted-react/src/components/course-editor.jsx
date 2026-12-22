@@ -23,6 +23,7 @@ import { AiQuizGenerator } from '@/components/ai/ai-quiz-generator.jsx';
 import { QuizImportPanel } from '@/components/quiz-import.jsx';
 import { THUMB_SWATCHES } from '@/components/course-thumb.jsx';
 import { LessonContentEditor } from '@/components/ai/lesson-content-editor.jsx';
+import { askConfirm } from '@/lib/confirm';
 
 /*
  * Bộ soạn khóa học dùng chung cho Admin (/api/admin) và Giảng viên (/api/instructor).
@@ -627,7 +628,7 @@ function MediaField({ apiBase, courseId, lesson, kind }) {
   };
 
   const remove = async () => {
-    if (!window.confirm(`Gỡ ${cfg.label.toLowerCase()} khỏi bài học?`)) return;
+    if (!(await askConfirm({ title: `Gỡ ${cfg.label.toLowerCase()}?`, body: 'Học viên sẽ không mở được file này trong bài học nữa.', confirmLabel: 'Gỡ khỏi bài học' }))) return;
     try {
       await api.delete(`${apiBase}/lessons/${lesson.id}/media/${kind}`);
       setCurrent(null); setName(null);
@@ -1155,7 +1156,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
 
   /* Delete quiz */
   const handleDeleteQuiz = async () => {
-    if (!window.confirm('Xóa quiz này cùng toàn bộ câu hỏi? Không thể hoàn tác. Quiz đã có học viên làm thì không xóa được.')) return;
+    if (!(await askConfirm({ title: 'Xóa quiz này?', body: 'Toàn bộ câu hỏi bị xóa theo và không thể hoàn tác. Quiz đã có học viên làm thì không xóa được.', confirmLabel: 'Xóa quiz' }))) return;
     try {
       await api.delete(`${apiBase}/quizzes/${quiz.id}`);
       toast.success('Đã xóa quiz');
@@ -1185,7 +1186,7 @@ export function QuizEditorModal({ apiBase, lesson, onClose }) {
 
   /* Delete question */
   const handleDeleteQuestion = async (qId, qText) => {
-    if (!window.confirm(`Xóa câu hỏi "${qText}"?`)) return;
+    if (!(await askConfirm({ title: 'Xóa câu hỏi này?', body: `"${qText}"`, confirmLabel: 'Xóa câu hỏi' }))) return;
     try {
       await api.delete(`${apiBase}/quiz-questions/${qId}`);
       toast.success('Đã xóa câu hỏi');

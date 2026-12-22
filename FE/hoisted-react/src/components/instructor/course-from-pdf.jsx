@@ -11,6 +11,7 @@ import { api, apiMessage } from '@/lib/api';
 import { levelLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { checkCourse, draftToTemplate, COURSE_TEMPLATES } from '@/lib/course-template';
+import { askConfirm } from '@/lib/confirm';
 
 const API = '/api/instructor';
 const MAX_MB = 20;
@@ -373,7 +374,9 @@ export function CourseFromPdfDialog({ onClose }) {
     }
   };
 
-  const confirmLoss = () => !draft || window.confirm('Bỏ bản nháp này? Các chỉnh sửa của bạn sẽ mất và phải đọc lại file.');
+  const confirmLoss = async () => !draft || askConfirm({
+    title: 'Bỏ bản nháp này?', body: 'Các chỉnh sửa của bạn sẽ mất và phải đọc lại file.', confirmLabel: 'Bỏ bản nháp', cancelLabel: 'Giữ bản nháp',
+  });
   const created = ({ id, lessons }) => {
     toast.success(`Đã tạo khóa nháp với ${lessons} bài học. Xem lại nội dung, thêm quiz hoặc video rồi gửi duyệt.`);
     onClose();
@@ -385,13 +388,13 @@ export function CourseFromPdfDialog({ onClose }) {
       className={draft ? 'max-w-[920px]' : 'max-w-[560px]'}>
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-bg-1 px-5 py-4">
         <h2 id={`${ids}-title`} className="font-display text-[18px] font-semibold text-ink">{draft ? (draft.source === 'template' ? 'Xem lại khóa học từ file mẫu' : 'Xem lại khóa học từ PDF') : 'Tạo khóa học từ file'}</h2>
-        <button type="button" onClick={() => { if (confirmLoss()) onClose(); }} aria-label="Đóng"
+        <button type="button" onClick={async () => { if (await confirmLoss()) onClose(); }} aria-label="Đóng"
           className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-bg-2 hover:text-ink">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
       {draft
-        ? <Review draft={draft} form={form} setForm={setForm} onCreated={created} onRestart={() => { if (confirmLoss()) { setDraft(null); setForm(null); } }} />
+        ? <Review draft={draft} form={form} setForm={setForm} onCreated={created} onRestart={async () => { if (await confirmLoss()) { setDraft(null); setForm(null); } }} />
         : file
           ? <Reading fileName={file.name} ai={isPdfName(file.name)} onCancel={() => abort.current?.abort()} />
           : <PickFile onPick={read} error={error} />}

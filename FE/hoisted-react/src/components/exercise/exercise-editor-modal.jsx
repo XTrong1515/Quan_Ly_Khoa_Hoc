@@ -7,6 +7,7 @@ import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ExerciseResults } from './exercise-results.jsx';
+import { askConfirm, askDiscard } from '@/lib/confirm';
 
 const CodeEditor = lazy(() => import('./code-editor.jsx'));
 
@@ -85,7 +86,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
   };
 
   const remove = async () => {
-    if (!window.confirm('Xóa bài tập này? Lịch sử nộp bài của học viên cũng bị xóa.')) return;
+    if (!(await askConfirm({ title: 'Xóa bài tập này?', body: 'Lịch sử nộp bài của học viên cũng bị xóa.', confirmLabel: 'Xóa bài tập' }))) return;
     try {
       await api.delete(`${apiBase}/lessons/${lesson.id}/exercise`);
       toast.success('Đã xóa bài tập');
@@ -102,7 +103,7 @@ export function ExerciseEditorModal({ apiBase, lesson, onClose }) {
             <p className="font-mono text-[11px] text-ink-3 uppercase tracking-[0.08em] mb-0.5">Bài tập lập trình</p>
             <h2 id="exercise-editor-title" className="font-semibold text-[14px] text-ink truncate max-w-[560px]">{lesson.title}</h2>
           </div>
-          <button type="button" onClick={() => { if (!dirty || window.confirm('Đóng mà không lưu? Các thay đổi chưa lưu sẽ mất.')) onClose(); }}
+          <button type="button" onClick={async () => { if (!dirty || await askDiscard()) onClose(); }}
             aria-label="Đóng" className="p-1.5 rounded hover:bg-bg-2 text-ink-3"><X className="w-4 h-4" /></button>
         </div>
 

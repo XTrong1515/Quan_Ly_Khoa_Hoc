@@ -7,6 +7,7 @@ import { InstructorCv } from '@/components/instructor-cv.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
+import { askConfirm } from '@/lib/confirm';
 import {
   BIO_MIN, CV_MAX, LINKS, SKILL_LEVELS, emptyCertificate, emptyEducation, emptyExperience, formToProfile, profileToForm, validateStep,
 } from '@/lib/instructor-cv';
@@ -257,8 +258,8 @@ export function ApplicationForm({ previous, onSubmitted }) {
     submit.mutate();
   };
 
-  const restart = () => {
-    if (!window.confirm('Xóa bản đang điền dở và bắt đầu lại từ đầu?')) return;
+  const restart = async () => {
+    if (!(await askConfirm({ title: 'Điền lại từ đầu?', body: 'Bản đang điền dở sẽ bị xóa.', confirmLabel: 'Xóa và điền lại' }))) return;
     localStorage.removeItem(draftKey(userId));
     setForm(initialForm(previous)); setRestored(false); setDone(-1); goTo(0);
   };

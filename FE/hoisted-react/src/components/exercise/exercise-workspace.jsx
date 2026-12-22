@@ -9,6 +9,7 @@ import { useAuth } from '@/store/auth';
 import { cn } from '@/lib/utils';
 import { ExerciseResults, errorLineOf, STATUS_LABELS } from './exercise-results.jsx';
 import { CodeReviewPanel } from './code-review-panel.jsx';
+import { askConfirm } from '@/lib/confirm';
 
 const CodeEditor = lazy(() => import('./code-editor.jsx'));
 
@@ -120,9 +121,9 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
     { key: 'Mod-Shift-Enter', run: () => { if (!busy) submitMutation.mutate(); } },
   ];
   const errorLine = errorLineOf(result);
-  const openSubmission = (s) => {
+  const openSubmission = async (s) => {
     if (s.code === code) return;
-    if (!window.confirm('Mở lại code của lần nộp này? Code đang có trong editor sẽ bị thay thế.')) return;
+    if (!(await askConfirm({ title: 'Mở lại code của lần nộp này?', body: 'Code đang có trong editor sẽ bị thay thế.', confirmLabel: 'Mở lại code' }))) return;
     handleChange(s.code);
     setTab('problem');
   };
@@ -261,7 +262,9 @@ export function ExerciseWorkspace({ lessonId, onSolved }) {
           <div className="ml-auto flex items-center gap-2">
             <button
               type="button"
-              onClick={() => { if (window.confirm('Thay code hiện tại bằng code mẫu ban đầu? Phần bạn đã viết sẽ bị xóa khỏi editor.')) handleChange(exercise.starterCode ?? ''); }}
+              onClick={async () => {
+                if (await askConfirm({ title: 'Khôi phục code mẫu?', body: 'Phần bạn đã viết sẽ bị xóa khỏi editor.', confirmLabel: 'Khôi phục code mẫu' })) handleChange(exercise.starterCode ?? '');
+              }}
               className="flex items-center gap-1 px-2 py-1 rounded text-[12px] text-ink-3 hover:text-ink hover:bg-bg-2"
               title="Khôi phục code mẫu">
               <RotateCcw className="w-3.5 h-3.5" />

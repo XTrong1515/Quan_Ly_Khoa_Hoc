@@ -9,6 +9,7 @@ import { api, apiMessage } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { timeAgo } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { askConfirm } from '@/lib/confirm';
 
 const TABS = [
   { v: 'unreplied', l: 'Chưa trả lời', empty: 'Không có đánh giá nào chờ bạn trả lời.' },
@@ -168,7 +169,9 @@ function ReviewItem({ review, replyOpen }) {
               <Edit2 className="h-3 w-3" aria-hidden="true" /> Sửa
             </button>
             <button type="button" disabled={deleteMutation.isPending}
-              onClick={() => window.confirm('Xóa câu trả lời của bạn dưới đánh giá này?') && deleteMutation.mutate()}
+              onClick={async () => {
+                if (await askConfirm({ title: 'Xóa câu trả lời?', body: 'Câu trả lời của bạn sẽ không còn hiện dưới đánh giá này.', confirmLabel: 'Xóa câu trả lời' })) deleteMutation.mutate();
+              }}
               className="inline-flex min-h-6 items-center gap-1 hover:text-danger disabled:opacity-60">
               <Trash2 className="h-3 w-3" aria-hidden="true" /> Xóa
             </button>

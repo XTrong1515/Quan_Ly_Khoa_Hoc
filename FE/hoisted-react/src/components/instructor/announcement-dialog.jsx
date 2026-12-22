@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button.jsx';
 import { confirmDiscard, Dialog } from '@/components/ui/dialog.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { timeAgo } from '@/lib/format';
+import { askConfirm } from '@/lib/confirm';
 
 /** Giảng viên gửi thông báo tới học viên của một khóa, xem và gỡ các tin đã gửi. */
 export function AnnouncementDialog({ course, onClose }) {
@@ -39,8 +40,8 @@ export function AnnouncementDialog({ course, onClose }) {
     e.preventDefault();
     if (title.trim() && content.trim() && !sendMutation.isPending) sendMutation.mutate();
   };
-  const handleClose = () => {
-    if (!dirty || window.confirm('Đóng mà không gửi? Nội dung đang soạn sẽ mất.')) onClose();
+  const handleClose = async () => {
+    if (!dirty || await askConfirm({ title: 'Đóng mà không gửi?', body: 'Nội dung đang soạn sẽ mất.', confirmLabel: 'Đóng, bỏ nội dung', cancelLabel: 'Tiếp tục soạn' })) onClose();
   };
 
   return (
@@ -92,7 +93,9 @@ export function AnnouncementDialog({ course, onClose }) {
                 <p className="mt-1 text-[12px] text-ink-3">{timeAgo(a.createdAt)}, tới {a.recipients} học viên</p>
               </div>
               <button type="button" aria-label={`Gỡ thông báo "${a.title}"`} title="Gỡ thông báo" disabled={deleteMutation.isPending}
-                onClick={() => window.confirm(`Gỡ thông báo "${a.title}"? Học viên sẽ không xem lại được nữa.`) && deleteMutation.mutate(a.id)}
+                onClick={async () => {
+                  if (await askConfirm({ title: 'Gỡ thông báo này?', body: `Học viên sẽ không xem lại được "${a.title}" nữa.`, confirmLabel: 'Gỡ thông báo' })) deleteMutation.mutate(a.id);
+                }}
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-danger/10 hover:text-danger disabled:opacity-50">
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
               </button>
