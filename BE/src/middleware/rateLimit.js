@@ -92,6 +92,15 @@ const passwordResetLimiter = rateLimit({
   message: authMessage('Yêu cầu quá nhiều lần — vui lòng thử lại sau 15 phút'),
 });
 
+/** Nhập mã OTP — mỗi mã đã tự khóa sau 5 lần sai (services/password-otp.js); đây là chặn thêm theo IP. */
+const otpLimiter = rateLimit({
+  windowMs: 15 * 60_000,
+  limit: authLimit('AUTH_OTP_RATE_LIMIT', 20),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: authMessage('Nhập mã quá nhiều lần — vui lòng thử lại sau 15 phút'),
+});
+
 const refreshLimiter = rateLimit({
   windowMs: 15 * 60_000,
   limit: authLimit('AUTH_REFRESH_RATE_LIMIT', 60),
@@ -111,5 +120,5 @@ const aiGuestLimiter = rateLimit({
 
 module.exports = {
   codeRunLimiter, aiChatLimiter, aiGuestLimiter, aiGenerateLimiter, aiSearchLimiter, aiReviewLimiter, discussionLimiter,
-  loginLimiter, registerLimiter, passwordResetLimiter, refreshLimiter,
+  loginLimiter, registerLimiter, passwordResetLimiter, otpLimiter, refreshLimiter,
 };

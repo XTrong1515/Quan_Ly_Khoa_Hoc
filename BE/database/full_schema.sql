@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-21T06:35:55.850Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-22T12:25:08.746Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -528,6 +528,7 @@ CREATE TABLE `password_resets` (
   `token` varchar(255) NOT NULL,
   `expires_at` timestamp NOT NULL,
   `used` tinyint(1) DEFAULT '0',
+  `attempts` tinyint unsigned NOT NULL DEFAULT '0' COMMENT 'Số lần nhập sai mã OTP',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),

@@ -19,6 +19,7 @@ process.env.AI_GUEST_RATE_LIMIT = '4'; // ai.test.js kiểm tra lượt thứ 5 
 process.env.AUTH_LOGIN_RATE_LIMIT = '1000';
 process.env.AUTH_REGISTER_RATE_LIMIT = '1000';
 process.env.AUTH_RESET_RATE_LIMIT = '1000';
+process.env.AUTH_OTP_RATE_LIMIT = '1000';
 process.env.AUTH_REFRESH_RATE_LIMIT = '1000';
 // Mặc định test chạy như khi CHƯA cấu hình VNPay (dotenv không ghi đè biến đã tồn tại);
 // test riêng tự bật VNPay để kiểm tra chữ ký

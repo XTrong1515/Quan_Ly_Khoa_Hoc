@@ -8,30 +8,24 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-async function sendResetPasswordEmail(toEmail, resetUrl) {
+async function sendResetOtpEmail(toEmail, code, minutes) {
   await transporter.sendMail({
     from: `"LearningJS" <${process.env.MAIL_FROM}>`,
     to: toEmail,
-    subject: 'Đặt lại mật khẩu — LearningJS',
+    subject: `${code} là mã đặt lại mật khẩu LearningJS`,
     html: `
-      <div style="font-family:monospace;max-width:480px;margin:0 auto;background:#0B0F19;color:#E2E8F0;padding:32px;border-radius:12px;border:1px solid #1E293B">
-        <h2 style="color:#6366F1;margin:0 0 20px;font-size:18px">LearningJS</h2>
-        <p style="margin:0 0 12px;line-height:1.6">Bạn đã yêu cầu đặt lại mật khẩu cho tài khoản LearningJS.</p>
-        <p style="margin:0 0 24px;color:#94A3B8;line-height:1.6">
-          Link dưới đây có hiệu lực trong <strong style="color:#E2E8F0">1 giờ</strong>.
-          Nếu bạn không yêu cầu điều này, hãy bỏ qua email này.
-        </p>
-        <a href="${resetUrl}"
-           style="display:inline-block;background:#6366F1;color:#ffffff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;letter-spacing:0.02em">
-          Đặt lại mật khẩu →
-        </a>
-        <p style="margin:28px 0 0;font-size:12px;color:#475569;line-height:1.6;word-break:break-all">
-          Hoặc copy link: ${resetUrl}
+      <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px;color:#16181D;border:1px solid #E2E4E9;border-radius:12px">
+        <h2 style="margin:0 0 20px;font-size:18px">LearningJS</h2>
+        <p style="margin:0 0 20px;line-height:1.6">Nhập mã này để đặt lại mật khẩu của bạn:</p>
+        <p style="margin:0 0 20px;padding:16px;background:#F1F3F7;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:8px">${code}</p>
+        <p style="margin:0;color:#5B6170;font-size:14px;line-height:1.6">
+          Mã có hiệu lực trong ${minutes} phút. Không đưa mã này cho bất kỳ ai, kể cả người tự nhận là LearningJS.
+          Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.
         </p>
       </div>
     `,
-    text: `Đặt lại mật khẩu LearningJS\n\nBấm vào link sau để đặt lại mật khẩu (hiệu lực 1 giờ):\n${resetUrl}\n\nNếu bạn không yêu cầu điều này, hãy bỏ qua email này.`,
+    text: `Mã đặt lại mật khẩu LearningJS: ${code}\n\nMã có hiệu lực trong ${minutes} phút. Không đưa mã này cho bất kỳ ai.\nNếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
   });
 }
 
-module.exports = { sendResetPasswordEmail };
+module.exports = { sendResetOtpEmail };

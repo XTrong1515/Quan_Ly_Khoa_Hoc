@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -36,8 +36,8 @@ const REQS = [
 
 export default function ResetPasswordPage() {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const token = params.get('token');
+  // Vé một lần do trang quên mật khẩu chuyển sang sau khi nhập đúng mã — không để trên URL (lịch sử, Referer)
+  const token = useLocation().state?.resetToken;
   const [showPw, setShowPw] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -56,23 +56,23 @@ export default function ResetPasswordPage() {
       setDone(true);
       toast.success('Đã đặt mật khẩu mới');
     } catch (err) {
-      toast.error(apiMessage(err, 'Chưa đặt lại được mật khẩu. Thử lại, hoặc yêu cầu link mới nếu link đã quá 1 giờ.'));
+      toast.error(apiMessage(err, 'Chưa đặt lại được mật khẩu. Thử lại sau giây lát.'));
     }
   };
 
   if (!token) {
     return (
       <AuthScreen>
-        <Seo title="Link không hợp lệ — LearningJS" />
+        <Seo title="Cần mã xác nhận — LearningJS" />
         <div className="mb-8"><Logo size={18} onDark /></div>
         <div className="bg-bg-1 rounded-2xl border border-white/10 shadow-2xl p-8 text-center">
           <AlertTriangle className="w-10 h-10 mx-auto mb-4 text-danger" aria-hidden="true" />
-          <h1 className="display text-[28px] mb-2">Link không hợp lệ</h1>
+          <h1 className="display text-[28px] mb-2">Cần mã xác nhận</h1>
           <p className="text-ink-2 text-[14px] leading-relaxed mb-6">
-            Đường dẫn đặt lại mật khẩu bị thiếu mã xác thực. Mở lại link trong email, hoặc yêu cầu link mới.
+            Để đặt mật khẩu mới, bạn cần nhập mã 6 số gửi về email trước.
           </p>
           <Link to="/forgot-password">
-            <Button size="lg" className="w-full justify-center">Yêu cầu link mới →</Button>
+            <Button size="lg" className="w-full justify-center">Lấy mã xác nhận →</Button>
           </Link>
         </div>
       </AuthScreen>

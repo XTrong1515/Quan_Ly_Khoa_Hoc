@@ -9,7 +9,7 @@ const {
   pool, resetDb, createUser, authHeader, createCourse, createLesson, enroll, createOrder,
 } = require('./helpers');
 
-jest.mock('../src/utils/mailer', () => ({ sendResetPasswordEmail: jest.fn().mockResolvedValue() }));
+jest.mock('../src/utils/mailer', () => ({ sendResetOtpEmail: jest.fn().mockResolvedValue() }));
 
 beforeAll(resetDb);
 afterAll(() => pool.end());
