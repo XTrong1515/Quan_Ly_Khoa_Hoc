@@ -5,7 +5,7 @@ x-api: &api
   build: ../BE
   image: learningjs-api
   env_file: .env
-  environment: &api-env
+  environment:
     NODE_ENV: production
     MYSQL_ROOT_PASSWORD: "" # API không cần quyền root CSDL
     TZ: Asia/Ho_Chi_Minh
@@ -16,8 +16,9 @@ x-api: &api
     DB_USER: learningjs
     DB_NAME: course_mng
     FE_ORIGIN: https://${DOMAIN:?chạy ./setup.sh trước}
-    # Địa chỉ công khai: presigned URL phải mở được từ trình duyệt. Trong mạng Docker, tên này trỏ thẳng về web.
-    S3_ENDPOINT: https://media.${DOMAIN}
+    S3_ENDPOINT: http://minio:9000
+    # Presigned URL phải mở được từ trình duyệt
+    S3_PUBLIC_ENDPOINT: https://media.${DOMAIN}
     S3_REGION: us-east-1
     S3_FORCE_PATH_STYLE: "true"
     S3_BUCKET: hoisted-media
@@ -42,9 +43,6 @@ services:
       DOMAIN: ${DOMAIN}
     ports: ["80:80", "443:443"]
     volumes: [caddy-data:/data, caddy-config:/config]
-    networks:
-      default:
-        aliases: ["media.${DOMAIN}"]
     depends_on: [api, minio]
     restart: unless-stopped
     logging: *logging
@@ -69,9 +67,6 @@ services:
   bucket:
     <<: *api
     command: ["node", "scripts/deploy-data.js", "ensure-bucket"]
-    environment:
-      <<: *api-env
-      S3_ENDPOINT: http://minio:9000
     restart: "no"
     depends_on:
       minio: { condition: service_healthy }

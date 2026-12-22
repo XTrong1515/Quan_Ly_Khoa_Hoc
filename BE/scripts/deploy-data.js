@@ -121,9 +121,13 @@ async function importAll(dir) {
 }
 
 const commands = { export: exportAll, import: importAll, 'ensure-bucket': ensureBucket };
-const [cmd, ...args] = process.argv.slice(2);
-if (!commands[cmd]) {
-  console.log('Lệnh: export | import <dir> | ensure-bucket');
-  process.exit(1);
+if (require.main === module) {
+  const [cmd, ...args] = process.argv.slice(2);
+  if (!commands[cmd]) {
+    console.log('Lệnh: export | import <dir> | ensure-bucket');
+    process.exit(1);
+  }
+  commands[cmd](...args).catch((err) => { console.error('✘', err.message || err.code || err); process.exit(1); });
 }
-commands[cmd](...args).catch((err) => { console.error('✘', err.message || err.code || err); process.exit(1); });
+
+module.exports = { currentMasterKey };

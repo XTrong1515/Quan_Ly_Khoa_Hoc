@@ -21,6 +21,7 @@
     "db:setup": "node scripts/db-tools.js setup",
     "db:backup": "node scripts/db-tools.js backup",
     "db:restore": "node scripts/db-tools.js restore",
+    "share": "node --no-node-snapshot scripts/share.js",
     "deploy:export": "node scripts/deploy-data.js export",
     "db:recompute-stats": "node database/recompute_course_stats.js",
     "seed:catalog": "node --no-node-snapshot database/seed_catalog.js",

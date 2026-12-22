@@ -30,7 +30,7 @@ sed "s#http://localhost:3001/uploads/#https://$domain/uploads/#g" "$work/db.sql"
 sql -e 'DELETE FROM refresh_tokens' course_mng
 
 echo "→ Video, tài liệu, ảnh"
-docker compose run --rm --user root -e S3_ENDPOINT=http://minio:9000 -v "$work:/import:ro" api \
+docker compose run --rm --user root -v "$work:/import:ro" api \
   sh -c 'node scripts/deploy-data.js import /import && chown -R node:node uploads'
 
 # Khóa video trong CSDL được bọc bằng master key của máy dev → máy chủ phải dùng đúng khóa đó

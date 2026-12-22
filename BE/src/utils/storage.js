@@ -43,6 +43,27 @@ function getClient() {
   return client;
 }
 
+/**
+ * Client chỉ để ký presigned URL. Chữ ký tính cả tên miền, nên khi trình duyệt tới storage bằng địa chỉ khác với
+ * server (sau proxy / tunnel) phải ký bằng S3_PUBLIC_ENDPOINT. Bỏ trống → dùng chung S3_ENDPOINT.
+ */
+let publicClient;
+function getPublicClient() {
+  if (!process.env.S3_PUBLIC_ENDPOINT) return getClient();
+  if (!publicClient) {
+    publicClient = new S3Client({
+      region:         process.env.S3_REGION || 'us-east-1',
+      endpoint:       process.env.S3_PUBLIC_ENDPOINT,
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+      credentials: {
+        accessKeyId:     process.env.S3_ACCESS_KEY_ID || '',
+        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+      },
+    });
+  }
+  return publicClient;
+}
+
 const bucket = () => process.env.S3_BUCKET || 'hoisted-media';
 const isConfigured = () => Boolean(process.env.S3_ENDPOINT && process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY);
 
@@ -56,7 +77,7 @@ function buildKey(courseId, lessonId, kind, contentType) {
 
 /** Presigned PUT — trình duyệt upload thẳng lên storage, không đi qua server. */
 function presignUpload(key, contentType) {
-  return getSignedUrl(getClient(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: contentType }), {
+  return getSignedUrl(getPublicClient(), new PutObjectCommand({ Bucket: bucket(), Key: key, ContentType: contentType }), {
     expiresIn: UPLOAD_URL_TTL,
   });
 }
@@ -67,7 +88,7 @@ function presignDownload(key, { expiresIn = VIDEO_URL_TTL, filename, inline = tr
   if (filename) {
     params.ResponseContentDisposition = `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(filename)}`;
   }
-  return getSignedUrl(getClient(), new GetObjectCommand(params), { expiresIn });
+  return getSignedUrl(getPublicClient(), new GetObjectCommand(params), { expiresIn });
 }
 
 /** { size, contentType } hoặc null nếu object không tồn tại. */
