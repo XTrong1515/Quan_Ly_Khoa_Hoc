@@ -6,6 +6,7 @@ const { announcePaid, checkOpenAttempts, vnd, ORDER_COLS } = require('../service
 const revenue = require('../services/revenue');
 const { courseFilters, userFilters, orderFilters } = require('../services/admin-filters');
 const { passwordError } = require('../utils/password');
+const sessions = require('../services/sessions');
 const lessonIndex = require('../services/ai/lesson-index');
 const { HAS_CONTENT, VIDEO_NOT_READY, courseProblem, lessonProblem } = require('../services/lesson-content');
 
@@ -960,6 +961,25 @@ async function adminGetUserEnrollments(req, res) {
   }
 }
 
+/** GET /api/admin/users/:id/sessions — thiết bị đang đăng nhập + các lần đăng nhập gần đây. */
+async function adminGetUserSessions(req, res) {
+  try {
+    return res.json(await sessions.listSessions(parseInt(req.params.id, 10) || 0));
+  } catch (err) {
+    console.error('[admin/users/sessions]', err);
+    return res.status(500).json({ message: 'Lỗi máy chủ' });
+  }
+}
+
+/**
+ * Mạng của một IP: IPv6 lấy 64 bit đầu (phần còn lại do thiết bị tự đổi ngẫu nhiên), IPv4 giữ nguyên.
+ * IPv4 viết dạng ::ffff:a.b.c.d được đưa về IPv4, nếu không mọi IPv4 sẽ bị gộp thành một mạng.
+ */
+const NETWORK_SQL = `COALESCE(HEX(CASE
+  WHEN IS_IPV4(v.ip) THEN INET6_ATON(v.ip)
+  WHEN IS_IPV4_MAPPED(INET6_ATON(v.ip)) THEN RIGHT(INET6_ATON(v.ip), 4)
+  ELSE LEFT(INET6_ATON(v.ip), 8) END), v.ip)`;
+
 /**
  * GET /api/admin/video-access?userId=&lessonId=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=
  * Nhật ký xem video — tra theo người (ID trên watermark) hoặc theo bài + khoảng ngày (video bị lộ: ai đã xem?).
@@ -978,8 +998,9 @@ async function adminListVideoAccess(req, res) {
   if (!wheres.length) return res.status(400).json({ message: 'Cần lọc theo người dùng, bài học hoặc khoảng ngày' });
   const where = `WHERE ${wheres.join(' AND ')}`;
   try {
-    const [[{ total, distinctIps, distinctUsers }]] = await pool.query(
-      `SELECT COUNT(*) AS total, COUNT(DISTINCT v.ip) AS distinctIps, COUNT(DISTINCT v.user_id) AS distinctUsers
+    const [[{ total, distinctIps, distinctNetworks, distinctUsers }]] = await pool.query(
+      `SELECT COUNT(*) AS total, COUNT(DISTINCT v.ip) AS distinctIps,
+              COUNT(DISTINCT ${NETWORK_SQL}) AS distinctNetworks, COUNT(DISTINCT v.user_id) AS distinctUsers
        FROM video_access_logs v ${where}`,
       params,
     );
@@ -998,7 +1019,7 @@ async function adminListVideoAccess(req, res) {
     );
     return res.json({
       logs, page, total: Number(total), totalPages: Math.max(1, Math.ceil(Number(total) / limit)),
-      distinctIps: Number(distinctIps), distinctUsers: Number(distinctUsers),
+      distinctIps: Number(distinctIps), distinctNetworks: Number(distinctNetworks), distinctUsers: Number(distinctUsers),
     });
   } catch (err) {
     console.error('[admin/video-access]', err);
@@ -1354,7 +1375,7 @@ module.exports = {
   adminListLessons, adminCreateLesson, adminUpdateLesson, adminReorderLessons, adminDeleteLesson, adminSetLessonVisibility,
   adminListCategories, adminCreateCategory, adminUpdateCategory, adminDeleteCategory,
   adminListUsers, adminCreateUser, adminUpdateUserStatus, adminUpdateUserRole, adminUsersImpact,
-  adminBulkUsers, adminGetUserEnrollments, adminListVideoAccess,
+  adminBulkUsers, adminGetUserEnrollments, adminGetUserSessions, adminListVideoAccess,
   adminListOrders, adminGetOrder, adminCancelOrder, adminConfirmOrder,
   adminListReviews, adminUpdateReviewStatus,
 };

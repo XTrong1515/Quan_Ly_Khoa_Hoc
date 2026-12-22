@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-22T12:57:54.245Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-22T17:16:34.801Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -662,6 +662,9 @@ CREATE TABLE `refresh_tokens` (
   `expires_at` timestamp NOT NULL,
   `revoked` tinyint(1) DEFAULT '0',
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `user_agent` varchar(255) DEFAULT NULL COMMENT 'Trình duyệt / thiết bị của phiên',
+  `ip` varchar(45) DEFAULT NULL COMMENT 'IP ở lần dùng gần nhất',
+  `last_used_at` timestamp NULL DEFAULT NULL COMMENT 'Lần đăng nhập / làm mới token gần nhất',
   PRIMARY KEY (`id`),
   UNIQUE KEY `token` (`token`),
   KEY `user_id` (`user_id`),

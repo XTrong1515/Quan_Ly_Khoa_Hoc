@@ -57,6 +57,7 @@ node database/discussion_qa_migration.js
 node database/engagement_migration.js
 node database/payment_attempts_migration.js
 node database/lesson_shown_migration.js
+node database/session_device_migration.js
 
 # 4. Dữ liệu demo (dev)
 node database/seed_instructors.js

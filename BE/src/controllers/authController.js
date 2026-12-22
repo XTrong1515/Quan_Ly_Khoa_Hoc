@@ -48,7 +48,7 @@ async function register(req, res) {
 
     const userId = result.insertId;
     // Mỗi lần đăng nhập = một phiên (thiết bị); access token mang sid để thu hồi được ngay (services/sessions.js)
-    const { refreshToken, sid } = await sessions.createSession(userId);
+    const { refreshToken, sid } = await sessions.createSession(userId, sessions.deviceOf(req));
     const accessToken = signAccess({ id: userId, email: normalizedEmail, role: 'USER', sid });
 
     return res.status(201).json({
@@ -93,7 +93,7 @@ async function login(req, res) {
     }
 
     // Vượt giới hạn thiết bị (MAX_DEVICES) → phiên cũ nhất bị đăng xuất, lần đăng nhập này luôn thành công
-    const { refreshToken, sid } = await sessions.createSession(user.id);
+    const { refreshToken, sid } = await sessions.createSession(user.id, sessions.deviceOf(req));
     const accessToken = signAccess({ id: user.id, email: user.email, role: user.role, sid });
 
     return res.json({
@@ -137,6 +137,7 @@ async function refresh(req, res) {
 
     const user = users[0];
     const accessToken = signAccess({ id: user.id, email: user.email, role: user.role, sid: rows[0].id });
+    await sessions.touchSession(rows[0].id, sessions.deviceOf(req));
 
     return res.json({ accessToken });
   } catch {

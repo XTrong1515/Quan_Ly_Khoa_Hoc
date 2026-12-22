@@ -88,6 +88,24 @@ describe('Admin tra cứu', () => {
     expect(res.body.logs[0].courseTitle).toBeTruthy();
   });
 
+  it('đếm theo mạng: IPv6 cùng /64 là một mạng; IPv4 (kể cả dạng ::ffff:) đếm riêng từng địa chỉ', async () => {
+    const viewer = await createUser();
+    const lesson = await createLesson(course.id);
+    const add = (ip) => pool.query(
+      "INSERT INTO video_access_logs (user_id, lesson_id, course_id, source, ip) VALUES (?, ?, ?, 'HLS', ?)", [viewer.id, lesson.id, course.id, ip],
+    );
+    const counts = async () => {
+      const { body } = await request(app).get('/api/admin/video-access').query({ userId: viewer.id }).set(H(admin));
+      return [body.distinctIps, body.distinctNetworks];
+    };
+    for (const ip of ['2001:ee0:4f96:f040:b4d8:e0e8:b83f:c138', '2001:ee0:4f96:f040::1', '2001:ee0:4f96:f040:1:2:3:4']) await add(ip);
+    expect(await counts()).toEqual([3, 1]);
+    await add('2001:ee0:4f96:f041::1');
+    expect(await counts()).toEqual([4, 2]);
+    await add('14.0.0.1'); await add('::ffff:14.0.0.1'); await add('::ffff:14.0.0.2');
+    expect(await counts()).toEqual([7, 4]);
+  });
+
   it('lọc theo bài + ngày: ai đã xem bài này hôm nay', async () => {
     const lesson = await hlsLesson();
     await request(app).get(`/api/lessons/${lesson.id}/hls/key`).set(H(student));

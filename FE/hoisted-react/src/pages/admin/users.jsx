@@ -1,7 +1,7 @@
 import { useState, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  Search, Plus, Lock, Unlock,
+  Search, Plus, Lock, Unlock, MonitorSmartphone,
   ChevronDown, ChevronUp, BookOpen, X, Eye, EyeOff, PlayCircle, AlertTriangle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -56,6 +56,15 @@ function useUserVideoAccess(userId) {
   return useQuery({
     queryKey: ['admin-user-video-access', userId],
     queryFn: () => api.get('/api/admin/video-access', { params: { userId } }).then(r => r.data),
+    enabled: !!userId,
+    ...LIVE,
+  });
+}
+
+function useUserSessions(userId) {
+  return useQuery({
+    queryKey: ['admin-user-sessions', userId],
+    queryFn: () => api.get(`/api/admin/users/${userId}/sessions`).then(r => r.data),
     enabled: !!userId,
     ...LIVE,
   });
@@ -253,6 +262,7 @@ export default function AdminUsersPage() {
                     <td colSpan={8} className="px-3 py-3">
                       <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 mb-2">Khóa học đã đăng ký</p>
                       <UserEnrollmentsPanel userId={u.id} />
+                      <UserSessionsPanel userId={u.id} />
                       <UserVideoAccessPanel userId={u.id} />
                     </td>
                   </tr>
@@ -596,17 +606,84 @@ function UserEnrollmentsPanel({ userId }) {
 // Watermark trên video hiện "email · #ID": video / ảnh bị phát tán → tra ID ở đây để xem ai, bài nào, lúc nào, IP nào.
 function shortUa(ua) {
   if (!ua) return '—';
-  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome'
-    : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Khác';
+  // Trên iOS, Chrome / Firefox / Edge dùng tên riêng (CriOS…); app chat mở link bằng trình duyệt nhúng không có "Safari/"
+  const browser = /Zalo/i.test(ua) ? 'Zalo' : /FBAN|FBAV/.test(ua) ? 'Facebook'
+    : /Edg(iOS|A)?\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\/|CriOS\//.test(ua) ? 'Chrome'
+    : /Firefox\/|FxiOS\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari'
+    : /iPhone|iPad/.test(ua) ? 'Trong ứng dụng' : 'Khác';
   const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS'
     : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '';
   return os ? `${browser} · ${os}` : browser;
 }
 
+/* ── Thiết bị đăng nhập ─────────────────────────────────────────── */
+function UserSessionsPanel({ userId }) {
+  const { data, isLoading, isLoadingError: isError } = useUserSessions(userId);
+  const rows = data?.sessions ?? [];
+  const kinds = new Set(rows.filter((s) => s.userAgent).map((s) => shortUa(s.userAgent))).size;
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">Thiết bị đăng nhập</p>
+        {data && (
+          <span className="font-mono text-[12px] text-ink-3">
+            Đang đăng nhập {data.active}{data.maxDevices ? `/${data.maxDevices}` : ''} · {data.total} lượt trong {data.days} ngày
+            {kinds > 0 && ` · ${kinds} loại thiết bị`}
+            {data.total > rows.length && ` · hiện ${rows.length} gần nhất`}
+          </span>
+        )}
+      </div>
+
+      {isLoading && <p className="font-mono text-[12px] text-ink-3 py-2">Đang tải…</p>}
+      {isError && <p className="text-[13px] text-danger py-2">Không tải được danh sách thiết bị.</p>}
+      {!isLoading && !isError && !rows.length && (
+        <p className="text-[12px] text-ink-3 py-2">Chưa đăng nhập lần nào trong {data?.days ?? 30} ngày qua</p>
+      )}
+
+      {rows.length > 0 && (
+        <div className="border border-edge rounded-sm bg-bg overflow-x-auto max-h-60 overflow-y-auto">
+          <table className="w-full text-[13px]">
+            <thead className="sticky top-0 bg-bg-2">
+              <tr className="text-left font-mono text-[11px] uppercase tracking-[0.08em] text-ink-3">
+                <th className="px-3 py-1.5 font-semibold">Thiết bị</th>
+                <th className="px-3 py-1.5 font-semibold">Trạng thái</th>
+                <th className="px-3 py-1.5 font-semibold">Đăng nhập lúc</th>
+                <th className="px-3 py-1.5 font-semibold">Dùng gần nhất</th>
+                <th className="px-3 py-1.5 font-semibold">IP</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((s) => (
+                <tr key={s.id} className="border-t border-line">
+                  <td className="px-3 py-1.5 whitespace-nowrap" title={s.userAgent ?? ''}>
+                    <span className="flex items-center gap-1.5 text-ink">
+                      <MonitorSmartphone className="w-3.5 h-3.5 text-ink-3 shrink-0" aria-hidden="true" />
+                      {s.userAgent ? shortUa(s.userAgent) : 'Chưa rõ'}
+                    </span>
+                  </td>
+                  <td className={cn('px-3 py-1.5 whitespace-nowrap', s.active ? 'text-success font-medium' : 'text-ink-3')}>
+                    {s.active ? 'Đang đăng nhập' : 'Đã kết thúc'}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono text-[12px] text-ink-2 whitespace-nowrap">{new Date(s.createdAt).toLocaleString('vi-VN')}</td>
+                  <td className="px-3 py-1.5 font-mono text-[12px] text-ink-2 whitespace-nowrap">
+                    {s.lastUsedAt ? new Date(s.lastUsedAt).toLocaleString('vi-VN') : '—'}
+                  </td>
+                  <td className="px-3 py-1.5 font-mono text-[12px] text-ink-2 whitespace-nowrap">{s.ip ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function UserVideoAccessPanel({ userId }) {
   const { data, isLoading, isLoadingError: isError } = useUserVideoAccess(userId);
   const logs = data?.logs ?? [];
-  const manyIps = (data?.distinctIps ?? 0) >= 3;
+  const manyNetworks = (data?.distinctNetworks ?? 0) >= 3;
 
   return (
     <div className="mt-4">
@@ -614,13 +691,13 @@ function UserVideoAccessPanel({ userId }) {
         <p className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">Lịch sử xem video</p>
         {data && (
           <span className="font-mono text-[12px] text-ink-3">
-            {data.total} lượt · {data.distinctIps} IP{data.total > logs.length ? ` · hiện ${logs.length} gần nhất` : ''}
+            {data.total} lượt · {data.distinctNetworks} mạng · {data.distinctIps} IP{data.total > logs.length ? ` · hiện ${logs.length} gần nhất` : ''}
           </span>
         )}
-        {manyIps && (
+        {manyNetworks && (
           <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold px-1.5 rounded-lg bg-accent/10 text-accent"
-            title="Xem từ nhiều địa chỉ IP khác nhau — có thể đang dùng chung tài khoản">
-            <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Nhiều IP
+            title="Xem từ 3 mạng trở lên. Có thể đang dùng chung tài khoản, cũng có thể do đổi giữa Wi-Fi và 4G — xem thêm phần Thiết bị đăng nhập">
+            <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Nhiều mạng
           </span>
         )}
       </div>
