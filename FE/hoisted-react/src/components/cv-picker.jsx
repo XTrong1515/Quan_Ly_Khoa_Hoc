@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
-import { Download, FileText, Upload, X } from 'lucide-react';
+import { Download, Eye, EyeOff, FileText, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
+import { apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { CV_MAX_MB } from '@/lib/instructor-cv';
 
@@ -55,19 +56,44 @@ export function CvPicker({ file, saved, savedNote = 'CV từ đơn trước', er
   );
 }
 
-/** File CV đã nộp, chỉ tải xuống. */
-export function CvFileRow({ name, onDownload, pending, error }) {
+/**
+ * File CV đã nộp: xem ngay trong trang hoặc tải xuống. getUrl(view) → Promise<link ký sẵn>; link chỉ sống vài phút nên xin mới mỗi lần bấm.
+ */
+export function CvFileRow({ name, getUrl }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [viewUrl, setViewUrl] = useState(null);
+  const frameId = useId();
+
+  const request = async (view, use) => {
+    setBusy(true);
+    setError(null);
+    try { use(await getUrl(view)); } catch (err) { setError(apiMessage(err, 'Chưa mở được CV. Thử lại sau giây lát.')); } finally { setBusy(false); }
+  };
+
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3 rounded border border-edge bg-bg-1 p-4">
-        <FileText className="h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[14px] font-medium text-ink">{name}</p>
-          <p className="text-[12px] text-ink-3">File CV riêng, PDF</p>
+      <div className="overflow-hidden rounded border border-edge bg-bg-1">
+        <div className="flex flex-wrap items-center gap-2 p-4">
+          <FileText className="mr-1 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />
+          <div className="min-w-[140px] flex-1">
+            <p className="truncate text-[14px] font-medium text-ink">{name}</p>
+            <p className="text-[12px] text-ink-3">File CV riêng, PDF</p>
+          </div>
+          <Button type="button" size="sm" variant="ghost" disabled={busy} aria-expanded={Boolean(viewUrl)} aria-controls={viewUrl ? frameId : undefined}
+            aria-label={`${viewUrl ? 'Ẩn' : 'Xem'} CV: ${name}`} onClick={() => (viewUrl ? setViewUrl(null) : request(true, setViewUrl))}>
+            {viewUrl ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />} {viewUrl ? 'Ẩn' : 'Xem'}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" disabled={busy} aria-label={`Tải CV: ${name}`}
+            onClick={() => request(false, (url) => window.location.assign(url))}>
+            <Download className="h-3.5 w-3.5" aria-hidden="true" /> Tải xuống
+          </Button>
         </div>
-        <Button type="button" size="sm" variant="ghost" onClick={onDownload} disabled={pending} aria-label={`Tải CV: ${name}`}>
-          <Download className="h-3.5 w-3.5" aria-hidden="true" /> Tải xuống
-        </Button>
+        {viewUrl && (
+          <iframe id={frameId} src={viewUrl} title={`CV: ${name}`} referrerPolicy="no-referrer"
+            onLoad={(e) => e.currentTarget.scrollIntoView({ block: 'nearest' })}
+            className="block h-[70dvh] w-full border-0 border-t border-edge bg-bg-2" />
+        )}
       </div>
       {error && <p role="alert" className="mt-1.5 text-[12px] text-danger">{error}</p>}
     </div>

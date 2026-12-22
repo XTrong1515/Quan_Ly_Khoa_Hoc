@@ -226,14 +226,16 @@ async function replaceMyCv(req, res) {
 /* DELETE /api/instructor-applications/me/cv */
 const removeMyCv = (req, res) => changeCv(req, res, null);
 
-/** Link mở CV ngắn hạn cho một đơn (404 khi đơn không có CV). */
-async function sendCvLink(res, where, params) {
+/** Link CV ngắn hạn cho một đơn (404 khi đơn không có CV). Mặc định để tải xuống; ?view=1 để hiện trong trang. */
+async function sendCvLink(req, res, where, params) {
   try {
     const [[app]] = await pool.query(
       `SELECT cv_key, cv_name FROM instructor_applications WHERE cv_key IS NOT NULL AND ${where} ORDER BY id DESC LIMIT 1`, params,
     );
     if (!app) return res.status(404).json({ message: 'Đơn này không kèm CV' });
-    const url = await storage.presignDownload(app.cv_key, { expiresIn: storage.FILE_URL_TTL, filename: app.cv_name });
+    const url = await storage.presignDownload(app.cv_key, {
+      expiresIn: storage.FILE_URL_TTL, filename: app.cv_name, inline: req.query.view === '1',
+    });
     return res.set('Cache-Control', 'no-store').json({ url, name: app.cv_name });
   } catch (err) {
     console.error('[applications/cv]', err);
@@ -242,12 +244,12 @@ async function sendCvLink(res, where, params) {
 }
 
 /* GET /api/instructor-applications/me/cv — CV của đúng đơn gần nhất, không lấy nhầm CV của đơn cũ hơn */
-const myCv = (req, res) => sendCvLink(res, 'id = (SELECT MAX(id) FROM instructor_applications WHERE user_id = ?)', [req.user.id]);
+const myCv = (req, res) => sendCvLink(req, res, 'id = (SELECT MAX(id) FROM instructor_applications WHERE user_id = ?)', [req.user.id]);
 
 /* ══════════════════════ Admin ══════════════════════ */
 
 /* GET /api/admin/instructor-applications/:id/cv */
-const adminCv = (req, res) => sendCvLink(res, "id = ? AND status <> 'WITHDRAWN'", [parseInt(req.params.id, 10) || 0]);
+const adminCv = (req, res) => sendCvLink(req, res, "id = ? AND status <> 'WITHDRAWN'", [parseInt(req.params.id, 10) || 0]);
 
 /* GET /api/admin/instructor-applications?status=PENDING|APPROVED|REJECTED */
 async function listApplications(req, res) {

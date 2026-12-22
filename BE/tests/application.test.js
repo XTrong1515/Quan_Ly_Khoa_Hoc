@@ -158,7 +158,11 @@ describe('CV đính kèm (PDF)', () => {
     expect(mine.text + list.text).not.toContain(key);
 
     const cv = `/api/admin/instructor-applications/${mine.body.application.id}/cv`;
-    expect((await request(app).get(cv).set(authHeader(admin))).body.url).toContain(key);
+    const link = async (query = '') => (await request(app).get(cv + query).set(authHeader(admin))).body.url;
+    expect(await link()).toContain(key);
+    // Mặc định tải xuống (không rời trang đang mở); ?view=1 thì hiện trong popup
+    expect(await link()).toContain('response-content-disposition=attachment');
+    expect(await link('?view=1')).toContain('response-content-disposition=inline');
     expect((await request(app).get(cv).set(authHeader(user))).status).toBe(403);
     expect((await request(app).get('/api/instructor-applications/me/cv').set(authHeader(user))).status).toBe(200);
     expect((await request(app).get('/api/instructor-applications/me/cv').set(authHeader(await createUser()))).status).toBe(404);

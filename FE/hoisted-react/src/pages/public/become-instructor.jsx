@@ -200,9 +200,10 @@ function MyCvFile({ application, onChanged }) {
     onSuccess: onChanged,
     onError: (err) => { setError(apiMessage(err, 'Chưa cập nhật được CV. Thử lại sau giây lát.')); onChanged(); },
   });
+  const getUrl = (view) => api.get(url, { params: view ? { view: 1 } : {} }).then((r) => r.data.url);
   const download = async () => {
     setError(null);
-    try { window.location.assign((await api.get(url)).data.url); } catch (err) { setError(apiMessage(err, 'Chưa mở được CV. Thử lại sau giây lát.')); }
+    try { window.location.assign(await getUrl(false)); } catch (err) { setError(apiMessage(err, 'Chưa mở được CV. Thử lại sau giây lát.')); }
   };
   const pick = (file) => {
     const problem = cvProblem(file);
@@ -216,7 +217,7 @@ function MyCvFile({ application, onChanged }) {
 
   if (application.status !== 'PENDING') {
     if (!application.cvName) return null;
-    return <CvFileRow name={application.cvName} onDownload={download} error={error} />;
+    return <CvFileRow name={application.cvName} getUrl={getUrl} />;
   }
   return (
     <CvPicker saved={application.cvName} savedNote="Đã kèm theo đơn" error={error} onPick={pick} onClear={remove} onDownload={download}

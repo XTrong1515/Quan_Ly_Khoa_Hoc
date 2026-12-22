@@ -37,13 +37,9 @@ export default function AdminInstructorApplicationsPage() {
     onSettled: refresh, // đơn vừa bị thu hồi / người khác đã xử lý → danh sách mới
   });
 
-  // Link ký sẵn chỉ sống vài phút → xin mới mỗi lần bấm; server trả về dạng tải xuống nên trang này không bị rời đi
-  const openCv = useMutation({
-    mutationFn: (id) => api.get(`/api/admin/instructor-applications/${id}/cv`).then((r) => r.data),
-    onSuccess: ({ url }) => window.location.assign(url),
-  });
+  const cvUrl = (id) => (view) => api.get(`/api/admin/instructor-applications/${id}/cv`, { params: view ? { view: 1 } : {} }).then((r) => r.data.url);
 
-  const open = (a) => { approve.reset(); openCv.reset(); setViewing(a); };
+  const open = (a) => { approve.reset(); setViewing(a); };
   // Bản mới nhất của đơn đang xem; không còn trong danh sách = vừa được thu hồi hoặc xử lý ở nơi khác
   const current = viewing && data?.applications.find((a) => a.id === viewing.id);
   const gone = viewing && data && !current && !approve.isPending;
@@ -107,8 +103,7 @@ export default function AdminInstructorApplicationsPage() {
             ? <p role="alert" className="rounded border border-warn/25 bg-warn/10 px-4 py-3 text-[13px] text-ink">Đơn này không còn trong danh sách: người nộp vừa thu hồi, hoặc quản trị viên khác đã xử lý.</p>
             : approve.isError && <p role="alert" className="rounded border border-danger/25 bg-danger/10 px-4 py-3 text-[13px] text-danger">{apiMessage(approve.error, APPROVE_FAILED)}</p>}
           attachment={!gone && ((current ?? viewing).cvName
-            ? <CvFileRow name={(current ?? viewing).cvName} pending={openCv.isPending} onDownload={() => openCv.mutate(viewing.id)}
-                error={openCv.isError && apiMessage(openCv.error, 'Chưa mở được CV. Thử lại sau giây lát.')} />
+            ? <CvFileRow key={(current ?? viewing).cvName} name={(current ?? viewing).cvName} getUrl={cvUrl(viewing.id)} />
             : <p className="text-[13px] text-ink-3">Người nộp không kèm file CV riêng.</p>)}
           actions={!gone && (current ?? viewing).status === 'PENDING' && (
             <>
