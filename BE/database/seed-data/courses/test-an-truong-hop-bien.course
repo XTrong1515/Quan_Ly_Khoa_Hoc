@@ -1,0 +1,937 @@
+@@course
+{
+  "title": "Luyện code JavaScript: vượt qua test ẩn",
+  "slug": "luyen-code-javascript-vuot-qua-test-an",
+  "short": "Code chạy đúng ví dụ mà nộp vẫn trượt? Chín bài luyện tập giúp bạn tự tìm ra trường hợp biên trước khi test ẩn tìm ra giúp bạn.",
+  "level": "BEGINNER",
+  "category": "js-core",
+  "instructor": "huynh@hoisted.dev",
+  "price": 0,
+  "originalPrice": null,
+  "glyph": "[?]",
+  "thumb": "rose",
+  "learn": [
+    "Đọc đề và liệt kê trường hợp biên trước khi viết code",
+    "Xử lý đúng mảng rỗng, số âm, chuỗi có khoảng trắng thừa",
+    "Tránh bẫy của sort, của key trong object và của toán tử ||",
+    "Nhận ra khi nào code đúng nhưng quá chậm",
+    "Đọc kết quả chấm: sai đáp án, lỗi khi chạy, quá thời gian"
+  ],
+  "requirements": [
+    "Biết biến, hàm, vòng lặp và câu lệnh if",
+    "Đã làm quen với mảng, chuỗi và object"
+  ],
+  "about": "Mỗi bài tập trong khóa học có hai loại test. **Test công khai** cho bạn thấy đầu vào và kết quả mong đợi. **Test ẩn** chỉ báo đạt hay chưa đạt. Code chỉ đúng với ví dụ thì qua được loại thứ nhất và trượt loại thứ hai.\n\n### Khóa học dành cho ai\n\n- Người mới học JavaScript, muốn viết code chắc chắn hơn.\n- Người luyện bài trên các trang chấm tự động và hay bị trượt mà không rõ lý do.\n\n### Cách học hiệu quả\n\n- Trước khi viết code, ghi ra giấy ít nhất ba đầu vào đặc biệt.\n- Khi trượt test ẩn, đọc lại đề. Mọi yêu cầu mà test ẩn kiểm tra đều có trong đề bài.\n- Dùng ô tự nhập dữ liệu để chạy thử trước khi nộp."
+}
+
+@@section Phần 1: Nghĩ về trường hợp biên
+
+@@lesson Test ẩn là gì? | preview
+@@slides
+# Test ẩn là gì?
+- Test công khai: thấy đầu vào và kết quả
+- Test ẩn: chỉ biết đạt hay chưa đạt
+- Mục tiêu: tự tìm ra lỗi trước khi nộp
+> Chào mừng bạn đến với khóa học luyện code JavaScript. Bạn đã bao giờ viết một hàm chạy đúng mọi ví dụ, nhưng nộp lên vẫn bị báo sai chưa? Nguyên nhân thường nằm ở test ẩn. Trong bài đầu tiên, ta tìm hiểu test ẩn là gì và vì sao nó có ích.
+
+# Đúng với ví dụ chưa phải là đúng
+```js
+function firstWord(text) {
+  return text.split(' ')[0];
+}
+
+firstWord('xin chào');   // 'xin'   đúng
+firstWord(' xin chào');  // ''      sai
+```
+> Hàm này lấy từ đầu tiên của một câu. Với ví dụ bình thường, nó chạy đúng. Nhưng chỉ cần có một khoảng trắng ở đầu câu, kết quả là chuỗi rỗng. Người dùng thật rất hay nhập như vậy. Test ẩn chính là những tình huống đó.
+
+# Ba câu hỏi trước khi viết code
+- Đầu vào rỗng thì sao?
+- Đầu vào chỉ có một phần tử thì sao?
+- Đề bài có câu nào mà ví dụ chưa minh họa?
+> Trước khi viết code, hãy tự hỏi ba câu. Đầu vào rỗng thì trả về gì? Chỉ có một phần tử thì có chạy đúng không? Và quan trọng nhất, đề bài có câu nào mà ví dụ chưa minh họa không? Câu đó gần như chắc chắn sẽ xuất hiện trong test ẩn. Giờ hãy thử với bài tập tính trung bình nhé.
+@@content
+Mỗi bài tập code có hai loại test:
+
+| Loại | Bạn thấy gì | Dùng để |
+|---|---|---|
+| Công khai | Đầu vào, kết quả mong đợi, kết quả của bạn | Hiểu đề và chạy thử |
+| Ẩn | Chỉ đạt hoặc chưa đạt | Kiểm tra code đúng trong mọi trường hợp |
+
+Bài chỉ được chấp nhận khi qua **tất cả** test của cả hai loại.
+
+## Vì sao phải ẩn?
+
+Nếu thấy hết mọi test, ta có thể viết code chỉ đúng với các test đó:
+
+```js
+function double(n) {
+  if (n === 2) return 4;
+  if (n === 5) return 10;
+}
+
+console.log(double(2)); // 4
+console.log(double(5)); // 10
+console.log(double(7)); // undefined
+```
+
+## Đọc kết quả chấm
+
+- **Sai kết quả**: hàm chạy xong nhưng trả về giá trị khác mong đợi.
+- **Lỗi khi chạy**: code ném lỗi giữa chừng, ví dụ đọc thuộc tính của `undefined`.
+- **Quá thời gian**: code chạy quá lâu, thường do lặp vô hạn hoặc thuật toán chậm.
+- **Lỗi cú pháp**: code chưa chạy được, chưa test nào được chấm.
+
+> Mẹo: chia cho `0` trong JavaScript không báo lỗi. `0 / 0` cho ra `NaN`, và `NaN` lặng lẽ đi tiếp trong chương trình.
+
+### Ghi nhớ
+- Test công khai để hiểu đề, test ẩn để kiểm tra độ chắc chắn
+- Luôn thử đầu vào rỗng và đầu vào có một phần tử
+- Câu nào trong đề chưa có ví dụ thì tự viết ví dụ cho câu đó
+@@quiz 70
+? Code qua hết test công khai nhưng trượt một test ẩn. Việc nên làm trước tiên là gì?
+- Nộp lại nhiều lần cho đến khi đạt
++ Đọc lại đề, tìm yêu cầu mà ví dụ chưa minh họa
+- Viết if riêng cho từng ví dụ công khai
+? Trong JavaScript, 0 / 0 cho kết quả gì?
+- 0
+- Ném lỗi và dừng chương trình
++ NaN
+?? Những đầu vào nào nên thử với một hàm nhận mảng số?
++ Mảng rỗng
++ Mảng có một phần tử
++ Mảng có số âm
+- Chỉ cần thử đúng các ví dụ trong đề
+@@exercise average | Tính điểm trung bình
+Viết hàm `average(numbers)` trả về **trung bình cộng** của mảng số `numbers`.
+
+- Mảng rỗng thì trả về `0`.
+- Không làm tròn kết quả.
+
+```js
+average([8, 6, 10]) // 8
+average([1, 2])     // 1.5
+```
+@@starter
+function average(numbers) {
+  // Viết code ở đây
+}
+@@solution
+function average(numbers) {
+  if (numbers.length === 0) return 0;
+  let sum = 0;
+  for (const n of numbers) sum += n;
+  return sum / numbers.length;
+}
+@@tests
+[[[8, 6, 10]], 8]
+[[[1, 2]], 1.5]
+~[[[]], 0]
+~[[[7]], 7]
+~[[[-4, 4, -6]], -2]
+~[[[0, 0, 0]], 0]
+
+@@lesson Giá trị nằm đúng trên ranh giới
+@@slides
+# Giá trị nằm đúng trên ranh giới
+- Lỗi hay nằm ở mép, không nằm ở giữa
+- Lớn hơn khác với lớn hơn hoặc bằng
+- Mỗi ranh giới cần thử ba giá trị
+> Trong bài này ta nói về những giá trị nằm đúng trên ranh giới. Khi chia dữ liệu thành từng khoảng, lỗi hiếm khi nằm ở giữa khoảng. Nó nằm ở mép, nơi một dấu bằng bị quên.
+
+# Thiếu một dấu bằng
+```js
+// Từ 18 tuổi trở lên được đăng ký
+const canRegister = (age) => age > 18;
+
+canRegister(25);  // true    đúng
+canRegister(10);  // false   đúng
+canRegister(18);  // false   sai!
+```
+> Quy định là từ mười tám tuổi trở lên. Đoạn code này đúng với hai mươi lăm tuổi, đúng với mười tuổi, nhưng sai với đúng mười tám tuổi. Nếu bạn chỉ thử hai giá trị đầu, bạn sẽ không bao giờ thấy lỗi.
+
+# Cách thử một ranh giới
+- Ngay dưới ranh giới: 17
+- Đúng ranh giới: 18
+- Ngay trên ranh giới: 19
+- Thêm giá trị ngoài phạm vi: số âm, sai kiểu
+> Với mỗi ranh giới, hãy thử ba giá trị. Ngay dưới, đúng bằng, và ngay trên. Sau đó thử thêm giá trị nằm ngoài phạm vi cho phép, như số âm hoặc sai kiểu dữ liệu. Giờ hãy áp dụng vào bài xếp loại học lực.
+@@content
+Khi đề bài nói "từ", "trở lên", "dưới", "tối đa", hãy dịch từng chữ sang toán tử:
+
+| Trong đề | Toán tử |
+|---|---|
+| từ 18 trở lên, ít nhất 18, tối thiểu 18 | `>= 18` |
+| trên 18, lớn hơn 18 | `> 18` |
+| dưới 18, nhỏ hơn 18 | `< 18` |
+| tối đa 18, không quá 18 | `<= 18` |
+
+## Thử quanh ranh giới
+
+```js
+const canRegister = (age) => age >= 18;
+
+for (const age of [17, 18, 19]) {
+  console.log(age, canRegister(age));
+}
+// 17 false
+// 18 true
+// 19 true
+```
+
+## Kiểm tra dữ liệu trước khi so sánh
+
+So sánh chuỗi với số thì JavaScript tự đổi kiểu, nên dữ liệu sai kiểu dễ lọt qua:
+
+```js
+console.log('20' >= 18);        // true
+console.log(typeof '20');       // string
+console.log(NaN >= 18);         // false
+```
+
+> Lưu ý: kiểm tra dữ liệu không hợp lệ ở **đầu hàm** rồi `return` ngay. Các dòng phía dưới chỉ còn phải lo dữ liệu đúng.
+
+### Ghi nhớ
+- Mỗi ranh giới thử ba giá trị: dưới, bằng, trên
+- Dịch từng chữ "từ", "trên", "dưới" sang đúng toán tử
+- Chặn dữ liệu không hợp lệ ngay đầu hàm
+@@exercise classifyScore | Xếp loại học lực
+Viết hàm `classifyScore(score)` trả về xếp loại theo thang điểm 10:
+
+- Từ `8` trở lên: `'Giỏi'`
+- Từ `6.5` đến dưới `8`: `'Khá'`
+- Từ `5` đến dưới `6.5`: `'Trung bình'`
+- Dưới `5`: `'Yếu'`
+- Không phải kiểu số, nhỏ hơn `0` hoặc lớn hơn `10`: `'Không hợp lệ'`
+
+```js
+classifyScore(9)  // 'Giỏi'
+classifyScore(7)  // 'Khá'
+```
+@@starter
+function classifyScore(score) {
+  // Viết code ở đây
+}
+@@solution
+function classifyScore(score) {
+  if (typeof score !== 'number' || score < 0 || score > 10) return 'Không hợp lệ';
+  if (score >= 8) return 'Giỏi';
+  if (score >= 6.5) return 'Khá';
+  if (score >= 5) return 'Trung bình';
+  return 'Yếu';
+}
+@@tests
+[[9], "Giỏi"]
+[[7], "Khá"]
+[[5.5], "Trung bình"]
+[[3], "Yếu"]
+~[[8], "Giỏi"]
+~[[6.5], "Khá"]
+~[[5], "Trung bình"]
+~[[0], "Yếu"]
+~[[10], "Giỏi"]
+~[[-1], "Không hợp lệ"]
+~[[10.5], "Không hợp lệ"]
+~[["8"], "Không hợp lệ"]
+
+@@lesson Chọn giá trị khởi tạo cho đúng
+@@slides
+# Chọn giá trị khởi tạo cho đúng
+- Biến tích lũy phải bắt đầu từ đâu?
+- Bắt đầu từ 0 không phải lúc nào cũng đúng
+- Số âm là đầu vào hay bị quên nhất
+> Khi duyệt mảng để tìm một giá trị, ta cần một biến để ghi nhớ kết quả tạm thời. Biến đó nên bắt đầu từ đâu? Nhiều người viết số không theo thói quen. Bài này cho thấy vì sao thói quen đó nguy hiểm.
+
+# Tìm nhiệt độ thấp nhất
+```js
+function coldest(temps) {
+  let min = 0;
+  for (const t of temps) {
+    if (t < min) min = t;
+  }
+  return min;
+}
+
+coldest([-3, 5, 2]);   // -3   đúng
+coldest([25, 31, 28]); // 0    sai!
+```
+> Hàm này tìm nhiệt độ thấp nhất. Mùa đông có nhiệt độ âm, nó chạy đúng. Nhưng đến mùa hè, mọi nhiệt độ đều lớn hơn không, nên biến min không bao giờ thay đổi. Hàm trả về không độ, một con số không hề có trong dữ liệu.
+
+# Bắt đầu từ dữ liệu thật
+- Lấy phần tử đầu tiên của mảng làm mốc
+- Kiểm tra mảng rỗng trước khi lấy
+- Kết quả luôn là một giá trị có trong mảng
+> Cách an toàn là lấy chính phần tử đầu tiên làm mốc. Như vậy kết quả luôn là một giá trị có thật trong mảng. Nhưng nhớ kiểm tra mảng rỗng trước, vì khi đó phần tử đầu tiên không tồn tại. Bây giờ hãy tự viết hàm tìm số lớn nhất.
+@@content
+Biến tích lũy cần một giá trị khởi tạo **không làm sai kết quả**:
+
+| Bài toán | Khởi tạo |
+|---|---|
+| Tính tổng | `0` |
+| Tính tích | `1` |
+| Nối chuỗi | `''` |
+| Tìm lớn nhất, nhỏ nhất | phần tử đầu tiên của mảng |
+
+## Thử với phép nhân
+
+```js
+function product(numbers, start) {
+  let result = start;
+  for (const n of numbers) result *= n;
+  return result;
+}
+
+console.log(product([2, 3, 4], 0)); // 0
+console.log(product([2, 3, 4], 1)); // 24
+```
+
+## Hàm có sẵn cũng có trường hợp biên
+
+```js
+console.log(Math.min(3, 7)); // 3
+console.log(Math.min());     // Infinity
+```
+
+`Math.min()` không có tham số trả về `Infinity`. Nếu đề yêu cầu giá trị khác cho mảng rỗng, bạn vẫn phải tự kiểm tra.
+
+> Dễ sai: `Infinity` không có trong JSON. Khi gửi qua API, nó biến thành `null`.
+
+### Ghi nhớ
+- Khởi tạo bằng 0 chỉ hợp với phép cộng
+- Tìm lớn nhất, nhỏ nhất: lấy phần tử đầu tiên làm mốc
+- Kiểm tra mảng rỗng trước khi đọc phần tử đầu tiên
+@@exercise findMax | Tìm số lớn nhất
+Viết hàm `findMax(numbers)` trả về số lớn nhất trong mảng.
+
+- Mảng có thể chứa số âm.
+- Mảng rỗng thì trả về `null`.
+
+```js
+findMax([3, 9, 2])  // 9
+findMax([-5, 4, 1]) // 4
+```
+@@starter
+function findMax(numbers) {
+  // Viết code ở đây
+}
+@@solution
+function findMax(numbers) {
+  if (numbers.length === 0) return null;
+  let max = numbers[0];
+  for (const n of numbers) {
+    if (n > max) max = n;
+  }
+  return max;
+}
+@@tests
+[[[3, 9, 2]], 9]
+[[[-5, 4, 1]], 4]
+~[[[-7, -3, -10]], -3]
+~[[[]], null]
+~[[[-8]], -8]
+~[[[1, 2, 3, 100]], 100]
+~[[[0, -1]], 0]
+
+@@section Phần 2: Bẫy của JavaScript
+
+@@lesson Chuỗi có khoảng trắng thừa
+@@slides
+# Chuỗi có khoảng trắng thừa
+- Người dùng gõ thừa dấu cách rất thường xuyên
+- split tạo ra những phần tử rỗng
+- Đọc ký tự đầu của chuỗi rỗng sẽ gây lỗi
+> Dữ liệu người dùng nhập hiếm khi gọn gàng. Họ gõ thừa dấu cách ở đầu, ở cuối, hoặc giữa hai từ. Bài này xem điều gì xảy ra với code của ta khi gặp những chuỗi như vậy.
+
+# split không bỏ phần tử rỗng
+```js
+'a b'.split(' ');    // ['a', 'b']
+'a  b'.split(' ');   // ['a', '', 'b']
+''.split(' ');       // ['']
+
+const word = '';
+word[0];                // undefined
+word[0].toUpperCase();  // TypeError
+```
+> Khi có hai dấu cách liền nhau, split tạo ra một phần tử rỗng ở giữa. Chuỗi rỗng cũng cho ra mảng có một phần tử, chứ không phải mảng rỗng. Ký tự đầu tiên của chuỗi rỗng là undefined. Gọi một phương thức trên undefined thì chương trình dừng ngay với lỗi TypeError.
+
+# Dọn dữ liệu trước, xử lý sau
+- Tách chuỗi thành các từ
+- Bỏ những từ rỗng
+- Rồi mới biến đổi từng từ
+> Nguyên tắc là dọn dữ liệu trước, xử lý sau. Tách chuỗi, bỏ những từ rỗng, rồi mới biến đổi. Khi đó phần biến đổi luôn nhận được dữ liệu sạch, và không cần thêm điều kiện nào. Hãy thử với bài viết hoa chữ cái đầu.
+@@content
+Hãy chạy thử để thấy `split` làm gì với khoảng trắng thừa:
+
+```js
+console.log('a b'.split(' '));
+console.log('  a   b '.split(' '));
+console.log(''.split(' '));
+```
+
+## Bỏ phần tử rỗng
+
+Chuỗi rỗng là giá trị falsy, nên `filter(Boolean)` bỏ được nó:
+
+```js
+const parts = 'đỏ,,xanh,'.split(',');
+console.log(parts);                 // ["đỏ","","xanh",""]
+console.log(parts.filter(Boolean)); // ["đỏ","xanh"]
+```
+
+`trim()` chỉ bỏ khoảng trắng ở **hai đầu**, không động đến khoảng trắng ở giữa.
+
+## Đọc lỗi khi chạy
+
+Thông báo `Cannot read properties of undefined (reading 'toUpperCase')` cho biết phần đứng **trước** dấu chấm là `undefined`. Hãy tìm xem giá trị đó đến từ đâu.
+
+> Mẹo: khi trượt test ẩn với trạng thái "Lỗi khi chạy", hãy nghĩ đến chuỗi rỗng và mảng rỗng đầu tiên.
+
+### Ghi nhớ
+- Hai dấu cách liền nhau tạo ra phần tử rỗng khi split
+- trim chỉ dọn hai đầu chuỗi
+- Dọn dữ liệu trước rồi mới biến đổi
+@@exercise capitalizeWords | Viết hoa chữ cái đầu mỗi từ
+Viết hàm `capitalizeWords(text)`:
+
+- Viết hoa chữ cái đầu của mỗi từ, các chữ còn lại viết thường.
+- Bỏ khoảng trắng thừa: không có dấu cách ở hai đầu, giữa hai từ chỉ có **một** dấu cách.
+- Chuỗi rỗng hoặc chỉ có dấu cách thì trả về `''`.
+
+```js
+capitalizeWords('xin chào việt nam') // 'Xin Chào Việt Nam'
+capitalizeWords('javaSCRIPT')        // 'Javascript'
+```
+@@starter
+function capitalizeWords(text) {
+  // Viết code ở đây
+}
+@@solution
+function capitalizeWords(text) {
+  return text
+    .split(' ')
+    .filter((word) => word !== '')
+    .map((word) => word[0].toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+}
+@@tests
+[["xin chào việt nam"], "Xin Chào Việt Nam"]
+[["javaSCRIPT"], "Javascript"]
+~[["  hello   world "], "Hello World"]
+~[[""], ""]
+~[["    "], ""]
+~[["a"], "A"]
+~[["đà NẴNG"], "Đà Nẵng"]
+
+@@lesson sort không sắp xếp số như bạn nghĩ
+@@slides
+# sort không sắp xếp số như bạn nghĩ
+- Mặc định, sort so sánh như chữ cái
+- Số có một chữ số thì không thấy lỗi
+- sort còn sửa luôn mảng gốc
+> sort là một trong những phương thức dễ gây nhầm lẫn nhất của JavaScript. Nó chạy đúng với ví dụ nhỏ, rồi sai khi dữ liệu lớn hơn một chút. Ta cùng xem vì sao.
+
+# So sánh như chữ cái
+```js
+[3, 1, 2].sort();       // [1, 2, 3]     đúng
+[25, 3, 100].sort();    // [100, 25, 3]  sai!
+
+[25, 3, 100].sort((a, b) => a - b);
+// [3, 25, 100]  đúng
+```
+> Với số có một chữ số, kết quả đúng. Nhưng với hai mươi lăm, ba và một trăm, thứ tự lại sai. Đó là vì sort đổi mọi phần tử thành chuỗi rồi so sánh từng ký tự. Chữ số một đứng trước chữ số hai, nên một trăm đứng đầu. Cách sửa là truyền vào một hàm so sánh.
+
+# Đừng sửa mảng của người khác
+```js
+const prices = [25, 3, 100];
+const sorted = [...prices].sort((a, b) => a - b);
+
+prices;  // [25, 3, 100]  còn nguyên
+sorted;  // [3, 25, 100]
+```
+> Điều thứ hai cần nhớ, sort sửa trực tiếp mảng gốc. Nếu nơi khác vẫn đang dùng mảng đó, thứ tự của họ bị đổi mà không ai báo. Hãy sao chép mảng trước rồi mới sắp xếp. Bây giờ, hãy viết hàm lấy các điểm cao nhất.
+@@content
+Không có hàm so sánh, `sort()` đổi phần tử thành **chuỗi** rồi so từng ký tự:
+
+```js
+console.log([25, 3, 100].sort());                 // [100,25,3]
+console.log([25, 3, 100].sort((a, b) => a - b));  // [3,25,100]
+console.log('100' < '25');                        // true
+```
+
+## Hàm so sánh
+
+`sort((a, b) => ...)` cần một số:
+
+- Số âm: `a` đứng trước `b`.
+- Số dương: `b` đứng trước `a`.
+- `0`: giữ nguyên thứ tự.
+
+## slice không báo lỗi khi vượt quá độ dài
+
+```js
+const letters = ['a', 'b', 'c'];
+console.log(letters.slice(0, 2));  // ["a","b"]
+console.log(letters.slice(0, 99)); // ["a","b","c"]
+console.log(letters.slice(0, 0));  // []
+```
+
+> Dễ sai: `sort()` và `reverse()` sửa mảng gốc. Dùng `[...arr]` để làm việc trên bản sao.
+
+### Ghi nhớ
+- Sắp xếp số luôn cần hàm so sánh
+- Thử với số có nhiều chữ số và số âm
+- Sao chép mảng trước khi sort
+@@quiz 70
+? [5, 10, 1].sort() trả về gì?
+- [1, 5, 10]
++ [1, 10, 5]
+- [10, 5, 1]
+? Vì sao ví dụ [3, 1, 2].sort() không giúp phát hiện lỗi?
++ Số có một chữ số thì thứ tự chữ cái trùng với thứ tự số
+- Vì mảng có ít phần tử nên sort bỏ qua
+- Vì sort chỉ sai với số âm
+?? Phương thức nào sửa trực tiếp mảng gốc?
++ sort
++ reverse
+- slice
+- map
+@@exercise topScores | Lấy k điểm cao nhất
+Viết hàm `topScores(scores, k)` trả về mảng gồm `k` điểm cao nhất, xếp **từ cao xuống thấp**.
+
+- Điểm là số nguyên bất kỳ, có thể âm hoặc có nhiều chữ số.
+- Điểm trùng nhau vẫn tính riêng.
+- Nếu `k` lớn hơn số phần tử thì trả về tất cả.
+
+```js
+topScores([5, 3, 9, 1], 2) // [9, 5]
+topScores([7, 2, 7], 2)    // [7, 7]
+```
+@@starter
+function topScores(scores, k) {
+  // Viết code ở đây
+}
+@@solution
+function topScores(scores, k) {
+  return [...scores].sort((a, b) => b - a).slice(0, k);
+}
+@@tests
+[[[5, 3, 9, 1], 2], [9, 5]]
+[[[7, 2, 7], 2], [7, 7]]
+~[[[10, 9, 100], 2], [100, 10]]
+~[[[-1, -10, -2], 2], [-1, -2]]
+~[[[1, 2], 5], [2, 1]]
+~[[[4, 1], 0], []]
+~[[[], 3], []]
+
+@@lesson Khi 1 và "1" bị coi là một
+@@slides
+# Khi 1 và "1" bị coi là một
+- Key của object luôn là chuỗi
+- Object rỗng vẫn có sẵn vài thuộc tính
+- Set và Map giữ nguyên kiểu dữ liệu
+> Nhiều người dùng object để đánh dấu những giá trị đã gặp. Cách này chạy được trong đa số trường hợp, nhưng có hai cái bẫy. Bài này sẽ chỉ ra cả hai.
+
+# Key của object luôn là chuỗi
+```js
+const count = {};
+count[1] = 'số';
+count['1'] = 'chuỗi';
+
+Object.keys(count);  // ['1']
+count[1];            // 'chuỗi'
+```
+> Ta ghi vào key là số một, rồi ghi vào key là chuỗi một. Kết quả chỉ có một key duy nhất. Object đã đổi số thành chuỗi, nên lần ghi sau đè lên lần ghi trước.
+
+# Object rỗng không hẳn là rỗng
+```js
+const seen = {};
+seen['constructor'];  // [Function: Object]
+
+const safe = new Set();
+safe.has('constructor');  // false
+safe.add(1);
+safe.has('1');            // false
+```
+> Bẫy thứ hai khó thấy hơn. Một object rỗng vẫn thừa hưởng sẵn vài thuộc tính, ví dụ constructor. Nếu dữ liệu có đúng từ đó, code sẽ tưởng là đã gặp rồi. Set không có vấn đề này, và nó cũng phân biệt số với chuỗi. Hãy dùng kiến thức này để viết hàm bỏ phần tử trùng.
+@@content
+Object đổi mọi key thành chuỗi, còn `Map` và `Set` giữ nguyên kiểu:
+
+```js
+const obj = {};
+obj[1] = 'a';
+obj['1'] = 'b';
+console.log(Object.keys(obj).length); // 1
+
+const map = new Map();
+map.set(1, 'a');
+map.set('1', 'b');
+console.log(map.size); // 2
+```
+
+## Thuộc tính thừa hưởng
+
+```js
+const seen = {};
+console.log(Boolean(seen['toString'])); // true
+console.log(Object.hasOwn(seen, 'toString')); // false
+```
+
+## Chọn công cụ
+
+| Nhu cầu | Nên dùng |
+|---|---|
+| Kiểm tra đã gặp chưa | `Set` |
+| Đếm hoặc nhóm theo giá trị | `Map` |
+| Dữ liệu có các trường biết trước | object |
+
+> Lưu ý: `Set` so sánh object theo tham chiếu. Hai object có nội dung giống nhau vẫn được coi là khác nhau.
+
+### Ghi nhớ
+- Key của object luôn bị đổi thành chuỗi
+- Object rỗng vẫn có constructor, toString
+- Dùng Set khi cần nhớ những giá trị đã gặp
+@@exercise removeDuplicates | Bỏ phần tử trùng
+Viết hàm `removeDuplicates(items)` trả về mảng mới, mỗi giá trị chỉ giữ lại **lần xuất hiện đầu tiên** và giữ nguyên thứ tự.
+
+- Phần tử là số, chuỗi, boolean hoặc `null`.
+- Hai giá trị chỉ trùng nhau khi **cùng kiểu và cùng giá trị**: `1` khác `'1'`.
+
+```js
+removeDuplicates([3, 1, 3, 2, 1]) // [3, 1, 2]
+removeDuplicates(['a', 'b', 'a']) // ['a', 'b']
+```
+@@starter
+function removeDuplicates(items) {
+  // Viết code ở đây
+}
+@@solution
+function removeDuplicates(items) {
+  const seen = new Set();
+  const result = [];
+  for (const item of items) {
+    if (seen.has(item)) continue;
+    seen.add(item);
+    result.push(item);
+  }
+  return result;
+}
+@@tests
+[[[3, 1, 3, 2, 1]], [3, 1, 2]]
+[[["a", "b", "a"]], ["a", "b"]]
+~[[[1, "1", 1, "1"]], [1, "1"]]
+~[[["constructor", "toString", "constructor"]], ["constructor", "toString"]]
+~[[[0, false, null, "", 0, null]], [0, false, null, ""]]
+~[[[]], []]
+~[[[5, 5, 5]], [5]]
+
+@@lesson Số 0 không có nghĩa là thiếu dữ liệu
+@@slides
+# Số 0 không có nghĩa là thiếu dữ liệu
+- 0, chuỗi rỗng, false đều là falsy
+- Toán tử || coi chúng như không có
+- Toán tử ?? chỉ thay null và undefined
+> Khi một trường bị thiếu, ta thường dùng giá trị mặc định. Cách viết quen thuộc là hai dấu gạch đứng. Nhưng cách này coi số không cũng là thiếu dữ liệu. Với tiền bạc và số lượng, đó là lỗi nghiêm trọng.
+
+# Hai toán tử, hai kết quả
+```js
+const settings = { volume: 0 };
+
+settings.volume || 50;   // 50   sai!
+settings.volume ?? 50;   // 0    đúng
+
+settings.theme ?? 'light';  // 'light'
+```
+> Người dùng đã tắt tiếng, âm lượng bằng không. Với hai dấu gạch đứng, ứng dụng lại bật lên năm mươi. Với hai dấu chấm hỏi, số không được giữ nguyên. Chỉ khi giá trị là null hoặc undefined, giá trị mặc định mới được dùng.
+
+# Kiểm tra kết quả cuối
+- Giảm giá có làm tổng tiền bị âm không?
+- Tiền có cần làm tròn không?
+- Không có mã giảm giá thì sao?
+> Với bài toán về tiền, hãy kiểm tra cả kết quả cuối. Mã giảm giá lớn hơn tổng tiền có làm kết quả bị âm không? Phần trăm có tạo ra số lẻ không? Và khi không có mã giảm giá, code có chạy được không? Bài tập tính tiền giỏ hàng có đủ những tình huống này.
+@@content
+`||` lấy vế phải khi vế trái là **falsy**. `??` lấy vế phải chỉ khi vế trái là `null` hoặc `undefined`.
+
+```js
+for (const value of [0, '', false, null, undefined]) {
+  console.log(JSON.stringify(value) ?? 'undefined', '|', value || 'mặc định', '|', value ?? 'mặc định');
+}
+```
+
+| Giá trị | `value \|\| 'x'` | `value ?? 'x'` |
+|---|---|---|
+| `0` | `'x'` | `0` |
+| `''` | `'x'` | `''` |
+| `false` | `'x'` | `false` |
+| `null` | `'x'` | `'x'` |
+| `undefined` | `'x'` | `'x'` |
+
+## Giữ kết quả trong khoảng cho phép
+
+```js
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+console.log(clamp(-20, 0, 100)); // 0
+console.log(clamp(130, 0, 100)); // 100
+```
+
+> Dễ sai: `if (item.stock)` cũng có cùng vấn đề. Hàng còn 0 sản phẩm và hàng chưa có thông tin tồn kho là hai chuyện khác nhau.
+
+### Ghi nhớ
+- Dùng ?? khi 0 hoặc chuỗi rỗng là giá trị hợp lệ
+- Tổng tiền không được âm
+- Luôn thử trường hợp không có mã giảm giá
+@@exercise cartTotal | Tính tiền giỏ hàng
+Viết hàm `cartTotal(items, coupon)` trả về số tiền phải trả.
+
+- Mỗi sản phẩm có `price` và `qty`. **Thiếu** `qty` thì tính là `1`. `qty` bằng `0` nghĩa là không mua.
+- `coupon` là `null` hoặc một trong hai dạng:
+  - `{ type: 'percent', value: 10 }`: giảm 10%.
+  - `{ type: 'fixed', value: 20000 }`: giảm 20.000đ.
+- Kết quả không bao giờ âm, và được làm tròn bằng `Math.round`.
+
+```js
+cartTotal([{ price: 100000, qty: 2 }], null) // 200000
+cartTotal([{ price: 50000 }], { type: 'percent', value: 10 }) // 45000
+```
+@@starter
+function cartTotal(items, coupon) {
+  // Viết code ở đây
+}
+@@solution
+function cartTotal(items, coupon) {
+  let total = 0;
+  for (const item of items) total += item.price * (item.qty ?? 1);
+
+  if (coupon?.type === 'percent') total = (total * (100 - coupon.value)) / 100;
+  if (coupon?.type === 'fixed') total -= coupon.value;
+
+  return Math.max(0, Math.round(total));
+}
+@@tests
+[[[{"price": 100000, "qty": 2}], null], 200000]
+[[[{"price": 50000}], {"type": "percent", "value": 10}], 45000]
+[[[{"price": 80000, "qty": 1}, {"price": 10000, "qty": 3}], {"type": "fixed", "value": 20000}], 90000]
+~[[[{"price": 100000, "qty": 0}, {"price": 30000, "qty": 1}], null], 30000]
+~[[[{"price": 15000, "qty": 1}], {"type": "fixed", "value": 20000}], 0]
+~[[[{"price": 99999, "qty": 1}], {"type": "percent", "value": 15}], 84999]
+~[[[], null], 0]
+~[[[{"price": 70000, "qty": 2}], {"type": "percent", "value": 100}], 0]
+
+@@section Phần 3: Nhanh hơn và chắc chắn hơn
+
+@@lesson Đúng nhưng quá chậm
+@@slides
+# Đúng nhưng quá chậm
+- Test ẩn còn kiểm tra tốc độ
+- Mỗi test có giới hạn thời gian một giây
+- Dữ liệu nhỏ không cho thấy vấn đề
+> Đến giờ ta mới nói về kết quả đúng hay sai. Nhưng một hàm đúng mà chạy quá lâu thì cũng không dùng được. Test ẩn thường có một dữ liệu rất lớn để kiểm tra điều này. Khi đó bạn sẽ thấy trạng thái quá thời gian.
+
+# Đếm số bước trước khi viết
+```js
+// Tính tổng từ 1 đến n
+function sumLoop(n) {
+  let sum = 0;
+  for (let i = 1; i <= n; i++) sum += i;
+  return sum;            // n bước
+}
+
+const sumFast = (n) => (n * (n + 1)) / 2;  // 1 bước
+```
+> Hai hàm này cùng tính tổng từ một đến n. Hàm đầu lặp n lần. Hàm sau dùng công thức, chỉ cần một bước. Với n bằng một trăm, bạn không thấy khác biệt. Với n bằng mười tỷ, hàm đầu chạy nhiều giây, còn hàm sau vẫn xong ngay.
+
+# Sàng Eratosthenes
+- Viết ra mọi số từ 2 đến n
+- Gặp số chưa bị gạch: đó là số nguyên tố
+- Gạch hết các bội của nó
+- Không cần phép chia nào
+> Để đếm số nguyên tố, cách ngây thơ là lấy từng số rồi thử chia cho mọi số nhỏ hơn. Người Hy Lạp cổ đã có cách tốt hơn, gọi là sàng. Viết ra mọi số, gặp số chưa bị gạch thì đó là số nguyên tố, rồi gạch hết các bội của nó. Mỗi số chỉ bị gạch vài lần, nên rất nhanh. Hãy tự viết cái sàng này trong bài tập.
+@@content
+Máy tính làm được khoảng vài trăm triệu phép tính đơn giản mỗi giây. Từ đó, có thể ước lượng trước khi viết code:
+
+| Số bước | Thời gian ước lượng |
+|---|---|
+| 1 triệu | vài mili giây |
+| 100 triệu | dưới một giây |
+| 10 tỷ | hàng chục giây, sẽ bị dừng |
+
+## Đếm bước của cách ngây thơ
+
+Hàm dưới đây đếm số phép chia khi thử từng số nhỏ hơn nó:
+
+```js
+function countSteps(n) {
+  let steps = 0;
+  for (let i = 2; i <= n; i++) {
+    for (let d = 2; d < i; d++) {
+      steps++;
+      if (i % d === 0) break;
+    }
+  }
+  return steps;
+}
+
+for (const n of [100, 1000, 10000]) console.log(n, countSteps(n));
+```
+
+Mỗi khi `n` tăng 10 lần, số bước tăng nhiều hơn 10 lần rất nhiều.
+
+## Ý tưởng của cái sàng
+
+1. Tạo mảng đánh dấu cho các số từ `0` đến `n`.
+2. Duyệt từ `2`. Số nào chưa bị gạch thì là số nguyên tố.
+3. Gạch các bội của số đó.
+
+> Mẹo: với mảng đánh dấu lớn, `new Uint8Array(n + 1)` gọn hơn mảng thường. Mọi ô bắt đầu bằng `0`.
+
+### Ghi nhớ
+- Ước lượng số bước trước khi viết code
+- Quá thời gian thường do vòng lặp lồng nhau hoặc lặp vô hạn
+- Cái sàng gạch bội số thay vì thử chia từng số
+@@quiz 70
+? Hàm chạy đúng với n = 100 nhưng bị "Quá thời gian" với n = 5.000.000. Nên làm gì?
+- Xóa console.log rồi nộp lại
++ Tìm thuật toán cần ít bước hơn
+- Thêm if riêng cho n = 5.000.000
+? Trong cái sàng, khi gặp số 7 chưa bị gạch, ta làm gì?
++ Tính 7 là số nguyên tố rồi gạch các bội của 7
+- Thử chia 7 cho mọi số nhỏ hơn
+- Gạch luôn số 7
+@@exercise countPrimes | Đếm số nguyên tố
+Viết hàm `countPrimes(n)` trả về số lượng số nguyên tố **từ 2 đến n** (tính cả `n`).
+
+- `n` là số nguyên từ `0` đến `5000000`.
+- Mỗi test phải chạy xong trong **1 giây**.
+
+```js
+countPrimes(10)  // 4, gồm 2, 3, 5, 7
+countPrimes(100) // 25
+```
+@@starter
+function countPrimes(n) {
+  // Viết code ở đây
+}
+@@solution
+function countPrimes(n) {
+  const crossed = new Uint8Array(n + 1);
+  let count = 0;
+  for (let i = 2; i <= n; i++) {
+    if (crossed[i]) continue;
+    count++;
+    for (let j = i * i; j <= n; j += i) crossed[j] = 1;
+  }
+  return count;
+}
+@@tests
+[[10], 4]
+[[100], 25]
+~[[0], 0]
+~[[1], 0]
+~[[2], 1]
+~[[7], 4]
+~[[5000000], 348513]
+
+@@lesson Tổng kết: báo cáo doanh thu
+@@slides
+# Tổng kết: báo cáo doanh thu
+- Dữ liệu thật thường có dòng lỗi
+- Mỗi yêu cầu trong đề là một trường hợp cần thử
+- Viết danh sách kiểm tra trước, viết code sau
+> Đây là bài cuối của khóa học. Bạn sẽ viết một hàm tổng hợp doanh thu từ danh sách đơn hàng, với dữ liệu lộn xộn giống như ngoài đời. Mọi cái bẫy đã học đều có thể xuất hiện.
+
+# Biến đề bài thành danh sách kiểm tra
+- Danh sách là null hoặc rỗng
+- Tên có khoảng trắng ở hai đầu
+- Số tiền sai kiểu
+- Hai khách có tổng bằng nhau
+> Trước khi viết code, hãy đọc từng câu trong đề, và ghi lại một trường hợp cần thử cho mỗi câu. Danh sách là null thì sao? Tên khách có dấu cách thừa thì sao? Số tiền là chuỗi thay vì số thì sao? Hai khách có tổng tiền bằng nhau thì ai đứng trước?
+
+# Sắp xếp theo hai tiêu chí
+```js
+const people = [
+  { name: 'Lan', age: 30 },
+  { name: 'Hoa', age: 25 },
+  { name: 'Dung', age: 30 },
+];
+people.sort((a, b) =>
+  b.age - a.age || (a.name < b.name ? -1 : 1));
+// Dung 30, Lan 30, Hoa 25
+```
+> Khi có hai tiêu chí, hãy so tiêu chí đầu tiên trước. Nếu bằng nhau, hiệu số bằng không, là giá trị falsy, nên JavaScript chuyển sang tiêu chí thứ hai. Đây là lúc hai dấu gạch đứng dùng rất hợp lý. Chúc bạn hoàn thành bài cuối, và từ nay hãy luôn tìm trường hợp biên trước khi nộp bài nhé.
+@@content
+Bài cuối ghép các kỹ năng đã học. Hãy lập danh sách kiểm tra trước khi viết code:
+
+| Câu hỏi | Đã học ở |
+|---|---|
+| Đầu vào rỗng hoặc `null`? | Bài 1 |
+| Giá trị nằm đúng ranh giới? | Bài 2 |
+| Giá trị khởi tạo có đúng không? | Bài 3 |
+| Chuỗi có khoảng trắng thừa? | Bài 4 |
+| Sắp xếp số đúng chưa? | Bài 5 |
+| Có lẫn kiểu dữ liệu không? | Bài 6 |
+| Số `0` có bị coi là thiếu? | Bài 7 |
+| Dữ liệu lớn có chạy kịp không? | Bài 8 |
+
+## Nhóm dữ liệu bằng Map
+
+```js
+const votes = ['đỏ', 'xanh', 'đỏ'];
+const count = new Map();
+for (const v of votes) count.set(v, (count.get(v) ?? 0) + 1);
+console.log([...count]); // [["đỏ",2],["xanh",1]]
+```
+
+## Sắp xếp theo hai tiêu chí
+
+```js
+const people = [{ name: 'Lan', age: 30 }, { name: 'Hoa', age: 25 }, { name: 'Dung', age: 30 }];
+people.sort((a, b) => b.age - a.age || (a.name < b.name ? -1 : 1));
+console.log(people.map((p) => p.name)); // ["Dung","Lan","Hoa"]
+```
+
+> Lưu ý: khi hai phần tử bằng nhau ở tiêu chí chính mà đề có quy định thứ tự, test ẩn chắc chắn sẽ thử trường hợp đó.
+
+### Ghi nhớ
+- Mỗi câu trong đề là một trường hợp cần thử
+- Lọc và làm sạch dữ liệu trước khi tính
+- So tiêu chí phụ khi tiêu chí chính bằng nhau
+@@exercise summarizeOrders | Báo cáo doanh thu theo khách
+Viết hàm `summarizeOrders(orders)` nhận danh sách đơn hàng `{ customer, amount, status }`, trả về mảng `{ customer, total }`.
+
+- Chỉ tính đơn có `status` là `'PAID'`.
+- Bỏ qua đơn có `amount` **không phải kiểu số**.
+- Bỏ khoảng trắng ở hai đầu tên khách: `' An '` và `'An'` là một người.
+- Xếp theo `total` **giảm dần**. Bằng nhau thì xếp tên theo thứ tự A đến Z.
+- `orders` là `null` hoặc mảng rỗng thì trả về `[]`.
+
+```js
+summarizeOrders([
+  { customer: 'Binh', amount: 50, status: 'PAID' },
+  { customer: 'An', amount: 100, status: 'PAID' },
+  { customer: 'An', amount: 30, status: 'PAID' },
+])
+// [{ customer: 'An', total: 130 }, { customer: 'Binh', total: 50 }]
+```
+@@starter
+function summarizeOrders(orders) {
+  // Viết code ở đây
+}
+@@solution
+function summarizeOrders(orders) {
+  const totals = new Map();
+  for (const { customer, amount, status } of orders ?? []) {
+    if (status !== 'PAID' || typeof amount !== 'number') continue;
+    const name = customer.trim();
+    totals.set(name, (totals.get(name) ?? 0) + amount);
+  }
+  return [...totals]
+    .map(([customer, total]) => ({ customer, total }))
+    .sort((a, b) => b.total - a.total || (a.customer < b.customer ? -1 : 1));
+}
+@@tests
+[[[{"customer": "Binh", "amount": 50, "status": "PAID"}, {"customer": "An", "amount": 100, "status": "PAID"}, {"customer": "An", "amount": 30, "status": "PAID"}]], [{"customer": "An", "total": 130}, {"customer": "Binh", "total": 50}]]
+[[[{"customer": "An", "amount": 100, "status": "CANCELLED"}, {"customer": "Chi", "amount": 70, "status": "PAID"}]], [{"customer": "Chi", "total": 70}]]
+~[[null], []]
+~[[[]], []]
+~[[[{"customer": " An ", "amount": 40, "status": "PAID"}, {"customer": "An", "amount": 60, "status": "PAID"}]], [{"customer": "An", "total": 100}]]
+~[[[{"customer": "Dung", "amount": 20, "status": "PAID"}, {"customer": "Binh", "amount": 20, "status": "PAID"}, {"customer": "Chi", "amount": 90, "status": "PAID"}]], [{"customer": "Chi", "total": 90}, {"customer": "Binh", "total": 20}, {"customer": "Dung", "total": 20}]]
+~[[[{"customer": "An", "amount": "100", "status": "PAID"}, {"customer": "An", "amount": 5, "status": "PAID"}, {"customer": "Binh", "amount": null, "status": "PAID"}]], [{"customer": "An", "total": 5}]]
