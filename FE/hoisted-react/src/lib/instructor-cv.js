@@ -27,7 +27,9 @@ export const emptyExperience = () => ({ company: '', position: '', from: '', to:
 export const emptyCertificate = () => ({ name: '', issuer: '', year: '', url: '' });
 
 export const BIO_MIN = 50;
-const THIS_YEAR = new Date().getFullYear();
+/** Tháng hiện tại "YYYY-MM" theo giờ Việt Nam, như máy chủ. */
+export const THIS_MONTH = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
+const THIS_YEAR = Number(THIS_MONTH.slice(0, 4));
 const URL_RE = /^https?:\/\/[^\s]+\.[^\s]+$/i;
 const PHONE_RE = /^(0|\+84)\d{9,10}$/;
 
@@ -53,7 +55,8 @@ export function formToProfile(f) {
     fullName: t(f.fullName), phone: t(f.phone).replace(/[\s.-]/g, ''), birthYear: num(f.birthYear), location: t(f.location),
     education: f.education.map((e) => ({ school: t(e.school), degree: t(e.degree), major: t(e.major), from: num(e.from), to: num(e.to) })),
     experience: f.experience.map((e) => ({
-      company: t(e.company), position: t(e.position), from: e.from, to: e.current ? null : e.to || null, description: t(e.description),
+      company: t(e.company), position: t(e.position), from: e.from, to: e.current ? null : e.to, // thiếu tháng kết thúc thì để máy chủ báo lỗi, không lặng lẽ thành "đang làm"
+      description: t(e.description),
     })),
     skills: f.skills.map((s) => ({ name: t(s.name), level: s.level })),
     certificates: f.certificates.map((c) => ({ name: t(c.name), issuer: t(c.issuer), year: num(c.year), url: t(c.url) })),
@@ -64,6 +67,23 @@ export function formToProfile(f) {
 
 const len = (v) => String(v ?? '').trim().length;
 const badYear = (v, min = 1950, max = THIS_YEAR + 6) => len(v) > 0 && !(Number.isInteger(Number(v)) && Number(v) >= min && Number(v) <= max);
+
+/**
+ * Tích / bỏ "Đang làm ở đây" cho công việc i. Chỉ MỘT công việc được là hiện tại: tích công việc mới thì công việc cũ
+ * tự bỏ tích và cần tháng kết thúc. Trả { experience, ended } — ended: vị trí công việc vừa bị bỏ tích, -1 nếu không có.
+ */
+export function setCurrentJob(experience, i, current) {
+  const ended = current ? experience.findIndex((x, idx) => idx !== i && x.current) : -1;
+  return {
+    ended,
+    experience: experience.map((x, idx) => {
+      if (idx === i) return { ...x, current, to: current ? '' : x.to };
+      return current && x.current ? { ...x, current: false, to: '' } : x;
+    }),
+  };
+}
+
+const jobKey = (x) => [x.company, x.position, x.from].map((v) => String(v ?? '').trim().toLowerCase()).join('|');
 
 /** Lỗi theo từng bước của form. step: 'personal' | 'background' | 'skills' | 'about' */
 export function validateStep(step, form) {
@@ -83,14 +103,19 @@ export function validateStep(step, form) {
       if (len(x.company) < 2) e[`${k}.company`] = 'Nhập tên công ty / tổ chức';
       if (len(x.position) < 2) e[`${k}.position`] = 'Nhập vị trí';
       if (!x.from) e[`${k}.from`] = 'Chọn tháng bắt đầu';
-      else if (x.from > `${THIS_YEAR}-12`) e[`${k}.from`] = 'Thời gian ở tương lai';
-      if (!x.current && !x.to) e[`${k}.to`] = 'Chọn tháng kết thúc hoặc tích "Đang làm"';
-      else if (!x.current && x.from && x.to < x.from) e[`${k}.to`] = 'Kết thúc phải sau bắt đầu';
+      else if (x.from > THIS_MONTH) e[`${k}.from`] = 'Tháng bắt đầu đang ở tương lai';
+      // Đơn cũ hoặc bản nháp lưu từ trước có thể đang tích nhiều công việc
+      if (x.current && p.experience.findIndex((o) => o.current) !== i) e[`${k}.to`] = 'Chỉ chọn "Đang làm ở đây" cho một công việc';
+      else if (!x.current && !x.to) e[`${k}.to`] = 'Chọn tháng kết thúc hoặc tích "Đang làm ở đây"';
+      else if (!x.current && x.to > THIS_MONTH) e[`${k}.to`] = 'Tháng kết thúc đang ở tương lai. Nếu còn làm, tích "Đang làm ở đây"';
+      else if (!x.current && x.from && x.to < x.from) e[`${k}.to`] = 'Tháng kết thúc phải sau tháng bắt đầu';
+      const same = p.experience.findIndex((o) => jobKey(o) === jobKey(x));
+      if (same < i && len(x.company)) e[`${k}.company`] = `Trùng với công việc ${same + 1}`;
     });
     p.education.forEach((x, i) => {
       const k = `profile.education.${i}`;
       if (len(x.school) < 2) e[`${k}.school`] = 'Nhập tên trường';
-      if (badYear(x.from)) e[`${k}.from`] = 'Năm chưa đúng';
+      if (badYear(x.from, 1950, THIS_YEAR)) e[`${k}.from`] = 'Năm chưa đúng';
       if (badYear(x.to)) e[`${k}.to`] = 'Năm chưa đúng';
       else if (len(x.from) && len(x.to) && Number(x.to) < Number(x.from)) e[`${k}.to`] = 'Năm kết thúc phải sau năm bắt đầu';
     });
@@ -100,7 +125,7 @@ export function validateStep(step, form) {
     p.certificates.forEach((c, i) => {
       const k = `profile.certificates.${i}`;
       if (len(c.name) < 2) e[`${k}.name`] = 'Nhập tên chứng chỉ';
-      if (badYear(c.year)) e[`${k}.year`] = 'Năm chưa đúng';
+      if (badYear(c.year, 1950, THIS_YEAR)) e[`${k}.year`] = 'Năm chưa đúng';
       if (len(c.url) && !URL_RE.test(c.url.trim())) e[`${k}.url`] = 'Link cần bắt đầu bằng http:// hoặc https://';
     });
   }

@@ -2,12 +2,14 @@
  * Hồ sơ năng lực (CV có cấu trúc) trong đơn đăng ký giảng viên.
  * Lưu ở instructor_applications.profile (JSON). Khi đơn được duyệt, phần công khai (học vấn, kinh nghiệm, kỹ năng,
  * chứng chỉ, liên kết) chép sang users.public_profile để hiện trên trang giảng viên; SĐT, năm sinh, nơi ở thì không.
- * Luật kiểm tra khớp với FE components/application/cv-steps.jsx.
+ * Luật kiểm tra khớp với FE lib/instructor-cv.js.
  */
 const { z } = require('zod');
 
 const MAX = { education: 5, experience: 10, skills: 20, certificates: 10 };
-const THIS_YEAR = () => new Date().getFullYear();
+/** Tháng hiện tại "YYYY-MM" theo giờ Việt Nam — máy chủ có thể chạy UTC, đầu tháng sẽ báo nhầm "ở tương lai". */
+const THIS_MONTH = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).slice(0, 7);
+const THIS_YEAR = () => Number(THIS_MONTH().slice(0, 4));
 
 const text = (min, max, label) => z.string({ invalid_type_error: `${label} không hợp lệ` }).trim()
   .min(min, min > 1 ? `${label}: tối thiểu ${min} ký tự` : `${label} không được để trống`)
@@ -25,16 +27,18 @@ const education = z.object({
   major: optText(150, 'Chuyên ngành'),
   from: year('Năm bắt đầu'),
   to: year('Năm kết thúc'),
-}).refine((e) => !e.from || !e.to || e.from <= e.to, 'Học vấn: năm kết thúc phải sau năm bắt đầu');
+}).refine((e) => !e.from || !e.to || e.from <= e.to, 'Học vấn: năm kết thúc phải sau năm bắt đầu')
+  .refine((e) => !e.from || e.from <= THIS_YEAR(), 'Học vấn: năm bắt đầu ở tương lai'); // năm tốt nghiệp dự kiến thì được
 
 const experience = z.object({
   company: text(2, 150, 'Tên công ty / tổ chức'),
   position: text(2, 150, 'Vị trí'),
   from: month('Kinh nghiệm — thời gian bắt đầu'),
-  to: z.union([month('Kinh nghiệm — thời gian kết thúc'), z.null()]).optional().default(null), // null = hiện tại
+  to: month('Kinh nghiệm — thời gian kết thúc').nullable().optional().default(null), // null = hiện tại
   description: optText(1000, 'Mô tả công việc'),
 }).refine((e) => !e.to || e.from <= e.to, 'Kinh nghiệm: thời gian kết thúc phải sau thời gian bắt đầu')
-  .refine((e) => e.from <= `${THIS_YEAR()}-12`, 'Kinh nghiệm: thời gian bắt đầu ở tương lai');
+  .refine((e) => e.from <= THIS_MONTH(), 'Kinh nghiệm: thời gian bắt đầu ở tương lai')
+  .refine((e) => !e.to || e.to <= THIS_MONTH(), 'Kinh nghiệm: thời gian kết thúc ở tương lai. Nếu còn đang làm, chọn "Đang làm ở đây"');
 
 const skill = z.object({
   name: text(1, 50, 'Tên kỹ năng'),
@@ -46,7 +50,9 @@ const certificate = z.object({
   issuer: optText(150, 'Nơi cấp'),
   year: year('Năm cấp chứng chỉ'),
   url: url('Link xác minh chứng chỉ'),
-});
+}).refine((c) => !c.year || c.year <= THIS_YEAR(), 'Năm cấp chứng chỉ ở tương lai');
+
+const jobKey = (e) => [e.company, e.position, e.from].join('|').toLowerCase();
 
 const profileSchema = z.object({
   fullName: text(2, 100, 'Họ và tên'),
@@ -63,6 +69,8 @@ const profileSchema = z.object({
     github: url('Link GitHub'), linkedin: url('Link LinkedIn'), website: url('Link website'), video: url('Link video giới thiệu / dạy thử'),
   }).default({}),
 }).refine((p) => p.education.length + p.experience.length > 0, 'Thêm ít nhất 1 mục học vấn hoặc kinh nghiệm làm việc')
+  .refine((p) => p.experience.filter((e) => e.to === null).length <= 1, 'Chỉ chọn "Đang làm ở đây" cho một công việc. Các công việc khác cần tháng kết thúc')
+  .refine((p) => new Set(p.experience.map(jobKey)).size === p.experience.length, 'Có công việc bị nhập trùng')
   .refine((p) => new Set(p.skills.map((s) => s.name.toLowerCase())).size === p.skills.length, 'Có kỹ năng bị trùng');
 
 /** body.profile (object, hoặc chuỗi JSON khi gửi multipart) → { profile } | { error } */

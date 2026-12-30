@@ -27,6 +27,7 @@ const VALID = {
     links: { github: 'https://github.com/example', linkedin: '', website: '', video: '' },
   },
 };
+const nextMonth = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 2); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const submit = (u, body = VALID) => request(app).post('/api/instructor-applications').set(authHeader(u)).send(body);
 const me = (u) => request(app).get('/api/instructor-applications/me').set(authHeader(u));
 
@@ -45,6 +46,11 @@ describe('Học viên nộp đơn làm giảng viên', () => {
     ['không có học vấn lẫn kinh nghiệm', { profile: { ...VALID.profile, education: [], experience: [] } }],
     ['chưa có kỹ năng', { profile: { ...VALID.profile, skills: [] } }],
     ['kinh nghiệm kết thúc trước khi bắt đầu', { profile: { ...VALID.profile, experience: [{ company: 'Cty C', position: 'Dev', from: '2020-05', to: '2019-01' }] } }],
+    ['đang làm ở 2 công ty cùng lúc', { profile: { ...VALID.profile, experience: [{ company: 'Cty A', position: 'Dev', from: '2020-01', to: null }, { company: 'Cty B', position: 'Lead', from: '2022-01', to: null }] } }],
+    ['bắt đầu làm ở tương lai', { profile: { ...VALID.profile, experience: [{ company: 'Cty C', position: 'Dev', from: nextMonth(), to: null }] } }],
+    ['nghỉ việc ở tương lai', { profile: { ...VALID.profile, experience: [{ company: 'Cty C', position: 'Dev', from: '2020-05', to: nextMonth() }] } }],
+    ['công việc nhập trùng', { profile: { ...VALID.profile, experience: [{ company: 'Cty C', position: 'Dev', from: '2020-05', to: '2021-01' }, { company: 'cty c', position: 'dev', from: '2020-05', to: '2022-01' }] } }],
+    ['chứng chỉ cấp ở tương lai', { profile: { ...VALID.profile, certificates: [{ name: 'Cert X', year: new Date().getFullYear() + 1 }] } }],
     ['link chứng chỉ không phải http', { profile: { ...VALID.profile, certificates: [{ name: 'Cert X', url: 'javascript:alert(1)' }] } }],
     ['kỹ năng trùng', { profile: { ...VALID.profile, skills: [{ name: 'React', level: 'good' }, { name: 'react', level: 'basic' }] } }],
   ])('%s → 400', async (_l, patch) => {

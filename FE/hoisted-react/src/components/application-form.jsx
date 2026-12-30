@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { ApplicationSheet } from '@/components/application-sheet.jsx';
 import { CvPicker } from '@/components/cv-picker.jsx';
 import { api, apiMessage } from '@/lib/api';
@@ -10,7 +11,8 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 import { askConfirm } from '@/lib/confirm';
 import {
-  BIO_MIN, CV_MAX, LINKS, SKILL_LEVELS, cvProblem, emptyCertificate, emptyEducation, emptyExperience, formToProfile, profileToForm, validateStep,
+  BIO_MIN, CV_MAX, LINKS, SKILL_LEVELS, cvProblem, emptyCertificate, emptyEducation, emptyExperience, formToProfile, profileToForm, setCurrentJob, THIS_MONTH,
+  validateStep,
 } from '@/lib/instructor-cv';
 
 const STEPS = [
@@ -159,6 +161,18 @@ export function ApplicationForm({ previous, onSubmitted }) {
     setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith(`profile.${key}.`))));
   };
 
+  /** Chỉ một công việc hiện tại: tích công việc này thì công việc cũ cần tháng kết thúc, báo ngay dưới ô đó. */
+  const setCurrent = (i, checked) => {
+    const { experience, ended } = setCurrentJob(p.experience, i, checked);
+    set('profile.experience', experience);
+    setErrors((e) => {
+      const rest = Object.fromEntries(Object.entries(e).filter(([k]) => !/^profile\.experience\.\d+\.to$/.test(k)));
+      if (ended === -1) return rest;
+      const name = experience[i].company.trim();
+      return { ...rest, [`profile.experience.${ended}.to`]: `Bạn vừa chọn đang làm ở ${name ? `"${name}"` : `công việc ${i + 1}`}. Chọn tháng kết thúc cho công việc này.` };
+    });
+  };
+
   const goTo = (i) => { setStep(i); setErrors({}); top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const next = () => {
     const found = validateStep(STEPS[step][0], form);
@@ -225,10 +239,9 @@ export function ApplicationForm({ previous, onSubmitted }) {
         <Stepper step={step} done={done} onGo={goTo} />
       </div>
       {restored && (
-        <p className="flex flex-wrap items-center gap-2 rounded-sm bg-bg-2 px-3 py-2 text-[13px] text-ink-2">
+        <Notice action={<button type="button" onClick={restart} className="font-medium text-accent hover:underline">Bắt đầu lại</button>}>
           Đã khôi phục đơn bạn đang điền dở trên máy này.
-          <button type="button" onClick={restart} className="font-medium text-accent hover:underline">Bắt đầu lại</button>
-        </p>
+        </Notice>
       )}
 
       <h2 className="font-display text-[19px] font-semibold text-ink">
@@ -260,22 +273,23 @@ export function ApplicationForm({ previous, onSubmitted }) {
 
       {key === 'background' && (
         <div className="space-y-6">
-          {err('profile.background') && <p role="alert" data-error tabIndex={-1} className="text-[13px] text-danger">{err('profile.background')}</p>}
+          {err('profile.background') && <div data-error tabIndex={-1}><Notice tone="danger" live="alert">{err('profile.background')}</Notice></div>}
           <section className="space-y-3">
             <h3 className="text-[15px] font-semibold text-ink">Kinh nghiệm làm việc</h3>
+            {p.experience.length > 1 && <p className="text-[13px] text-ink-3">Chỉ một công việc được chọn là &quot;Đang làm ở đây&quot;. Các công việc trước đó cần tháng kết thúc.</p>}
             {p.experience.map((x, i) => {
               const k = `profile.experience.${i}`;
               return (
                 <ItemCard key={i} title={`Công việc ${i + 1}`} onRemove={() => removeItem('experience', i)}>
                   <Field label="Công ty / tổ chức" required error={err(`${k}.company`)}>{(a) => <input {...a} {...bind(`${k}.company`)} maxLength={150} />}</Field>
                   <Field label="Vị trí" required error={err(`${k}.position`)}>{(a) => <input {...a} {...bind(`${k}.position`)} maxLength={150} placeholder="Frontend Developer" />}</Field>
-                  <Field label="Từ tháng" required error={err(`${k}.from`)}>{(a) => <input {...a} {...bind(`${k}.from`)} type="month" />}</Field>
+                  <Field label="Từ tháng" required error={err(`${k}.from`)}>{(a) => <input {...a} {...bind(`${k}.from`)} type="month" max={THIS_MONTH} />}</Field>
                   <div>
-                    <Field label="Đến tháng" error={err(`${k}.to`)}>
-                      {(a) => <input {...a} {...bind(`${k}.to`)} type="month" disabled={x.current} className={cn(a.className, x.current && 'opacity-50')} />}
+                    <Field label="Đến tháng" required={!x.current} error={err(`${k}.to`)}>
+                      {(a) => <input {...a} {...bind(`${k}.to`)} type="month" min={x.from || undefined} max={THIS_MONTH} disabled={x.current} className={cn(a.className, x.current && 'opacity-50')} />}
                     </Field>
                     <label className="mt-1.5 inline-flex items-center gap-2 text-[13px] text-ink-2">
-                      <input type="checkbox" checked={x.current} onChange={(e) => { set(`${k}.current`, e.target.checked); if (e.target.checked) set(`${k}.to`, ''); }}
+                      <input type="checkbox" checked={x.current} onChange={(e) => setCurrent(i, e.target.checked)}
                         className="accent-[rgb(var(--accent))]" /> Đang làm ở đây
                     </label>
                   </div>
@@ -393,7 +407,7 @@ export function ApplicationForm({ previous, onSubmitted }) {
           <CvPicker file={cv} saved={savedCv} error={cvError}
             onPick={(f) => { const problem = cvProblem(f); setCvError(problem); if (!problem) setCv(f); }}
             onClear={() => { setCvError(null); if (cv) setCv(null); else setSavedCv(null); }} />
-          {submit.isError && <p role="alert" className="text-[13px] text-danger">{apiMessage(submit.error, 'Chưa gửi được đơn đăng ký. Thử lại sau giây lát.')}</p>}
+          {submit.isError && <Notice tone="danger" live="alert">{apiMessage(submit.error, 'Chưa gửi được đơn đăng ký. Thử lại sau giây lát.')}</Notice>}
         </div>
       )}
 
