@@ -1,4 +1,4 @@
--- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-22T17:16:34.801Z
+-- LearningJS — cấu trúc CSDL đầy đủ, sinh từ DB "course_mng" lúc 2026-12-30T03:47:48.385Z
 -- Sinh lại: npm run db:export-schema · Dựng DB mới: npm run db:setup
 
 
@@ -470,6 +470,29 @@ CREATE TABLE `notifications` (
   PRIMARY KEY (`id`),
   KEY `idx_user_read` (`user_id`,`is_read`),
   CONSTRAINT `notifications_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+DROP TABLE IF EXISTS `order_cancel_requests`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `order_cancel_requests` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `order_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `order_status` enum('PENDING','PAID') NOT NULL COMMENT 'trạng thái đơn lúc gửi yêu cầu',
+  `reason` varchar(30) NOT NULL COMMENT 'mã lý do, xem services/cancel-requests.js',
+  `note` varchar(500) DEFAULT NULL COMMENT 'học viên viết thêm',
+  `status` enum('PENDING','APPROVED','REJECTED','WITHDRAWN','CLOSED') NOT NULL DEFAULT 'PENDING',
+  `admin_note` varchar(500) DEFAULT NULL COMMENT 'phản hồi cho học viên',
+  `handled_by` int DEFAULT NULL,
+  `handled_at` timestamp NULL DEFAULT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_order` (`order_id`),
+  KEY `idx_status_created` (`status`,`created_at`),
+  KEY `fk_cancel_requests_user` (`user_id`),
+  CONSTRAINT `fk_cancel_requests_order` FOREIGN KEY (`order_id`) REFERENCES `orders` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_cancel_requests_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `order_items`;

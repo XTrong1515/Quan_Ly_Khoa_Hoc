@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button.jsx';
 import { api } from '@/lib/api';
 import { LIVE } from '@/lib/live';
 import { formatVND, paymentLabel } from '@/lib/format';
+import { CancelRequestDialog, CancelRequestNotice } from '@/components/order-cancel.jsx';
+import { canRequestCancel, isCancelPending } from '@/lib/order-cancel';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { cn } from '@/lib/utils';
 
@@ -34,6 +36,7 @@ export default function MyOrdersPage() {
   const [status, setStatus] = useState('');
   const [page,   setPage]   = useState(1);
   const [expanded, setExpanded] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
   const navigate = useNavigate();
 
   const { data, isLoading, isLoadingError: isError, refetch } = useOrders(status, page);
@@ -108,6 +111,7 @@ export default function MyOrdersPage() {
                   expanded={expanded === order.id}
                   onToggle={() => setExpanded(expanded === order.id ? null : order.id)}
                   onPay={() => handlePay(order.id)}
+                  onCancel={() => setCancelling(order)}
                 />
               </Reveal>
             ))}
@@ -151,6 +155,7 @@ export default function MyOrdersPage() {
           )}
         </>
       )}
+      {cancelling && <CancelRequestDialog order={cancelling} onClose={() => setCancelling(null)} />}
     </AccountShell>
   );
 }
@@ -175,10 +180,11 @@ function formatCountdown(ms) {
   return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
-function OrderRow({ order, expanded, onToggle, onPay }) {
+function OrderRow({ order, expanded, onToggle, onPay, onCancel }) {
   const isPending = order.status === 'PENDING';
   const remainingMs = useCountdown(isPending ? order.expires_at : null);
   const isExpired = isPending && remainingMs <= 0;
+  const cancelPending = isCancelPending(order) && !isExpired;
 
   return (
     <div className={cn('card overflow-hidden transition-colors', expanded && 'border-accent/25')}>
@@ -191,14 +197,15 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
         className="w-full flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 hover:bg-bg-2 transition-colors text-left cursor-pointer"
       >
         <div className="flex-1 min-w-[200px]">
-          <div className="flex items-center gap-3 mb-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
             <span className="font-mono font-semibold text-[14px] text-ink">{order.order_code}</span>
             <StatusBadge status={isExpired ? 'cancelled' : order.status} />
+            {cancelPending && <StatusBadge status="cancel_requested" />}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-ink-3 font-mono">
             <span>{new Date(order.created_at).toLocaleDateString('vi-VN')}</span>
             <span>{order.items?.length ?? 0} khóa học</span>
-            {isPending && !isExpired && remainingMs < Infinity && (
+            {isPending && !isExpired && !cancelPending && remainingMs < Infinity && (
               <span className="flex items-center gap-1 text-warn">
                 <Clock className="w-3 h-3" aria-hidden="true" /> Còn {formatCountdown(remainingMs)} để thanh toán
               </span>
@@ -210,7 +217,7 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
         <span className="font-mono font-semibold text-[17px] text-ink shrink-0 tabular-nums">
           {formatVND(order.total_amount)}
         </span>
-        {isPending && !isExpired && (
+        {isPending && !isExpired && !cancelPending && (
           <Button
             size="sm"
             onClick={(e) => { e.stopPropagation(); onPay(); }}
@@ -225,6 +232,8 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
           aria-hidden="true"
         />
       </div>
+
+      {!isExpired && <CancelRequestNotice order={order} className="mx-5 mb-4" />}
 
       {expanded && (
         <div className="border-t border-line px-5 py-4 bg-bg-2 space-y-3">
@@ -250,6 +259,11 @@ function OrderRow({ order, expanded, onToggle, onPay }) {
               Thanh toán lúc {new Date(order.paid_at).toLocaleString('vi-VN')} · {paymentLabel(order.payment_method, order.transaction_id)}
               {order.transaction_id && ` · Mã giao dịch ${order.transaction_id}`}
             </p>
+          )}
+          {!isExpired && canRequestCancel(order) && (
+            <div className="flex justify-end border-t border-line pt-3">
+              <Button size="sm" variant="ghost" onClick={onCancel}>Yêu cầu hủy đơn</Button>
+            </div>
           )}
         </div>
       )}

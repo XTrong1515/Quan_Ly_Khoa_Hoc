@@ -104,15 +104,17 @@ describe('Đặt đơn', () => {
     expect(await statusOf(order.id)).toBe('CANCELLED');
   });
 
-  it('học viên tự hủy đơn chờ; không hủy được đơn của người khác hoặc đơn đã trả', async () => {
+  it('học viên không tự hủy đơn: gửi yêu cầu, đơn giữ nguyên tới khi admin duyệt; không đụng được đơn của người khác', async () => {
     const buyer = await createUser();
     const other = await createUser();
     const course = await createCourse({ status: 'PUBLISHED' });
     const order = await createOrder(buyer, [course.id]);
-    expect((await request(app).post(`/api/orders/${order.id}/cancel`).set(H(other))).status).toBe(404);
-    expect((await request(app).post(`/api/orders/${order.id}/cancel`).set(H(buyer))).status).toBe(200);
-    expect(await statusOf(order.id)).toBe('CANCELLED');
-    expect((await request(app).post(`/api/orders/${order.id}/cancel`).set(H(buyer))).status).toBe(409);
+    const ask = (u) => request(app).post(`/api/orders/${order.id}/cancel-request`).set(H(u)).send({ reason: 'MISTAKE' });
+    expect((await ask(other)).status).toBe(404);
+    expect((await ask(buyer)).status).toBe(201);
+    expect(await statusOf(order.id)).toBe('PENDING');
+    expect((await ask(buyer)).status).toBe(409);
+    expect((await request(app).post(`/api/orders/${order.id}/cancel`).set(H(buyer))).status).toBe(404);
   });
 
   it('đăng ký miễn phí đồng thời → 1 enrollment, số học viên tăng đúng 1', async () => {

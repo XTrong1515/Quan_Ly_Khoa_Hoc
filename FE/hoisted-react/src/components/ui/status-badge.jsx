@@ -6,6 +6,7 @@ const MAP = {
   pending:   { color: 'text-warn bg-warn/10 border-warn/25',    label: 'Chờ thanh toán' },
   failed:    { color: 'text-danger bg-danger/10 border-danger/25',    label: 'Thất bại' },
   cancelled: { color: 'text-ink-2 bg-bg-2 border-edge',          label: 'Đã hủy' },
+  cancel_requested: { color: 'text-warn bg-warn/10 border-warn/25', label: 'Chờ duyệt hủy' },
   refund:    { color: 'text-ink-2 bg-bg-2 border-edge',          label: 'Hoàn tiền' },
   active:    { color: 'text-success bg-success/10 border-success/25',  label: 'Hoạt động' },
   locked:    { color: 'text-danger bg-danger/10 border-danger/25',    label: 'Khóa' },

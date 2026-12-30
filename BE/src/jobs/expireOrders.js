@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { createNotification } = require('../controllers/notificationController');
+const { closeStale } = require('../services/cancel-requests');
 const { checkOpenAttempts, reconcileOpenAttempts, ORDER_COLS } = require('../services/payments/settlement');
 
 const CHECK_INTERVAL_MS = 5 * 60 * 1000; // 5 phút
@@ -40,6 +41,7 @@ async function cancelExpiredOrders() {
 async function tick() {
   try { await reconcileOpenAttempts(); } catch (err) { console.error('[orders/reconcile]', err); }
   await cancelExpiredOrders();
+  try { await closeStale(); } catch (err) { console.error('[orders/close-requests]', err); }
 }
 
 function startExpireOrdersJob() {

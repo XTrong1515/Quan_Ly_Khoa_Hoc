@@ -3,10 +3,11 @@ const { numericParams } = require('../middleware/numeric-params');
 const router = numericParams(express.Router());
 const { authMiddleware } = require('../middleware/auth');
 const {
-  createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder, cancelMyOrder,
+  createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder,
   myOrders, getOrder,
   myTransactions,
 } = require('../controllers/orderController');
+const { createRequest, withdrawRequest } = require('../controllers/cancelRequestController');
 
 // VNPay gọi server-to-server, không có JWT — phải đứng trước authMiddleware; xác thực bằng chữ ký HMAC
 router.get('/vnpay-ipn', vnpayIpn);
@@ -22,6 +23,8 @@ router.post('/verify',    verifyPayment);
 router.get('/:id',        getOrder);
 router.post('/:id/pay',   payOrder);
 router.post('/:id/check', checkMyOrder);
-router.post('/:id/cancel', cancelMyOrder);
+// Học viên không tự hủy đơn: gửi yêu cầu, admin duyệt
+router.post('/:id/cancel-request',   createRequest);
+router.delete('/:id/cancel-request', withdrawRequest);
 
 module.exports = router;

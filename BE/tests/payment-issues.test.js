@@ -101,11 +101,11 @@ describe('Trả tiền rồi đóng trình duyệt, không có callback', () => 
   });
 
   it('học viên bấm "kiểm tra lại" / "thanh toán" / "hủy" khi đã trả → nhận đúng là đã trả, không mở giao dịch mới', async () => {
-    for (const action of ['check', 'pay', 'cancel']) {
+    for (const action of ['check', 'pay', 'cancel-request']) {
       const buyer = await createUser();
       const order = await createOrder(buyer, [course.id]);
       gateway[await openGateway(buyer, order)] = 'PAID';
-      const res = await as(buyer).post(`/api/orders/${order.id}/${action}`);
+      const res = await as(buyer).post(`/api/orders/${order.id}/${action}`, { reason: 'MISTAKE' });
       if (action === 'check') expect(res.body).toEqual({ status: 'PAID' });
       else expect([res.status, res.body.code]).toEqual([409, 'ORDER_ALREADY_PAID']);
       expect(await enrolled(buyer)).toBe(1);
@@ -124,7 +124,7 @@ describe('Trả tiền sau khi đơn đã hủy', () => {
     const buyer = await createUser();
     const order = await createOrder(buyer, [course.id]);
     const ref = await openGateway(buyer, order);
-    expect((await as(buyer).post(`/api/orders/${order.id}/cancel`)).status).toBe(200);
+    expect((await as(admin).put(`/api/admin/orders/${order.id}/cancel`)).status).toBe(200);
     gateway[ref] = 'PAID';
     const verify = await as(buyer).post('/api/orders/verify', { apptransid: ref });
     return { buyer, order, ref, verify };

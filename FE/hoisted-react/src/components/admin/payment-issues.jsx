@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { LIVE } from '@/lib/live';
@@ -19,7 +20,7 @@ const fmt = (d) => new Date(d).toLocaleString('vi-VN', { hour: '2-digit', minute
 
 /** Làm mới mọi nơi hiện đơn hàng / việc cần xử lý. */
 export function invalidateOrders(qc) {
-  for (const key of ['admin-orders', 'admin-order', 'payment-issues', 'admin-work-queue', 'admin-payout-summary']) {
+  for (const key of ['admin-orders', 'admin-order', 'payment-issues', 'cancel-requests', 'admin-work-queue', 'admin-payout-summary']) {
     qc.invalidateQueries({ queryKey: [key] });
   }
 }
@@ -103,7 +104,7 @@ function ResolveDialog({ issue, onClose }) {
   const save = useMutation({
     mutationFn: () => api.put(`/api/admin/payment-issues/${issue.id}/resolve`, { resolution, refundRef, note }),
     onSuccess: () => { toast.success(RESOLUTION[resolution]); invalidateOrders(qc); onClose(); },
-    onError: (err) => { toast.error(apiMessage(err, 'Chưa lưu được. Thử lại sau giây lát.')); invalidateOrders(qc); },
+    onError: () => invalidateOrders(qc),
   });
 
   return (
@@ -132,6 +133,7 @@ function ResolveDialog({ issue, onClose }) {
           <label htmlFor="issue-note" className="field-label">Ghi chú{resolution === 'NO_REFUND' ? ' *' : ''}</label>
           <input id="issue-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="field px-3" />
         </div>
+        {save.isError && <Notice tone="danger" live="alert">{apiMessage(save.error, 'Chưa lưu được. Thử lại sau giây lát.')}</Notice>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose} disabled={save.isPending}>Hủy</Button>
           <Button type="submit" disabled={save.isPending || missing}>{save.isPending ? 'Đang lưu…' : OPTIONS[resolution].action}</Button>
@@ -152,13 +154,13 @@ export function CancelOrderDialog({ order, onClose }) {
   const missing = paid && !reason.trim();
 
   const cancel = useMutation({
-    mutationFn: () => api.put(`/api/admin/orders/${order.id}/cancel`, { reason, refundRef }).then((r) => r.data),
+    mutationFn: () => api.put(`/api/admin/orders/${order.id}/cancel`, { reason, refundRef, orderStatus: order.status }).then((r) => r.data),
     onSuccess: ({ refundPending }) => {
       toast.success(refundPending ? 'Đã hủy đơn. Khoản cần hoàn nằm ở tab "Cần xử lý".' : 'Đã hủy đơn hàng');
       invalidateOrders(qc);
       onClose();
     },
-    onError: (err) => toast.error(apiMessage(err, 'Chưa hủy được đơn hàng. Thử lại sau giây lát.')),
+    onError: () => invalidateOrders(qc),
   });
 
   return (
@@ -187,6 +189,7 @@ export function CancelOrderDialog({ order, onClose }) {
             <p id="cancel-refund-hint" className="mt-1 text-[12px] text-ink-3">Chưa hoàn thì để trống, khoản này sẽ nằm ở tab &quot;Cần xử lý&quot;.</p>
           </div>
         )}
+        {cancel.isError && <Notice tone="danger" live="alert">{apiMessage(cancel.error, 'Chưa hủy được đơn hàng. Thử lại sau giây lát.')}</Notice>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose} disabled={cancel.isPending}>Giữ đơn</Button>
           <Button type="submit" disabled={cancel.isPending || missing} className="bg-danger text-danger-ink">

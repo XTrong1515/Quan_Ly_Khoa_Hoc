@@ -8,6 +8,7 @@ import { Dialog } from '@/components/ui/dialog.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { CancelOrderDialog, PaymentIssues, invalidateOrders } from '@/components/admin/payment-issues.jsx';
+import { CancelRequests } from '@/components/admin/cancel-requests.jsx';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
 import { api, apiMessage } from '@/lib/api';
@@ -44,6 +45,7 @@ const STATUS_TABS = [
   { value: 'PENDING',    label: 'Chờ thanh toán' },
   { value: 'FAILED',     label: 'Thất bại' },
   { value: 'CANCELLED',  label: 'Đã hủy' },
+  { value: 'cancel-requests', label: 'Yêu cầu hủy' }, // học viên xin hủy, chờ admin duyệt
   { value: 'issues',     label: 'Cần xử lý' }, // khoản tiền treo (payment_issues), không phải trạng thái đơn
 ];
 
@@ -55,18 +57,18 @@ export default function AdminOrdersPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = STATUS_TABS.find((t) => t.value === searchParams.get('tab'))?.value ?? '';
   const setActiveTab = (tab) => setSearchParams(tab ? { tab } : {}, { replace: true });
-  const showIssues = activeTab === 'issues';
+  const showOrders = !['issues', 'cancel-requests'].includes(activeTab);
   const [page, setPage]             = useState(1);
   const [detailOrder, setDetailOrder] = useState(null);
   const [confirming, setConfirming] = useState(null);
   const [cancelling, setCancelling] = useState(null);
 
-  const params = { search, status: showIssues ? '' : activeTab, page, limit: 15 };
+  const params = { search, status: showOrders ? activeTab : '', page, limit: 15 };
   const { data, isLoading, isLoadingError: isError, refetch } = useOrders(params);
   const stats      = data?.todayStats;
   const orders     = data?.orders ?? [];
   const totalPages = data?.totalPages ?? 1;
-  const counts     = { ...data?.counts, issues: stats?.openIssues };
+  const counts     = { ...data?.counts, issues: stats?.openIssues, 'cancel-requests': stats?.cancelRequests };
 
   const confirmMutation = useMutation({
     mutationFn: (id) => api.put(`/api/admin/orders/${id}/confirm`),
@@ -139,7 +141,7 @@ export default function AdminOrdersPage() {
             );
           })}
         </div>
-        <div className={cn('relative w-full sm:w-56 shrink-0', showIssues && 'hidden')}>
+        <div className={cn('relative w-full sm:w-56 shrink-0', !showOrders && 'hidden')}>
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-3" />
           <input
             value={search}
@@ -150,10 +152,13 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
-      {showIssues && <PaymentIssues />}
+      {activeTab === 'issues' && <PaymentIssues />}
+      {activeTab === 'cancel-requests' && (
+        <CancelRequests key={searchParams.get('request')} requestId={Number(searchParams.get('request')) || null} onShowAll={() => setActiveTab('cancel-requests')} />
+      )}
 
       {/* Table */}
-      <div className={cn('card overflow-x-auto mb-5', showIssues && 'hidden')}>
+      <div className={cn('card overflow-x-auto mb-5', !showOrders && 'hidden')}>
         <table className="w-full min-w-[1040px] text-[13px]">
           <thead>
             <tr className="border-b border-line bg-bg-2">
@@ -216,6 +221,12 @@ export default function AdminOrdersPage() {
                   )}
                 </td>
                 <td className="px-3 py-3">
+                  {o.cancelRequestId && (
+                    <button type="button" onClick={() => setSearchParams({ tab: 'cancel-requests', request: o.cancelRequestId })}
+                      className="mb-1.5 ml-auto block text-[12px] font-medium text-warn hover:underline whitespace-nowrap">
+                      Học viên xin hủy
+                    </button>
+                  )}
                   {o.openIssues > 0 && (
                     <button type="button" onClick={() => setActiveTab('issues')} className="mb-1.5 ml-auto block text-[12px] font-medium text-warn hover:underline whitespace-nowrap">
                       Có tiền cần xử lý
@@ -250,7 +261,7 @@ export default function AdminOrdersPage() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && !showIssues && (
+      {totalPages > 1 && showOrders && (
         <div className="flex items-center justify-center gap-2">
           <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>←</Button>
           <span className="font-mono text-[13px] text-ink-2">{page} / {totalPages}</span>

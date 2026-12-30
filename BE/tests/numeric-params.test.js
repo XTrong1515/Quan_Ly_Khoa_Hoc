@@ -10,7 +10,7 @@ afterAll(() => pool.end());
 
 test.each([
   ['USER', 'get', '/api/orders/abc'],
-  ['USER', 'post', '/api/orders/NaN/cancel'],
+  ['USER', 'post', '/api/orders/NaN/cancel-request'],
   ['USER', 'post', '/api/lesson-progress/undefined/complete'],
   ['USER', 'get', '/api/lessons/1abc/preview'],
   ['USER', 'post', '/api/quizzes/abc/attempt'],

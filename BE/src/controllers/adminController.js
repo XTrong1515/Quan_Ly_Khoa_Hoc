@@ -2,7 +2,9 @@ const pool = require('../config/db');
 const { createNotification } = require('./notificationController');
 const storage = require('../utils/storage');
 const { markOrderPaid } = require('../services/orders');
-const { announcePaid, checkOpenAttempts, vnd, ORDER_COLS } = require('../services/payments/settlement');
+const { cancelOrder } = require('../services/order-cancel');
+const { OPEN: OPEN_REQUEST } = require('../services/cancel-requests');
+const { announcePaid, checkOpenAttempts, ORDER_COLS } = require('../services/payments/settlement');
 const revenue = require('../services/revenue');
 const { courseFilters, userFilters, orderFilters } = require('../services/admin-filters');
 const { passwordError } = require('../utils/password');
@@ -1064,6 +1066,7 @@ async function adminListOrders(req, res) {
               o.transaction_id, o.created_at, o.paid_at, o.expires_at, o.cancel_reason,
               (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) AS itemCount,
               (SELECT COUNT(*) FROM payment_issues pi WHERE pi.order_id = o.id AND pi.status = 'OPEN') AS openIssues,
+              (SELECT MAX(r.id) FROM order_cancel_requests r WHERE r.order_id = o.id AND ${OPEN_REQUEST}) AS cancelRequestId,
               u.full_name AS userName, u.email
        FROM orders o JOIN users u ON u.id = o.user_id
        ${where} ORDER BY o.created_at DESC LIMIT ? OFFSET ?`,
@@ -1096,6 +1099,7 @@ async function adminListOrders(req, res) {
         (SELECT COUNT(*) FROM orders WHERE status = 'PENDING')                                     AS pendingCount,
         (SELECT COALESCE(SUM(total_amount), 0) FROM orders WHERE status = 'PAID' AND DATE(paid_at) = CURDATE()) AS todayRevenue,
         (SELECT COUNT(*) FROM payment_issues WHERE status = 'OPEN')                                AS openIssues,
+        (SELECT COUNT(*) FROM order_cancel_requests r JOIN orders o ON o.id = r.order_id WHERE ${OPEN_REQUEST}) AS cancelRequests,
         (SELECT COUNT(*) FROM payment_attempts WHERE status = 'FAILED' AND DATE(created_at) = CURDATE()) AS todayFailed,
         (SELECT COUNT(*) FROM payment_attempts WHERE status IN ('PAID','FAILED') AND DATE(created_at) = CURDATE()) AS todayResolved
     `);
@@ -1153,122 +1157,20 @@ async function adminGetOrder(req, res) {
 }
 
 /**
- * PUT /api/admin/orders/:id/cancel  { reason?, refundRef? }
- * Đơn đã trả tiền: gỡ khóa học và ghi một khoản cần hoàn (payment_issues) — có refundRef nghĩa là đã hoàn xong.
- * Không có bước này thì học viên mất khóa học mà không ai biết tiền đã trả lại hay chưa.
+ * PUT /api/admin/orders/:id/cancel  { reason?, refundRef?, orderStatus? }
+ * Admin chủ động hủy (học viên không yêu cầu). Nghiệp vụ dùng chung với duyệt yêu cầu hủy: services/order-cancel.js.
  */
 async function adminCancelOrder(req, res) {
-  const id = parseInt(req.params.id, 10);
-  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 255) : '';
-  const refundRef = typeof req.body?.refundRef === 'string' ? req.body.refundRef.trim().slice(0, 100) : '';
-  const conn = await pool.getConnection();
   try {
-    await conn.beginTransaction();
-    // Khóa dòng đơn → không chen ngang markOrderPaid, 2 lần hủy đồng thời không trừ số học viên 2 lần
-    const [[order]] = await conn.query(
-      'SELECT id, user_id, order_code, status, total_amount, payment_method, transaction_id FROM orders WHERE id = ? FOR UPDATE', [id],
-    );
-    if (!order) {
-      await conn.rollback();
-      return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
-    }
-    if (!['PENDING', 'PAID'].includes(order.status)) {
-      await conn.rollback();
-      return res.status(409).json({ message: 'Đơn hàng này đã kết thúc, không thể hủy' });
-    }
-    if (order.status === 'PAID' && !reason) {
-      await conn.rollback();
-      return res.status(400).json({ message: 'Ghi lý do hủy đơn đã thanh toán — học viên sẽ nhận được lý do này' });
-    }
-
-    // Đơn nằm trong khoản chi trả CHƯA chuyển: hủy ngay sẽ làm admin chuyển thừa tiền → phải hủy khoản đó trước.
-    // Đã chuyển rồi thì vẫn hủy được, phần đã trả được khấu trừ vào lần chi trả sau của giảng viên.
-    const [[waiting]] = await conn.query(
-      `SELECT p.id, u.full_name AS name FROM order_items oi
-       JOIN instructor_payouts p ON p.id = oi.payout_id AND p.status = 'PENDING'
-       JOIN users u ON u.id = p.instructor_id
-       WHERE oi.order_id = ? LIMIT 1`, [id],
-    );
-    if (waiting) {
-      await conn.rollback();
-      return res.status(409).json({
-        message: `Đơn đang nằm trong khoản chi trả chờ chuyển cho ${waiting.name}. Hủy khoản chi trả đó trước khi hủy đơn.`,
-        code: 'ORDER_IN_PENDING_PAYOUT',
-      });
-    }
-
-    await conn.query("UPDATE orders SET status = 'CANCELLED', cancel_reason = ? WHERE id = ?", [reason || 'Quản trị viên đã hủy đơn', id]);
-
-    const needsRefund = order.status === 'PAID' && Number(order.total_amount) > 0;
-    let lostSales = [];
-    if (needsRefund) {
-      await conn.query(
-        `INSERT INTO payment_issues (order_id, kind, amount, provider, transaction_id, note, status, resolution, refund_ref, resolved_by, resolved_at)
-         VALUES (?, 'CANCELLED_PAID', ?, ?, ?, ?, ?, ?, ?, ?, IF(?, NOW(), NULL))`,
-        [id, order.total_amount, order.payment_method, order.transaction_id ?? order.order_code, reason,
-          refundRef ? 'RESOLVED' : 'OPEN', refundRef ? 'REFUNDED' : null, refundRef || null, refundRef ? req.user.id : null, Boolean(refundRef)],
-      );
-      [lostSales] = await conn.query(
-        `SELECT instructor_id AS instructorId, SUM(instructor_earning) AS earning, GROUP_CONCAT(course_title SEPARATOR ', ') AS courses
-         FROM order_items WHERE order_id = ? AND instructor_id IS NOT NULL AND instructor_earning > 0 GROUP BY instructor_id`, [id],
-      );
-    }
-
-    if (order.status === 'PAID') {
-      const [items] = await conn.query('SELECT course_id FROM order_items WHERE order_id = ?', [id]);
-      for (const item of items) {
-        const [removed] = await conn.query(
-          'DELETE FROM enrollments WHERE user_id = ? AND course_id = ? AND order_id = ?',
-          [order.user_id, item.course_id, id],
-        );
-        // Chỉ trừ khi đơn này thật sự tạo ra enrollment
-        if (removed.affectedRows) {
-          await conn.query('UPDATE courses SET student_count = GREATEST(0, student_count - 1) WHERE id = ?', [item.course_id]);
-          // Không còn là học viên → đánh giá (đang hiển thị) không còn được tính vào điểm khóa học.
-          // Đánh giá đã bị ẩn do kiểm duyệt thì giữ lại để không lách được việc ẩn bằng cách mua lại.
-          const [dropped] = await conn.query(
-            "DELETE FROM reviews WHERE user_id = ? AND course_id = ? AND status = 'VISIBLE'",
-            [order.user_id, item.course_id],
-          );
-          if (dropped.affectedRows) {
-            await conn.query(
-              `UPDATE courses
-               SET rating       = COALESCE((SELECT ROUND(AVG(rating),2) FROM reviews WHERE course_id=? AND status='VISIBLE'), 0),
-                   review_count = (SELECT COUNT(*) FROM reviews WHERE course_id=? AND status='VISIBLE')
-               WHERE id = ?`,
-              [item.course_id, item.course_id, item.course_id],
-            );
-          }
-        }
-      }
-    }
-    await conn.commit();
-
-    createNotification(order.user_id, {
-      type:  'order_cancelled',
-      title: 'Đơn hàng đã bị hủy',
-      body:  [
-        `Đơn hàng #${order.order_code} đã bị quản trị viên hủy${order.status === 'PAID' ? ' và khóa học đã được gỡ khỏi tài khoản của bạn' : ''}.`,
-        reason && `Lý do: ${reason}.`,
-        needsRefund && (refundRef ? `Đã hoàn ${vnd(order.total_amount)} (mã GD ${refundRef}).` : `Khoản ${vnd(order.total_amount)} đang chờ hoàn lại.`),
-      ].filter(Boolean).join(' '),
-      link:  '/me/orders',
+    const result = await cancelOrder({
+      orderId: parseInt(req.params.id, 10), adminId: req.user.id, reason: req.body?.reason, refundRef: req.body?.refundRef,
+      expectedStatus: ['PENDING', 'PAID'].includes(req.body?.orderStatus) ? req.body.orderStatus : null,
     });
-    for (const s of lostSales) {
-      createNotification(s.instructorId, {
-        type:  'sale_cancelled',
-        title: 'Một lượt mua đã bị hủy',
-        body:  `Đơn chứa "${s.courses}" đã bị hủy, phần ${vnd(s.earning)} của bạn được trừ khỏi số dư.`,
-        link:  '/instructor/revenue',
-      });
-    }
-    return res.json({ ok: true, refundPending: needsRefund && !refundRef });
+    if (result.error) return res.status(result.error.status).json({ message: result.error.message, code: result.error.code });
+    return res.json({ ok: true, refundPending: result.refundPending });
   } catch (err) {
-    await conn.rollback();
     console.error('[admin/orders/cancel]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });
-  } finally {
-    conn.release();
   }
 }
 

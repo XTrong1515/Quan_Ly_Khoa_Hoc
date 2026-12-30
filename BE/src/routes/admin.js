@@ -109,6 +109,12 @@ router.get('/work-queue',                  paymentIssue.workQueue);
 router.get('/payment-issues',              paymentIssue.listIssues);
 router.put('/payment-issues/:id/resolve',  paymentIssue.resolveIssue);
 
+// Yêu cầu hủy đơn của học viên
+const cancelRequest = require('../controllers/cancelRequestController');
+router.get('/cancel-requests',             cancelRequest.listRequests);
+router.put('/cancel-requests/:id/approve', cancelRequest.approveRequest);
+router.put('/cancel-requests/:id/reject',  cancelRequest.rejectRequest);
+
 // UC25 — Order management
 router.get('/orders',            ctrl.adminListOrders);
 router.get('/orders/export',     exporter.exportOrders);

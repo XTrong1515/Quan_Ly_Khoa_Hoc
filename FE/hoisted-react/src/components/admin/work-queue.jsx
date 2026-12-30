@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, BookOpenCheck, CheckCircle2, CircleDollarSign, Send, UserPlus, Wallet } from 'lucide-react';
+import { ArrowRight, BookOpenCheck, CheckCircle2, CircleDollarSign, Send, Undo2, UserPlus, Wallet } from 'lucide-react';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
 import { LIVE } from '@/lib/live';
@@ -17,6 +17,7 @@ export function useWorkQueue() {
 // Tiền của học viên đứng trước: để lâu là mất niềm tin
 const JOBS = [
   { key: 'paymentIssues',     icon: CircleDollarSign, label: 'khoản tiền cần hoàn hoặc mở lại khóa học', to: '/admin/orders?tab=issues' },
+  { key: 'cancelRequests',    icon: Undo2,            label: 'yêu cầu hủy đơn chờ duyệt',                to: '/admin/orders?tab=cancel-requests' },
   { key: 'applications',      icon: UserPlus,         label: 'đơn đăng ký giảng viên chờ duyệt',         to: '/admin/instructor-applications' },
   { key: 'courseReviews',     icon: BookOpenCheck,    label: 'khóa học chờ duyệt',                       to: '/admin/courses?status=PENDING_REVIEW' },
   { key: 'payoutsToTransfer', icon: Send,             label: 'khoản chi trả chờ chuyển khoản',           to: '/admin/payouts' },

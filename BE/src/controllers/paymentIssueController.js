@@ -5,6 +5,7 @@
 const pool = require('../config/db');
 const { createNotification } = require('./notificationController');
 const { markOrderPaid, paymentFeePercent } = require('../services/orders');
+const { OPEN: OPEN_REQUEST } = require('../services/cancel-requests');
 const { announcePaid, vnd } = require('../services/payments/settlement');
 
 const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -108,6 +109,7 @@ async function workQueue(_req, res) {
          (SELECT COUNT(*) FROM instructor_applications WHERE status = 'PENDING') AS applications,
          (SELECT COUNT(*) FROM courses WHERE status = 'PENDING_REVIEW')          AS courseReviews,
          (SELECT COUNT(*) FROM payment_issues WHERE status = 'OPEN')             AS paymentIssues,
+         (SELECT COUNT(*) FROM order_cancel_requests r JOIN orders o ON o.id = r.order_id WHERE ${OPEN_REQUEST}) AS cancelRequests,
          (SELECT COUNT(*) FROM instructor_payouts WHERE status = 'PENDING')      AS payoutsToTransfer,
          (SELECT COUNT(DISTINCT oi.instructor_id) FROM order_items oi JOIN orders o ON o.id = oi.order_id AND o.status = 'PAID'
           WHERE oi.payout_id IS NULL AND oi.instructor_earning > 0)              AS instructorsUnpaid`,

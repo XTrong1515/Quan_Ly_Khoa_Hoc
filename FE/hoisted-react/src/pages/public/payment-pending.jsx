@@ -11,7 +11,8 @@ import { formatVND } from '@/lib/format';
 import { useCart } from '@/store/cart';
 import { PaymentIssueNotes } from '@/components/payment-issue-note.jsx';
 import { cn } from '@/lib/utils';
-import { askConfirm } from '@/lib/confirm';
+import { CancelRequestDialog, CancelRequestNotice } from '@/components/order-cancel.jsx';
+import { canRequestCancel, isCancelPending } from '@/lib/order-cancel';
 
 /* ── Real-time countdown (1s tick) ──────────────────────────────── */
 function useCountdown(expiresAt) {
@@ -138,15 +139,7 @@ export default function PaymentPendingPage() {
     },
   });
 
-  const cancelMutation = useMutation({
-    mutationFn: () => api.post(`/api/orders/${orderId}/cancel`).then((r) => r.data),
-    onSuccess: () => { toast.success('Đã hủy đơn hàng'); refreshOrder(); },
-    onError: (err) => {
-      if (err.response?.data?.code === 'ORDER_ALREADY_PAID') toast.success(err.response.data.message);
-      else toast.error(apiMessage(err, 'Chưa hủy được đơn hàng. Thử lại sau giây lát.'));
-      refreshOrder();
-    },
-  });
+  const [cancelling, setCancelling] = useState(false);
 
   const remainingMs = useCountdown(data?.expires_at ?? null);
   const time = splitTime(remainingMs);
@@ -363,38 +356,34 @@ export default function PaymentPendingPage() {
         </div>
 
         {/* ── Actions ── */}
-        <Button
-          size="lg"
-          className="w-full justify-center mb-4 shadow"
-          disabled={payMutation.isPending}
-          onClick={() => payMutation.mutate()}
-        >
-          <CreditCard className="w-4 h-4" aria-hidden="true" />
-          {payMutation.isPending ? 'Đang chuyển đến ZaloPay…' : 'Thanh toán qua ZaloPay'}
-        </Button>
+        <CancelRequestNotice order={data} onDone={refreshOrder} className="mb-4" />
+        {!isCancelPending(data) && (
+          <>
+            <Button
+              size="lg"
+              className="w-full justify-center mb-4 shadow"
+              disabled={payMutation.isPending}
+              onClick={() => payMutation.mutate()}
+            >
+              <CreditCard className="w-4 h-4" aria-hidden="true" />
+              {payMutation.isPending ? 'Đang chuyển đến ZaloPay…' : 'Thanh toán qua ZaloPay'}
+            </Button>
 
-        {data.payment_method === 'ZALOPAY' && (
-          <Button size="lg" variant="ghost" className="w-full justify-center mb-4"
-            disabled={checkMutation.isPending} onClick={() => checkMutation.mutate()}>
-            {checkMutation.isPending ? 'Đang hỏi ZaloPay…' : 'Tôi đã thanh toán, kiểm tra lại'}
-          </Button>
+            {data.payment_method === 'ZALOPAY' && (
+              <Button size="lg" variant="ghost" className="w-full justify-center mb-4"
+                disabled={checkMutation.isPending} onClick={() => checkMutation.mutate()}>
+                {checkMutation.isPending ? 'Đang hỏi ZaloPay…' : 'Tôi đã thanh toán, kiểm tra lại'}
+              </Button>
+            )}
+
+            {canRequestCancel(data) && (
+              <Button size="sm" variant="quiet" className="w-full justify-center mb-4" onClick={() => setCancelling(true)}>
+                Yêu cầu hủy đơn
+              </Button>
+            )}
+          </>
         )}
-
-        <Button
-          size="sm"
-          variant="quiet"
-          className="w-full justify-center mb-4"
-          disabled={cancelMutation.isPending}
-          onClick={async () => {
-            if (await askConfirm({
-              title: 'Hủy đơn hàng này?',
-              body: `Đơn ${data.order_code} sẽ không thanh toán được nữa. Bạn cần đặt đơn mới nếu vẫn muốn mua.`,
-              confirmLabel: 'Hủy đơn hàng', cancelLabel: 'Giữ đơn',
-            })) cancelMutation.mutate();
-          }}
-        >
-          {cancelMutation.isPending ? 'Đang hủy…' : 'Hủy đơn hàng'}
-        </Button>
+        {cancelling && <CancelRequestDialog order={data} onClose={() => setCancelling(false)} onDone={refreshOrder} />}
 
         <p className="flex items-center justify-center gap-1.5 font-mono text-[11px] text-ink-3 text-center">
           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />

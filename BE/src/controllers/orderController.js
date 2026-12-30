@@ -3,6 +3,7 @@ const pool   = require('../config/db');
 const { markOrderPaid } = require('../services/orders');
 const zalopay = require('../services/payments/zalopay');
 const { recordAttempt, applyPaymentResult, checkOpenAttempts, ORDER_COLS } = require('../services/payments/settlement');
+const cancelRequests = require('../services/cancel-requests');
 
 const VNPAY_URL  = process.env.VNPAY_URL  || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
 const TMN_CODE   = process.env.VNPAY_TMN_CODE   || '';
@@ -223,7 +224,7 @@ async function createOrder(req, res) {
     if (same && Math.abs(Number(same.total_amount) - totalAmount) > 0.001) {
       await conn.rollback();
       return res.status(409).json({
-        message: `Giá khóa học đã thay đổi kể từ khi bạn đặt đơn #${same.order_code}. Hãy hủy đơn đó rồi đặt lại để thanh toán theo giá hiện tại.`,
+        message: `Giá khóa học đã thay đổi kể từ khi bạn đặt đơn #${same.order_code}. Hãy gửi yêu cầu hủy đơn đó rồi đặt lại để thanh toán theo giá hiện tại.`,
         pendingOrderId: same.id,
       });
     }
@@ -240,7 +241,7 @@ async function createOrder(req, res) {
     if (overlapping.length) {
       await conn.rollback();
       return res.status(409).json({
-        message: 'Bạn đang có đơn chờ thanh toán chứa khóa học này. Hãy thanh toán hoặc hủy đơn đó trước.',
+        message: 'Bạn đang có đơn chờ thanh toán chứa khóa học này. Hãy thanh toán hoặc gửi yêu cầu hủy đơn đó trước.',
         pendingOrderId: overlapping[0].id,
       });
     }
@@ -431,29 +432,6 @@ async function checkMyOrder(req, res) {
   }
 }
 
-/* ── POST /api/orders/:id/cancel ──────────────────────────────── */
-async function cancelMyOrder(req, res) {
-  const orderId = parseInt(req.params.id, 10);
-  const userId  = req.user.id;
-  try {
-    const [[order]] = await pool.query(`SELECT ${ORDER_COLS} FROM orders WHERE id = ? AND user_id = ?`, [orderId, userId]);
-    if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
-    // Có thể vừa trả tiền ở tab ZaloPay → hỏi lại cổng trước khi hủy. Cổng không phản hồi thì vẫn cho hủy:
-    // tiền về sau đó sẽ được job ghi nhận và báo admin (settlement.js).
-    if (order.status === 'PENDING' && (await syncOrder(order)).status === 'PAID') return res.status(409).json(ALREADY_PAID);
-    const [r] = await pool.query(
-      "UPDATE orders SET status = 'CANCELLED', cancel_reason = 'Bạn đã hủy đơn' WHERE id = ? AND status = 'PENDING'",
-      [orderId],
-    );
-    return r.affectedRows
-      ? res.json({ ok: true })
-      : res.status(409).json({ message: 'Chỉ hủy được đơn đang chờ thanh toán' });
-  } catch (err) {
-    console.error('[orders/cancel]', err);
-    return res.status(500).json({ message: 'Lỗi máy chủ' });
-  }
-}
-
 /* ── POST /api/orders/verify ──────────────────────────────────── */
 async function verifyPayment(req, res) {
   const params  = req.body ?? {};
@@ -521,6 +499,11 @@ async function payOrder(req, res) {
 
     // Lần trả trước có thể đã thành công mà học viên không quay về → không mở thêm giao dịch (thu tiền 2 lần)
     if ((await syncOrder(order)).status === 'PAID') return res.status(409).json(ALREADY_PAID);
+
+    // Đang xin hủy mà lại trả tiền thì admin duyệt xong phải hoàn → bắt chọn một: thu hồi yêu cầu rồi mới trả
+    if (await cancelRequests.hasOpenRequest(orderId)) {
+      return res.status(409).json({ message: 'Đơn này đang chờ duyệt hủy. Thu hồi yêu cầu hủy để thanh toán.', code: 'CANCEL_REQUESTED' });
+    }
 
     if (order.expires_at && new Date(order.expires_at).getTime() <= Date.now()) {
       await pool.query(
@@ -610,7 +593,12 @@ async function myOrders(req, res) {
         itemMap[i.order_id].push(i);
       });
       const issues = await issuesOf(orderIds);
-      orders.forEach((o) => { o.items = itemMap[o.id] ?? []; o.issues = issues.filter((i) => i.orderId === o.id); });
+      const requests = await cancelRequests.latestOf(orderIds);
+      orders.forEach((o) => {
+        o.items = itemMap[o.id] ?? [];
+        o.issues = issues.filter((i) => i.orderId === o.id);
+        o.cancelRequest = requests.get(o.id) ?? null;
+      });
     }
 
     return res.json({ orders, total, page: p, limit: lim, totalPages: Math.ceil(total / lim) });
@@ -647,6 +635,7 @@ async function getOrder(req, res) {
     );
     order.items = items;
     order.issues = await issuesOf([orderId]);
+    order.cancelRequest = (await cancelRequests.latestOf([orderId])).get(orderId) ?? null;
 
     return res.json({ order });
   } catch (err) {
@@ -678,4 +667,4 @@ async function myTransactions(req, res) {
   }
 }
 
-module.exports = { createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder, cancelMyOrder, myOrders, getOrder, myTransactions };
+module.exports = { createOrder, verifyPayment, vnpayIpn, zalopayCallback, payOrder, checkMyOrder, myOrders, getOrder, myTransactions };
