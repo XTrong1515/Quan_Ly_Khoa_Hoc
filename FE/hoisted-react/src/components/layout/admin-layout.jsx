@@ -151,7 +151,7 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant, ba
       {/* ── Sidebar (desktop) ── */}
       {/* z-30: bảng thông báo mở từ chuông tràn sang phần nội dung */}
       <aside className="w-[240px] shrink-0 border-r border-edge sticky top-0 z-30 h-dvh hidden lg:block">
-        <Sidebar pathname={pathname} user={user} logout={logout} bell={<NotificationsBell align="left" />} {...shell} />
+        <Sidebar pathname={pathname} user={user} logout={logout} bell={<NotificationsBell align="left" allHref={`${home}/notifications`} />} {...shell} />
       </aside>
 
       {/* ── Sidebar (mobile drawer) ── */}
@@ -192,7 +192,7 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant, ba
             Learning<span className="text-accent">JS</span>
             <span className="font-mono font-medium uppercase tracking-[0.08em] text-ink-3 text-[11px] ml-2">{roleLabel}</span>
           </p>
-          <div className="ml-auto"><NotificationsBell /></div>
+          <div className="ml-auto"><NotificationsBell allHref={`${home}/notifications`} /></div>
         </div>
 
         <main className="flex-1 min-w-0 overflow-auto">
@@ -207,7 +207,7 @@ function ConsoleLayout({ navGroups, home, consoleLabel, roleLabel, assistant, ba
 export function AdminLayout() {
   const { data } = useWorkQueue();
   const badges = {
-    '/admin/orders': data?.paymentIssues,
+    '/admin/orders': data && data.paymentIssues + data.cancelRequests,
     '/admin/courses': data?.courseReviews,
     '/admin/instructor-applications': data?.applications,
     '/admin/payouts': data?.payoutsToTransfer,

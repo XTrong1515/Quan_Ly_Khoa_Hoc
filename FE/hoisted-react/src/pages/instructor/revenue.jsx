@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { Wallet, TrendingUp, BadgeCheck, Hourglass, AlertTriangle } from 'lucide-react';
+import { Wallet, TrendingUp, BadgeCheck, Hourglass } from 'lucide-react';
 import { RevenueAreaChart, useChartColors } from '@/components/charts/revenue-area-chart.jsx';
 import { PayoutBadge } from '@/components/ui/payout-badge.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
 import { api } from '@/lib/api';
 import { LIVE } from '@/lib/live';
@@ -66,11 +67,9 @@ export default function InstructorRevenuePage() {
       {isError && <QueryError className="mb-5" message="Không cập nhật được doanh thu — số liệu bên dưới có thể đã cũ." onRetry={refetch} />}
 
       {data && !data.bankReady && (
-        <div className="flex items-center gap-2 mb-5 px-4 py-3 rounded-lg bg-accent/10 text-accent font-medium shadow-sm text-[13px]">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span className="flex-1">Bạn chưa cập nhật tài khoản ngân hàng — LearningJS chưa thể chi trả doanh thu.</span>
-          <Link to="/instructor/profile" className="font-semibold underline">Cập nhật ngay</Link>
-        </div>
+        <Notice tone="warn" className="mb-5" action={<Link to="/instructor/profile" className="font-semibold text-accent hover:underline">Cập nhật ngay</Link>}>
+          Bạn chưa cập nhật tài khoản ngân hàng — LearningJS chưa thể chi trả doanh thu.
+        </Notice>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

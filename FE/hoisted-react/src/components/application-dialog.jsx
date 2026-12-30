@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import { ApplicationSheet } from '@/components/application-sheet.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { StatusBadge } from '@/components/ui/status-badge.jsx';
@@ -41,7 +42,7 @@ export function ApplicationDialog({ application, person, notice, attachment, act
       <div className="space-y-5 bg-bg p-3 sm:p-6">
         {notice}
         {application.status === 'REJECTED' && application.adminNote && (
-          <p className="rounded border border-danger/25 bg-danger/10 px-4 py-3 text-[13px] text-ink [overflow-wrap:anywhere]"><b className="text-danger">Lý do từ chối:</b> {application.adminNote}</p>
+          <Notice tone="danger" title="Lý do từ chối">{application.adminNote}</Notice>
         )}
         <div ref={sheet}>
           <ApplicationSheet application={application} name={person.name} email={person.email} avatar={person.avatar} className="shadow-md" />

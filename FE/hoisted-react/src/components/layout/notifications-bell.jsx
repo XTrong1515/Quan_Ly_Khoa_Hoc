@@ -1,27 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { Bell, Check } from 'lucide-react';
-import { toast } from 'sonner';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Bell, BellOff, CheckCheck } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
-import { api, apiMessage } from '@/lib/api';
-import { LIVE } from '@/lib/live';
-import { timeAgo } from '@/lib/format';
+import { NotificationItem, NotificationSkeleton, UnreadFilter } from '@/components/notifications/notification-item.jsx';
 import { returnState } from '@/lib/return-to';
+import { useMarkAllRead, useNotifications } from '@/lib/use-notifications';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/store/auth';
 
 /**
- * Chuông thông báo — thanh menu công khai và console giảng viên / admin.
+ * Chuông thông báo — thanh menu công khai, trang bài học và console giảng viên / admin.
  * align: mép của bảng thông báo so với nút ('left' khi chuông nằm ở sidebar bên trái).
+ * allHref: trang thông báo đầy đủ của khu đang đứng (không đẩy admin ra khỏi khu quản trị).
  */
-export function NotificationsBell({ align = 'right' }) {
+export function NotificationsBell({ align = 'right', allHref = '/me/notifications', className }) {
   const { role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(false);
   const ref = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -39,112 +39,68 @@ export function NotificationsBell({ align = 'right' }) {
     };
   }, [open]);
 
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => api.get('/api/notifications').then(r => r.data),
-    enabled: role !== 'guest',
-    ...LIVE,
-  });
-
+  const { data, isLoading, isLoadingError, refetch } = useNotifications({ unread });
+  const markAll = useMarkAllRead();
   const notifications = data?.notifications ?? [];
   const unreadCount = data?.unreadCount ?? 0;
-
-  const markRead = async (id, link) => {
-    try {
-      await api.put(`/api/notifications/${id}/read`);
-      refetch();
-      if (link) navigate(link);
-      setOpen(false);
-    } catch (err) {
-      toast.error(apiMessage(err, 'Không mở được thông báo. Thử lại sau giây lát.'));
-    }
-  };
-
-  const markAllRead = async () => {
-    try {
-      await api.put('/api/notifications/read-all');
-      refetch();
-    } catch (err) {
-      toast.error(apiMessage(err, 'Không đánh dấu được thông báo. Thử lại sau giây lát.'));
-    }
-  };
+  const close = () => setOpen(false);
 
   return (
     <div ref={ref} className="relative">
       <div className="relative">
         <IconButton
+          className={className}
           title={role === 'guest' ? 'Đăng nhập để xem thông báo' : 'Thông báo'}
           aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : 'Thông báo'}
           aria-expanded={open}
-          onClick={() => (role === 'guest' ? navigate('/login', { state: returnState(location) }) : setOpen(v => !v))}>
-          <Bell className="w-4 h-4" />
+          onClick={() => (role === 'guest' ? navigate('/login', { state: returnState(location) }) : setOpen((v) => !v))}>
+          <Bell className="w-4 h-4" aria-hidden="true" />
         </IconButton>
         {unreadCount > 0 && (
-          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-sm bg-danger text-danger-ink font-mono font-semibold text-[11px] grid place-items-center border border-edge pointer-events-none">
-            {unreadCount > 9 ? '9+' : unreadCount}
+          <span className="pointer-events-none absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-danger px-1 font-mono text-[11px] font-medium tabular-nums text-danger-ink ring-2 ring-bg-1">
+            {unreadCount > 99 ? '99+' : unreadCount}
           </span>
         )}
       </div>
 
       {open && (
-        <div className={cn('fixed inset-x-3 top-[68px] sm:absolute sm:inset-x-auto sm:top-11 sm:w-80 rounded-xl border border-edge bg-bg shadow-2xl z-50 overflow-hidden',
-          align === 'left' ? 'sm:left-0' : 'sm:right-0')}>
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-line">
-            <p className="font-semibold text-[13px] text-ink">Thông báo</p>
+        <section aria-labelledby={titleId}
+          className={cn('animate-panel-in fixed inset-x-3 top-[68px] z-50 flex max-h-[min(600px,calc(100dvh-84px))] flex-col overflow-hidden rounded-xl border border-edge bg-bg-1 shadow-lg sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px]',
+            align === 'left' ? 'sm:left-0' : 'sm:right-0')}>
+          <div className="flex items-center justify-between gap-2 pb-1 pl-4 pr-2 pt-3">
+            <h2 id={titleId} className="font-display text-[17px] font-semibold text-ink">Thông báo</h2>
             {unreadCount > 0 && (
-              <button
-                onClick={markAllRead}
-                className="font-mono text-[11px] text-accent hover:underline flex items-center gap-1"
-              >
-                <Check className="w-3 h-3" /> Đánh dấu tất cả đã đọc
+              <button type="button" onClick={() => markAll.mutate()} disabled={markAll.isPending}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-accent hover:bg-accent/10 disabled:opacity-60">
+                <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> Đọc tất cả
               </button>
             )}
           </div>
+          <div className="border-b border-line px-2 pb-2"><UnreadFilter unread={unread} count={unreadCount} onChange={setUnread} /></div>
 
-          {/* List */}
-          <div className="max-h-80 overflow-y-auto">
-            {notifications.length === 0 && isError ? (
-              <QueryError className="border-0 rounded-none shadow-none" message="Không tải được thông báo." onRetry={refetch} />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {isLoadingError ? (
+              <QueryError className="rounded-none border-0 shadow-none" message="Không tải được thông báo." onRetry={refetch} />
             ) : isLoading ? (
-              <p className="px-4 py-6 text-center text-[12px] text-ink-3">Đang tải…</p>
+              <NotificationSkeleton />
             ) : notifications.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[12px] text-ink-3">
-                Chưa có thông báo nào. Câu trả lời thảo luận, đơn hàng… sẽ hiện ở đây.
-              </p>
+              <div className="px-6 py-10 text-center">
+                <BellOff className="mx-auto mb-3 h-7 w-7 text-ink-3" aria-hidden="true" />
+                <p className="text-[14px] font-medium text-ink">{unread ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo nào'}</p>
+                {!unread && <p className="mt-1 text-[13px] text-ink-3">Cập nhật về đơn hàng, khóa học và câu hỏi của bạn sẽ hiện ở đây.</p>}
+              </div>
             ) : (
-              notifications.map(n => (
-                <button
-                  key={n.id}
-                  onClick={() => markRead(n.id, n.link)}
-                  className={cn(
-                    'w-full text-left px-4 py-3 border-b border-line last:border-0 hover:bg-bg-2 transition-colors',
-                    !n.isRead && 'bg-accent/5',
-                  )}
-                >
-                  <div className="flex items-start gap-2.5">
-                    {!n.isRead && (
-                      <span className="mt-1.5 w-2 h-2 bg-accent shrink-0"><span className="sr-only">Chưa đọc</span></span>
-                    )}
-                    <div className={cn('flex-1 min-w-0', n.isRead && 'pl-4')}>
-                      <p className="text-[13px] font-medium text-ink leading-snug line-clamp-1">
-                        {n.title}
-                      </p>
-                      {n.body && (
-                        <p className="text-[12px] text-ink-2 mt-0.5 line-clamp-2 leading-snug">
-                          {n.body}
-                        </p>
-                      )}
-                      <p className="font-mono text-[11px] text-ink-3 mt-1">
-                        {timeAgo(n.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))
+              <ul className="divide-y divide-line">
+                {notifications.map((n) => <li key={n.id}><NotificationItem notification={n} compact onOpen={close} /></li>)}
+              </ul>
             )}
           </div>
-        </div>
+
+          <Link to={allHref} onClick={close}
+            className="border-t border-line py-2.5 text-center text-[13px] font-medium text-accent hover:bg-bg-2 focus-visible:-outline-offset-2">
+            Xem tất cả thông báo
+          </Link>
+        </section>
       )}
     </div>
   );

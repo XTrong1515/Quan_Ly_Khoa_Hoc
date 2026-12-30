@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { GraduationCap, Wallet, Sparkles, Clock, CheckCircle2, FileText, Undo2, XCircle } from 'lucide-react';
+import { GraduationCap, Wallet, Sparkles, Clock, CheckCircle2, FileText, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Seo } from '@/components/seo.jsx';
 import { api, apiMessage, setToken } from '@/lib/api';
 import { askConfirm } from '@/lib/confirm';
@@ -126,23 +127,17 @@ export default function BecomeInstructorPage() {
     body = (
       <div className="space-y-4">
         {application?.status === 'APPROVED' && (
-          <p className="px-4 py-3 rounded-sm border border-edge bg-bg-1 text-[13px] text-ink-2">
-            Tài khoản của bạn hiện không còn quyền giảng viên. Muốn dạy lại, hãy gửi đơn mới bên dưới.
-          </p>
+          <Notice>Tài khoản của bạn hiện không còn quyền giảng viên. Muốn dạy lại, hãy gửi đơn mới bên dưới.</Notice>
         )}
         {application?.status === 'WITHDRAWN' && (
-          <div className="flex flex-wrap items-center gap-3 rounded border border-edge bg-bg-1 px-4 py-3 text-[13px] text-ink-2">
-            <Undo2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <p className="min-w-[220px] flex-1">Bạn đã thu hồi đơn lúc {new Date(application.withdrawnAt).toLocaleString('vi-VN')}. Thông tin cũ đã điền sẵn bên dưới, sửa rồi gửi lại khi sẵn sàng.</p>
-            {viewButton}
-          </div>
+          <Notice action={viewButton}>
+            Bạn đã thu hồi đơn lúc {new Date(application.withdrawnAt).toLocaleString('vi-VN')}. Thông tin cũ đã điền sẵn bên dưới, sửa rồi gửi lại khi sẵn sàng.
+          </Notice>
         )}
         {application?.status === 'REJECTED' && (
-          <div className="flex flex-wrap items-start gap-3 px-4 py-3 rounded-sm border border-danger bg-bg-1 text-danger font-medium shadow-sm text-[13px]">
-            <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <p className="min-w-[220px] flex-1"><b>Đơn trước chưa được duyệt.</b> Lý do: {application.adminNote || 'không ghi lý do'}. Thông tin cũ đã điền sẵn bên dưới, bổ sung rồi gửi lại.</p>
-            {viewButton}
-          </div>
+          <Notice tone="danger" title="Đơn trước chưa được duyệt" action={viewButton}>
+            Lý do: {application.adminNote || 'không ghi lý do'}. Thông tin cũ đã điền sẵn bên dưới, bổ sung rồi gửi lại.
+          </Notice>
         )}
         <ApplicationForm key={application?.id} previous={application} onSubmitted={reload} />
       </div>

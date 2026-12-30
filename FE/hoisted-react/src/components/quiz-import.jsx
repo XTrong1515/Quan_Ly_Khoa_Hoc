@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react';
-import { AlertTriangle, Check, Download, FileUp, Info, Plus, X } from 'lucide-react';
+import { Check, Download, FileUp, Info, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { api, apiMessage } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -161,9 +162,7 @@ export function QuizImportPanel({ apiBase, lesson, existing, onImported }) {
       )}
 
       {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-sm border border-danger/40 bg-danger/5 p-2.5 text-[13px] text-danger">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {error}
-        </p>
+        <Notice tone="danger" live="alert">{error}</Notice>
       )}
 
       {items.length > 0 && (

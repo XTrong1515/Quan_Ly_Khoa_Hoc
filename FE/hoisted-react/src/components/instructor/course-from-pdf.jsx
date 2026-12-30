@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Download, FileText, Info, ListChecks, Loader2, Upload, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Download, FileText, ListChecks, Loader2, Upload, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { LessonProse } from '@/components/lesson/lesson-prose.jsx';
@@ -236,9 +237,7 @@ function Review({ draft, form, setForm, onCreated, onRestart }) {
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); }}>
       <div className="space-y-6 p-5">
         {draft.notice && (
-          <p className="flex items-start gap-2 rounded border border-warn/40 bg-warn/10 px-3 py-2.5 text-[13px] text-ink">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-warn" aria-hidden="true" /> {draft.notice}
-          </p>
+          <Notice tone="warn">{draft.notice}</Notice>
         )}
 
         <TemplateCheck checks={checks} draft={draft} />

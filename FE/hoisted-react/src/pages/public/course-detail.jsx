@@ -6,6 +6,7 @@ import {
   ShoppingCart, Zap, Check, X, Lock, Trash2, Gift, Heart, MonitorPlay,
 } from 'lucide-react';
 import { Mp4Player } from '@/components/video/hls-player.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog } from '@/components/ui/dialog.jsx';
 import { Chip } from '@/components/ui/chip.jsx';
@@ -730,9 +731,9 @@ function WriteReviewSection({ courseId, instructorName }) {
           {existing ? 'Đánh giá của bạn' : 'Viết đánh giá'}
         </h3>
         {isHidden && (
-          <p role="status" className="mb-4 rounded-lg border border-warn/25 bg-warn/10 px-3.5 py-2.5 text-[13px] leading-relaxed text-ink-2">
+          <Notice tone="warn" live="status" className="mb-4">
             Đánh giá này đã bị quản trị viên ẩn: chỉ bạn thấy, không tính vào điểm khóa học. Sửa nội dung không làm nó hiện lại.
-          </p>
+          </Notice>
         )}
 
         {/* Star picker */}

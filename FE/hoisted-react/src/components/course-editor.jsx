@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog.jsx';
@@ -975,9 +976,9 @@ function CourseForm({ apiBase, variant = 'admin', mode, initial, categories, onC
 
           <div className="grid grid-cols-2 gap-4">
             {locked && (
-              <p className="col-span-2 text-[11px] text-accent ring-1 ring-inset ring-accent/25 bg-accent/10 rounded-lg px-3 py-2">
+              <Notice className="col-span-2">
                 Khóa học đã xuất bản — không thể đổi tên, slug, giá, danh mục. Liên hệ quản trị viên nếu cần.
-              </p>
+              </Notice>
             )}
 
             <Field label="Tên khóa học *" error={errors.title?.message} className="col-span-2">

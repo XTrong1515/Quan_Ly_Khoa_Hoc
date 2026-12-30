@@ -1,9 +1,10 @@
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { Trash2, ShoppingCart, ArrowRight, Lock, AlertCircle, ShieldCheck, Infinity as InfinityIcon } from 'lucide-react';
+import { Trash2, ShoppingCart, ArrowRight, Lock, ShieldCheck, Infinity as InfinityIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { Reveal } from '@/components/reveal.jsx';
 import { Seo } from '@/components/seo.jsx';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { CourseThumb } from '@/components/course-thumb.jsx';
 import { Chip } from '@/components/ui/chip.jsx';
@@ -123,18 +124,13 @@ export default function CartPage() {
 
       <div className="max-w-[1100px] mx-auto px-5 sm:px-8 py-8">
         {isError && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 mb-6 bg-bg-1 border border-danger rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
-            <AlertCircle className="w-4 h-4 text-danger shrink-0" aria-hidden="true" />
-            <span className="flex-1">Không tải được thông tin khóa học trong giỏ. Kiểm tra kết nối rồi thử lại.</span>
-            <Button size="sm" variant="ghost" onClick={() => refetch()}>Thử lại</Button>
-          </div>
+          <Notice tone="danger" live="alert" className="mb-6" action={<Button size="sm" variant="ghost" onClick={() => refetch()}>Thử lại</Button>}>
+            Không tải được thông tin khóa học trong giỏ. Kiểm tra kết nối rồi thử lại.
+          </Notice>
         )}
 
         {hasOwnedItem && (
-          <div className="flex items-start gap-2.5 px-4 py-3 mb-6 bg-bg-1 border border-warn rounded-sm shadow-sm text-[13px] text-ink-2" role="alert">
-            <AlertCircle className="w-4 h-4 text-warn shrink-0 mt-0.5" aria-hidden="true" />
-            <span>Khóa học có nhãn "Đã sở hữu" không được tính vào đơn hàng.</span>
-          </div>
+          <Notice tone="warn" live="status" className="mb-6">Khóa học có nhãn "Đã sở hữu" không được tính vào đơn hàng.</Notice>
         )}
 
         <div className="flex flex-col lg:flex-row gap-8 items-start">

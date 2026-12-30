@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
-import { BookOpen, Heart, Megaphone, ReceiptText, CreditCard, Settings } from 'lucide-react';
+import { Bell, BookOpen, Heart, Megaphone, ReceiptText, CreditCard, Settings } from 'lucide-react';
 import { useAuth } from '@/store/auth';
 import { cn } from '@/lib/utils';
 
 const NAV = [
   { to: '/me',              label: 'Học tập',   icon: BookOpen, end: true },
-  { to: '/me/announcements', label: 'Thông báo', icon: Megaphone },
+  { to: '/me/notifications', label: 'Thông báo', icon: Bell },
+  { to: '/me/announcements', label: 'Tin từ giảng viên', icon: Megaphone },
   { to: '/me/wishlist',     label: 'Yêu thích', icon: Heart },
   { to: '/me/orders',       label: 'Đơn hàng',  icon: ReceiptText },
   { to: '/me/transactions', label: 'Giao dịch', icon: CreditCard },
@@ -33,7 +34,7 @@ export function AccountShell({ title, desc, action, children }) {
                   className="w-14 h-14 rounded-sm object-cover border border-edge"
                 />
               ) : (
-                <div className="w-14 h-14 text-accent grid place-items-center font-display font-semibold text-[20px]\">
+                <div className="w-14 h-14 text-accent grid place-items-center font-display font-semibold text-[20px]">
                   {user?.name?.[0]?.toUpperCase() ?? '?'}
                 </div>
               )}

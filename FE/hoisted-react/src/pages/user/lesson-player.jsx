@@ -25,6 +25,7 @@ import { api, apiMessage, BASE_URL } from '@/lib/api';
 import { findSkipped, nextAction, useLessonMarks, useMinWidth } from '@/lib/lesson-path';
 import { readingMinutes } from '@/lib/lesson-text';
 import { cn } from '@/lib/utils';
+import { NotificationsBell } from '@/components/layout/notifications-bell.jsx';
 import { useAuth } from '@/store/auth';
 
 const LESSON_REFRESH_MS = 30_000;
@@ -526,6 +527,8 @@ export default function LessonPlayerPage() {
 
         <div className="flex items-center gap-1 justify-self-end lg:col-start-3">
           <LessonAssistant lessonId={currentLessonId} lessonTitle={lesson.title} open={assistantOpen} onOpenChange={setAssistantOpen} />
+
+          <NotificationsBell className="h-8 w-8 rounded-md text-ink-3 hover:text-ink" />
 
           <button
             type="button"

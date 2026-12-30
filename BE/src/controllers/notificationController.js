@@ -12,23 +12,27 @@ async function createNotification(userId, { type, title, body, link }) {
   }
 }
 
-/* ── GET /api/notifications ───────────────────────────────────── */
+/* ── GET /api/notifications?page&limit&unread=1 ───────────────── */
 async function listNotifications(req, res) {
   const userId = req.user.id;
+  const page   = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit  = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 30));
+  const onlyUnread = req.query.unread === '1';
   try {
     const [rows] = await pool.query(
       `SELECT id, type, title, body, link, is_read AS isRead, created_at AS createdAt
        FROM notifications
-       WHERE user_id = ?
-       ORDER BY created_at DESC
-       LIMIT 30`,
+       WHERE user_id = ? ${onlyUnread ? 'AND is_read = FALSE' : ''}
+       ORDER BY created_at DESC, id DESC
+       LIMIT ? OFFSET ?`,
+      [userId, limit, (page - 1) * limit],
+    );
+    const [[{ total, unread }]] = await pool.query(
+      'SELECT COUNT(*) AS total, COALESCE(SUM(is_read = FALSE), 0) AS unread FROM notifications WHERE user_id = ?',
       [userId],
     );
-    const [[{ unread }]] = await pool.query(
-      'SELECT COUNT(*) AS unread FROM notifications WHERE user_id = ? AND is_read = FALSE',
-      [userId],
-    );
-    return res.json({ notifications: rows, unreadCount: Number(unread) });
+    const count = Number(onlyUnread ? unread : total);
+    return res.json({ notifications: rows, unreadCount: Number(unread), page, totalPages: Math.ceil(count / limit) });
   } catch (err) {
     console.error('[notifications/list]', err);
     return res.status(500).json({ message: 'Lỗi máy chủ' });

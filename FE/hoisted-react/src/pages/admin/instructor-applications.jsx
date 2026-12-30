@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, Ban, X, FileText, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
+import { Notice } from '@/components/ui/notice.jsx';
 import { Button } from '@/components/ui/button.jsx';
 import { Dialog, confirmDiscard } from '@/components/ui/dialog.jsx';
 import { QueryError } from '@/components/ui/query-error.jsx';
@@ -100,8 +101,8 @@ export default function AdminInstructorApplicationsPage() {
         <ApplicationDialog application={current ?? viewing} onClose={() => setViewing(null)}
           person={{ name: viewing.name, email: viewing.email, avatar: viewing.avatar }}
           notice={gone
-            ? <p role="alert" className="rounded border border-warn/25 bg-warn/10 px-4 py-3 text-[13px] text-ink">Đơn này không còn trong danh sách: người nộp vừa thu hồi, hoặc quản trị viên khác đã xử lý.</p>
-            : approve.isError && <p role="alert" className="rounded border border-danger/25 bg-danger/10 px-4 py-3 text-[13px] text-danger">{apiMessage(approve.error, APPROVE_FAILED)}</p>}
+            ? <Notice tone="warn" live="alert">Đơn này không còn trong danh sách: người nộp vừa thu hồi, hoặc quản trị viên khác đã xử lý.</Notice>
+            : approve.isError && <Notice tone="danger" live="alert">{apiMessage(approve.error, APPROVE_FAILED)}</Notice>}
           attachment={!gone && ((current ?? viewing).cvName
             ? <CvFileRow key={(current ?? viewing).cvName} name={(current ?? viewing).cvName} getUrl={cvUrl(viewing.id)} />
             : <p className="text-[13px] text-ink-3">Người nộp không kèm file CV riêng.</p>)}

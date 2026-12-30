@@ -1,3 +1,4 @@
+import { CircleX } from 'lucide-react';
 import { Button } from '@/components/ui/button.jsx';
 import { cn } from '@/lib/utils';
 
@@ -9,6 +10,7 @@ import { cn } from '@/lib/utils';
 export function QueryError({ message = 'Không tải được dữ liệu.', onRetry, colSpan, className }) {
   const body = (
     <>
+      <CircleX className="mr-2 inline h-4 w-4 align-[-3px] text-danger" aria-hidden="true" />
       <span>{message}</span>
       {onRetry && <Button size="sm" variant="ghost" className="ml-3" onClick={() => onRetry()}>Thử lại</Button>}
     </>

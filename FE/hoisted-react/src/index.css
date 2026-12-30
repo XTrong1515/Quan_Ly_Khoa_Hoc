@@ -229,6 +229,59 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
+/* ── Toast (components/ui/toaster.jsx) ─────────────────────────
+   Khung chứa là popover="manual" để nổi trên <dialog>: bỏ hết kiểu mặc định của popover, vị trí do sonner lo. */
+.toast-layer, .toast-layer[popover] {
+  position: static;
+  inset: auto;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+}
+/* Chưa có toast nào: popover đang đóng nhưng vùng aria-live bên trong vẫn phải có trong trang */
+.toast-layer[popover]:not(:popover-open) { display: block; }
+.toast-layer [data-sonner-toaster] { --width: 380px; font-family: inherit; }
+.toast-layer [data-sonner-toast][data-styled='true'] {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 40px 13px 14px;
+  background: rgb(var(--bg-1));
+  color: rgb(var(--ink));
+  border: 1px solid rgb(var(--edge));
+  border-radius: 10px;
+  box-shadow: 0 10px 28px -8px rgb(var(--shadow) / 0.22), 0 2px 6px rgb(var(--shadow) / 0.06);
+  font-size: 14px;
+}
+.toast-layer [data-sonner-toast][data-type='error'] { border-color: rgb(var(--danger) / 0.35); }
+.toast-layer [data-sonner-toast] [data-title] { font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
+.toast-layer [data-sonner-toast] [data-icon] { margin: 2px 0 0; width: 18px; height: 18px; color: rgb(var(--accent)); }
+.toast-layer [data-sonner-toast] [data-icon] svg { width: 18px; height: 18px; margin: 0; }
+.toast-layer [data-sonner-toast][data-type='success'] [data-icon] { color: rgb(var(--success)); }
+.toast-layer [data-sonner-toast][data-type='error'] [data-icon] { color: rgb(var(--danger)); }
+.toast-layer [data-sonner-toast][data-type='warning'] [data-icon] { color: rgb(var(--warn)); }
+/* Nút đóng nằm gọn trong góc phải thay cho nút tròn treo ngoài mép */
+.toast-layer [data-sonner-toast] [data-close-button],
+.toast-layer [data-sonner-toaster][data-theme='dark'] [data-sonner-toast] [data-close-button] {
+  left: auto;
+  right: 8px;
+  top: 9px;
+  width: 26px;
+  height: 26px;
+  transform: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgb(var(--ink-3));
+}
+.toast-layer [data-sonner-toast] [data-close-button]:hover,
+.toast-layer [data-sonner-toaster][data-theme='dark'] [data-sonner-toast] [data-close-button]:hover { background: rgb(var(--bg-2)); color: rgb(var(--ink)); }
+.toast-layer [data-sonner-toast] [data-close-button]:focus-visible { box-shadow: none; outline: 2px solid rgb(var(--accent)); }
+
 /* ── Homepage v2: backdrops & motion ────────────────────────── */
 @layer utilities {
   /* Lưới kẻ mảnh như giấy kỹ thuật — chỉ cho các dải hero, luôn đi kèm mask-fade */
@@ -278,6 +331,9 @@ dialog::backdrop {
 @keyframes hp-chat-in { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
 .animate-chat-in { animation: hp-chat-in 180ms cubic-bezier(0.16, 1, 0.3, 1); transform-origin: bottom right; }
 
+@keyframes hp-panel-in { from { opacity: 0; transform: translateY(-6px); } }
+.animate-panel-in { animation: hp-panel-in 160ms cubic-bezier(0.16, 1, 0.3, 1); }
+
 .reveal {
   opacity: 0;
   transform: translateY(18px);
@@ -288,6 +344,6 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
-  .animate-float, .animate-caret, .animate-chat-in { animation: none; }
+  .animate-float, .animate-caret, .animate-chat-in, .animate-panel-in { animation: none; }
   .chat-caret > :last-child::after, .chat-caret li::after, .chat-caret-solo::after { animation: none; }
 }

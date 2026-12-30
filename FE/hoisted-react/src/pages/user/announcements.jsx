@@ -29,13 +29,13 @@ export default function AnnouncementsPage() {
   const totalPages = data?.totalPages ?? 1;
 
   return (
-    <AccountShell title="Thông báo khóa học" desc="Tin giảng viên gửi cho các khóa bạn đang học">
-      <Seo title="Thông báo khóa học — LearningJS" />
+    <AccountShell title="Tin từ giảng viên" desc="Thông báo giảng viên gửi cho các khóa bạn đang học">
+      <Seo title="Tin từ giảng viên — LearningJS" />
 
       {id && (
         <button type="button" onClick={() => setParams({})}
           className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-accent">
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Xem tất cả thông báo
+          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Xem tất cả tin
         </button>
       )}
 
